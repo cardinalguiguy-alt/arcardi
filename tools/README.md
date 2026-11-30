@@ -385,10 +385,22 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   sur sol sec), le chemin plus sombre, la carte effacée une fois sèche. 18/18 ; `FALSIFY=sec|clair`.
 - **`tools/verify-parapluie.mjs` (2026-11-21)** : les parapluies (`components/ferme/parapluie.js`) — qui l'ouvre (seuils, un sur cinq tête
   nue, jamais fermé quand la pluie forcit, huit couleurs), le dôme (symétrique, demi-ellipse, quatre pans, baleines), la place (jamais sur
-  le visage, jusqu'à la main, au-dessus de la tête, de profil sans traverser la tête), au pixel d'écran entier. 20/20 ; `FALSIFY=visage|boite`.
+  le visage, jusqu'à la main, au-dessus de la tête, de profil sans traverser la tête), au pixel d'écran entier ; le parapluie POUR DEUX
+  (2026-11-22 : un porteur, la même règle sur les deux écrans, l'hystérésis, le grand dôme centré). 26/26 ; `FALSIFY=visage|boite`.
 - **`tools/verify-reflet.mjs` (2026-11-21)** : le reflet dans les flaques (`components/ferme/reflet.js`) — la figure (sprite, miroir
   du profil ouest, dôme du parapluie), le reflet retourné autour des pieds, plus sombre et bleuté, qui s'efface en s'éloignant, rien hors
   de la flaque, immobile sans pluie et ondulant d'un pixel sous elle, le tamis `anyPuddle`. 12/12 ; `FALSIFY=endroit|debord`.
+- **`tools/verify-brume.mjs` (2026-11-22)** : la brume du matin (`components/ferme/brume.js`) — la part des matins par saison, ni
+  pluie ni neige ni vent ni aube couverte, la dissolution, l'épaisseur qui change ; le champ qui rampe ; la nappe (plus dense sur l'eau,
+  des trouées partout, quatre niveaux, plus mince à force basse, trame CALÉE AU MONDE). 15/15 ; `FALSIFY=aplat|nage`.
+- **`tools/verify-regards.mjs` (2026-11-22)** : on se regarde (`components/ferme/regards.js`) — face à face après un instant d'arrêt,
+  jamais en marche ni occupé ni loin, le geste jamais contredit, les habitants qui suivent un joueur, le chat, ni hors de vue ni d'une
+  autre carte, pas de va-et-vient. 18/18 ; `FALSIFY=manuel|presse`.
+- **`tools/verify-services.mjs` (2026-11-22)** : les services, lot 1 (`components/ferme/services.js`) — le fil joué par deux fermiers :
+  l'ordre des donneurs, les deux affiches (n'importe quel ordre, un par joueur), la borne (le rythme des coups de pelle, deux fois plus vite
+  à deux), la livraison (ce qu'on a, jamais plus, les plus communs d'abord), la robustesse (état abîmé, geste hors de propos, abandon).
+  Lot 2 (2026-11-22 fin) : un cadeau par mission, un peu d'or, les lampions seulement le soir, les lieux marqués et leurs traces. 32/32 ;
+  `FALSIFY=desordre|pelle`.
 - **`tools/render-perso-simple.mjs` (2026-10-30, mis à jour le 2026-10-31)** : le TRAIT SIMPLE contre l'ancien et le détaillé →
   `perso-simple-spectre.png` (neuf colonnes, le détaillé ramené facteur par facteur), `perso-simple-visages.png`, `perso-simple-pnj.png`,
   `perso-simple-ecran-{rue,herbe}[-loupe].png` (au cran 3, sur la capture `maison-cartons-rue.png`, le fin cuit comme `drawCharHD`),

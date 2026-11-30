@@ -98,6 +98,71 @@ en autonomie (« tout doit être removable »). **Chaque ajout a son interrupteu
   en jeu sur la grande flaque de la place, à 17 h et au crépuscule (premier réglage 0,62 / 0,58 : perdu dans l'eau sombre de l'orage).
   ⚠️ Pour avoir des flaques au harnais : commander l'orage, ATTENDRE sa montée (une à deux minutes RÉELLES), puis avancer l'heure — l'heure
   avancée avant la montée n'accumule rien. `verify-reflet` 12/12.
+
+## 2026-11-22 (fin) — LES SERVICES, LOT 2 : DES CADEAUX, DES TRACES DANS LE MONDE, DES MOTS COURTS
+
+Guillaume : « sois inventif, pas de missions trop bavardes, simples à comprendre, belles ; des récompenses, des cadeaux (pas de l'or
+seulement, mais un peu quand même) ». Les six dialogues ramenés à une ou deux phrases ; chaque mission donne une DÉCORATION du catalogue
+(`gift`, dans le sac de qui rend compte, à poser à la main) et un peu d'or (50 à 80) ; trois missions neuves au geste unique, `visit` —
+des lieux marqués d'un cercle de craie au sol, un geste chacun, une trace qui reste (`marks`) :
+- **Mireille — les lampions** : à partir de 18 h, trois lampions de papier à allumer entre les bancs du boulodrome ; leur lumière passe par
+  la liste `lights` de la ville (le voile de nuit ne l'éteint pas) ; une fois le service rendu, ils s'allument CHAQUE soir. Pivoine.
+- **Fernand — les jalons** : trois piquets rayés rouge et blanc dans le pré (lus dans la carte de cette ferme : trois cases d'herbe libres,
+  quatre pas entre chaque) ; ils restent. Fontaine de cristal.
+- **Toinou — la bouteille à la mer** : elle flotte contre la berge de la rivière (avec son rond d'eau) ; dedans, un mot de Josette.
+  Marguerites. Lot 1 : tulipes, roue solaire, gnome.
+Vu en jeu : les lampions (premier jet trop petit, perdu entre les guirlandes : 9 × 11 sur un mât de 24), les jalons, la bouteille, un
+cadeau reçu (sac, chat, caisse). `verify-services` 32/32. **Pas fait** : ce qui revient chaque soir ; le carnet des contacts.
+
+## 2026-11-22 (suite) — LES SERVICES, LOT 1 : TROIS MISSIONS DE QUARTIER, FAÇON GTA SANS VIOLENCE
+
+Guillaume : « inspire-toi des missions mineures dans des jeux GTA (sans violence) : aider untel, apporter quelque chose à quelqu'un pour
+obtenir un contact ». Conception et décisions : `docs/PROJETS.md` §15. Moteur PUR `services.js` (table, `offerOf`, `stepOf`, `awaits`,
+`objective`, `resolve` — patron `quete.js`), dialogue `ServicePanel.js` (composant de module), état PARTAGÉ `shared.services` (sauvegarde
+JSON, instantané d'arrivée, `p.state` — aucune migration), une requête `service` par geste, l'hôte arbitre.
+- **Le fil** : Mireille (COURSIER : deux affiches, la place ET la gare de la ferme — elles restent au mur une semaine) → Fernand (TROUVER :
+  la borne de 1987 au bord de la rivière, douze coups de pelle, deux fois plus vite à deux ; elle reste dégagée) → Toinou (LIVRER : deux
+  poissons, les plus communs du sac d'abord, un chacun si besoin). Paie 90 / 150 / 180 or ; chaque fin « vous présente » au suivant.
+- **Ce qui se voit** : une enveloppe au-dessus du donneur (cachet rouge : une demande ; doré : il attend qu'on revienne) ; « E : parler
+  à … » (il passe avant le défi ; « Plutôt une partie ? » dans le dialogue) ; un bandeau d'objectif en haut au centre ; les gestes au chat.
+- **Trois défauts trouvés en jeu, corrigés** : ⚠️ la requête portait `id` — ÉCRASÉ PAR L'EXPÉDITEUR (§4) : renommé `sid` ; la borne choisie
+  sous un buisson (elle doit avoir trois cases de large et deux de profond sans objet) ; dessinée haute et arrondie, elle faisait pierre
+  tombale (redessinée en bloc trapu, la croix de visée dessus). ⚠️ Et chez l'hôte, le sac du client EST celui du fermier : compter les
+  poissons APRÈS l'envoi les comptait déjà donnés.
+- **Vu en jeu** : le fil entier en solo (affiches, borne, poissons, remerciements, 500 → 680 or) ; à deux, l'hôte accepte, l'invitée voit
+  le bandeau et colle l'affiche de la gare, les deux voient 1/2. ⚠️ Au harnais à deux, ce que l'hôte déclenche AVANT le premier pas de
+  l'invitée ne lui parvient pas (`netHasAudience` : l'hôte ne la voit pas encore) — c'est aussi ce qu'était la « météo perdue » du matin.
+- **Pas fait** (lot 2, `PROJETS` §15) : les demandes qui reviennent, le coin de Toinou (aucun effet promis à l'écran), d'autres donneurs,
+  le carnet des contacts, le lieu suivant sur la carte ouverte. Interrupteur `AJOUTS.services` (local : il cache la lettre, l'invite,
+  le bandeau). `verify-services` 23/23.
+
+## 2026-11-22 — LA BRUME DU MATIN ; ON SE REGARDE
+
+Guillaume : « je veux être bluffé par la beauté. Mais tu peux aussi ajouter des améliorations sociales. »
+- **LA BRUME DU MATIN** (`brume.js`, ferme seulement) : un matin sur cinq à trois selon la saison (l'automne 60 %, l'été 22 %), sans
+  vent, après une aube claire, ni pluie ni neige : une nappe tramée (Bayer 4 × 4, quatre niveaux, CALÉE AU MONDE) d'un bruit lent qui
+  rampe de 1 px/s, que le terrain décale (l'eau +0,25, ses abords, les prés 0, les chemins −0,15) ; posée après le sol, avant tout ce
+  qui se dresse ; pleine jusqu'à une demi-heure après le lever (jamais avant 7 h), dissoute en 1 h 45. Cuite sur un canevas un peu plus
+  grand que la vue, 4 fois par seconde au plus (1,5 à 2,5 ms). Deux premiers jets ratés en jeu : le terrain en MOITIÉ du mélange
+  délavait la rivière d'un aplat ; une bande de transition étroite saturait la nappe. Interrupteur `AJOUTS.mist` ; forçage au harnais
+  `__arcardiMistSet(k)`. Vu en jeu (rivière, prés, trois stades de dissolution). **Pas fait** : la ville (ses terrasses en relief
+  demandent une nappe posée case par case). `verify-brume` 15/15.
+- **ON SE REGARDE** (`regards.js`) : un registre où chaque personnage dessiné se déclare ; la direction DESSINÉE seule (ni la position,
+  ni celle du jeu, ni le réseau) se tourne : deux arrêtés côte à côte se font face (2,4 cases, après 1,1 s d'arrêt), on regarde qui
+  vient d'écrire au chat (5 cases, 4,5 s), un habitant suit des yeux le joueur qui passe, deux habitants se font face. Jamais pour qui
+  bouge, travaille, est assis, monté ou en pose ; et UN GESTE N'EST JAMAIS CONTREDIT (qui se tourne exprès à l'arrêt garde sa direction
+  jusqu'à son prochain pas). Remplacée au début de `drawCharacter` : corps, ombre, reflet, parapluie et buée suivent. Interrupteur
+  `AJOUTS.regards`. Vu en jeu à deux (`audit-duo` : face à face, puis l'hôte se tourne vers l'invitée qui écrit au chat). ⚠️ Au harnais,
+  une position posée par `__hook(307)` ne part pas sur le réseau : un vrai pas (`__key`) la publie. **Pas vu en jeu** : les habitants
+  qui lèvent les yeux (au banc). `verify-regards` 18/18.
+- **UN PARAPLUIE POUR DEUX** (`UM.duoUmbrella`, parapluie.js) : deux JOUEURS côte à côte sous la pluie (|dx| ≤ 1,15 case, |dy| ≤ 0,5)
+  s'abritent sous un seul dôme large (`W_DUO`, 23 px d'art), tenu au milieu par le premier identifiant ; l'autre ferme le sien (son
+  nom monte quand même). Même règle sur chaque écran, rien ne circule ; séparés seulement au-delà de 1,5 case (l'écart oscille en
+  marchant). Le registre des regards dit qui est à côté (il tourne aussi quand seul `AJOUTS.umbrella` est allumé) ; le reflet dans
+  les flaques prend le grand dôme. Vu en jeu à deux, sur les deux écrans. `verify-parapluie` 26/26.
+  ⚠️ **Vu au passage, pas corrigé (hors de ces ajouts)** : au harnais à deux, une météo commandée par l'HÔTE ~10 s après l'arrivée
+  de l'invitée ne lui est pas parvenue (`forcedWeather` resté nul chez elle) ; commandée ensuite par l'INVITÉE, elle est arrivée chez
+  les deux. À vérifier à deux pour de vrai (`docs/A-JUGER.md`).
 Bancs : `verify-nuages` 27/27 (neuf, falsifié deux fois ; il tient aussi les calques mouillés), `verify-skatepark` 20/20 (4 contrôles neufs, falsifié), `render-skatepark`
 23/23, `verify-monture` 50/50, `verify-quete` 977/977, `verify-maison` 225/225, `verify-vallee` 375/375, `verify-densite`, `verify-docs` ; `next build` compilé, les
 pages de test 404 en production (vérifié). **Supabase : rien.**

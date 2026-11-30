@@ -40,7 +40,7 @@ export function buildFigure(fig, src, sw, cx0, cy0, flip, um, face) {
   }
   if (um) {
     // la même place qu'à l'écran (`umbrellaPlace`, en px d'art depuis le haut du sprite) ; le profil ouest est un miroir
-    const pl = umbrellaPlace(0, 0, face, um.side, 1), g = domeGrid(), DW = PARAPLUIE.W;
+    const pl = umbrellaPlace(0, 0, face, um.side, 1, um.duoShift == null ? null : um.duoShift), g = domeGrid(pl.W), DW = pl.W;   // le parapluie pour deux : son grand dôme
     const cols = [null, hexRgb(um.col), hexRgb(um.dark), hexRgb(PARAPLUIE.STICK)];
     const put = (fx, fy, c) => { if (fx < 0 || fy < 0 || fx >= W || fy >= H) return; const d = (fy * W + fx) * 4; fig[d] = c[0]; fig[d + 1] = c[1]; fig[d + 2] = c[2]; fig[d + 3] = 255; };
     if (pl.stickVisible) for (let y = Math.round(pl.sy0 * 2); y < Math.round(pl.sy1 * 2); y++) put(SX + Math.round(pl.sx * 2), SY + y, cols[3]);

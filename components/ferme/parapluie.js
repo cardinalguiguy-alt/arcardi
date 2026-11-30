@@ -22,6 +22,9 @@ export const PARAPLUIE = {
   BARE: 0.2,                 // la part des habitants qui n'en ont pas
   PLAYER_OPEN: 0.12,         // un joueur ouvre le sien dès une pluie franche
   W: 30, H: 9,               // le dôme, en pixels fins (pointe, sept rangées de toile, les bouts de baleines) : 15 px d'art, un mètre dix
+  W_DUO: 46,                 // 2026-11-22 — le parapluie POUR DEUX : 23 px d'art, de quoi couvrir deux têtes côte à côte
+  DUO_IN: [1.15, 0.5],       // cases (|dx|, |dy|) : deux joueurs plus proches que ça s'abritent ensemble…
+  DUO_OUT: [1.5, 0.75],      // … et ne se séparent qu'au-delà de ça (l'écart oscille en marchant : pas de parapluie qui clignote)
 };
 function hash32(a, b) {
   let h = (Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1)) >>> 0;
@@ -49,10 +52,10 @@ export function umbrellaOf(seed, rain, isPlayer) {
    place d'un pixel dans SA rangée (`t`, −1 au bord gauche, +1 au droit) dit son pan, donc les baleines convergent d'elles-mêmes vers la
    pointe. Quatre pans vus de face, ceux du milieu plus larges (la courbure) ; sous le bord, seuls les bouts des cinq baleines dépassent
    d'un pixel (le feston : la toile remonte entre deux baleines). */
-let DOME = null;
-export function domeGrid() {
-  if (DOME) return DOME;
-  const { W, H } = PARAPLUIE, g = new Uint8Array(W * H), cx = W / 2, R = 6.6, RIB = [-1, -0.52, 0, 0.52, 1];
+const DOMES = new Map();
+export function domeGrid(W = PARAPLUIE.W) {
+  if (DOMES.has(W)) return DOMES.get(W);
+  const { H } = PARAPLUIE, g = new Uint8Array(W * H), cx = W / 2, R = 6.6, RIB = [-1, -0.52, 0, 0.52, 1];
   for (let y = 1; y <= 7; y++) {
     const hw = (W / 2) * Math.sqrt(Math.max(0, 1 - Math.pow((7.4 - y) / R, 2)));
     for (let x = 0; x < W; x++) {
@@ -65,7 +68,7 @@ export function domeGrid() {
   // les bouts des baleines ; celle du milieu tombe entre deux colonnes (largeur paire) : elle en prend deux, la silhouette reste symétrique
   for (const r of RIB) { if (r === 0) { g[8 * W + W / 2 - 1] = 3; g[8 * W + W / 2] = 3; continue; } const x = Math.min(W - 1, Math.max(0, Math.round(cx + r * (W / 2 - 0.5) - 0.5))); g[8 * W + x] = 3; }
   g[0 * W + W / 2 - 1] = 3; g[0 * W + W / 2] = 3;   // la pointe
-  DOME = g;
+  DOMES.set(W, g);
   return g;
 }
 
@@ -79,8 +82,9 @@ export function domeGrid() {
      voit qu'entre le dôme et le haut des cheveux (rangée fine 2), au milieu de la tête, puis passe derrière elle. ⚠️ Un premier jet le
      descendait jusqu'à l'épaule : il traversait les cheveux et la tempe — un piquet planté dans la tête (vu sur la planche).
    · DE DOS : le manche est devant le corps, caché ; on ne voit que le dôme. */
-export function umbrellaPlace(ox, oy, face, side, sc = 1) {
-  const { W, H } = PARAPLUIE;
+export function umbrellaPlace(ox, oy, face, side, sc = 1, duoShift = null) {
+  // `duoShift` (px d'art, ou null) : le parapluie POUR DEUX — le dôme large, centré entre les deux (à `duoShift` du milieu du porteur)
+  const W = duoShift != null ? PARAPLUIE.W_DUO : PARAPLUIE.W;
   let sx, sEnd, cx, stickVisible = true, hook = false;
   if (face === "left" || face === "right") {
     sx = ox + 7.5 * sc; sEnd = oy + 1 * sc;             // jusqu'au haut des cheveux (rangée fine 2), puis derrière la tête
@@ -90,17 +94,18 @@ export function umbrellaPlace(ox, oy, face, side, sc = 1) {
     cx = ox + (8 + side * 1.75) * sc;
     stickVisible = face === "down"; hook = face === "down";
   }
+  if (duoShift != null) cx = ox + 8 * sc + duoShift;
   /* le bord du dôme UN PIXEL AU-DESSUS de la tête : posé dessus (premier jet), il se lisait comme un chapeau de paille ; l'écart, où
      passe le manche, dit « tenu à bout de bras » */
   const dx = Math.round((cx - W / 4) * 2) / 2, dy = Math.round((oy - 4.5 * sc) * 2) / 2;
-  return { dx, dy, sx: Math.round(sx * 2) / 2, sy0: dy + 4, sy1: Math.round(sEnd * 2) / 2, stickVisible, hook };
+  return { dx, dy, sx: Math.round(sx * 2) / 2, sy0: dy + 4, sy1: Math.round(sEnd * 2) / 2, stickVisible, hook, W };
 }
 
 /* LE DESSIN (contexte du monde, px d'art ; au pixel d'écran entier comme la buée). `bob` : la descente du pas (px d'art). `stickOnly` :
    ne dessine que le manche (posé AVANT le personnage quand il passe derrière). */
-export function drawUmbrella(ctx, { ox, oy, face, side, col, dark, bob = 0, sc = 1 }) {
-  const { W, H, STICK } = PARAPLUIE;
-  const pl = umbrellaPlace(ox, oy + bob, face, side, sc);
+export function drawUmbrella(ctx, { ox, oy, face, side, col, dark, bob = 0, sc = 1, duoShift = null }) {
+  const { H, STICK } = PARAPLUIE;
+  const pl = umbrellaPlace(ox, oy + bob, face, side, sc, duoShift), W = pl.W;
   const M = ctx.getTransform ? ctx.getTransform() : null;
   const z = M ? M.a : 1, cell = Math.max(1, Math.round(z / 2));
   const toS = (ax, ay) => (M ? [Math.round((M.e + ax * z) / cell) * cell, Math.round((M.f + ay * z) / cell) * cell] : [ax, ay]);
@@ -115,11 +120,37 @@ export function drawUmbrella(ctx, { ox, oy, face, side, col, dark, bob = 0, sc =
     if (pl.hook) { const hs = side > 0 ? -1 : 1; ctx.fillRect(x0, y1 + cell, cell, cell); ctx.fillRect(x0 + hs * cell, y1 + 2 * cell, cell, cell); }
   }
   // le dôme
-  const g = domeGrid(), [bx, by] = toS(pl.dx, pl.dy);
+  const g = domeGrid(W), [bx, by] = toS(pl.dx, pl.dy);
   const cols = [null, col, dark, STICK];
   for (let k = 1; k <= 3; k++) {
     ctx.fillStyle = cols[k];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y * W + x] === k) ctx.fillRect(bx + x * cell, by + y * cell, cell, cell);
   }
   ctx.restore();
+}
+
+/* ╔══════════════════════════════════════════════════════════════════════════
+   ║ 2026-11-22 — UN PARAPLUIE POUR DEUX (« des améliorations sociales »).
+   ╚══════════════════════════════════════════════════════════════════════════
+   Deux JOUEURS côte à côte sous la pluie s'abritent sous un seul parapluie : celui dont l'identifiant vient le premier le tient, au
+   milieu, un dôme large (`W_DUO`) au-dessus des deux têtes ; l'autre ferme le sien. La règle est la même sur chaque écran (le plus petit
+   identifiant), donc les deux voient la même chose sans rien s'envoyer. Ils entrent sous le même parapluie plus près que `DUO_IN` et ne
+   se séparent qu'au-delà de `DUO_OUT` (l'écart oscille en marchant). `pairs` garde les couples d'une image à l'autre.
+   `me` : { id, x, y } ; `others` : [{ id, x, y }] (les joueurs visibles, arrêtés ou non). Rend { role: "hold" | "under", shift (px d'art
+   du dôme, pour le porteur), side (la main du porteur, vers l'autre) } ou null. */
+export function duoUmbrella(pairs, me, others) {
+  const P = PARAPLUIE, T = 16;
+  const prev = pairs.get(me.id);
+  let mate = null;
+  for (const o of others) {
+    if (o.id === me.id) continue;
+    const ax = Math.abs(o.x - me.x), ay = Math.abs(o.y - me.y);
+    const lim = prev === o.id ? P.DUO_OUT : P.DUO_IN;
+    if (ax <= lim[0] && ay <= lim[1] && (!mate || ax + ay < Math.abs(mate.x - me.x) + Math.abs(mate.y - me.y))) mate = o;
+  }
+  if (!mate) { pairs.delete(me.id); return null; }
+  pairs.set(me.id, mate.id);
+  const hold = String(me.id) < String(mate.id);
+  const dx = (mate.x - me.x) * T;
+  return { role: hold ? "hold" : "under", shift: hold ? dx / 2 : 0, side: dx >= 0 ? 1 : -1 };
 }

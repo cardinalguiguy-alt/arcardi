@@ -123,7 +123,11 @@ import { cranesSoundUpdate } from "./sonGrues";   // 2026-11-21 — leur cri, sy
 import * as HM from "./maison";        // 2026-10-16 — l'intérieur des maisons des joueurs : le plan, la carte « home », la collision, l'escalier (pur)
 import { PERSO_SOIGNE, PERSO_SIMPLE_WALK } from "./persoSimpleArt";   // 2026-11-21 — le trait simple « soigné » (frange de côté, bras détachés), un ajout désactivable
 import * as UM from "./parapluie";
-import * as RF from "./reflet";   // 2026-11-21 — les personnages se reflètent dans les flaques (pur ; `AJOUTS.puddleRefl`)   // 2026-11-21 — les parapluies sous la pluie (un ajout désactivable, `AJOUTS.umbrella`)
+import * as RF from "./reflet";
+import * as BRM from "./brume";
+import * as RG from "./regards";
+import * as SV from "./services";   // 2026-11-22 — les services : missions de quartier façon GTA, sans violence (pur ; docs/PROJETS.md §15)
+import ServicePanel from "./ServicePanel";   // 2026-11-22 — on se regarde : face à face, vers qui parle, les habitants qui lèvent les yeux (pur ; `AJOUTS.regards`)   // 2026-11-22 — la brume du matin sur la ferme (pur ; `AJOUTS.mist`)   // 2026-11-21 — les personnages se reflètent dans les flaques (pur ; `AJOUTS.puddleRefl`)   // 2026-11-21 — les parapluies sous la pluie (un ajout désactivable, `AJOUTS.umbrella`)
 import * as RS from "./rosee";   // 2026-11-21 — la rosée du matin et les chemins qu'on y laisse (pur ; dessinée par neige.js ; `AJOUTS.dew`)
 import * as BUE from "./buee";   // 2026-11-21 — la buée du souffle par temps froid (un ajout désactivable, `AJOUTS.breath`) — ⚠️ `BU`, ce sont les buis
 import * as HMA from "./maisonArt";    // 2026-10-16 — son dessin : sols et murs au canevas, faces coupées, la liste triée d'un niveau
@@ -979,7 +983,95 @@ const SMALL_FOLK = { on: false };
    (cet écran, retenu par machine comme le cran de zoom ; rien ne part sur le réseau), lu par la boucle de rendu et par le menu dev
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
-const AJOUTS = { clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true };
+const AJOUTS = { clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true };
+/* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
+   choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
+const SV_LAST_DIG = new Map();
+const SV_BLANK = SV.blank();
+function pixRows(ctx, x, y, rows, pal) {
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const c = pal[rows[j][i]]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i, y + j, 1, 1); } }
+}
+// la lettre d'un donneur : une enveloppe au cachet rouge (il a quelque chose à demander) ou doré (il attend qu'on revienne)
+function drawServiceLetter(ctx, cx, y, gold, t) {
+  const yy = Math.round(y + Math.sin(t * 3.2) * 1.2);
+  pixRows(ctx, Math.round(cx) - 4, yy, ["BBBBBBBBB", "BFWWWWWFB", "BWFWWWFWB", "BWWFSFWWB", "BWWWWWWWB", "BBBBBBBBB"],
+    { B: "#5a3d24", W: "#f3e9d0", F: "#d4c29a", S: gold ? "#e2b23c" : "#c0392b" });
+}
+// une affiche du tournoi : papier, bandeau rouge, deux lignes, la punaise
+function drawServicePoster(ctx, x, y) {
+  pixRows(ctx, Math.round(x), Math.round(y), [".P...", "RRRRR", "WWWWW", "WKKKW", "WWWWW", "WKKWW", "WWWWW"], { P: "#3a6ea5", R: "#c0392b", W: "#f1e8d2", K: "#6b5a45" });
+}
+// 2026-11-22 (lot 2) — un lieu à trouver : un cercle de points au sol, qui respire (comme un repère qu'on aurait tracé à la craie)
+function drawServiceRing(ctx, cx, cy, t) {
+  const a = 0.38 + 0.3 * (0.5 + 0.5 * Math.sin(t * 3)), n = 14;
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#fff8e6";
+  for (let i = 0; i < n; i++) { const u = (i / n) * Math.PI * 2 + t * 0.4; ctx.fillRect(Math.round(cx + Math.cos(u) * 7), Math.round(cy + Math.sin(u) * 3.5), 1, 1); }
+  ctx.restore();
+}
+// un lampion de papier sur son mât : éteint (papier pâle) ou allumé (orangé, cœur clair) — sa lumière, la nuit, passe par la liste `lights`
+function drawServiceLampion(ctx, x, by, lit, t) {
+  // ⚠️ un premier lampion de 5 × 6 sur un mât de 15 se perdait entre les guirlandes du boulodrome (vu en jeu) : 9 × 11, mât de 24, potence
+  const sway = Math.round(Math.sin(t * 1.3 + x) * 0.7);
+  ctx.fillStyle = "rgba(20,26,16,0.25)"; ctx.fillRect(x - 1, by, 4, 1);
+  ctx.fillStyle = "#5b3d22"; ctx.fillRect(x, by - 24, 2, 24); ctx.fillRect(x, by - 24, 7, 1); ctx.fillStyle = "#7a5530"; ctx.fillRect(x, by - 24, 1, 24);
+  ctx.fillStyle = "#3a2a1c"; ctx.fillRect(x + 6, by - 23, 1, 2);
+  pixRows(ctx, x + 2 + sway, by - 21, ["...KKK...", "..DPPPD..", ".DPLLLPD.", "DPPLWLPPD", "DPLLWLLPD", "DPPLWLPPD", ".DPLLLPD.", "..DPPPD..", "...KKK...", "....T....", "....T...."],
+    lit ? { K: "#3a2a1c", D: "#c9452a", P: "#ef7a36", L: "#ffb057", W: "#fff1b8", T: "#c9452a" } : { K: "#3a2a1c", D: "#a8876a", P: "#dcc6a4", L: "#e9dcc2", W: "#efe5d0", T: "#a8876a" });
+}
+// un jalon de géomètre : un piquet rayé rouge et blanc, un fanion
+function drawServiceStake(ctx, x, by) {
+  ctx.fillStyle = "rgba(20,26,16,0.25)"; ctx.fillRect(x - 1, by, 3, 1);
+  for (let j = 0; j < 10; j++) { ctx.fillStyle = (j >> 1) % 2 ? "#f2efe6" : "#c8323c"; ctx.fillRect(x, by - 10 + j, 1, 1); }
+  ctx.fillStyle = "#c8323c"; ctx.fillRect(x + 1, by - 10, 2, 1); ctx.fillRect(x + 1, by - 9, 1, 1);
+}
+// une bouteille couchée qui flotte : verre vert, reflet, bouchon ; un rond s'ouvre de temps en temps autour d'elle
+function drawServiceBottle(ctx, x, y, t) {
+  const bob = Math.round(Math.sin(t * 2.1) * 0.6);
+  pixRows(ctx, Math.round(x) - 3, Math.round(y) - 1 + bob, [".HGGGc", "GGGGGc"], { G: "#3f8a5e", H: "#9fd8b4", c: "#b08a5a" });
+  const r = (t * 0.6) % 1;
+  if (r < 0.7) { ctx.save(); ctx.globalAlpha = 0.45 * (1 - r / 0.7); ctx.fillStyle = "#dff3ff"; const R = 3 + r * 6;
+    for (let i = 0; i < 10; i++) { const u = (i / 10) * Math.PI * 2; ctx.fillRect(Math.round(x + Math.cos(u) * R), Math.round(y + 1 + Math.sin(u) * R * 0.45), 1, 1); } ctx.restore(); }
+}
+// la borne de Fernand : sous l'herbe (un relief et un éclat, le temps qu'on la cherche), puis dégagée — un granit gravé, sa terre remuée
+function drawServiceBorne(ctx, bx, by, uncovered, frac, t) {
+  if (!uncovered) {
+    const dirt = Math.round(frac * 5);
+    if (dirt) { ctx.fillStyle = "#6e4f33"; ctx.fillRect(bx - 1 - dirt, by - 2, dirt * 2 + 4, 2); ctx.fillStyle = "#8a6544"; ctx.fillRect(bx - dirt, by - 3, dirt * 2 + 2, 1); }
+    if (frac > 0.3) { ctx.fillStyle = "#9a9a92"; ctx.fillRect(bx, by - 3 - Math.round(frac * 3), 3, Math.round(frac * 3) + 1); }
+    if (((t * 0.45) % 1) < 0.12) { ctx.fillStyle = "#fffbe6"; ctx.fillRect(bx + 1, by - 5, 1, 1); ctx.fillRect(bx, by - 4, 3, 1); ctx.fillRect(bx + 1, by - 3, 1, 1); }
+    return;
+  }
+  ctx.fillStyle = "#6e4f33"; ctx.fillRect(bx - 3, by - 1, 9, 2);
+  // une borne de cadastre : un bloc carré trapu, la croix de visée incisée sur le dessus (vu de trois quarts), la face avant gravée
+  // (⚠️ un premier dessin, haut et arrondi, se lisait comme une pierre tombale — vu en jeu)
+  pixRows(ctx, bx - 1, by - 6, ["TTTTT", "TTKTT", "TKKKT", "GGGGG", "GKGKG", "DDDDD"], { T: "#cfcfc6", G: "#a3a39a", D: "#76766e", K: "#5a5a53" });
+}
+// 2026-11-22 — le registre des regards (`regards.js`) : chaque personnage dessiné s'y déclare, chacun y trouve qui regarder
+const REGARDS_REG = RG.makeRegards();
+const UM_PAIRS = new Map();   // 2026-11-22 — le parapluie pour deux : qui s'abrite avec qui, d'une image à l'autre (`UM.duoUmbrella`)
+let REGARDS_TICK = 0;
+/* 2026-11-22 — LA BRUME DU MATIN (`brume.js`) : ce que le terrain de la ferme lui donne, case par case (l'eau fume, les prés moins, les
+   chemins à peine), recalculé toutes les dix secondes au plus (le sol change rarement : un labour, un pont) ; et la nappe cuite (un
+   canevas au pixel d'art, un peu plus grand que la vue), recuite quatre fois par seconde au plus — la brume rampe de 1 px/s. */
+const MIST = { bias: null, biasW: null, biasAt: 0, cv: null, ctx: null, img: null, x0: 0, y0: 0, w: 0, h: 0, at: 0, k: -1 };
+function farmMistBias(w, nowMs) {
+  if (MIST.bias && MIST.biasW === w && nowMs - MIST.biasAt < 10000) return MIST.bias;
+  const W = w.w, H = w.h, b = new Float32Array(W * H), dist = new Uint8Array(W * H).fill(9);
+  for (let i = 0; i < W * H; i++) if (w.ground[i] === C.G_WATER) dist[i] = 0;
+  for (let pass = 0; pass < 4; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (dist[i] <= pass) continue;
+    if ((x > 0 && dist[i - 1] === pass) || (x < W - 1 && dist[i + 1] === pass) || (y > 0 && dist[i - W] === pass) || (y < H - 1 && dist[i + W] === pass)) dist[i] = pass + 1;
+  }
+  for (let i = 0; i < W * H; i++) {
+    const g = w.ground[i];
+    // ce que la case AJOUTE au champ (`BRM.rasterize`) : l'eau fume, la berge un peu, les prés rien, les chemins secs la chassent
+    let v = g === C.G_WATER ? 0.25 : g === C.G_SAND ? 0.14 : g === C.G_GRASS ? 0 : g === C.G_TILLED || g === C.G_WATERED ? -0.03 : g === C.G_PATH ? -0.15 : -0.05;
+    if (g !== C.G_WATER && dist[i] <= 3) v += 0.14 * (1 - dist[i] / 4);   // les abords de l'eau
+    b[i] = v;
+  }
+  MIST.bias = b; MIST.biasW = w; MIST.biasAt = nowMs;
+  return b;
+}
 /* 2026-11-21 — le reflet dans les flaques : les pixels d'une feuille de personnage, lus une fois (une feuille ne change jamais), et le
    petit canevas où l'on compose le reflet (48 × 60 pixels fins, réutilisé par tous). */
 const SHEET_PX = new WeakMap();
@@ -1008,7 +1100,7 @@ const CRANE_DBG = { n: 0 };
 /* 2026-11-21 — LE FONDU AU CHANGEMENT D'ÉTAGE, CHEZ SOI (décidé à la passe du 2026-10-23 : « fondu court (0,25 s) au changement d'étage »,
    `docs/A-JUGER.md`) : la caméra coupait d'un niveau à l'autre d'une image à la suivante. `at` : l'instant du changement (local). */
 const HOME_FADE = { at: 0, MS: 250, A0: 0.9 };
-if (typeof window !== "undefined") { window.__arcardiCranes = GR; window.__arcardiCranesDbg = CRANE_DBG; window.__arcardiBreath = BREATH; window.__arcardiBuee = BUE; }   // `__arcardiBreath` : la buée (à 1 Hz, l'horloge du HUD la réécrit)   // la console et le harnais : `GRUES.ODDS = 1` force un vol par créneau, le temps d'un test
+if (typeof window !== "undefined") { window.__arcardiCranes = GR; window.__arcardiCranesDbg = CRANE_DBG; window.__arcardiBreath = BREATH; window.__arcardiBuee = BUE; window.__arcardiMistSet = (v) => { MIST.force = v; }; window.__arcardiRegards = REGARDS_REG; }   // `__arcardiBreath` : la buée (à 1 Hz, l'horloge du HUD la réécrit)   // la console et le harnais : `GRUES.ODDS = 1` force un vol par créneau, le temps d'un test
 // Les ajouts qui vivent dans un autre module y ont leur drapeau ; on le recopie à chaque lecture et à chaque bascule.
 function syncAjouts() { MA.STEM_UP.on = AJOUTS.stemUp; HMA.VANTAIL.inverse = AJOUTS.doorFlip; PERSO_SOIGNE.on = AJOUTS.persoSoigne; PERSO_SOIGNE.plat = AJOUTS.wardrobeFlat; }
 function readAjouts() {
@@ -2909,6 +3001,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   // posé par `applyPersoStyle` ; celui-ci ne sert qu'à redessiner. 2026-10-31 : une chaîne ("simple", "detaille", "ancien"), plus un booléen.
   // ⚠️ Déclaré APRÈS `sharedRef` : le harnais `app/audit-tmp` vise les crochets d'avant par leur distance.
   const [persoHdUi, setPersoHdUi] = useState("simple");
+  const [svPanel, setSvPanel] = useState(null);   // 2026-11-22 — le dialogue d'un service ({ giver, after }) ; ⚠️ après `sharedRef` (voir plus haut)
   /* 2026-10-31 — LE SEUL ÉCRIVAIN DU STYLE (voir `PERSO_HD`) : l'état partagé, sa copie de module, la fabrique des feuilles, l'interface.
      Appelée partout où l'état partagé arrive (chargement, instantané d'un arrivant, `p.state`) et chez l'hôte par `devPersoStyle`.
      Une valeur inconnue ou absente (une sauvegarde d'avant) = "simple", le défaut voulu. */
@@ -3983,7 +4076,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         // (426)/wardrobe (427) : un champ de plus dans le JSON, aucune migration.
         bushTrim: (saved && saved.bushTrim) || {},
         rinkRec: (saved && saved.rinkRec) || null, rink: null, boulo: null,   // 2026-10-05 (nuit) : les records de la patinoire (la session, elle, ne survit pas)
-        bouloBilan: (saved && saved.bouloBilan) || {},   // 2026-11-01 (lot 4) : le bilan de chaque joueur contre chaque bouliste, et le jour de sa dernière prime (`BL.solder`) — un champ de plus dans le JSON, aucune migration
+        bouloBilan: (saved && saved.bouloBilan) || {},
+        services: (saved && saved.services) || null,   // 2026-11-22 — les services (services.js) : même chemin, aucune migration   // 2026-11-01 (lot 4) : le bilan de chaque joueur contre chaque bouliste, et le jour de sa dernière prime (`BL.solder`) — un champ de plus dans le JSON, aucune migration
         /* 2026-10-05 — LES BONSHOMMES DE NEIGE (`bonhomme.js`) : un champ de plus dans le JSON
            de `ferme_saves`, comme `townChop`. AUCUNE MIGRATION. `snowRoll` (ce que chacun
            pousse) repart vide : une boule qu'on roulait au moment de la sauvegarde est perdue. */
@@ -4143,6 +4237,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   }, []);
   const addChat = useCallback((from, msg) => {
     const id = ++chatIdRef.current;
+    REGARDS_REG.spoke(from, performance.now());   // 2026-11-22 : ceux qui sont autour se tournent vers qui parle (`regards.js`)
     setChat(cs => {
       const next = [...cs, { id, from, msg }];
       return next.length > 8 ? next.slice(next.length - 8) : next;
@@ -4301,7 +4396,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       decor: E.migrateDecor(payload.decor), // zip 251
       crafts: E.migrateCrafts(payload.crafts), craftStock: E.migrateCraftStock(payload.craftStock), // zip 252
       townChop: payload.townChop || {}, // zip 426
-      rinkRec: payload.rinkRec || null, rink: payload.rink || null, boulo: payload.boulo || null, bouloBilan: payload.bouloBilan || {},   // 2026-10-05 (nuit) : la patinoire
+      rinkRec: payload.rinkRec || null, rink: payload.rink || null, boulo: payload.boulo || null, bouloBilan: payload.bouloBilan || {}, services: payload.services || null,   // 2026-10-05 (nuit) : la patinoire
       snowmen: BN.normalizeSnowmen(payload.snowmen), snowRoll: payload.snowRoll || {},   // 2026-10-05
       wardrobe: payload.wardrobe || {},  // zip 427
       homes: HM.migrateHomes(payload.homes),   // 2026-10-16 (lot 2a) ; 2026-10-17 : recalées si écrites sur le plan de 7 cases
@@ -4973,7 +5068,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          à l'autre (leçon des vergers, zip 398). */
       townChop: s.townChop || {},
       bushTrim: s.bushTrim || {},
-      rinkRec: s.rinkRec || null, rink: s.rink || null, boulo: s.boulo || null, bouloBilan: s.bouloBilan || {},   // 2026-11-01 (lot 4) : le bilan contre les boulistes (sauvegardé : `persistFarm` écrit cet instantané)
+      rinkRec: s.rinkRec || null, rink: s.rink || null, boulo: s.boulo || null, bouloBilan: s.bouloBilan || {}, services: s.services || null,   // 2026-11-01 (lot 4) : le bilan contre les boulistes (sauvegardé : `persistFarm` écrit cet instantané)
         // 2026-10-31 : les parties de boules, pour un arrivant (une sauvegarde rechargée les oublie)   // 2026-10-05 (nuit) : records persistés ; la session voyage avec l'instantané (un arrivant la voit)
       rinkIce: iceSnapshot(),   // 2026-10-06 : l'usure de la glace et l'âge de la passe, pour un arrivant (jamais relus au chargement d'une sauvegarde)
       // 2026-10-05 : les bonshommes de neige, par le même chemin (et ce que chacun pousse, pour un invité qui arrive).
@@ -5322,6 +5417,36 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        Même famille que `devSky` : l'invité demande, l'hôte pose, persiste et diffuse dans `p.state` (aucun message dédié, §3). Ce n'est
        pas un forçage qu'on oublie (§4, « un forçage du menu dev est une dette ») : il se voit sur chaque personnage, et ne touche ni à la
        règle, ni au sol, ni à personne — il n'entre donc pas dans « tout remettre » (`devReset`). Rien ne change : rien ne part. */
+    /* 2026-11-22 — LES SERVICES (`services.js`, docs/PROJETS.md §15) : chaque geste d'un joueur (accepter, coller une affiche, un coup de
+       pelle, rendre compte, livrer, renoncer) est une requête que l'hôte arbitre par le résolveur pur ; le résultat part dans `p.state`
+       (et le sac du fermier, s'il a donné des poissons). Le chat dit à tous ce qui avance. Rien ne part si rien ne change. */
+    if (req.kind === "service") {
+      s.services = SV.norm(s.services);
+      const giver0 = s.services.active ? SV.SERVICES[s.services.active.id].giver : null;
+      // ⚠️ `sid`, pas `id` : le champ `id` d'une requête est écrasé par l'expéditeur (§4) — la mission demandée devenait l'identifiant du joueur
+      const r = SV.resolve(s.services, { act: String(req.act || ""), id: String(req.sid || ""), place: String(req.place || ""), giver: String(req.giver || "") },
+        { day: s.day || 1, hour: E.gameTimeMin(s.dayStartAt, Date.now()) / 60, inv: f.inv, by: f.id, now: Date.now(), lastDig: SV_LAST_DIG });
+      if (!r.ok) return;
+      if (r.pay) s.money += r.pay;
+      if (r.invChanged) out.farmer = { id: f.id, energy: f.energy, tools: f.tools, inv: f.inv };
+      out.state = shareState();
+      const LS = L.services, ch = r.chat, nm = (id) => (BL.membre(id) || {}).nom || "";
+      if (ch) {
+        const g = ch.id ? SV.SERVICES[ch.id].giver : giver0, t = ch.id ? LS.title[ch.id] : "";
+        if (ch.key === "accept") broadcastChat("📜", LS.chat.accept(f.name, nm(g), t));
+        else if (ch.key === "post") broadcastChat("📌", LS.chat.post(f.name, LS.place[ch.place]));
+        else if (ch.key === "dug") broadcastChat("🪨", LS.chat.dug(f.name));
+        else if (ch.key === "gave") broadcastChat("🐟", LS.chat.gave(f.name, ch.n));
+        else if (ch.key === "visit" && LS.chat.visit[ch.id]) broadcastChat(ch.id === "lampions" ? "🏮" : ch.id === "jalons" ? "🚩" : "🍾", LS.chat.visit[ch.id](f.name));
+        else if (ch.key === "drop") broadcastChat("📜", LS.chat.drop(f.name, t));
+        else if (ch.key === "done") broadcastChat("🤝", LS.chat.done(nm(g), ch.n));
+      }
+      if (r.gift) broadcastChat("🎁", LS.chat.gift(nm(giver0), f.name, svGiftName(r.gift)));
+      if (r.contact) broadcastChat("📇", LS.chat.contact(nm(giver0), nm(r.contact)));
+      dirtyRef.current = true;
+      hostFlushOut(out, f, null);
+      return;
+    }
     if (req.kind === "devPersoStyle") {
       if (!PERSO_STYLES.includes(req.style) || req.style === (s.persoStyle || "simple")) return;
       applyPersoStyle(req.style);
@@ -10204,6 +10329,17 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
      le ciel de l'instant `W` et celui de l'aube (une gelée posée par une nuit claire ne
      part pas parce qu'un nuage passe). Au niveau du COMPOSANT (et pas dans la boucle) :
      la ville et la ferme la lisent l'une et l'autre. */
+  /* 2026-11-22 — LA BRUME DE CE MATIN (`brume.js`), même geste que `dewNow` (0 quand l'ajout est éteint). */
+  function brumeNow(place, W, snowCm) {
+    if (!AJOUTS.mist) return 0;
+    const sh = sharedRef.current, now = Date.now(), day = sh.day || 1, ds = sh.dayStartAt || now;
+    const h = (C.DAY_START_MIN + Math.min(1, Math.max(0, (now - ds) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN)) / 60;
+    const tag = E.seasonTagAt(ds);
+    const Wd = WX.weatherAt(day, C.DAY_START_MIN, tag, sh.forcedWeather || null, place);
+    const k = typeof MIST.force === "number" ? MIST.force : BRM.brumeOf(day, h, WX.sunHoursOfTag(tag)[0], tag, W, Wd, snowCm, 0);
+    if (typeof window !== "undefined") window.__arcardiMist = { k, force: MIST.force };   // le harnais lit la valeur (et pose `MIST.force` par `__arcardiMistSet`)
+    return k;
+  }
   /* 2026-11-21 — LA ROSÉE À L'INSTANT (`rosee.js`), même geste que `frostNow` : l'heure de jeu, la saison, le ciel de l'instant et celui
      de l'aube, la neige au sol. Rien quand l'ajout est éteint (`AJOUTS.dew`) : la couche de la neige ne se bâtit alors pas pour elle. */
   function dewNow(place, W, snowCm) {
@@ -10323,7 +10459,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
      un scalaire partagé qui change rarement. Un canal à lui coûterait un
      `send` de plus par changement (§3 : seul le NOMBRE de send est facturé),
      un champ de plus à réconcilier, et un point de divergence de plus. */
-  function shareState() { const s = sharedRef.current; return { money: s.money, day: s.day, dayStartAt: s.dayStartAt, totalEarned: s.totalEarned, forcedWorld: s.forcedWorld || null, churchCandles: s.churchCandles | 0, forcedWeather: s.forcedWeather || null, forcedSeason: s.forcedSeason || null, forcedSeasonP: s.forcedSeasonP == null ? null : s.forcedSeasonP, persoStyle: s.persoStyle || null }; }
+  function shareState() { const s = sharedRef.current; return { money: s.money, day: s.day, dayStartAt: s.dayStartAt, totalEarned: s.totalEarned, forcedWorld: s.forcedWorld || null, churchCandles: s.churchCandles | 0, forcedWeather: s.forcedWeather || null, forcedSeason: s.forcedSeason || null, forcedSeasonP: s.forcedSeasonP == null ? null : s.forcedSeasonP, persoStyle: s.persoStyle || null, services: s.services || null }; }
   function toolName(k) { return (lang === "en" ? C.TOOL_NAMES_EN : C.TOOL_NAMES)[k]; }
 
   // -------- Tous : application des deltas reçus --------
@@ -10504,7 +10640,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     // le moteur à jour ; le changement d'index qui en découle est ensuite
     // ramassé par la détection de rotation déjà en place (passageAppliedIdxRef),
     // qui purge les breloques, les monstres et le cache de carte toute seule.
-    if (p.state) { const s = sharedRef.current; s.money = p.state.money; s.day = p.state.day; s.dayStartAt = p.state.dayStartAt; s.totalEarned = p.state.totalEarned; applyForcedWorld(p.state.forcedWorld); applyForcedSky(p.state.forcedWeather, p.state.forcedSeason, p.state.forcedSeasonP); if ("persoStyle" in p.state) applyPersoStyle(p.state.persoStyle); if (typeof p.state.churchCandles === "number") s.churchCandles = p.state.churchCandles; setHud(h => ({ ...h, money: s.money, day: s.day })); }
+    if (p.state) { const s = sharedRef.current; s.money = p.state.money; s.day = p.state.day; s.dayStartAt = p.state.dayStartAt; s.totalEarned = p.state.totalEarned; applyForcedWorld(p.state.forcedWorld); applyForcedSky(p.state.forcedWeather, p.state.forcedSeason, p.state.forcedSeasonP); if ("persoStyle" in p.state) applyPersoStyle(p.state.persoStyle); if ("services" in p.state) s.services = p.state.services; if (typeof p.state.churchCandles === "number") s.churchCandles = p.state.churchCandles; setHud(h => ({ ...h, money: s.money, day: s.day })); }
     // 2026-10-04 — leurs patins, pour la pose qu'on leur voit sur la glace (`remoteHasSkates`).
     if (p.farmer && p.farmer.id !== me.id && p.farmer.inv) {
       const rs = playersRef.current.get(p.farmer.id);
@@ -14085,12 +14221,143 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     }
     return null;
   }
-  function bouloPromptKey() { const n = bouloNear(); return !n ? null : n.kind === "defi" ? (n.busy ? "bouloBusyHab:" : "bouloDefi:") + n.name : n.kind === "join" ? "bouloJoin:" + n.name : n.kind === "snow" ? "bouloSnow" : "bouloOpen"; }
+  function bouloPromptKey() { const n = bouloNear(); return !n ? null : n.kind === "defi" ? (svTalkable(n.hab) ? "service:" + n.hab : (n.busy ? "bouloBusyHab:" : "bouloDefi:") + n.name) : n.kind === "join" ? "bouloJoin:" + n.name : n.kind === "snow" ? "bouloSnow" : "bouloOpen"; }
+  /* 2026-11-22 — LES SERVICES, CÔTÉ JOUEUR : ce qu'on peut faire ici et maintenant (lu dans l'état partagé, jamais deviné). */
+  function svTalkable(giver) {
+    if (!AJOUTS.services) return false;
+    const st = sharedRef.current.services || SV_BLANK, a = st.active;
+    return !!SV.offerOf(st, giver) || !!(a && SV.SERVICES[a.id] && SV.SERVICES[a.id].giver === giver);
+  }
+  function svPostKey(place) {
+    if (!AJOUTS.services) return null;
+    const o = SV.objective(sharedRef.current.services || SV_BLANK);
+    return o && o.kind === "post" && o.places.includes(place) ? "servicePost:" + place : null;
+  }
+  /* La borne de Fernand : « au bord de ta rivière, à trois pas de l'eau » — la première rangée, en descendant depuis la maison, où
+     trois cases d'herbe touchent l'eau par l'ouest ; lue dans LA carte de cette ferme (une autre ferme a sa rivière ailleurs). */
+  const svBorneMemo = useRef({ w: null, spot: null });
+  function svBorneSpot() {
+    const w = worldRef.current, mm = svBorneMemo.current;
+    if (!w) return null;
+    if (mm.w === w) return mm.spot;
+    let spot = null;
+    for (let y = 52; y < Math.min(w.h, 90) && !spot; y++) {
+      let xw = -1;
+      for (let x = 50; x < w.w; x++) if (w.ground[y * w.w + x] === C.G_WATER) { xw = x; break; }
+      if (xw < 0) continue;
+      const bx = xw - 3;
+      // de l'herbe (ou du sable) jusqu'à l'eau, et RIEN autour sur trois cases de large et deux de profond : un buisson planté juste au sud
+      // la cachait (vu en jeu) — une borne qu'on doit chercher doit pouvoir se voir une fois qu'on est dessus
+      const clear = (x, yy) => yy < w.h && !w.objects[yy * w.w + x];
+      if ([bx, bx + 1, bx + 2].every((x) => w.ground[y * w.w + x] === C.G_GRASS || w.ground[y * w.w + x] === C.G_SAND)
+        && [bx - 1, bx, bx + 1].every((x) => clear(x, y) && clear(x, y + 1) && clear(x, y - 1))) spot = { x: bx, y };
+    }
+    mm.w = w; mm.spot = spot;
+    return spot;
+  }
+  function svDigNear() {
+    if (!AJOUTS.services) return false;
+    const o = SV.objective(sharedRef.current.services || SV_BLANK), m = meRef.current;
+    if (!o || o.kind !== "dig" || !m || (m.zone || "farm") !== "farm") return false;
+    const sp = svBorneSpot();
+    return !!sp && Math.hypot(C.footX(m.x) - (sp.x + 0.5), C.footY(m.y) - (sp.y + 0.5)) < 1.5;
+  }
+  function sendSv(a) { sendReq({ kind: "service", ...a }); }
+  /* 2026-11-22 (lot 2) — LES LIEUX DES MISSIONS « visit ». Les lampions : trois mâts au bord nord du boulodrome (la ville est
+     générée d'une graine fixe : des cases écrites). Les jalons et la bouteille : lus dans LA carte de cette ferme — trois cases d'herbe
+     libres, quatre pas entre chaque, dans le pré au sud-est de la maison ; la bouteille dans l'eau, contre une berge où l'on peut se tenir. */
+  const svSpotsMemo = useRef({ w: null, farm: null });
+  function svFarmSpots() {
+    const w = worldRef.current, mm = svSpotsMemo.current;
+    if (!w) return null;
+    if (mm.w === w) return mm.farm;
+    const free3 = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= w.w || yy >= w.h || w.objects[yy * w.w + xx] || w.ground[yy * w.w + xx] !== C.G_GRASS) return false; } return true; };
+    let stakes = null;
+    for (let y = 44; y < Math.min(w.h - 2, 84) && !stakes; y++) for (let x = 48; x < 80 && !stakes; x++) if (free3(x, y) && free3(x + 4, y) && free3(x + 8, y)) stakes = [{ x, y }, { x: x + 4, y }, { x: x + 8, y }];
+    const b = svBorneSpot();
+    let bottle = null;
+    for (let y = (b ? b.y + 6 : 62); y < Math.min(w.h, 110) && !bottle; y++) {
+      let xw = -1;
+      for (let x = 50; x < w.w; x++) if (w.ground[y * w.w + x] === C.G_WATER) { xw = x; break; }
+      if (xw < 1) continue;
+      const g = w.ground[y * w.w + xw - 1];
+      if ((g === C.G_GRASS || g === C.G_SAND) && !w.objects[y * w.w + xw - 1]) bottle = { x: xw + 0.3, y: y + 0.55 };
+    }
+    mm.w = w; mm.farm = { stake1: stakes && stakes[0], stake2: stakes && stakes[1], stake3: stakes && stakes[2], bottle };
+    return mm.farm;
+  }
+  const SV_LAMPS = { lamp1: { x: 104.75, y: 38.4 }, lamp2: { x: 108.75, y: 38.4 }, lamp3: { x: 112.75, y: 38.4 } };   // dans les intervalles entre les bancs du nord
+  function svSpotOf(id) {
+    if (SV_LAMPS[id]) return { zone: "town", ...SV_LAMPS[id] };
+    const f = svFarmSpots(), q = f && f[id];
+    return q ? { zone: "farm", x: id === "bottle" ? q.x : q.x + 0.5, y: id === "bottle" ? q.y : q.y + 0.5 } : null;
+  }
+  function svHourNow() { return E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()) / 60; }
+  // un lampion est allumé le soir où on l'a allumé, puis CHAQUE soir (de 18 h à la fin de la nuit) une fois le service rendu : le club a pris l'habitude
+  function svLampLit(id) {
+    const svs = sharedRef.current.services, h = svHourNow();
+    if (!svs) return false;
+    if (svs.marks && svs.marks[id] === (sharedRef.current.day || 1)) return true;
+    return !!(svs.done && svs.done.lampions && (h >= 18 || h < 5));
+  }
+  // les lampions se voient dès que la mission existe (le club les a posés), éteints tant qu'on ne les allume pas
+  function svLampsShown() { const svs = sharedRef.current.services; return !!(svs && svs.done && svs.done.soupe); }
+  function svVisitNear() {
+    if (!AJOUTS.services) return null;
+    const o = SV.objective(sharedRef.current.services || SV_BLANK), m = meRef.current;
+    if (!o || o.kind !== "visit" || !m) return null;
+    const z = m.zone || "farm";
+    let best = null, bd = 1.6;
+    for (const id of o.spots) {
+      const sp = svSpotOf(id);
+      if (!sp || sp.zone !== z) continue;
+      const d = Math.hypot(C.footX(m.x) - sp.x, C.footY(m.y) - sp.y);
+      if (d < bd) { bd = d; best = id; }
+    }
+    return best ? { spot: best, id: o.id, early: !!(o.from && svHourNow() < o.from) } : null;
+  }
+  function svGiftName(id) { const d = C.UNIQUE_DECORATIONS.find((x) => x.id === id); return d ? (lang === "en" ? d.nameEn : d.name) : ""; }
+  function svFishCount() { const inv = myInv; return inv && Array.isArray(inv.fish) ? inv.fish.reduce((t, v) => t + (v | 0), 0) : 0; }
+  /* Le modèle de vue du dialogue (`ServicePanel`). `panel.after` : la mission qu'on vient de rendre (on affiche les remerciements). */
+  function svPanelVM(panel) {
+    if (!panel) return null;
+    const st = sharedRef.current.services || SV_BLANK, g = panel.giver, S = L.services, c = BL.membre(g);
+    if (!c) return null;
+    const busy = !!bouloHabSess(g, bouloRef.current.view), base = { name: c.nom, canDefi: !busy };
+    if (panel.after) {
+      const id = panel.after, done = !!(st.done && st.done[id]);
+      return { ...base, after: true, title: S.title[id], lines: done ? [S.thanks[id], S.contact[id]] : ["…"], reward: done ? S.reward(svGiftName(SV.SERVICES[id].gift), SV.SERVICES[id].pay) : null };
+    }
+    const offer = SV.offerOf(st, g);
+    if (offer) return { ...base, title: S.title[offer], lines: S.offer[offer], reward: S.reward(svGiftName(SV.SERVICES[offer].gift), SV.SERVICES[offer].pay), canAccept: true };
+    const a = st.active;
+    if (!a || SV.SERVICES[a.id].giver !== g) return null;
+    const k = SV.stepOf(st);
+    if (k.kind === "return") return { ...base, title: S.title[a.id], lines: [S.waiting[a.id]], canTurnin: true, canDrop: true };
+    if (k.kind === "deliver") {
+      const fish = svFishCount(), left = k.n - (a.given | 0);
+      return { ...base, title: S.title[a.id], lines: a.given ? [S.waiting[a.id]] : S.offer[a.id].slice(-1), canGive: fish > 0, giveN: Math.min(fish, left), note: fish > 0 ? null : S.noFish, canDrop: true };
+    }
+    return { ...base, title: S.title[a.id], lines: [S.waiting[a.id]], note: S.notYet, canDrop: true };
+  }
+  /* Le bandeau : la mission en cours et son objectif, en une ligne. */
+  function svHudText() {
+    if (!AJOUTS.services) return null;
+    const st = sharedRef.current.services;
+    const o = st && SV.objective(st);
+    if (!o) return null;
+    const S = L.services, gname = (BL.membre(o.giver) || {}).nom || "";
+    const t = o.kind === "post" ? S.obj.post(o.places.map((p) => S.place[p]).join(", "), o.have, o.need)
+      : o.kind === "return" ? S.obj.return(gname) : o.kind === "dig" ? S.obj.dig(o.have, o.need)
+      : o.kind === "visit" ? S.obj.visit[o.id](o.have, o.need, !!(o.from && svHourNow() < o.from)) : S.obj.deliver(o.have, o.need);
+    return { title: S.title[o.id], text: t };
+  }
   function bouloTryE() {
     if (bouloInGame()) return true;
     const n = bouloNear();
     if (!n) return false;
-    if (n.kind === "defi") { if (n.busy) pushToast(L.bouloHabBusy(n.name)); else bouloRef.current.panel = { defi: n.hab }; }   // lot 4
+    if (n.kind === "defi" && svTalkable(n.hab)) setSvPanel({ giver: n.hab });   // 2026-11-22 : un bouliste qui a un service à proposer (ou qui attend) parle d'abord
+    else if (n.kind === "defi") { if (n.busy) pushToast(L.bouloHabBusy(n.name)); else bouloRef.current.panel = { defi: n.hab }; }   // lot 4
     else if (n.kind === "open") bouloRef.current.panel = { k: n.k };
     else if (n.kind === "join") sendReq({ kind: "bouloJoin", k: n.k });
     else pushToast(L.bouloSnow);
@@ -21047,6 +21314,28 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       if (zmFracF) ctx.setTransform(zmF, 0, 0, zmF, -camSxF, -camSyF);   // FIX-001 : la transformation commune, rendue
       /* 2026-11-21 — LES GOUTTES DE ROSÉE AU SOLEIL, sur la ferme (la ville a les siennes avec les paillettes de la neige) : les éclats
          que la couche a posés (`glints`, quatrième champ à 1), chacun à sa phase — jamais un tirage à chaque image. */
+      /* 2026-11-22 — LA BRUME DU MATIN (`brume.js`) : après le sol, AVANT tout ce qui se dresse (les arbres, la maison, les gens en
+         sortent). La nappe est cuite au pixel d'art sur un rectangle un peu plus grand que la vue, et posée à sa place dans le monde. */
+      if (AJOUTS.mist) {
+        const kM = brumeNow("farm", WsnF, fSnowPk.g), nowM = Date.now();
+        if (kM > 0.01) {
+          const CM = BRM.BRUME.CELL, rx = Math.floor((x0 - 2) * T / CM) * CM, ry = Math.floor((y0 - 2) * T / CM) * CM;
+          const rw = Math.ceil(((x1 + 3) * T - rx) / CM) * CM, rh = Math.ceil(((y1 + 3) * T - ry) / CM) * CM;
+          const inside = MIST.cv && rx >= MIST.x0 && ry >= MIST.y0 && rx + rw <= MIST.x0 + MIST.w && ry + rh <= MIST.y0 + MIST.h;
+          if (!inside || nowM - MIST.at > 250 || Math.abs(kM - MIST.k) > 0.02) {
+            const mw = rw + 8 * CM, mh = rh + 8 * CM, mx = rx - 4 * CM, my = ry - 4 * CM;   // une marge : la caméra peut glisser sans recuire
+            if (!MIST.cv || MIST.cv.width !== mw || MIST.cv.height !== mh) {
+              MIST.cv = document.createElement("canvas"); MIST.cv.width = mw; MIST.cv.height = mh;
+              MIST.ctx = MIST.cv.getContext("2d"); MIST.img = MIST.ctx.createImageData(mw, mh);
+            }
+            const bias = farmMistBias(w, nowM);
+            BRM.rasterize(MIST.img.data, mw, mh, mx, my, kM, (nowM % 1e9) / 1000, (tx, ty) => (tx < 0 || ty < 0 || tx >= w.w || ty >= w.h ? 0 : bias[ty * w.w + tx]), 0);
+            MIST.ctx.putImageData(MIST.img, 0, 0);
+            MIST.x0 = mx; MIST.y0 = my; MIST.w = mw; MIST.h = mh; MIST.at = nowM; MIST.k = kM;
+          }
+          ctx.drawImage(MIST.cv, MIST.x0, MIST.y0);
+        }
+      }
       if (fSnowF && AJOUTS.dew && dwF.sun + dwF.shade > 0.1) {
         const Wg = wxFrame(), hrG = (C.DAY_START_MIN + Math.min(1, Math.max(0, (Date.now() - (sharedRef.current.dayStartAt || Date.now())) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN)) / 60;
         const sunG = NG.sunAt(hrG, fSnowSeason) * Math.max(0, 1 - 1.5 * Wg.dark);
@@ -21844,6 +22133,21 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           drawBuildingFooting(ctx, cx, gy, sprites.station.width / 2);
         } });
         draws.push({ y: (C.STATION_SIGN.y + 1) * T, fn: () => ctx.drawImage(sprites.signBoard, C.STATION_SIGN.x * T - 1, C.STATION_SIGN.y * T - 6) });
+        // 2026-11-22 — l'affiche du tournoi, collée sur l'enseigne de la gare (les services) ; elle reste une semaine
+        { const svs = sharedRef.current.services, pd = svs && svs.posters && svs.posters.station;
+          if (AJOUTS.services && pd && (sharedRef.current.day || 1) - pd < 7) draws.push({ y: (C.STATION_SIGN.y + 1) * T + 0.01, fn: () => drawServicePoster(ctx, C.STATION_SIGN.x * T + 5, C.STATION_SIGN.y * T - 3) }); }
+        // 2026-11-22 (lot 2) — les cercles des lieux à trouver, les jalons plantés (pour de bon), la bouteille qui flotte
+        if (AJOUTS.services) {
+          const svs = sharedRef.current.services || SV_BLANK, o = SV.objective(svs), fs = svFarmSpots(), tS = performance.now() / 1000, mk = svs.marks || {};
+          if (fs) {
+            for (const id of ["stake1", "stake2", "stake3"]) { const q = fs[id]; if (q && mk[id]) draws.push({ y: (q.y + 1) * T - 4, fn: () => drawServiceStake(ctx, q.x * T + 8, (q.y + 1) * T - 5) }); }
+            if (fs.bottle && svs.done && svs.done.jalons && !mk.bottle) draws.push({ y: (fs.bottle.y) * T, fn: () => drawServiceBottle(ctx, fs.bottle.x * T, fs.bottle.y * T, tS) });
+            if (o && o.kind === "visit") for (const id of o.spots) { const sp = svSpotOf(id); if (sp && sp.zone === "farm") draws.push({ y: sp.y * T - 6, fn: () => drawServiceRing(ctx, sp.x * T, sp.y * T + (id === "bottle" ? 0 : 1), tS) }); }
+          }
+        }
+        // la borne de Fernand : à chercher pendant la mission, puis dégagée pour de bon
+        { const svs = sharedRef.current.services, o = svs && SV.objective(svs), sp = AJOUTS.services && ((svs && svs.borne) || (o && o.kind === "dig")) ? svBorneSpot() : null;
+          if (sp) draws.push({ y: (sp.y + 1) * T - 1, fn: () => drawServiceBorne(ctx, sp.x * T + 6, (sp.y + 1) * T - 2, !!svs.borne, o && o.kind === "dig" ? o.have / o.need : 1, performance.now() / 1000) }); }
         /* ⚠️⚠️ ZIP 442 — LA BORNE D'ORIGINE DU CADASTRE, AU PIED DE LA GARE.
            C'est le seul objet de l'enquête qui vive à la ferme, et le seul
            décor de ce chantier qui ne soit pas un prop : la ferme n'a pas de
@@ -22863,8 +23167,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       let pk = null;
       const cauldronTile = findCauldronTile();
       if (heldAnimalRef.current !== -1) pk = "sellAnimal";
+      else if (svDigNear()) pk = "serviceDig";   // 2026-11-22 : la borne de Fernand (les services)
+      else if (svVisitNear()) { const v = svVisitNear(); pk = v.early ? "serviceEarly" : "serviceVisit:" + v.id; }   // lot 2 : jalons, bouteille
       else if (nearTile(C.SHOP)) pk = "shop"; else if (nearTile(C.BIN)) pk = "bin";
-      else if (nearTile(C.STATION_SIGN)) pk = "station"; // 2026-07 station update
+      else if (nearTile(C.STATION_SIGN)) pk = svPostKey("station") || "station"; // 2026-07 station update
       else if (nearTile(C.TRAIN_BOARD)) pk = "trainRide"; // Valley Town (zip 234)
       // Zip 233: sleep prompt removed with the townhall sleep option; the
       // visitor prompt carries the nearest rid so the label can name them.
@@ -28540,6 +28846,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
               else { ctx.imageSmoothingQuality = "high"; ctx.drawImage(hi, sx, sy, hi.width * k, hi.height * k); }
               ctx.restore();
               if (snowOver) drawSnowOverlay(snowOver, cxp - img.width / 2, by - img.height);
+              // 2026-11-22 — l'affiche du tournoi, au coin du tableau (les services) ; elle reste une semaine
+              { const svs = sharedRef.current.services, pd = svs && svs.posters && svs.posters.news;
+                if (AJOUTS.services && pd && (sharedRef.current.day || 1) - pd < 7) drawServicePoster(ctx, cxp + img.width * 0.16, by - img.height * 0.72); }
               return;
             }
           }
@@ -29106,6 +29415,15 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       for (const mk of Object.keys(C.TOWN_SHOP_MODELS)) queueTownShop(mk);
       // Station sign (ride back to the farm), reusing the farm's ad board sprite.
       draws.push({ y: (C.TOWN_STATION_SIGN.y + 1) * T, fn: () => ctx.drawImage(sprites.signBoard, C.TOWN_STATION_SIGN.x * T - 1, C.TOWN_STATION_SIGN.y * T - 6) });
+      // 2026-11-22 (lot 2) — les lampions du boulodrome (éteints, puis allumés) et, pendant la mission, leurs cercles
+      if (AJOUTS.services && svLampsShown()) {
+        const tL = performance.now() / 1000, oL = SV.objective(sharedRef.current.services || SV_BLANK);
+        for (const id of Object.keys(SV_LAMPS)) {
+          const q = SV_LAMPS[id], lit = svLampLit(id);
+          draws.push({ y: q.y * T, fn: () => drawServiceLampion(ctx, Math.round(q.x * T), Math.round(q.y * T), lit, tL) });
+          if (oL && oL.kind === "visit" && oL.spots.includes(id)) draws.push({ y: q.y * T - 8, fn: () => drawServiceRing(ctx, q.x * T + 2, q.y * T + 1, tL) });
+        }
+      }
       /* ╔════════════════════════════════════════════════════════════════════
          ║ ZIP 427 — LES RÉSIDENTS DE VALLEY TOWN, ET LEUR FAMILLE.
          ╚════════════════════════════════════════════════════════════════════
@@ -30578,6 +30896,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           lights.push({ x: pr.x + 0.5, y: pr.y + 0.4 - elAt(pr.x, pr.y) * EP / T, r: C.TORCH_LIGHT_RADIUS * 1.15, c: "torch", k: torchFlicker(pr.x * 1.3 + pr.y) });
         }
         for (const bl of buntingLights) lights.push({ x: bl.x, y: bl.y - bl.lift * EP / T, r: 1.8, c: "lamp", k: 0.45 });
+        // 2026-11-22 (lot 2) — les lampions du boulodrome, allumés (le soir de la mission, puis chaque soir une fois le service rendu)
+        if (AJOUTS.services) for (const id of Object.keys(SV_LAMPS)) if (svLampLit(id)) { const q = SV_LAMPS[id]; lights.push({ x: q.x + 0.35, y: q.y - 1.0, r: 3.2, c: "torch", k: 0.92 + 0.08 * Math.sin(performance.now() / 260 + q.x) }); }
         /* 2026-10-05 (nuit) — LA PATINOIRE ÉCLAIRÉE : la lanterne de chaque mât (une flaque, un verre), et sous chaque
            guirlande allumée, cinq flaques douces posées sur la glace, sous le fil (il pend à ~3 cases de haut). */
         for (const pr of (tw.props || [])) {
@@ -30746,6 +31066,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       if (tw2 && (tw2.phase === "riding" || tw2.phase === "asking")) tpk = null;
       else if (rideRef.current) tpk = null;   // 2026-10-13 (soir) — monté : les boutons de la monture disent tout ; E ne fait rien en roulant
       else if (bouloInGame()) tpk = null;   // 2026-10-31 — en partie de boules : l'ardoise dit tout, E ne fait rien
+      else if (svVisitNear()) { const v = svVisitNear(); tpk = v.early ? "serviceEarly" : "serviceVisit:" + v.id; }   // 2026-11-22 (lot 2) : les lampions, AVANT le boulodrome
       else if (bouloNear()) tpk = bouloPromptKey();   // … et au boulodrome, ouvrir ou rejoindre une partie (même ordre que la touche E)
       else if (tw2 && (tw2.phase === "waiting" || tw2.phase === "parked") && Math.hypot(m.x - tw2.x, m.y - tw2.y) <= C.TAXI_BOARD_R + 0.9) tpk = "taxiBoard";
       else if (m.sitOn) tpk = "townStand";
@@ -30765,7 +31086,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       else if (nearBuildingDoor(C.TOWN_BOUTIQUE)) tpk = { neutre: "townBoutiqueShut", travaux: "townBoutiqueWorks", ouverte: "townBoutique", fermee: "townBoutiqueOff" }[garfieldStageNow()];
       else if (nearBuildingDoor(C.TOWN_SALON)) tpk = { neutre: "townSalonShut", travaux: "townSalonWorks", relache: "townSalonOff", ferme: "townSalonOff", ouvert: "townSalon" }[salonStageNow()];
       else if (nearMarket()) tpk = "townMarket";
-      else if (nearTownProp("newsBoard", 1.7)) tpk = "townNews";
+      else if (nearTownProp("newsBoard", 1.7)) tpk = svPostKey("news") || "townNews";
       else if (faunaNearby()) tpk = faunaNearby().key;         // 2026-09-26 — avant le banc, même ordre que la touche E
       else if (nearTownProp("bench", 1.2)) tpk = "townBench";
       else if (starNearby()) tpk = "star:" + starNearby().p;   // zip 444 — même ordre que la touche E
@@ -34252,6 +34573,23 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       }
     }
     function drawCharacter(p, isSelf) {
+      /* 2026-11-22 — ON SE REGARDE (`regards.js`, `AJOUTS.regards`) : la direction DESSINÉE (et elle seule : ni la position, ni celle
+         du jeu, ni le réseau) se tourne vers un voisin arrêté, vers qui vient d'écrire au chat, ou — pour un habitant — vers le joueur
+         qui passe. Remplacée ICI, avant tout le reste : le corps, l'ombre, le reflet, le parapluie et la buée suivent ensemble. Le
+         registre ne s'écrit qu'à la passe principale (la passe des ombres et des reflets rejoue le dessin : elle lit, sans écrire). */
+      if ((AJOUTS.regards || AJOUTS.umbrella) && p) {   // le registre sert aussi au parapluie pour deux (qui est à côté de qui)
+        const nowR = performance.now(), idR = p.id || p.name;
+        if (!reflecting) {
+          const onHorse = !!p.mount || (sharedRef.current.horses || []).some((h) => h.rider === p.id || h.rider2 === p.id);
+          const busyR = !!(p.sit || p.sitOn || p.skate || p.ride || p.slip || p.dig || p.cast || p.haul || p.fishing || p.sleeping || onHorse
+            || (isSelf && (actAnimRef.current > 0 || rodArmedRef.current)) || bouloPoseOf(p, isSelf));
+          REGARDS_REG.see(idR, { x: p.x, y: p.y, dir: p.dir, moving: !!p.moving, isPlayer: isSelf || playersRef.current.has(p.id), name: p.name,
+            busy: busyR, zone: (meRef.current && meRef.current.zone) || "farm" }, nowR);
+          if ((++REGARDS_TICK & 1023) === 0) REGARDS_REG.prune(nowR);
+        }
+        const ld = AJOUTS.regards ? REGARDS_REG.lookDir(idR, nowR) : null;
+        if (ld != null && ld !== p.dir) p = { ...p, dir: ld };
+      }
       const sprites = spritesRef.current;
       const sheet = sprites.getChar(p.gender, p.outfit, p.overalls, p.cap, p.beeSuit, p.plaid, p.cheeseHat, p.sugarWorker, p.look);
       /* Les joueurs (visage de joueur), et depuis le lot A (2026-10-23) TOUS les autres : habitants, artisans, Carla, Léo, Froufrou,
@@ -34490,8 +34828,16 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const umFace = p.dir === 0 ? "down" : p.dir === 1 ? "up" : p.dir === 2 ? "left" : "right";
       /* LE PARAPLUIE : sous une pluie franche, chacun à son seuil et dans sa couleur (un hachage de son identifiant : les deux joueurs voient
          les mêmes) ; pas la torche à la main. Dessiné après le personnage (plus bas) ; décidé ici parce que le reflet le montre aussi. */
-      const umNow = AJOUTS.umbrella && plainStand && !carryingTorchUm && (outZone === "farm" || outZone === "town")
+      let umNow = AJOUTS.umbrella && plainStand && !carryingTorchUm && (outZone === "farm" || outZone === "town")
         ? UM.umbrellaOf(BUE.idSeed(p.id || p.name), PL.groundRain(wxFrame()), isPlayerP) : null;
+      /* 2026-11-22 — UN PARAPLUIE POUR DEUX (`UM.duoUmbrella`) : deux joueurs côte à côte s'abritent sous le même ; le premier identifiant
+         le tient au milieu (le grand dôme), l'autre ferme le sien — même règle sur chaque écran, rien ne circule. */
+      let umUnder = false;
+      if (umNow && isPlayerP) {
+        const duo = UM.duoUmbrella(UM_PAIRS, { id: p.id || p.name, x: p.x, y: p.y }, REGARDS_REG.players(performance.now(), outZone).filter((o) => !o.busy));
+        if (duo && duo.role === "under") { umNow = null; umUnder = true; }
+        else if (duo) umNow = { ...umNow, side: duo.side, duoShift: duo.shift };
+      }
       /* 2026-11-21 — LE REFLET DANS LES FLAQUES (`reflet.js`, `AJOUTS.puddleRefl`) : en ville, au-dessus d'une flaque de `pluie.js`, la
          figure (la case en cours de la feuille fine, son parapluie) retournée sous les pieds, découpée au pixel par la flaque. Posé AVANT
          le personnage : ce qui est au sud (dessiné après) le recouvre, comme il se doit. Feuilles fines seulement (32 × 48). */
@@ -34769,11 +35115,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          ni au patin, ni sur une monture du park, ni à la pêche, ni la torche à la main, ni un enfant (sa main n'est pas à cette hauteur). */
       /* 2026-11-21 — LE PARAPLUIE (`parapluie.js`, `AJOUTS.umbrella`) : décidé plus haut (`umNow`, avec le reflet dans les flaques), dessiné
          ici, par-dessus le personnage. */
-      let umOpen = false;   // le nom monte au-dessus du dôme (voir `queueNameTag`, plus bas)
+      let umOpen = umUnder;   // le nom monte au-dessus du dôme (voir `queueNameTag`, plus bas) — aussi sous le parapluie d'un autre
       if (umNow) {
         // la descente du pas (px d'art) : celle de la feuille fine (huit images au demi-pas), ou de l'ancien (un pixel aux images 1 et 3)
         const wb = !p.moving ? 0 : hdSheet ? (frameHD ? PERSO_SIMPLE_WALK[frameHD - 1].bob : 0) : (frame % 2 ? 1 : 0);
-        UM.drawUmbrella(ctx, { ox: px, oy: py - 8 - lift, face: umFace, side: umNow.side, col: umNow.col, dark: umNow.dark, bob: wb });
+        UM.drawUmbrella(ctx, { ox: px, oy: py - 8 - lift, face: umFace, side: umNow.side, col: umNow.col, dark: umNow.dark, bob: wb, duoShift: umNow.duoShift == null ? null : umNow.duoShift });
         umOpen = true;
       }
       if (AJOUTS.breath && BREATH.k > 0.01 && !reflecting && !swimmingHere && !p.sit && !p.sitOn && !p.skate && !p.ride && !p.slip && !inBoat) {
@@ -34815,6 +35161,12 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       }
       // 2026-10-15 : au HANDPLANT, le corps renversé monte de 27 px au-dessus du coping (les bottines en haut) — le nom passe au-dessus d'elles
       // 2026-11-12 : le PATINEUR aussi (vu en jeu au zoom 3 : au sommet du saut, la tête passait à travers son nom resté au sol)
+      /* 2026-11-22 — LA LETTRE D'UN DONNEUR (les services) : il a quelque chose à demander (cachet rouge) ou attend qu'on revienne
+         (cachet doré). Au-dessus de son nom. */
+      if (AJOUTS.services && !reflecting && typeof p.id === "string" && p.id.startsWith("pnj:")) {
+        const stS = sharedRef.current.services || SV_BLANK, aw = SV.awaits(stS, p.id);
+        if (aw || SV.offerOf(stS, p.id)) drawServiceLetter(ctx, px + 8, py - 23 - lift, aw, performance.now() / 1000);   // juste au-dessus du nom (à −27, elle flottait loin de la tête)
+      }
       queueNameTag(p, isSelf, px + 8, py - 10 - Math.round(p.skAir || 0) - (p.ride && p.ride.pose === "hand" ? 6 : 0) - (umOpen ? 5 : 0));   // 2026-11-21 : au-dessus du parapluie ouvert   // 2026-09-25 (phase 2) : police pixel, passe finale, priorité ; 2026-10-11 : le nom suit le rider en l'air
       // ⚠️ L'état du contexte que laissait l'ancienne écriture du nom : les
       // icônes ci-dessous (🩹, 🏆) comptaient sur son `textAlign` centré.
@@ -41820,6 +42172,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        et la laisser tomber dans la suite ouvrirait la vitrine d'à côté au lieu de la poser. */
     if (snowRollRef.current && snowAct()) return;
     // 2026-10-31 — LE BOULODROME : ouvrir une partie au cercle d'une piste libre, en rejoindre une au bord ; en partie, E ne fait rien d'autre.
+    // 2026-11-22 (lot 2) — un lieu de mission (un lampion) passe AVANT le boulodrome, qui l'entoure
+    if (m0 && m0.zone === "town") { const v = svVisitNear(); if (v) { if (v.early) pushToast(L.services.tooEarly); else sendSv({ act: "visit", place: v.spot }); return; } }
     if (m0 && m0.zone === "town" && bouloTryE()) return;
     /* ---- INTÉRIEUR DU TRIBUNAL (zip 426). Sortie anticipée, comme la carte
        maléfique : les coordonnées de la ferme n'ont aucun sens ici, et une
@@ -42018,7 +42372,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          plus large. Le champ de foire couvre 26×26 cases plus quatre de marge —
          le tester trop tôt avalerait tout ce qui s'y trouve. */
       if (nearMarket()) { setMarketOpen(true); return; }
-      if (nearTownProp("newsBoard", 1.7)) { setNewsBoardOpen(true); return; }
+      if (nearTownProp("newsBoard", 1.7)) { if (svPostKey("news")) { sendSv({ act: "post", place: "news" }); return; } setNewsBoardOpen(true); return; }
       /* ZIP 428 — LE BANC SE PREND. Il ne rendait qu'un message depuis le 427 :
          sur onze interactions de la ville, quatre n'étaient qu'un toast, et
          celle-ci était la plus frustrante — un banc est la seule chose au monde
@@ -42151,8 +42505,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     // (bagarre perdue) avec une trousse de soins — même touche E, priorité
     // juste après le soin d'un AUTRE joueur.
     else if (injuredRes) sendReq({ kind: "healResident", targetRid: injuredRes.rid });
+    else if (svDigNear()) sendSv({ act: "dig" });   // 2026-11-22 : un coup de pelle sur la borne de Fernand (les services)
+    else if (svVisitNear()) { const v = svVisitNear(); if (v.early) pushToast(L.services.tooEarly); else sendSv({ act: "visit", place: v.spot }); }   // lot 2
     else if (nearTile(C.SHOP)) setShopOpen(true);
     else if (nearTile(C.BIN)) setBinOpen(true);
+    else if (nearTile(C.STATION_SIGN) && svPostKey("station")) sendSv({ act: "post", place: "station" });   // 2026-11-22 : l'affiche de Mireille
     else if (nearTile(C.STATION_SIGN)) { setAdsSel([...((sharedRef.current.station && sharedRef.current.station.ads) || [])]); setAdsOpen(true); } // 2026-07 station update
     else if (nearTile(C.TRAIN_BOARD)) rideTrain(true); // Valley Town (zip 234): board the train on the platform
     // Zip 233: the townhall 'sleep' option is REMOVED (Guillaume) - the E-at-
@@ -43234,7 +43591,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           expression que le bandeau, et pas ailleurs. Deux traductions du même
           `promptKey` finiraient par diverger d'un libellé, et la divergence
           tomberait sur l'appareil du joueur qui n'a QUE ce bouton. */}
-      {promptKey && <div className="ferme-prompt">{promptKey === "bouloOpen" ? L.bouloPromptOpen : promptKey.startsWith("bouloDefi:") ? L.bouloPromptDefi(promptKey.slice(10)) : promptKey.startsWith("bouloBusyHab:") ? L.bouloHabBusy(promptKey.slice(13)) : promptKey.startsWith("bouloJoin:") ? L.bouloPromptJoin(promptKey.slice(10)) : promptKey === "bouloSnow" ? L.bouloSnow : promptKey === "sellAnimal" ? L.promptSellAnimal(Math.round(((C.ANIMALS[(sharedRef.current.animals[heldAnimalRef.current] || {}).type] || {}).cost || 0) / 3)) : promptKey === "station" ? L.promptStation : promptKey === "trainRide" ? L.promptTrainRide : promptKey === "trainBack" ? L.promptTrainBack : promptKey === "townJump" ? L.promptTownJump : promptKey === "parkMount" ? L.promptParkMount(parkMountReady(meRef.current)) : promptKey === "townChurch" ? L.promptTownChurch : promptKey === "townHall" ? L.promptTownHall : promptKey === "townHallEnter" ? L.promptTownHallEnter : promptKey === "townCourt" ? L.promptTownCourt : promptKey === "townBoutique" ? L.promptTownBoutique : promptKey === "townBoutiqueShut" ? L.promptTownBoutiqueShut : promptKey === "townBoutiqueOff" ? L.promptTownBoutiqueOff : promptKey === "townBoutiqueWorks" ? L.promptTownBoutiqueWorks : promptKey === "townSalon" ? L.promptTownSalon : promptKey === "townSalonShut" ? L.promptTownSalonShut : promptKey === "townSalonWorks" ? L.promptTownSalonWorks : promptKey === "townSalonOff" ? L.promptTownSalonOff : promptKey === "townNews" ? L.promptTownNews : promptKey === "townMarket" ? L.promptTownMarket : promptKey === "townBench" ? L.promptTownBench : promptKey === "townStand" ? L.promptTownStand : promptKey === "townWish" ? L.promptTownWish : promptKey === "catMilk" ? L.promptCatMilk : promptKey === "netBfly" ? L.promptNetBfly : promptKey === "netCarp" ? L.promptNetCarp : promptKey === "townKiosk" ? L.promptTownKiosk : promptKey === "townSkates" ? L.promptTownSkates : promptKey === "townSkatesBack" ? L.promptTownSkatesBack : promptKey === "snowStart" ? L.promptSnowStart : promptKey === "snowDropCarry" ? L.promptSnowDropCarry : promptKey === "snowStackCarry" ? L.promptSnowStackCarry : promptKey === "snowTooBigCarry" ? L.promptSnowTooBigCarry : promptKey === "snowDrop" ? L.promptSnowDrop : promptKey === "snowStack" ? L.promptSnowStack : promptKey === "snowTooBig" ? L.promptSnowTooBig : promptKey === "snowTakeTop" ? L.promptSnowTakeTop : promptKey === "snowDeco" ? L.promptSnowDeco : promptKey === "townPier" ? L.promptTownPier : promptKey === "townView" ? L.promptTownView : promptKey === "courtExit" ? L.promptCourtExit : promptKey === "churchStand" ? L.promptChurchStand : promptKey === "churchOrgan" ? L.promptChurchOrgan : promptKey === "churchCandle" ? L.promptChurchCandle : promptKey === "churchPew" ? L.promptChurchPew : promptKey === "courtBoard" ? L.promptCourtBoard : promptKey === "priceBoard" ? L.promptPriceBoard : promptKey === "hallClerk" ? L.promptHallClerk : promptKey === "mayorDoor" ? L.promptMayorDoor : promptKey.startsWith("courtDoor:") ? L.promptCourtDoor(L.courtRoomName(promptKey.slice(10))) : promptKey === "taxiBoard" ? L.promptTaxiBoard : promptKey === "townSleep" ? L.promptTownSleep : promptKey === "townHome" ? L.promptTownHome : promptKey === "homeExit" ? L.promptHomeExit : promptKey === "homeCatalog" ? L.promptHomeCatalog : promptKey === "homeUnbox" ? L.promptHomeUnbox : promptKey === "homeSwitchOn" ? L.promptHomeSwitchOn : promptKey === "homeSwitchOff" ? L.promptHomeSwitchOff : promptKey === "homeLampOn" ? L.promptHomeLampOn : promptKey === "homeLampOff" ? L.promptHomeLampOff : promptKey === "homeFireOn" ? L.promptHomeFireOn : promptKey === "homeFireOff" ? L.promptHomeFireOff : promptKey === "homeFireRevive" ? L.promptHomeFireRevive : promptKey === "homeDrapeClose" ? L.promptHomeDrapeClose : promptKey === "homeDrapeOpen" ? L.promptHomeDrapeOpen : promptKey === "homeSit" ? L.promptHomeSit : promptKey === "homeStand" ? L.promptHomeStand : promptKey === "homeKeysHook" ? L.promptHomeKeysHook : promptKey.startsWith("homeRing:") ? L.promptHomeRing(promptKey.slice(9)) : promptKey.startsWith("homeKeyDoor:") ? L.promptHomeKeyDoor(promptKey.slice(12)) : promptKey === "homeBed" ? L.promptHomeBed : promptKey === "homeBedFull" ? L.promptHomeBedFull : promptKey === "townSleepFull" ? L.promptTownSleepFull : promptKey === "townHouseSale" ? L.promptTownHouseSale : promptKey.startsWith("townHouse:") ? L.promptTownHouse(promptKey.slice(10)) : promptKey.startsWith("star:") ? L.star.prompt(promptKey.slice(5)) : promptKey.startsWith("visitor:") ? L.promptVisitor(rosterOf(+promptKey.slice(8)).name || "?") : promptKey === "shop" ? L.promptShop : promptKey === "barn" ? L.promptBarn : promptKey === "barnBuild" ? L.promptBarnBuild : promptKey === "cauldron" ? L.promptCauldron : promptKey === "cauldronIgnite" ? L.promptCauldronIgnite : promptKey === "cauldronBrewing" ? L.promptCauldronBrewing(brewSecs) : promptKey === "cauldronCollect" ? L.promptCauldronCollect : promptKey === "evilCauldronPickup" ? L.promptEvilCauldronPickup : promptKey === "evilShardsPickup" ? L.promptEvilShardsPickup : promptKey === "evilStarPickup" ? L.promptEvilStarPickup : promptKey === "mazePrize" ? L.promptMazePrize : promptKey.startsWith("passagePickup:") ? L.promptPassagePickup : promptKey === "rod" ? L.promptRod : L.promptBin}</div>}
+      {promptKey && <div className="ferme-prompt">{promptKey.startsWith("service:") ? L.services.promptTalk((BL.membre(promptKey.slice(8)) || {}).nom || "") : promptKey.startsWith("servicePost:") ? L.services.promptPost : promptKey === "serviceDig" ? L.services.promptDig : promptKey.startsWith("serviceVisit:") ? L.services.promptVisit[promptKey.slice(13)] : promptKey === "serviceEarly" ? L.services.tooEarly : promptKey === "bouloOpen" ? L.bouloPromptOpen : promptKey.startsWith("bouloDefi:") ? L.bouloPromptDefi(promptKey.slice(10)) : promptKey.startsWith("bouloBusyHab:") ? L.bouloHabBusy(promptKey.slice(13)) : promptKey.startsWith("bouloJoin:") ? L.bouloPromptJoin(promptKey.slice(10)) : promptKey === "bouloSnow" ? L.bouloSnow : promptKey === "sellAnimal" ? L.promptSellAnimal(Math.round(((C.ANIMALS[(sharedRef.current.animals[heldAnimalRef.current] || {}).type] || {}).cost || 0) / 3)) : promptKey === "station" ? L.promptStation : promptKey === "trainRide" ? L.promptTrainRide : promptKey === "trainBack" ? L.promptTrainBack : promptKey === "townJump" ? L.promptTownJump : promptKey === "parkMount" ? L.promptParkMount(parkMountReady(meRef.current)) : promptKey === "townChurch" ? L.promptTownChurch : promptKey === "townHall" ? L.promptTownHall : promptKey === "townHallEnter" ? L.promptTownHallEnter : promptKey === "townCourt" ? L.promptTownCourt : promptKey === "townBoutique" ? L.promptTownBoutique : promptKey === "townBoutiqueShut" ? L.promptTownBoutiqueShut : promptKey === "townBoutiqueOff" ? L.promptTownBoutiqueOff : promptKey === "townBoutiqueWorks" ? L.promptTownBoutiqueWorks : promptKey === "townSalon" ? L.promptTownSalon : promptKey === "townSalonShut" ? L.promptTownSalonShut : promptKey === "townSalonWorks" ? L.promptTownSalonWorks : promptKey === "townSalonOff" ? L.promptTownSalonOff : promptKey === "townNews" ? L.promptTownNews : promptKey === "townMarket" ? L.promptTownMarket : promptKey === "townBench" ? L.promptTownBench : promptKey === "townStand" ? L.promptTownStand : promptKey === "townWish" ? L.promptTownWish : promptKey === "catMilk" ? L.promptCatMilk : promptKey === "netBfly" ? L.promptNetBfly : promptKey === "netCarp" ? L.promptNetCarp : promptKey === "townKiosk" ? L.promptTownKiosk : promptKey === "townSkates" ? L.promptTownSkates : promptKey === "townSkatesBack" ? L.promptTownSkatesBack : promptKey === "snowStart" ? L.promptSnowStart : promptKey === "snowDropCarry" ? L.promptSnowDropCarry : promptKey === "snowStackCarry" ? L.promptSnowStackCarry : promptKey === "snowTooBigCarry" ? L.promptSnowTooBigCarry : promptKey === "snowDrop" ? L.promptSnowDrop : promptKey === "snowStack" ? L.promptSnowStack : promptKey === "snowTooBig" ? L.promptSnowTooBig : promptKey === "snowTakeTop" ? L.promptSnowTakeTop : promptKey === "snowDeco" ? L.promptSnowDeco : promptKey === "townPier" ? L.promptTownPier : promptKey === "townView" ? L.promptTownView : promptKey === "courtExit" ? L.promptCourtExit : promptKey === "churchStand" ? L.promptChurchStand : promptKey === "churchOrgan" ? L.promptChurchOrgan : promptKey === "churchCandle" ? L.promptChurchCandle : promptKey === "churchPew" ? L.promptChurchPew : promptKey === "courtBoard" ? L.promptCourtBoard : promptKey === "priceBoard" ? L.promptPriceBoard : promptKey === "hallClerk" ? L.promptHallClerk : promptKey === "mayorDoor" ? L.promptMayorDoor : promptKey.startsWith("courtDoor:") ? L.promptCourtDoor(L.courtRoomName(promptKey.slice(10))) : promptKey === "taxiBoard" ? L.promptTaxiBoard : promptKey === "townSleep" ? L.promptTownSleep : promptKey === "townHome" ? L.promptTownHome : promptKey === "homeExit" ? L.promptHomeExit : promptKey === "homeCatalog" ? L.promptHomeCatalog : promptKey === "homeUnbox" ? L.promptHomeUnbox : promptKey === "homeSwitchOn" ? L.promptHomeSwitchOn : promptKey === "homeSwitchOff" ? L.promptHomeSwitchOff : promptKey === "homeLampOn" ? L.promptHomeLampOn : promptKey === "homeLampOff" ? L.promptHomeLampOff : promptKey === "homeFireOn" ? L.promptHomeFireOn : promptKey === "homeFireOff" ? L.promptHomeFireOff : promptKey === "homeFireRevive" ? L.promptHomeFireRevive : promptKey === "homeDrapeClose" ? L.promptHomeDrapeClose : promptKey === "homeDrapeOpen" ? L.promptHomeDrapeOpen : promptKey === "homeSit" ? L.promptHomeSit : promptKey === "homeStand" ? L.promptHomeStand : promptKey === "homeKeysHook" ? L.promptHomeKeysHook : promptKey.startsWith("homeRing:") ? L.promptHomeRing(promptKey.slice(9)) : promptKey.startsWith("homeKeyDoor:") ? L.promptHomeKeyDoor(promptKey.slice(12)) : promptKey === "homeBed" ? L.promptHomeBed : promptKey === "homeBedFull" ? L.promptHomeBedFull : promptKey === "townSleepFull" ? L.promptTownSleepFull : promptKey === "townHouseSale" ? L.promptTownHouseSale : promptKey.startsWith("townHouse:") ? L.promptTownHouse(promptKey.slice(10)) : promptKey.startsWith("star:") ? L.star.prompt(promptKey.slice(5)) : promptKey.startsWith("visitor:") ? L.promptVisitor(rosterOf(+promptKey.slice(8)).name || "?") : promptKey === "shop" ? L.promptShop : promptKey === "barn" ? L.promptBarn : promptKey === "barnBuild" ? L.promptBarnBuild : promptKey === "cauldron" ? L.promptCauldron : promptKey === "cauldronIgnite" ? L.promptCauldronIgnite : promptKey === "cauldronBrewing" ? L.promptCauldronBrewing(brewSecs) : promptKey === "cauldronCollect" ? L.promptCauldronCollect : promptKey === "evilCauldronPickup" ? L.promptEvilCauldronPickup : promptKey === "evilShardsPickup" ? L.promptEvilShardsPickup : promptKey === "evilStarPickup" ? L.promptEvilStarPickup : promptKey === "mazePrize" ? L.promptMazePrize : promptKey.startsWith("passagePickup:") ? L.promptPassagePickup : promptKey === "rod" ? L.promptRod : L.promptBin}</div>}
       {mountPrompt && <div className="ferme-prompt ferme-prompt-mount">{mountPrompt === "mount" ? L.mountPrompt : L.dismountPrompt}</div>}
       {handHeldUI && !moveConfirmUI && <div className="ferme-prompt ferme-prompt-mount">{L.handHeldHint}</div>}
       {moveConfirmUI && (
@@ -48051,6 +48408,22 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           dit — qui est descendu, avec qui, et qui ne se salue plus.
           ⚠️ TOUT EST DÉRIVÉ DE L'ÉTAT PARTAGÉ, rien n'est stocké : ce panneau
           n'a pas d'état à sauvegarder, donc pas d'état à désynchroniser. */}
+      {/* 2026-11-22 — LES SERVICES : le dialogue d'un bouliste (ServicePanel) et le bandeau de la mission en cours */}
+      {svPanel && AJOUTS.services && (() => {
+        const vm = svPanelVM(svPanel), g = svPanel.giver;
+        if (!vm) return null;
+        const st = sharedRef.current.services || SV_BLANK, a = st.active;
+        return <ServicePanel vm={vm} L={L} onClose={() => setSvPanel(null)}
+          onAccept={() => { const id = SV.offerOf(st, g); if (id) sendSv({ act: "accept", sid: id }); setSvPanel(null); }}
+          onTurnin={() => { if (a) { sendSv({ act: "turnin", giver: g }); setSvPanel({ giver: g, after: a.id }); } }}
+          onGive={() => { if (a) {
+            // compté AVANT d'envoyer : chez l'hôte, la requête est résolue sur-le-champ et son sac (le même objet) a déjà perdu ses poissons
+            const k = SV.stepOf(st), left = k ? k.n - (a.given | 0) : 0, finish = svFishCount() >= left;
+            sendSv({ act: "turnin", giver: g }); if (finish) setSvPanel({ giver: g, after: a.id }); } }}
+          onDrop={() => { if (a) sendSv({ act: "drop", sid: a.id }); setSvPanel(null); }}
+          onDefi={() => { setSvPanel(null); bouloRef.current.panel = { defi: g }; }} />;
+      })()}
+      {(() => { const h = svHudText(); return h ? <div className="ferme-service-hud panel"><span className="ferme-service-hud-tag">📜 {L.services.hud}</span> <b>{h.title}</b> — {h.text}</div> : null; })()}
       {newsBoardOpen && (() => {
         const list = ((sharedRef.current.station && sharedRef.current.station.residents) || []).filter(r => resZone(r) === "town");
         const all = (sharedRef.current.station && sharedRef.current.station.residents) || [];

@@ -9377,3 +9377,11 @@ body:has(.ferme-star-recap) .ferme-toasts{ top:212px; }
 .ferme-boulo-gestes .geste{ font-size:12px; font-weight:bold; padding:2px 8px; border-radius:4px; background:var(--f-paper-d); }
 .ferme-boulo-coin{ position:fixed; right:14px; top:120px; z-index:30; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
 @media (max-width:1000px){ .ferme-boulo-ardoise, .ferme-boulo-open, .ferme-boulo-invite{ top:96px; } .ferme-boulo-coin{ top:200px; } }
+/* 2026-11-22 — LES SERVICES (services.js) : le bandeau de la mission en cours, en haut au centre ; le dialogue d'un bouliste */
+.ferme-service-hud{ position:fixed; top:122px; left:50%; transform:translateX(-50%); z-index:11; max-width:min(560px, 56vw); padding:6px 12px; font-size:12px; text-align:center; line-height:1.35; pointer-events:none; }
+.ferme-service-hud-tag{ font-weight:bold; color:#b06a00; margin-right:4px; }
+.ferme-service-panel{ max-width:min(520px, 92vw); }
+.ferme-service-line{ font-style:italic; margin:6px 0; line-height:1.45; }
+.ferme-service-reward{ font-weight:bold; color:#b06a00; margin:6px 0; }
+.ferme-service-btns{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.ferme-service-drop{ opacity:.75; }

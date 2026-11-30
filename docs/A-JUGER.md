@@ -26,6 +26,15 @@ du soleil, la neige et la glace, la faune, Valley Town de septembre à début oc
 - les ombres des nuages et les façades mouillées (2026-11-21, menu dev « Ajouts de la nuit du 21 novembre », compte rendu :
   https://claude.ai/artifact/SugLyrNxiciUHQZDDGFhQC) : la force, la vitesse et la fréquence des nuages ; le mouillé des façades ; les grues (fréquence, taille, cri à ajouter ?) ;
 
+- les ajouts des 21 et 22 novembre (même menu, même compte rendu) : personnages soignés, vêtements Garfield en deux tons, buée, rosée,
+  parapluies (et pour deux), reflets dans les flaques, brume du matin, « on se regarde » — à garder ou couper, un par un ;
+- les SERVICES, lots 1 et 2 (`docs/PROJETS.md` §15) : les six missions, leurs cadeaux et leur or, les textes courts, les lampions qui
+  s'allument chaque soir, les jalons, la bouteille, la lettre au-dessus des têtes, le bandeau en haut au centre (il peut masquer le bord
+  nord du boulodrome) — et la suite (lot 3 : ce qui revient chaque soir, le coin de Toinou, d'autres donneurs) ;
+- (expliqué le 2026-11-22) la « météo perdue » au harnais à deux : l'hôte n'envoie rien tant qu'il ne voit pas l'invitée (`netHasAudience`,
+  qui la découvre à son premier pas) ; en jeu, un invité bouge — à surveiller seulement si une commande faite au moment même d'une arrivée
+  se perdait pour de vrai.
+
 **GARDÉ TEL QUEL, MAIS PAS CLOS DÉFINITIVEMENT (« nous réviserons peut-être »)** : la palette de Colette ; les couleurs de fantaisie du salon ;
 l'interrupteur (allumage seul la nuit tant qu'on n'y a pas touché) ; le lot 1 ; le mode déco ; les ombres et lampes de chez soi — « notamment
 la qualité de l'éclairage de nuit, qui est un peu partiel » ; l'escalier en colonne dans la vue en coupe (« garde ce point en mémoire ») ; la

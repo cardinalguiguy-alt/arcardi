@@ -591,3 +591,41 @@ navire « magnifique » (M14) — voir le tableau en tête de l'audit.
 Sa phrase : « on retravaillera aussi la grande quête des astéroïdes pour vérifier comment elle tourne. » Point de départ :
 `components/ferme/QUETE.md` (l'AUTORITÉ du 2026-09-13 bis, D1–D15, et « ce qui reste codé mais n'a pas été vu en jeu ») ;
 `verify-quete`, `render-etoile`, `render-navire`.
+
+## 15. LES SERVICES — des missions de quartier façon GTA, sans violence (LOT 1 FAIT le 2026-11-22 — à jouer ; lot 2 à faire)
+
+Sa phrase : « inspire-toi des missions mineures dans des jeux GTA (sans violence) : aider untel à faire ceci ou cela, apporter quelque
+chose à quelqu'un pour obtenir un contact, etc. » C'est le chantier « les commissions » du §0 (point 4), pris par le bout du récit :
+**d'abord un fil de missions uniques qui présente des gens et ouvre des CONTACTS ; ensuite (lot 2) les demandes qui reviennent** — ce
+que le §0 appelait « une raison de jouer ensemble chaque soir ».
+
+**Décisions prises en autonomie (à confirmer ou retourner)** :
+1. **Partagées, pas individuelles** : une mission acceptée par l'un se fait à deux (l'un livre, l'autre aussi) ; la paie va à la caisse
+   commune (l'argent l'est déjà) ; les contacts sont ceux de la ferme. ⚠️ Jamais une serrure à deux (QUETE §17) : à deux, c'est PLUS
+   VITE ou plus drôle, jamais obligatoire.
+2. **Les donneurs du lot 1 sont les trois boulistes** (Mireille, Fernand, Toinou) : présents chaque jour de 14 h à 22 h au boulodrome,
+   une adresse fixe, une vie qui donne ses raisons (« une raison de PNJ se tire de ce qu'il fait déjà »). Leur panneau (E : défier)
+   gagne une rubrique « service » ; une petite lettre au-dessus de la tête dit qu'ils ont quelque chose à demander.
+3. **Le fil du lot 1, trois missions de trois genres, chaque fin ouvre le contact suivant** :
+   - **Mireille — « L'affiche du tournoi »** (COURSIER, deux lieux) : le club organise un tournoi ; coller une affiche au tableau des
+     nouvelles de la place, une autre à la gare de la ferme. Les affiches RESTENT au mur (le monde garde la trace). Paie ; Mireille
+     parle de toi à Fernand.
+   - **Fernand — « La borne de 1987 »** (TROUVER, à la ferme) : l'ancien géomètre a planté une borne de granit au bord de la rivière
+     de ta ferme ; la mairie veut vérifier le cadastre. Trouver la borne sous l'herbe (décrite par un repère, pas une flèche au mètre),
+     la DÉGAGER à la pelle (à deux, deux fois plus vite), relever son numéro, le lui rapporter. La borne reste dégagée. Paie ; Fernand
+     te présente à Toinou.
+   - **Toinou — « La soupe du vendredi »** (LIVRER) : ses genoux ne le portent plus jusqu'au lac ; deux poissons de ta rivière, pour la
+     soupe qu'il faisait avec sa femme. Paie ; il te confie SON COIN (lot 2 : un effet de pêche réel — rien n'est promis à l'écran
+     avant qu'il existe).
+4. **Ce qui se voit** : une lettre au-dessus du donneur ; un bandeau « service » sous la liste « À faire » (l'objectif, en une ligne,
+   avec un compte) ; sur la carte ouverte, le lieu suivant marqué ; à chaque fin, un toast « contact : … ».
+5. **Réseau** : l'état est PARTAGÉ (`services` dans l'état de l'hôte, dans la sauvegarde JSON — aucune migration), une requête par
+   geste (`req` « service »), l'hôte arbitre par un résolveur PUR (`services.js`, patron `quete.js`), le résultat part dans l'`apply`
+   et dans `p.state`. Aucun message périodique.
+
+**Lot 1 : FAIT** (journal du README de la ferme, 2026-11-22 suite) — tel que décrit ci-dessus, vu en jeu seul et à deux.
+**Lot 2 : FAIT le 2026-11-22** (sa demande : « inventif, pas bavard, simple, beau ; des cadeaux, un peu d'or ») — dialogues d'une ou deux
+phrases, un CADEAU par mission (une décoration du catalogue) et un peu d'or, trois missions au geste unique : les lampions (qui
+s'allument ensuite chaque soir), les jalons, la bouteille à la mer (journal du README de la ferme, 2026-11-22 fin).
+**Lot 3 (pas commencé)** : les demandes qui reviennent, par contact (Toinou certains soirs, Fernand quand la mairie mesure…) ; l'effet
+du coin de Toinou ; d'autres donneurs (Tristan à la scierie, Colette, Carla et Léo) ; la page « carnet » des contacts.

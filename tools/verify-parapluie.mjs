@@ -9,6 +9,8 @@
    3. LA PLACE : de face, le manche ne passe JAMAIS sur le visage (colonnes fines 8 à 23) et descend jusqu'à la main (rangée fine 30) ;
       le bord du dôme passe juste au-dessus de la tête ; de dos, pas de manche ; de profil, seulement entre le dôme et les cheveux.
    4. LE DESSIN : au pixel d'écran entier aux crans 2 à 4 (carrés de zoom/2 px calés sur leur grille).
+   5. POUR DEUX (2026-11-22) : côte à côte, l'un tient un grand dôme au milieu, l'autre ferme le sien — la même règle sur les deux
+      écrans ; on entre à deux de près, on ne se sépare qu'un peu plus loin (pas de clignotement).
    Usage : node tools/verify-parapluie.mjs        FALSIFY=visage (le manche au milieu) | boite (un dôme carré)
    ========================================================================== */
 import path from "path";
@@ -82,6 +84,24 @@ const seed = (i) => { let h = 2166136261; const s = "pnj-" + i; for (let k = 0; 
     const crisp = r.every(([x, y, w, h, i]) => i && Number.isInteger(x) && Number.isInteger(y) && x % cell === 0 && y % cell === 0 && w % cell === 0 && h % cell === 0);
     ok(r.length > 100 && crisp, "cran " + z + " : au pixel d'écran entier (carrés de " + cell + " px calés sur leur grille)", r.length + " rectangles");
   }
+}
+// 5. Le parapluie pour deux
+{
+  const P = UM.PARAPLUIE;
+  const a = { id: "p1", x: 10, y: 10 }, b = { id: "p2", x: 11, y: 10.2 };
+  const pairsA = new Map(), pairsB = new Map();
+  const da = UM.duoUmbrella(pairsA, a, [a, b]), db = UM.duoUmbrella(pairsB, b, [a, b]);
+  ok(da && db && da.role === "hold" && db.role === "under", "côte à côte sous la pluie : l'un tient le parapluie, l'autre ferme le sien — la même règle sur les deux écrans", (da && da.role) + " / " + (db && db.role));
+  ok(da && Math.abs(da.shift - 8) < 1e-9 && da.side === 1, "le porteur le tient au milieu, de la main tournée vers l'autre", "décalage " + (da && da.shift) + " px");
+  const g = UM.domeGrid(P.W_DUO); let sym = true; for (let y = 0; y < P.H; y++) for (let x = 0; x < P.W_DUO; x++) if (!!g[y * P.W_DUO + x] !== !!g[y * P.W_DUO + P.W_DUO - 1 - x]) sym = false;
+  ok(sym && P.W_DUO >= 44, "le grand dôme (" + P.W_DUO / 2 + " px d'art) couvre deux têtes, symétrique");
+  const far = UM.duoUmbrella(new Map(), a, [a, { id: "p2", x: 11.4, y: 10 }]);
+  ok(far === null, "un peu plus loin, chacun le sien (on entre à deux à " + P.DUO_IN[0] + " case)");
+  const pr = new Map(); UM.duoUmbrella(pr, a, [a, { id: "p2", x: 11, y: 10 }]);
+  const still = UM.duoUmbrella(pr, a, [a, { id: "p2", x: 11.4, y: 10 }]), apart = UM.duoUmbrella(pr, a, [a, { id: "p2", x: 11.7, y: 10 }]);
+  ok(still && still.role === "hold" && apart === null, "une fois ensemble, on ne se sépare qu'au-delà de " + P.DUO_OUT[0] + " case (pas de parapluie qui clignote en marchant)");
+  const pl = UM.umbrellaPlace(0, 0, "down", 1, 1, 8);
+  ok(pl.W === P.W_DUO && Math.abs(pl.dx + P.W_DUO / 4 - 16) < 0.6, "son dôme est centré entre les deux", "bord gauche à " + pl.dx + " px");
 }
 console.log("\n" + nOk + "/" + (nOk + fail) + (fail ? "  — " + fail + " ÉCHEC(S)" : "  — tout est vert") + "\n");
 process.exit(fail ? 1 : 0);

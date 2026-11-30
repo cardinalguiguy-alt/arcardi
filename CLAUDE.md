@@ -11,22 +11,19 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### 2026-11-21 — LA NUIT AUTONOME EST LIVRÉE. ⚠️ RIEN N'EST COMMITÉ (arbre au-dessus de `c5d0e72`)
+### 2026-11-22 — AJOUTS AUTONOMES DES 21-22 NOVEMBRE + LES SERVICES (LOT 1). ⚠️ NON COMMITÉ DEPUIS « flaque »
 
-1. **Compte rendu pour Guillaume** : https://claude.ai/artifact/SugLyrNxiciUHQZDDGFhQC ; le récit au journal du README de la ferme
-   (2026-11-21). **Chaque ajout a son interrupteur** (menu dev, « Ajouts de la nuit du 21 novembre », `AJOUTS` de FermeGame.js, local) :
-   ombres des nuages (`nuages.js`), façades mouillées (calques `-wet-`), pas de côté au park (`SPK.dismountSpot`), potence (`MA.STEM_UP`),
-   grues (`oiseaux.js`) et leur cri (`sonGrues.js`, JAMAIS ÉCOUTÉ) ; chez soi, fondu d'étage (`HOME_FADE`) et feu de 12 h ; salon blanchi
-   (`salonWash`) ; miroir qui marche (`WalkMirror`) ; porte de cuisine à droite (`vantauxDroite`) ; personnages « soignés » (`soigneFine`)
-   et vêtements Garfield en deux tons (`flatRamp`) ; buée (`buee.js`) ; rosée et pas dans la rosée et la gelée (`rosee.js`,
-   `surfacePrints`) ; parapluies (`parapluie.js`) ; reflets dans les flaques (`reflet.js`). « À CODER » d'`A-JUGER` : rideaux Blender et
-   catalogue ; cran 3 ÉTUDIÉ (`PROJETS` §0 bis : A ou B). Hors interrupteur : pages de test 404 en production, `+f.injuredUntil || 0`,
-   `TOWN_SPEED_MULT` retirée. Un banc par ajout (`tools/README.md`), tous verts.
-2. **Tranché au matin** : la PENTE remplace les deux marches galerie → quarter (faite, `GRAMP`, sans interrupteur : géométrie bâtie au
-   chargement). **Attendu** : le réglage des nuages, les chênes de la ferme l'hiver (laissés au lot Gemini B). **Pas vu** : à deux, iPad, un monument en pleine pluie.
-3. **Séance à deux** : https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE. ⚠️ Tout crochet React neuf se déclare APRÈS `sharedRef`.
+1. **Compte rendu** : https://claude.ai/artifact/SugLyrNxiciUHQZDDGFhQC (journal du README de la ferme, 21-22 novembre). **Chaque ajout a
+   son interrupteur** (menu dev, « Ajouts de la nuit du 21 novembre », `AJOUTS` de FermeGame.js, local) : nuages, façades mouillées, pas
+   de côté et potence du park, grues et leur cri (JAMAIS ÉCOUTÉ), fondu d'étage, salon blanchi, miroir qui marche, porte de cuisine,
+   personnages soignés, vêtements Garfield en deux tons, buée, rosée, parapluies (et pour deux), reflets dans les flaques, brume du matin
+   (ferme), « on se regarde ». Un banc par ajout (`tools/README.md`), tous verts.
+2. **LES SERVICES, lots 1 et 2** (`services.js`, `ServicePanel.js`, `docs/PROJETS.md` §15) : six missions des boulistes (affiches, borne,
+   poissons, lampions, jalons, bouteille), un cadeau chacune, état partagé `shared.services`, requête `service` (⚠️ champ `sid`).
+3. **Pas vu** : à deux sur de vrais appareils, iPad. Séance à deux : https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE.
+   ⚠️ Tout crochet React neuf se déclare APRÈS `sharedRef`.
 
-### ⏭️ ACTION SUIVANTE — SES RÉPONSES AUX TROIS QUESTIONS DU COMPTE RENDU, PUIS LA FILE DE `docs/PROJETS.md` §0 : (1) GOOGLE CLOUD AVEC GUILLAUME, (4) LES COMMISSIONS (CONCEPTION D'ABORD)
+### ⏭️ ACTION SUIVANTE — QU'IL JOUE LES SERVICES (À DEUX SI POSSIBLE) ET TRANCHE `A-JUGER` ; PUIS LE LOT 3 (CE QUI REVIENT CHAQUE SOIR)
 
 ## 🧭 ROUTEUR — QUOI LIRE SELON LA TÂCHE (2026-10-03)
 
@@ -58,6 +55,7 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Lumière, nuit, fenêtres, cheminées | `components/ferme/lumiere.js`, `fumee.js` ; README ferme (« PHASE 3 », 12c) | `verify-lumiere`, `verify-jour`, `render-fumee` |
 | Lampadaires, planche 3, jardins | README ferme (en tête) ; `tools/build-lampadaires.mjs`, `import-planche3.mjs` | `verify-planche3`, `verify-densite` |
 | Course de la patinoire, contre-la-montre | `components/ferme/course.js`, `CourseHud.js` ; `hostRinkReq` dans FermeGame.js (`node tools/doc-index.mjs components/ferme/FermeGame.js Rink`) ; README ferme (journal 2026-10-05 nuit, fin ter) | `verify-course`, `render-patinoire` ; à deux : `app/audit-duo` |
+| **Services** (missions de quartier façon GTA : donneurs, fil, contacts) | `components/ferme/services.js`, `ServicePanel.js` ; `docs/PROJETS.md` §15 ; `svPanelVM`, `svHudText`, `req.kind === "service"` dans FermeGame.js | `verify-services` |
 | **Boulodrome**, pétanque (règle, physique au pas fixe, déterminisme, arbitre, format réseau prévu ; le terrain dans la ville : emprise, sable, madriers, bancs, guirlande, météo) | `components/ferme/petanque.js` (en-tête : les trois règles de construction), `boulodrome.js`, `boulodromeArt.js` ; jouer : `components/ferme/bouloJeu.js`, `bouloJeuArt.js`, `BouloHud.js` ; les habitants (le club, leur tête) : `components/ferme/boulistes.js`, `bouloBot.js` ; les sons : `sonBoules.js` ; `docs/PROJETS.md` §11 | `verify-petanque`, `render-boulodrome`, `verify-boulo-jeu`, `render-boulo-jeu`, `verify-boulo-bot` |
 | Ombres portées du soleil (heure, saison, ciel) | `components/ferme/ombres.js` ; `sunShadowPass` dans FermeGame.js (`node tools/doc-index.mjs components/ferme/FermeGame.js sunShadowPass`) | `verify-ombres` |
 | Marché (en haut TOUTE l'année), mondes de saison de la ville (calque : marché + patinoire l'hiver), ancienne place vide | `townSeasonWorld` (`townMarketWorld`, `townWinterWorld`) dans fermeEngine.js ; `getTownWorldCached` dans FermeGame.js ; `TOWN_WINTER_MARKET` dans fermeConstants.js ; README ferme (journaux 2026-10-06 suite et 2026-10-05 nuit fin) | `verify-vallee`, `render-marche-hiver` |
