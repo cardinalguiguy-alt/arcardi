@@ -508,6 +508,14 @@ dépôt.
   page qui charge normalement — `onLoad` se déclenche à l'identique d'un vrai panorama, en
   silence. Aucun code ne peut lire l'intérieur d'un iframe cross-origin pour distinguer les deux ;
   seule une revue manuelle régulière du contenu attendu le peut.
+- ⚠️⚠️ **UNE IFRAME D'UN AUTRE DOMAINE HORS DU CADRE ANNONCE `onLoad` SANS RIEN AVOIR CHARGÉ** (Where's that, 2026-12-22).
+  Le préchargement de la manche suivante vivait dans une iframe de 1 × 1 px hors de l'écran : `onLoad` arrivait, et aucune
+  image n'était partie. Chrome suspend ce qu'il juge invisible dans une iframe d'un autre domaine. La parade : précharger
+  PLEIN CADRE, en `opacity:0`, et garder LE MÊME NŒUD pour la manche (déplacée ou remontée, une iframe se recharge).
+- ⚠️ **UN PORTAIL POSÉ DANS `<body>` N'EST PAS COUPÉ PAR LE PANNEAU QUI DÉFILE SOUS LUI** (Where's that, 2026-12-22). La carte
+  de révélation est posée dans `<body>` et suit la place que le panneau lui réserve ; quand le panneau défile, l'`overflow`
+  du panneau ne la rogne pas, et elle recouvre « Manche suivante ». Il doit se couper lui-même (`clipPath`) au bord du
+  panneau (`components/ousthat/MapPortal.js`).
 - ⚠️ **TEINTER UN SPRITE AVEC UN `fillRect` DESSINE UNE BOÎTE.** Un sprite est transparent
   partout sauf sur lui-même ; l'assombrir passe par `ctx.filter` (et il FAUT le remettre à
   `"none"`, c'est un état du contexte). ⚠️ Même famille au 427 : teinter un VÊTEMENT ne se

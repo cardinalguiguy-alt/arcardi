@@ -10,20 +10,21 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### 2026-12-22 — LA PISCINE, LE JEU À DISTANCE, LES RÉPARATIONS DE L'AUDIT. RIEN N'EST COMMITÉ (les commits sont à Guillaume)
+### 2026-12-22 — LA PISCINE, LE JEU À DISTANCE, LES RÉPARATIONS (commit « piscine »), PUIS WHERE'S THAT (réuni, À COMMITER par Guillaume)
 
 1. **La piscine municipale** (`docs/PROJETS.md` §5) : chantier de dix jours au nord-est (annonce, affiche, gazette, plan), **ouverture réelle le
    1er janvier 2027 à 10 h**, puis l'intérieur (zone `bains`) : course, plongeon, toboggan, thermes, maillots. Pour voir avant : menu dev, étape
    forcée, ou téléport « dans la piscine ».
 2. **Jouer loin les uns des autres** : gestes de l'invité immédiats (`prediction.js`), délai affiché, meilleur hôte conseillé, nouvelles
    groupées (`liaison.js`). Interrupteur `AJOUTS.predict`. **Réparations** P-01, P-02, P-03 et G-02 de l'audit : faites.
-3. **Where's that** : session à part, worktree `claude/strange-hodgkin-d0ce39` (W-01 à W-05 faits, W-07 en cours). **Pas dans ce dossier.**
-4. **Pas vu** : un vrai iPad, deux vrais appareils ; le son de la piscine (`sonBains.js`) n'a JAMAIS été écouté.
+3. **Where's that** (W-01 à W-05, W-07) : carte jusqu'au carrefour, adresse rognée au lieu du bloc noir, départ calé sur la connexion de chacun,
+   bouton « Passer ce lieu », textes agrandis, grande carte de révélation. Récit : `components/ousthat/README.md`.
+4. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; le son de la piscine (`sonBains.js`) n'a JAMAIS été écouté.
    ⚠️ Tout crochet React neuf se déclare APRÈS `sharedRef`.
 
-### ⏭️ ACTION SUIVANTE — RÉUNIR WHERE'S THAT (le worktree du point 3), avec l'accord de Guillaume
+### ⏭️ ACTION SUIVANTE — L'OUVERTURE DU SALON PLUS RAPIDE (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), une fois Where's that commité
 
-Ensuite, dans l'ordre : l'ouverture du salon (S-01, S-02), la ferme au niveau de la ville (création : questions d'abord), l'audit des AUTRES
+Ensuite, dans l'ordre : la ferme au niveau de la ville (création : questions d'abord), l'audit des AUTRES
 jeux. Le jeu d'horreur « type From » (`docs/PROJETS.md` §17) : quand IL en reparle. Toujours en attente de lui : un essai sur iPad, la séance à deux (https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE),
 jouer les services (`docs/PROJETS.md` §15, lot 3 ensuite), trancher `docs/A-JUGER.md`.
 
@@ -78,7 +79,7 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Noms au-dessus des personnages | `components/ferme/pixelFont.js` | `verify-noms` |
 | Personnages : le TRAIT SIMPLE (style par défaut : l'ancien peint à ×2, signes du vêtement, marche au demi-pas ; style partagé `PERSO_HD`, `applyPersoStyle`), le détaillé en 32 × 48, visages et expressions automatiques | trait simple : `components/ferme/persoSimpleArt.js`, `makeCharSimple` et `drawCharFrame` (fermeArt.js), `docs/PROJETS.md` §12 ; détaillé : `components/ferme/persoHdArt.js`, `components/ferme/expressions.js` ; `getCharHD` (fermeArt.js), `drawCharacter`, `drawCharHD`, `drawPoseHD` (FermeGame.js) ; README ferme (journaux des 2026-10-23, 24 et 31) | `verify-perso-simple`, `render-perso-simple`, `verify-expressions`, `render-perso-hd`, `render-pnj-hd`, `render-garderobe-hd`, `render-poses-hd` (`STYLE=simple`) |
 | Dessin procédural d'un sprite | `components/ferme/DESSIN.md`, `fermeArt.js` | le `render-*` du sujet |
-| Autres jeux | `components/chess/`, `components/PetitsChevaux.js` + `ludoBot.js`, `public/candyluge/README.md` | `verify-echecs`, `verify-ludo`, `verify-ousthat` |
+| Autres jeux | `components/ousthat/README.md` (Where's that), `components/chess/`, `components/PetitsChevaux.js` + `ludoBot.js`, `public/candyluge/README.md` | `verify-echecs`, `verify-ludo`, `verify-ousthat` |
 | Jouer / vérifier à l'écran | `docs/VERIFICATION.md` (§10) | — |
 | Quel banc pour ceci ? | `node tools/doc-index.mjs tools/README.md <mot>` | — |
 | Mieux travailler avec Claude (atelier de réglage, planche photo, images d'abord : proposé, pas validé) | `docs/PROJETS.md` §16 | — |
@@ -293,6 +294,8 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - `ctx.fillText` N'EST PAS RASTÉRISABLE HORS NAVIGATEUR
 - À ÉCHELLE NON ENTIÈRE, LE NAVIGATEUR LISSE LES BORDS D'UN `drawImage`, MÊME `imageSmoothingEnabled` COUPÉ
 - UN `onLoad` D'IFRAME PROUVE QUE LE DOCUMENT S'EST OUVERT, JAMAIS QUE SON CONTENU EST VALIDE
+- UNE IFRAME D'UN AUTRE DOMAINE HORS DU CADRE ANNONCE `onLoad` SANS RIEN AVOIR CHARGÉ
+- UN PORTAIL POSÉ DANS `<body>` N'EST PAS COUPÉ PAR LE PANNEAU QUI DÉFILE SOUS LUI
 - TEINTER UN SPRITE AVEC UN `fillRect` DESSINE UNE BOÎTE.
 - `Array.prototype.sort` EST STABLE, MAIS UN ORDRE DE DESSIN NE SE FONDE PAS DESSUS
 - `stopPropagation` N'ARRÊTE PAS LES AUTRES ÉCOUTEURS DE LA MÊME CIBLE

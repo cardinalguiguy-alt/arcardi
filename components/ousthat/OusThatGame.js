@@ -21,6 +21,7 @@ import {
   GAME_ID,
   MAX_PLAYERS,
   MULTI_COUNTRY_ROUNDS,
+  MAX_GEO_SCORE,
   SOLO_ROUNDS,
   activeSeats,
   addCountryScores,
@@ -42,7 +43,6 @@ import {
 import { copyFor } from "./strings";
 
 const STATE_VERSION = 2;
-const PANORAMA_SETTLE_MS = 2500;
 const PROPOSAL_INTERVAL_MS = 120; // 8,3/s maximum, sous la limite projet de 10/s.
 const SEAT_COLORS = ["#ffca5f", "#68d9ff", "#ff7fa4", "#86e39a", "#bda0ff", "#ff9f68", "#78e4da", "#e4de78"];
 
@@ -84,6 +84,7 @@ function setupState(players) {
     streak: 0,
     history: [],
     matchComplete: false,
+    skippedBy: null,
   };
 }
 
@@ -105,7 +106,9 @@ function normalizeModeGuess(mode, value) {
   return mode === "country" ? normalizeCountryCode(value) : normalizeGuess(value);
 }
 
-function nextLocation(state, advanceRound) {
+// `skippedBy` (2026-12-22, W-05) : qui a fait passer le lieu, pour que l'autre
+// sache pourquoi son panorama disparaît. null pour une avancée normale.
+function nextLocation(state, advanceRound, skippedBy = null) {
   if (state.matchComplete) return { ...state, phase: "finished", deadline: null, finalDeadline: null };
   const cursor = state.locationCursor + 1;
   const nextId = orderForMatch(state.matchId, state.config?.mode, state.config?.mapId)[cursor];
@@ -131,6 +134,7 @@ function nextLocation(state, advanceRound) {
     resolvedRoundId: null,
     result: null,
     matchComplete: false,
+    skippedBy,
   };
 }
 
@@ -195,16 +199,47 @@ function RoundDurationField({ label, value, invalid, onChange, c }) {
   );
 }
 
-function PlayerBadge({ seat, team, maxHp, ready, answered, active, scoreLabel, eliminated, color }) {
+function PlayerBadge({ seat, team, maxHp, ready, answered, active, scoreLabel, eliminated, color, lang, c }) {
   const hp = Math.max(0, team?.hp || 0);
   const pct = Math.max(0, Math.min(100, hp / Math.max(1, maxHp) * 100));
   return (
-    <div className={"ot-player" + (active ? " active" : "") + (answered ? " answered" : "") + (eliminated ? " eliminated" : "")} style={{ "--seat": color }}>
+    <div className={"ot-player" + (active ? " active" : "") + (answered ? " answered" : "") + (eliminated ? " eliminated" : "") + (scoreLabel === undefined ? "" : " no-hp")} style={{ "--seat": color }}>
       <span className="ot-player-avatar">{seat?.avatar}</span>
-      <span className="ot-player-copy"><b>{seat?.username}</b><small>{scoreLabel ?? `${hp.toLocaleString()} PV`}</small></span>
+      <span className="ot-player-copy"><b>{seat?.username}</b><small>{scoreLabel ?? `${formatNumber(hp, lang)} ${c.hpShort}`}</small></span>
       {scoreLabel === undefined && <span className="ot-hp"><i style={{ width: `${pct}%` }} /></span>}
-      {ready !== undefined && <span className={"ot-ready-dot" + (ready ? " ready" : "")} aria-label={ready ? "prêt" : "chargement"} />}
+      {ready !== undefined && <span className={"ot-ready-dot" + (ready ? " ready" : "")} aria-label={ready ? c.loaded : c.loadingOne} />}
     </div>
+  );
+}
+
+// Parcours de la partie en solo (2026-12-22, W-07) : la barre du haut est
+// taillée pour huit joueurs, un seul la laissait vide aux trois quarts. Elle se
+// serre désormais sur son contenu, et raconte la partie en cours : les cinq
+// manches de Pinpoint (jauge = part des 5 000 points), ou les derniers pays
+// trouvés de la série. Tout est lu dans state.history, qui existait déjà : rien
+// ne traverse le réseau en plus. Série vide : rien à montrer, rien d'affiché.
+const STREAK_FLAGS_SHOWN = 6;
+function SoloTrack({ state, mode, lang, c }) {
+  const history = state.history || [];
+  if (mode === "country") {
+    const found = history.filter((entry) => entry.correct).slice(-STREAK_FLAGS_SHOWN);
+    if (!found.length) return null;
+    return <div className="ot-solo-flags">{found.map((entry) => <span key={entry.round} title={countryName(entry.targetCountry, lang)}>{countryFlag(entry.targetCountry)}</span>)}</div>;
+  }
+  return (
+    <ol className="ot-solo-track">
+      {Array.from({ length: SOLO_ROUNDS }, (_, index) => {
+        const round = index + 1;
+        const entry = history.find((item) => item.round === round);
+        const pct = entry ? Math.max(0, Math.min(100, Number(entry.score || 0) / MAX_GEO_SCORE * 100)) : 0;
+        return (
+          <li key={round} className={entry ? "done" : round === state.round ? "current" : ""} title={entry ? `${c.round} ${round} · ${formatDistance(entry.distanceKm, lang)}` : `${c.round} ${round}`}>
+            <b>{entry ? formatNumber(entry.score, lang) : round}</b>
+            <span><i style={{ width: `${pct}%` }} /></span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -217,6 +252,12 @@ function AnimatedHealth({ team, maxHp, fromHp }) {
   }, [team?.hp, fromHp]);
   const pct = Math.max(0, Math.min(100, shown / Math.max(1, maxHp) * 100));
   return <span className="ot-reveal-hp"><i style={{ width: `${pct}%` }} /></span>;
+}
+
+// Un nombre dans la langue du JEU, pas celle du navigateur : « 25 000 » en
+// français, « 25,000 » en anglais (2026-12-22, vu en jouant en anglais).
+function formatNumber(value, lang) {
+  return Number(value || 0).toLocaleString(lang === "en" ? "en-US" : "fr-FR");
 }
 
 function formatDistance(km, lang) {
@@ -269,7 +310,12 @@ function CountryPicker({ choices, inputMode, lang, selected, locked, onChange, o
       ) : (
         <div className="ot-country-search">
           <div className="ot-country-searchbox"><span>⌕</span><input value={query} disabled={locked} placeholder={c.searchCountry} autoComplete="off" onChange={(event) => setQuery(event.target.value)} /></div>
-          <div className="ot-country-results">
+          {/* 2026-12-22 (W-07) : choisir un pays écrit son nom dans la
+              recherche, donc la liste tombe à une ligne sur un panneau vide.
+              Quatre résultats ou moins deviennent de grandes cartes, comme au
+              QCM ; le panneau garde sa hauteur, sinon le champ sauterait sous
+              les doigts pendant la frappe. */}
+          <div className={"ot-country-results" + (filtered.length && filtered.length <= 4 ? " few" : "")}>
             {filtered.map((country) => (
               <button key={country.code} type="button" disabled={locked} className={selected === country.code ? "selected" : ""} onClick={() => { onChange(country.code); setQuery(countryName(country.code, lang)); }}>
                 <span>{countryFlag(country.code)}</span><b>{countryName(country.code, lang)}</b><small>{country.code}</small>
@@ -301,14 +347,14 @@ function RevealDock({ state, result, mode, solo, lang, c, isHost, myId, onNext, 
     <section className={"ot-reveal-dock " + (open ? "open" : "collapsed") + (mode === "country" ? " country" : "")}>
       <button type="button" className="ot-reveal-peek" onClick={() => setOpen(true)} aria-label={c.openPanel}>
         <span>{mode === "country" ? countryFlag(result?.targetCountry) : "📍"}</span>
-        <b>{mode === "country" ? (soloCorrect ? c.correct : c.wrong) : (myResult?.score?.toLocaleString() || 0)}</b>
+        <b>{mode === "country" ? (soloCorrect ? c.correct : c.wrong) : formatNumber(myResult?.score, lang)}</b>
       </button>
       <div className="ot-reveal-dock-head">
         <div><span className="ot-kicker">{c.round} {state.round}</span><h2>{c.reveal}</h2></div>
         <button type="button" className="ot-country-collapse" onClick={(event) => { event.stopPropagation(); setOpen(false); }} aria-label={c.closePanel}>×</button>
       </div>
-      {mode === "pinpoint" && !solo && <div className="ot-damage-burst"><small>{c.maxDamage}</small><strong>{result?.damage || 0}</strong><span>×{result?.multiplier?.toLocaleString(lang === "en" ? "en-US" : "fr-FR")}</span></div>}
-      {mode === "pinpoint" && solo && <div className="ot-score-burst"><small>{c.roundScore}</small><strong>{result?.players?.[0]?.score?.toLocaleString() || 0}</strong></div>}
+      {mode === "pinpoint" && !solo && <div className="ot-damage-burst"><small>{c.maxDamage}</small><strong>{formatNumber(result?.damage, lang)}</strong><span>×{result?.multiplier?.toLocaleString(lang === "en" ? "en-US" : "fr-FR")}</span></div>}
+      {mode === "pinpoint" && solo && <div className="ot-score-burst"><small>{c.roundScore}</small><strong>{formatNumber(result?.players?.[0]?.score, lang)}</strong></div>}
       {mode === "country" && <div className="ot-country-target"><span>{countryFlag(result?.targetCountry)}</span><div><small>{c.correctCountry}</small><b>{countryName(result?.targetCountry, lang)}</b></div></div>}
       {mode === "country" && solo && <p className={"ot-reveal-streak " + (soloCorrect ? "correct" : "wrong")}>{soloCorrect ? c.streakContinues : c.streakStops}</p>}
       {/* La pastille « Lieu réel » n'est plus ici : le portail la recouvrait
@@ -321,7 +367,7 @@ function RevealDock({ state, result, mode, solo, lang, c, isHost, myId, onNext, 
           const before = result?.beforeTeams?.find((entry) => entry.id === seat.teamId);
           const countryTotal = Number(state.countryScores?.[seat.id] || 0);
           return <article className={(team?.damage > 0 ? "damaged " : "") + (player?.correct ? "correct" : mode === "country" ? "wrong" : "")} key={seat.id} style={{ "--seat": SEAT_COLORS[index % SEAT_COLORS.length] }}>
-            <header><span>{seat.avatar}</span><b>{seat.username}</b><strong>{mode === "country" ? `${countryTotal}/${state.round}` : (player?.score?.toLocaleString() || 0)}</strong></header>
+            <header><span>{seat.avatar}</span><b>{seat.username}</b><strong>{mode === "country" ? `${countryTotal}/${state.round}` : formatNumber(player?.score, lang)}</strong></header>
             {mode === "pinpoint" && !solo && <AnimatedHealth team={team} maxHp={state.config.initialHp} fromHp={before?.hp} />}
             {mode === "pinpoint" ? <div><span>{player?.answered ? (player.confirmed ? c.confirmed : c.unconfirmed) : c.noAnswer}</span><b>{c.distance} · {formatDistance(player?.distanceKm, lang)}</b></div> : <div><span>{player?.guessCountry ? `${countryFlag(player.guessCountry)} ${countryName(player.guessCountry, lang)}` : c.noAnswer}</span><b>{player?.correct ? `✓ ${c.correct}` : `✕ ${c.wrong}`}</b></div>}
           </article>;
@@ -343,18 +389,18 @@ function FinishedDock({ state, result, mode, solo, lang, c, location, isHost, on
   const winnerSeats = state.seats.filter((seat) => (state.winnerPlayerIds || []).includes(seat.id));
   const pinpointWinner = state.seats.find((seat) => seat.teamId === state.winnerTeamId);
   const finalTitle = solo
-    ? (mode === "country" ? `${state.streak} ${state.streak === 1 ? c.country : c.countries}` : `${state.soloScore.toLocaleString()} / 25 000`)
+    ? (mode === "country" ? `${state.streak} ${state.streak === 1 ? c.country : c.countries}` : `${formatNumber(state.soloScore, lang)} / ${formatNumber(SOLO_ROUNDS * MAX_GEO_SCORE, lang)}`)
     : (winnerSeats.length ? winnerSeats.map((seat) => `${seat.avatar} ${seat.username}`).join(" · ") : pinpointWinner ? `${pinpointWinner.avatar} ${pinpointWinner.username}` : c.results);
   return (
     <div className={"ot-finished-overlay" + (mode === "country" ? " country" : "")}>
-      <div className="ot-reveal-root finished">
+      <div className={"ot-reveal-root finished" + (solo ? " solo" : "")}>
         <div className="ot-reveal-head">
           <div><span className="ot-kicker">{c.finalResult}</span><h1>{finalTitle}</h1></div>
-          {mode === "pinpoint" && !solo && <div className="ot-damage-burst"><small>{c.maxDamage}</small><strong>{result?.damage || 0}</strong><span>×{result?.multiplier?.toLocaleString(lang === "en" ? "en-US" : "fr-FR")}</span></div>}
+          {mode === "pinpoint" && !solo && <div className="ot-damage-burst"><small>{c.maxDamage}</small><strong>{formatNumber(result?.damage, lang)}</strong><span>×{result?.multiplier?.toLocaleString(lang === "en" ? "en-US" : "fr-FR")}</span></div>}
           {mode === "country" && <div className="ot-country-target"><span>{countryFlag(result?.targetCountry || location?.country)}</span><div><small>{c.correctCountry}</small><b>{countryName(result?.targetCountry || location?.country, lang)}</b></div></div>}
         </div>
 
-        {solo && <section className="ot-final-summary"><span className="ot-final-icon">{mode === "country" ? "⚡" : "⌖"}</span><h2>{mode === "country" ? c.streakComplete : c.fiveRoundsComplete}</h2><strong>{finalTitle}</strong><div className="ot-history">{(state.history || []).map((entry) => <div key={`${entry.round}-${entry.locationId}`} className={entry.correct === false ? "wrong" : ""}><span>{entry.round}</span><b>{entry.targetCountry ? countryFlag(entry.targetCountry) : `${Number(entry.score || 0).toLocaleString()} pts`}</b><small>{entry.targetCountry ? countryName(entry.targetCountry, lang) : formatDistance(entry.distanceKm, lang)}</small></div>)}</div></section>}
+        {solo && <section className="ot-final-summary"><span className="ot-final-icon">{mode === "country" ? "⚡" : "⌖"}</span><h2>{mode === "country" ? c.streakComplete : c.fiveRoundsComplete}</h2><strong>{finalTitle}</strong><div className="ot-history">{(state.history || []).map((entry) => <div key={`${entry.round}-${entry.locationId}`} className={entry.correct === false ? "wrong" : ""}><span>{entry.round}</span><b>{entry.targetCountry ? countryFlag(entry.targetCountry) : `${formatNumber(entry.score, lang)} pts`}</b><small>{entry.targetCountry ? countryName(entry.targetCountry, lang) : formatDistance(entry.distanceKm, lang)}</small></div>)}</div></section>}
 
         {!solo && <div className="ot-reveal-grid">
           {mode === "pinpoint" ? <section className="ot-reveal-map"><div ref={mapAnchorRef} className="ot-map-canvas" /></section> : <section className="ot-country-reveal"><div className="ot-country-reveal-flag">{countryFlag(result?.targetCountry)}</div><span className="ot-kicker">{c.correctCountry}</span><h2>{countryName(result?.targetCountry, lang)}</h2></section>}
@@ -365,7 +411,7 @@ function FinishedDock({ state, result, mode, solo, lang, c, location, isHost, on
               const before = result?.beforeTeams?.find((entry) => entry.id === seat.teamId);
               const countryTotal = Number(state.countryScores?.[seat.id] || 0);
               return <article className={(team?.damage > 0 ? "damaged " : "") + (player?.correct ? "correct" : mode === "country" ? "wrong" : "")} key={seat.id} style={{ "--seat": SEAT_COLORS[index % SEAT_COLORS.length] }}>
-                <header><span>{seat.avatar}</span><b>{seat.username}</b><strong>{mode === "country" ? `${countryTotal}/${state.round}` : (player?.score?.toLocaleString() || 0)}</strong></header>
+                <header><span>{seat.avatar}</span><b>{seat.username}</b><strong>{mode === "country" ? `${countryTotal}/${state.round}` : formatNumber(player?.score, lang)}</strong></header>
                 {mode === "pinpoint" && !solo && <AnimatedHealth team={team} maxHp={state.config.initialHp} fromHp={before?.hp} />}
                 {mode === "pinpoint" ? <div><span>{player?.answered ? (player.confirmed ? c.confirmed : c.unconfirmed) : c.noAnswer}</span><b>{c.distance} · {formatDistance(player?.distanceKm, lang)}</b></div> : <div><span>{player?.guessCountry ? `${countryFlag(player.guessCountry)} ${countryName(player.guessCountry, lang)}` : c.noAnswer}</span><b>{player?.correct ? `✓ ${c.correct}` : `✕ ${c.wrong}`}</b></div>}
               </article>;
@@ -433,12 +479,11 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
   const playMapAnchorRef = useRef(null);
   const revealMapAnchorRef = useRef(null);
   const finishedMapAnchorRef = useRef(null);
-  // Préchargement du panorama suivant PENDANT la révélation : chaque client
-  // le fait pour son propre compte (aucun protocole réseau nouveau), et
-  // court-circuite l'attente de "preparing" s'il retrouve exactement le même
-  // roundId une fois la manche suivante réellement lancée.
-  const preloadedRoundIdRef = useRef(null);
-  const nextPredictedRef = useRef(null);
+  // Le dernier panorama PRÊT chez ce joueur, préchargé pendant la révélation ou
+  // chargé en ouvrant la manche (StreetViewFrame décide quand : 2026-12-22,
+  // W-04). Aucun protocole réseau nouveau : l'accusé part dès que cette manche
+  // est celle que l'hôte prépare.
+  const readyRoundIdRef = useRef(null);
   // Un seul AudioContext, créé au premier son plutôt qu'au montage : la
   // plupart des navigateurs le suspendent tant qu'aucun geste utilisateur ne
   // l'a débloqué, et un geste a toujours déjà eu lieu ici (Jouer, Confirmer…)
@@ -622,7 +667,7 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
         loaded: {}, answers: {}, firstConfirmedBy: null,
         countdownAt: null, deadline: null, finalDeadline: null,
         resolvedRoundId: null, result: null, winnerTeamId: null, winnerPlayerIds: [],
-        countryScores: {}, soloScore: 0, streak: 0, history: [], matchComplete: false,
+        countryScores: {}, soloScore: 0, streak: 0, history: [], matchComplete: false, skippedBy: null,
       });
       return;
     }
@@ -673,7 +718,7 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
       anyConfirmed: eligible.some((seat) => current.answers?.[seat.id]?.confirmed),
     });
     if (request.kind === "location_problem" && locationVoidable && request.roundId === current.roundId) {
-      emitState(nextLocation(current, false));
+      emitState(nextLocation(current, false, request.from));
       return;
     }
     if (request.kind === "toggle_pause" && request.from === room.host_id) {
@@ -763,7 +808,10 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
           const current = stateRef.current;
           if (!current || current.phase !== "preparing" || current.roundId !== state.roundId) return;
           emitState({ ...current, phase: "countdown", countdownAt: Date.now() + COUNTDOWN_MS });
-        }, PANORAMA_SETTLE_MS);
+          // Aucun délai de l'hôte ici (2026-12-22, W-04) : chaque joueur a déjà
+          // attendu SON image avant d'accuser. Les 2,5 s fixes comptaient pour
+          // la connexion de l'hôte, jamais pour celle du plus lent.
+        }, 0);
       }
       return () => clearTimeout(hostTimerRef.current);
     }
@@ -831,36 +879,35 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
 
   // Rythme des tours : le lieu suivant se déduit sans requête (matchId +
   // curseur + numéro de manche sont déjà dans l'état partagé) UNIQUEMENT
-  // pour l'avancée normale ("Suivant" en reveal) — un signalement de lieu
-  // (location_problem) change le tirage de façon imprévisible côté client,
-  // donc n'est jamais préchargé : au pire, "preparing" attend normalement.
+  // pour l'avancée normale ("Suivant" en reveal) — un lieu passé
+  // (location_problem) peut tomber à tout moment du jeu, donc n'est jamais
+  // préchargé : au pire, "preparing" attend normalement.
+  // 2026-12-22 (W-04) : en mode Pays aussi. Rien ne l'en excluait dans les
+  // règles, et c'est là que l'écran noir en début de manche a été vu.
   const nextPredicted = useMemo(() => {
-    if (!state || state.phase !== "reveal" || state.matchComplete || mode !== "pinpoint") return null;
+    if (!state || state.phase !== "reveal" || state.matchComplete) return null;
     const order = orderForMatch(state.matchId, state.config?.mode, state.config?.mapId);
     const nextId = order[state.locationCursor + 1];
     const nextLoc = nextId ? LOCATION_BY_ID[nextId] : null;
     if (!nextLoc) return null;
     return { location: nextLoc, roundId: `${state.matchId}:${state.round + 1}:0` };
-  }, [state?.phase, state?.matchComplete, state?.matchId, state?.config?.mode, state?.config?.mapId, state?.locationCursor, state?.round, mode]);
-  nextPredictedRef.current = nextPredicted;
+  }, [state?.phase, state?.matchComplete, state?.matchId, state?.config?.mode, state?.config?.mapId, state?.locationCursor, state?.round]);
 
-  const handlePreloadLoaded = useCallback(() => {
-    const predicted = nextPredictedRef.current;
-    if (!predicted) return;
-    preloadedRoundIdRef.current = predicted.roundId;
+  // Appelé par l'iframe de la manche en cours comme par la préchargée : stable
+  // pendant les ticks du chrono (une iframe Street View ne doit jamais être
+  // reconstruite dix fois par seconde).
+  const markPanoramaReady = useCallback((roundId) => {
+    readyRoundIdRef.current = roundId;
     const current = stateRef.current;
-    if (current?.phase === "preparing" && current.roundId === predicted.roundId && !current.loaded?.[me.id]) {
-      sendRequest("panorama_loaded", { roundId: predicted.roundId });
-    }
+    if (current?.phase === "preparing" && current.roundId === roundId && !current.loaded?.[me.id]) sendRequest("panorama_loaded", { roundId });
   }, [me.id, sendRequest]);
 
-  // Le préchargement peut finir PENDANT reveal, avant que la phase ne passe
-  // à "preparing" — dans ce cas handlePreloadLoaded ne peut pas encore
-  // envoyer l'accusé (l'hôte le refuserait, phase !== "preparing"). Cet
-  // effet rattrape ce cas dès que la manche prédite devient la manche RÉELLE.
+  // Le préchargement finit le plus souvent PENDANT reveal, avant que la phase ne
+  // passe à "preparing" — l'hôte refuserait alors l'accusé. Cet effet le rattrape
+  // dès que la manche prédite devient la manche RÉELLE.
   useEffect(() => {
     if (state?.phase !== "preparing" || !state.roundId) return;
-    if (preloadedRoundIdRef.current !== state.roundId) return;
+    if (readyRoundIdRef.current !== state.roundId) return;
     if (state.loaded?.[me.id]) return;
     sendRequest("panorama_loaded", { roundId: state.roundId });
   }, [state?.phase, state?.roundId, state?.loaded, me.id, sendRequest]);
@@ -922,12 +969,6 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [state?.phase, mode, submitDraft]);
 
-  // Ces callbacks restent stables pendant les ticks du chrono : l'iframe
-  // Street View ne doit jamais être reconstruite dix fois par seconde.
-  const markPanoramaLoaded = useCallback(() => {
-    const current = stateRef.current;
-    if (current?.roundId) sendRequest("panorama_loaded", { roundId: current.roundId });
-  }, [sendRequest]);
   const markPanoramaSlow = useCallback(() => { setNotice(copyFor(lang).loadingSlow); }, [lang]);
 
   // Deux clics dans le thème du jeu plutôt qu'une boîte de dialogue native du
@@ -1127,7 +1168,7 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
                   </div>}
                 </div>
               )}
-              <div className="ot-summary"><b>{c.summary}</b><span>{draftConfig.mode === "country" ? (setupSolo ? c.untilMistake : `${MULTI_COUNTRY_ROUNDS} ${c.rounds}`) : (setupSolo ? `${SOLO_ROUNDS} ${c.rounds} · 25 000 ${c.points}` : `${checked.value.initialHp.toLocaleString()} PV`)}</span><small>{draftConfig.mode === "country" ? c.countryRule : (setupSolo ? c.soloScoreRule : c.damageRule)}</small></div>
+              <div className="ot-summary"><b>{c.summary}</b><span>{draftConfig.mode === "country" ? (setupSolo ? c.untilMistake : `${MULTI_COUNTRY_ROUNDS} ${c.rounds}`) : (setupSolo ? `${SOLO_ROUNDS} ${c.rounds} · ${formatNumber(SOLO_ROUNDS * MAX_GEO_SCORE, lang)} ${c.points}` : `${formatNumber(checked.value.initialHp, lang)} ${c.hpShort}`)}</span><small>{draftConfig.mode === "country" ? c.countryRule : (setupSolo ? c.soloScoreRule : c.damageRule)}</small></div>
               {!hasEmbedKey && <div className="ot-key-warning"><b>{c.noKeyTitle}</b><span>{c.noKeyBody}</span></div>}
               {draftConfig.mode === "pinpoint" && !hasWebGL && <div className="ot-key-warning"><b>{c.noWebglTitle}</b><span>{c.noWebglBody}</span></div>}
               {notice && <p className="ot-form-error">{notice}</p>}
@@ -1162,12 +1203,23 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
   const renderPlayerBadge = (seat, index) => {
     const team = state.teams.find((entry) => entry.id === seat.teamId);
     const eliminated = mode === "pinpoint" && !solo && Number(team?.hp || 0) <= 0;
-    const scoreLabel = mode === "country" ? `${Number(state.countryScores?.[seat.id] || 0)} ${c.pointsShort}` : solo ? `${state.soloScore.toLocaleString()} / 25 000` : undefined;
-    return <PlayerBadge key={seat.id} seat={seat} team={team} maxHp={state.config.initialHp} ready={preparing && !eliminated ? !!state.loaded?.[seat.id] : undefined} answered={!!state.answers?.[seat.id]?.confirmed} active={state.firstConfirmedBy === seat.id} scoreLabel={scoreLabel} eliminated={eliminated} color={SEAT_COLORS[index % SEAT_COLORS.length]} />;
+    const scoreLabel = mode === "country" ? `${Number(state.countryScores?.[seat.id] || 0)} ${c.pointsShort}` : solo ? `${formatNumber(state.soloScore, lang)} / ${formatNumber(SOLO_ROUNDS * MAX_GEO_SCORE, lang)}` : undefined;
+    return <PlayerBadge key={seat.id} lang={lang} seat={seat} team={team} maxHp={state.config.initialHp} ready={preparing && !eliminated ? !!state.loaded?.[seat.id] : undefined} answered={!!state.answers?.[seat.id]?.confirmed} active={state.firstConfirmedBy === seat.id} scoreLabel={scoreLabel} eliminated={eliminated} color={SEAT_COLORS[index % SEAT_COLORS.length]} c={c} />;
   };
   const roundClock = (
     <div className="ot-round-clock"><small>{mode === "country" ? (solo ? `${c.streak} ${state.streak}` : `${c.round} ${state.round}/${MULTI_COUNTRY_ROUNDS}`) : `${c.round} ${state.round}${solo ? `/${SOLO_ROUNDS}` : ` · ×${multiplier.toLocaleString(lang === "en" ? "en-US" : "fr-FR")}`}`}</small><strong className={state.finalDeadline ? "urgent" : ""}>{state.phase === "playing" ? (isUnlimitedRound(state.config) && !state.finalDeadline ? "∞" : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`) : "—:—"}</strong></div>
   );
+  const panoramas = [
+    location && { location, roundId: state.roundId, preload: false },
+    nextPredicted && { ...nextPredicted, preload: true },
+  ].filter(Boolean);
+  // Passer un lieu (2026-12-22, W-05) : proposé à qui joue encore, refusé dès
+  // qu'une réponse est verrouillée — la règle de l'hôte (canVoidLocation), dite
+  // AVANT le clic au lieu d'être subie en silence après. Le client ne juge pas
+  // l'échéance : ce serait comparer son horloge à celle de l'hôte.
+  const canAskSkip = myPlaying && (state.phase === "playing" || preparing);
+  const skipTooLate = state.phase === "playing" && playingSeats(state).some((seat) => state.answers?.[seat.id]?.confirmed);
+  const skippedSeat = preparing && !solo && state.skippedBy ? state.seats.find((seat) => seat.id === state.skippedBy) : null;
   const firstConfirmedSeat = state.seats.find((seat) => seat.id === state.firstConfirmedBy);
   // Un seul texte d'urgence, relu par la pastille flottante ET par l'en-tête
   // du dock de carte (B4, ci-dessous) : même `seconds`, aucune seconde horloge.
@@ -1176,25 +1228,17 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
     : null;
   return (
     <div ref={arenaRef} className={"ot-root ot-arena" + (mapOpen ? " map-open" : "") + (mode === "country" ? " country" : "")}>
-      {location && <StreetViewFrame location={location} roundId={state.roundId} lang={lang} onFrameLoad={markPanoramaLoaded} onSlow={markPanoramaSlow} />}
-      {/* Rythme des tours (audit 2026-09-11) : charge en coulisses le
-          panorama de la manche suivante PENDANT que la révélation est
-          affichée, pour que l'attente de "preparing" soit déjà résolue une
-          fois "Suivant" cliqué — jamais retiré du DOM par un simple masque
-          CSS (§4 CLAUDE.md : ça ne l'empêcherait pas de charger, ici c'est
-          justement le but, mais autant garder le geste conscient plutôt
-          qu'un display:none accidentel qui l'empêcherait). */}
-      {nextPredicted && <div aria-hidden="true" className="ot-sv-preload"><StreetViewFrame location={nextPredicted.location} roundId={nextPredicted.roundId} lang={lang} onFrameLoad={handlePreloadLoaded} onSlow={() => {}} /></div>}
-      {/* Les deux modes révèlent la position si on les laisse tels quels : le
-          cartouche d'adresse de Google trahit le pays en mode Pays, et son
-          lien « Afficher dans Google Maps » pose la réponse exacte en
-          Pinpoint. Masqué dans les deux cas, jamais un seul (2026-09-06).
-          Habillage « dynamic island » (retour de Guillaume, même date) : un
-          repère de coin plutôt qu'un bandeau plat — le glyphe est un simple
-          rappel de marque, posé loin du coin exact (haut-gauche) où Google
-          rend son texte, jamais dessus. */}
-      <div className="ot-google-place-mask" aria-hidden="true"><span className="ot-google-place-mask-glyph">⌖</span></div>
-      <header className={"ot-hud" + (isDuelLayout ? "" : " ot-hud-many")}>
+      {/* Rythme des tours : le panorama suivant charge sous la révélation, puis
+          la MÊME iframe devient celle de la manche (2026-12-22, W-04). Une seule
+          liste, une clé par manche : React garde le nœud en place quand le
+          premier de la liste s'en va, et une iframe qui ne bouge pas ne se
+          recharge pas. */}
+      {panoramas.map((panorama) => <StreetViewFrame key={panorama.roundId} location={panorama.location} roundId={panorama.roundId} preload={panorama.preload} lang={lang} onReady={markPanoramaReady} onSlow={markPanoramaSlow} />)}
+      {/* Le cartouche d'adresse de Google trahit le pays en mode Pays, et son
+          lien « Afficher dans Google Maps » pose la réponse en Pinpoint. Il est
+          ROGNÉ par le haut de l'arène, dans les deux modes (.ot-sv,
+          globals.css) : plus de bloc noir posé dessus (2026-12-22, W-02). */}
+      <header className={"ot-hud" + (isDuelLayout ? "" : " ot-hud-many") + (solo ? " ot-hud-solo" : "")}>
         {isDuelLayout ? (
           <>
             {renderPlayerBadge(state.seats[0], 0)}
@@ -1204,6 +1248,7 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
         ) : (
           <>
             <div className="ot-player-strip">{state.seats.map((seat, index) => renderPlayerBadge(seat, index))}</div>
+            {solo && <SoloTrack state={state} mode={mode} lang={lang} c={c} />}
             {roundClock}
           </>
         )}
@@ -1213,8 +1258,10 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
           Guillaume sur les transitions) : la classe .hidden pilote un fondu
           CSS en sortie — avant, {preparing && <div>} démontait le voile
           d'un coup dès "playing", découvrant le panorama déjà chargé sans
-          transition. */}
-      <div className={"ot-panorama-cover" + (preparing ? "" : " hidden")}><div className="ot-cover-card">{state.phase === "countdown" ? <>
+          transition. Seul le voile fond : sa carte s'en va avec le décompte
+          (2026-12-22), sinon « Préparation du panorama » réapparaissait en
+          transparence au moment exact où le chrono part. */}
+      <div className={"ot-panorama-cover" + (preparing ? "" : " hidden")}>{preparing && <div className="ot-cover-card">{state.phase === "countdown" ? <>
         <div className="ot-countdown" key={countdown}>{countdown}</div>
         {state.transitionPaused && <p className="ot-transition-paused-note">{c.transitionPausedNote}</p>}
         {/* Rythme des tours (audit 2026-09-11) : ne pause QUE ce décompte
@@ -1224,7 +1271,7 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
         {/* M1 (audit 2026-09-19) : jamais en solo — personne n'attend
             personne, et le décompte de 3 s n'a rien à synchroniser. */}
         {isHost && !solo && <button type="button" className="ot-btn secondary ot-transition-pause" onClick={() => sendRequest("toggle_pause")}>{state.transitionPaused ? c.resumeTransition : c.pauseTransition}</button>}
-      </> : <><div className="ot-orbit" /><h2>{c.loading}</h2><div className="ot-load-list">{playingSeats(state).filter((seat) => onlineSeatIds.has(seat.id)).map((seat) => <span key={seat.id} className={state.loaded?.[seat.id] ? "ready" : ""}>{seat.avatar} {seat.username} · {state.loaded?.[seat.id] ? c.loaded : c.loadingOne}</span>)}</div><p>{solo ? c.soloFairStart : c.fairStart}</p><small>{c.externalLimit}</small></>}</div></div>
+      </> : <><div className="ot-orbit" /><h2>{c.loading}</h2>{skippedSeat && <p className="ot-skipped-note">{skippedSeat.avatar} {c.skippedBy(skippedSeat.username)}</p>}<div className="ot-load-list">{playingSeats(state).filter((seat) => onlineSeatIds.has(seat.id)).map((seat) => <span key={seat.id} className={state.loaded?.[seat.id] ? "ready" : ""}>{seat.avatar} {seat.username} · {state.loaded?.[seat.id] ? c.loaded : c.loadingOne}</span>)}</div><p>{solo ? c.soloFairStart : c.fairStart}</p><small>{c.externalLimit}</small></>}</div>}</div>
 
       {state.phase === "playing" && mode === "pinpoint" && <section className={"ot-map-dock " + (mapOpen ? "open" : "collapsed") + (mapExpanded ? " expanded" : "")} onMouseEnter={() => setMapOpen(true)}>
         {/* 2026-09-07 (retour de Guillaume : ouverture facilitée) : le survol
@@ -1268,7 +1315,7 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
       {/* Garde-fou (2026-09-07) : une manche Illimité n'a plus AUCUNE échéance
           qui la termine toute seule — sans ce bouton, un joueur AFK/déconnecté
           la bloquerait pour toujours (seul "tous confirmés" la résout sinon). */}
-      <div className="ot-corner-actions">{(state.phase === "playing" || preparing) && <button className={reportArmed ? "armed" : ""} title={reportArmed ? c.reportConfirmHint : undefined} onClick={handleReport}>{reportArmed ? c.reportConfirm : c.report}</button>}{isHost && state.phase === "playing" && isUnlimitedRound(state.config) && <button title={c.endRoundHint} onClick={() => hostResolve(state.roundId)}>⏭ {c.endRound}</button>}<button onClick={() => setSoundOn((value) => !value)} aria-label={soundOn ? c.muteSound : c.unmuteSound} title={soundOn ? c.muteSound : c.unmuteSound}>{soundOn ? "🔊" : "🔇"}</button><button onClick={toggleFullscreen} aria-label={fsActive ? c.exitFullscreen : c.enterFullscreen} title={fsActive ? c.exitFullscreen : c.enterFullscreen}>{fsActive ? "⤡" : "⤢"}</button><button onClick={backToLobby}>{c.lobby}</button></div>
+      <div className="ot-corner-actions">{canAskSkip && <button className={"ot-skip" + (reportArmed && !skipTooLate ? " armed" : "")} disabled={skipTooLate} title={skipTooLate ? c.skipTooLate : c.reportConfirmHint} onClick={handleReport}><span aria-hidden="true">⏭</span> {skipTooLate ? c.skipTooLate : reportArmed ? c.reportConfirm : c.report}</button>}{isHost && state.phase === "playing" && isUnlimitedRound(state.config) && <button title={c.endRoundHint} onClick={() => hostResolve(state.roundId)}>⏭ {c.endRound}</button>}<span className="ot-corner-row"><button onClick={() => setSoundOn((value) => !value)} aria-label={soundOn ? c.muteSound : c.unmuteSound} title={soundOn ? c.muteSound : c.unmuteSound}>{soundOn ? "🔊" : "🔇"}</button><button onClick={toggleFullscreen} aria-label={fsActive ? c.exitFullscreen : c.enterFullscreen} title={fsActive ? c.exitFullscreen : c.enterFullscreen}>{fsActive ? "⤡" : "⤢"}</button><button onClick={backToLobby}>{c.lobby}</button></span></div>
       {notice && <div className="ot-network-note">{notice}</div>}
     </div>
   );

@@ -123,7 +123,8 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
 
 ## Ce qui existe
 
-- **`tools/verify-ousthat.mjs` — 44 contrôles, 44/44 (2026-09-06).** Le duel de
+- **`tools/verify-ousthat.mjs` — 183/183 au 2026-12-22 (44 à sa création, 2026-09-06).** Depuis : tracé de la carte,
+  cadrage du panorama, départ calé sur la connexion, lieu passé, mise en page. À sa création : le duel de
   géolocalisation est mesuré sur ses vraies règles pures : Haversine (Paris–Londres,
   antipodes et passage à l'antiméridien), précision des coordonnées, tolérance des 25 m,
   décroissance du score, bornes des réglages, multiplicateurs, dégâts sur le seul perdant,

@@ -46,12 +46,16 @@ fs.writeFileSync(path.join(tmp, "locations.mjs"), locationsSrc);
 
 // strings.js n'importe rien : chargé tel quel, pour lire les textes du module
 // lui-même plutôt que de les chercher par motif dans le source (2026-09-19).
+// Même traitement pour le style de carte (2026-12-22, W-01) : on compte les
+// couches que MapLibre recevra, pas les mots du source.
+fs.writeFileSync(path.join(tmp, "guessMapStyle.mjs"), fs.readFileSync(path.join(ROOT, "components", "ousthat", "guessMapStyle.js"), "utf8"));
 fs.writeFileSync(path.join(tmp, "strings.mjs"), fs.readFileSync(path.join(ROOT, "components", "ousthat", "strings.js"), "utf8"));
 
 const R = await import(pathToFileURL(path.join(tmp, "rules.mjs")).href);
 const C = await import(pathToFileURL(path.join(tmp, "countries.mjs")).href);
 const L = await import(pathToFileURL(path.join(tmp, "locations.mjs")).href);
 const S = await import(pathToFileURL(path.join(tmp, "strings.mjs")).href);
+const G = await import(pathToFileURL(path.join(tmp, "guessMapStyle.mjs")).href);
 let fails = 0, total = 0;
 const ok = (name, condition, detail = "") => {
   total++;
@@ -203,8 +207,14 @@ ok("la reconnexion transporte des durées, jamais une comparaison d'horloges cli
 ok("les propositions sont bridées sous dix messages par seconde", /PROPOSAL_INTERVAL_MS\s*=\s*120/.test(game));
 ok("les quatre parcours sont sélectionnables et la version persistée a changé", game.includes('STATE_VERSION = 2') && game.includes("countryStreak") && game.includes("pinpointSoloDesc") && game.includes("MULTI_COUNTRY_ROUNDS") && game.includes("MAX_PLAYERS"));
 ok("le solo ne pollue jamais les compteurs victoire/défaite", /state\?\.phase !== "finished" \|\| isSolo\(state\)/.test(game));
-ok("le cartouche d'adresse Google est masqué dans les DEUX modes, jamais un seul", /<div className="ot-google-place-mask"/.test(game) && !/mode === "country" && <div className="ot-google-place-mask"/.test(game) && /\.ot-google-place-mask\{[^}]*z-index:6/.test(css));
-ok("le masque Google reste pleinement opaque avant son dégradé (pas de fuite par transparence partielle)", /\.ot-google-place-mask\{[^}]*background:linear-gradient\(135deg,#040714 0%,#040714 80%,transparent\)/.test(css));
+// 2026-12-22 (W-02) : plus de bloc noir posé sur l'image. L'iframe dépasse le
+// cadre par le haut de --ot-google-crop et .ot-root coupe : l'adresse n'est pas
+// recouverte, elle est hors du cadre. Le cartouche occupe les pixels 10 à 66 du
+// haut de l'iframe (lu dans l'iframe) ; la hauteur rendue en plus garde le
+// logo et les crédits, qui sont en BAS, dans le cadre.
+const googleCrop = +(/\.ot-arena\{[^}]*--ot-google-crop:(\d+)px/.exec(css)?.[1] || 0);
+ok("W-02 — l'adresse Google est rognée hors du cadre, dans TOUS les modes, sans aucun masque posé sur l'image", googleCrop >= 72 && /\.ot-sv\{[^}]*top:calc\(-1 \* var\(--ot-google-crop,96px\)\)/.test(css) && /\.ot-root\{[^}]*overflow:hidden/.test(css) && !css.includes("ot-google-place-mask") && !game.includes("ot-google-place-mask"), `${googleCrop} px rognés, cartouche jusqu'à 66`);
+ok("W-02 — l'iframe regagne en hauteur ce qu'elle perd en haut : logo et crédits Google restent au bas du cadre", /\.ot-sv\{[^}]*height:calc\(100% \+ var\(--ot-google-crop,96px\)\)/.test(css) && !/\.ot-sv\{[^}]*(inset:|bottom:)/.test(css));
 ok("le signalement de panorama passe par le thème du jeu, jamais par un window.confirm natif", !game.includes("window.confirm") && game.includes("reportArmed"));
 ok("Pinpoint exige WebGL avant de pouvoir lancer la partie, pas seulement la clé Maps", game.includes("function supportsWebGL") && /disabled=\{!hasEmbedKey \|\| !state\.seats\.length \|\| \(draftConfig\.mode === "pinpoint" && !hasWebGL\)\}/.test(game));
 ok("la carte de réponse se rétracte sans perdre son composant et le vrai point porte une épingle avec drapeau séparé", game.includes('mapOpen ? "open" : "collapsed"') && game.includes('className="ot-map-peek"') && game.includes("countryFlag(revealTarget?.country)") && map.includes("countryFlag(reveal.target.country)") && map.includes('kind === "target"') && map.includes('flag.className = "ot-map-target-flag"') && /\.ot-map-marker\.target\{[^}]*width:58px/.test(css) && /\.ot-map-target-flag\{/.test(css));
@@ -247,10 +257,9 @@ ok("un duel illimité arme un délai final fixe, jamais les parties à 3+", R.DU
 // éliminé), l'ancienne aide reste vraie en mode Pays.
 ok("le délai final dit ce que l'hôte fait : ligne fixe de 10 s à deux, champ grisé à 3+ en illimité avec l'exception des deux derniers en Pinpoint", /state\.seats\.length === 2\s*\?\s*<div className="ot-field ot-field-fixed"><span>\{c\.finalTime\}<\/span><strong>\{c\.duelFinalTime\(DUEL_FINAL_SECONDS\)\}<\/strong><\/div>/.test(game) && game.includes("dimmed={isUnlimitedRound(draftConfig)}") && game.includes('hint={isUnlimitedRound(draftConfig) ? (draftConfig.mode === "pinpoint" ? c.finalTimeLastTwoHint(DUEL_FINAL_SECONDS) : c.finalTimeDisabledHint) : ""}'));
 
-section("audit 2026-09-06 — masque Google, signalement et cartes");
+section("audit 2026-09-06 — adresse Google, lieu passé et cartes");
 ok("l'iframe Street View n'a plus allowFullScreen et sort de la navigation Tab", !/^\s*allowFullScreen\b/m.test(frame) && /tabIndex=\{-1\}/.test(frame));
-ok("le masque d'adresse bloque vraiment le clic (pointer-events:auto), plus none", /\.ot-google-place-mask\{[^}]*pointer-events:auto/.test(css) && !/\.ot-google-place-mask\{[^}]*pointer-events:none/.test(css));
-ok("le bouton de signalement vit aussi pendant preparing/countdown, pas seulement playing", /\(state\.phase === "playing" \|\| preparing\) && <button className=\{reportArmed/.test(game));
+ok("le bouton « passer ce lieu » vit aussi pendant preparing/countdown, pas seulement playing", game.includes('const canAskSkip = myPlaying && (state.phase === "playing" || preparing);') && game.includes('{canAskSkip && <button className={"ot-skip"'));
 ok("le signalement passe par la règle pure canVoidLocation (rules.js), pas par une comparaison locale dupliquée", game.includes("canVoidLocation({") && game.includes("limit: currentLimit(current)") && !game.includes("now <= currentLimit(current)"));
 ok("un tirage vide (mode Pays × carte sans pays) est refusé côté hôte ET annoncé côté client", game.includes("if (!order.length) return;") && game.includes("c.noLocationsForMap"));
 ok("le setup affiche un sélecteur de carte et envoie mapId au lancement", game.includes("ot-map-picker") && game.includes("MAPS.map((map)") && game.includes("mapId: map.id") && /sendRequest\("start",\s*\{\s*config:\s*checked\.value\s*\}\)/.test(game));
@@ -263,7 +272,6 @@ ok("le canevas MapLibre se fond en fondu plutôt que de flasher en blanc", /\.ot
 
 section("audit 2026-09-06 (suite) — sensibilité, transitions, plein écran, fin de partie");
 ok("le zoom de la carte de réponse a été rendu plus sensible qu'avant (diviseurs abaissés)", /setWheelZoomRate\(1 \/ (\d+)\)/.exec(map)?.[1] < 450 && /setZoomRate\(1 \/ (\d+)\)/.exec(map)?.[1] < 100);
-ok("le masque d'adresse porte un habillage de coin (coin arrondi + repère), pas un aplat brut", /\.ot-google-place-mask\{[^}]*border-radius:0 0 28px 0/.test(css) && game.includes('className="ot-google-place-mask-glyph"'));
 ok("le voile de préparation reste monté et fond en sortie au lieu de se démonter net", game.includes('"ot-panorama-cover" + (preparing ? "" : " hidden")') && /\.ot-panorama-cover\.hidden\{ opacity:0/.test(css));
 ok("le dock de révélation manche par manche a une entrée animée à chaque remontage", /\.ot-reveal-dock\{[^}]*animation:otRevealIn/.test(css));
 // Le plein écran DOIT passer par ot-arena (masque + HUD en descendants,
@@ -326,9 +334,12 @@ ok("GuessMap n'a plus besoin d'un prop expanded : un ResizeObserver réagit à n
 
 // Préchargement pendant la révélation : déduit sans requête réseau, jamais
 // pour un signalement de lieu (tirage imprévisible côté client).
-ok("le lieu suivant se déduit pendant reveal uniquement, jamais si la partie est terminée ou hors Pinpoint", /state\.phase !== "reveal" \|\| state\.matchComplete \|\| mode !== "pinpoint"\) return null;/.test(game));
-ok("le panorama suivant charge caché (hors écran, aria-hidden), séparé du panorama affiché", game.includes('aria-hidden="true"') && game.includes('className="ot-sv-preload"') && game.includes("onFrameLoad={handlePreloadLoaded}") && /\.ot-sv-preload\{[^}]*position:fixed/.test(css));
-ok("l'accusé de préchargement réutilise panorama_loaded (aucun protocole réseau nouveau) et se rattrape dès que la manche prédite devient réelle", game.includes('sendRequest("panorama_loaded", { roundId: predicted.roundId })') && game.includes('sendRequest("panorama_loaded", { roundId: state.roundId })') && game.includes("preloadedRoundIdRef.current = predicted.roundId"));
+// 2026-12-22 (W-04) : vaut aussi pour le mode Pays, dont le panorama se recharge
+// tout autant ; l'ancien contrôle tenait la restriction à Pinpoint.
+ok("le lieu suivant se déduit pendant reveal uniquement, jamais si la partie est terminée", /state\.phase !== "reveal" \|\| state\.matchComplete\) return null;/.test(game));
+ok("W-04 — le panorama suivant charge PLEIN CADRE et invisible (jamais 1×1 px hors écran : Chrome n'y télécharge aucune tuile)", /\.ot-sv\.preload\{[^}]*opacity:0/.test(css) && !/\.ot-sv\.preload\{[^}]*(width|height|left|top|display|visibility|position):?/.test(css) && !css.includes(".ot-sv-preload") && frame.includes("aria-hidden={preload || undefined}"));
+ok("W-04 — l'iframe préchargée DEVIENT celle de la manche : une seule liste, une clé par manche, aucun second montage", (game.match(/<StreetViewFrame\b/g) || []).length === 1 && game.includes("{panoramas.map((panorama) => <StreetViewFrame key={panorama.roundId}") && game.includes("nextPredicted && { ...nextPredicted, preload: true }"));
+ok("l'accusé de préchargement réutilise panorama_loaded (aucun protocole réseau nouveau) et se rattrape dès que la manche prédite devient réelle", game.includes('sendRequest("panorama_loaded", { roundId })') && game.includes('sendRequest("panorama_loaded", { roundId: state.roundId })') && game.includes("if (readyRoundIdRef.current !== state.roundId) return;"));
 
 // Pause : hôte seul, uniquement pendant countdown (jamais preparing, qui n'a
 // pas d'horloge visible), et l'affichage figé relit l'état diffusé plutôt
@@ -351,7 +362,7 @@ ok("le texte nommé existe dans les deux langues, comme une vraie fonction de ga
 // result?.players?.[0] reste légitime ailleurs (ot-score-burst, solo
 // uniquement : le seul siège EST moi) — seule la pastille repliée, commune
 // aux deux joueurs d'un duel, avait le bogue nommé par l'audit.
-ok("la pastille repliée de la révélation garde MON résultat (myId), jamais players[0] en dur", game.includes("result?.players?.find((entry) => entry.playerId === myId) || result?.players?.[0]") && game.includes("myId={me.id}") && /<b>\{mode === "country" \? \(soloCorrect \? c\.correct : c\.wrong\) : \(myResult\?\.score/.test(game));
+ok("la pastille repliée de la révélation garde MON résultat (myId), jamais players[0] en dur", game.includes("result?.players?.find((entry) => entry.playerId === myId) || result?.players?.[0]") && game.includes("myId={me.id}") && /<b>\{mode === "country" \? \(soloCorrect \? c\.correct : c\.wrong\) : formatNumber\(myResult\?\.score/.test(game));
 ok("le son est une préférence par spectateur (localStorage), jamais un champ d'état partagé diffusé", game.includes('localStorage.getItem("ousthat-sound")') && game.includes('localStorage.setItem("ousthat-sound"') && !game.includes("soundOn:") && !/state\.\.\.[\s\S]{0,20}soundOn/.test(game));
 ok("le bip ne sonne que pour qui doit se presser, jamais en solo, jamais deux fois pour la même échéance", game.includes("if (!soundOn || solo || !state?.finalDeadline) return;") && game.includes("if (pingedFinalDeadlineRef.current === state.finalDeadline) return;") && game.includes("if (state.firstConfirmedBy !== me.id) playPing();"));
 ok("le bip est synthétisé (aucun fichier audio à livrer) et un échec de l'API reste silencieux, jamais bloquant", game.includes("window.AudioContext || window.webkitAudioContext") && /playPing = useCallback\(\(\) => \{\s*try \{/.test(game));
@@ -392,6 +403,64 @@ ok("B5 — le pied d'actions des réglages reste collé au bas de l'écran à to
 const urgentClock = /\.ot-round-clock strong\.urgent\{ color:(#[0-9a-f]{3,6});/.exec(css)?.[1];
 const urgentHead = /\.ot-map-head small\.urgent\{ color:(#[0-9a-f]{3,6}); \}/.exec(css)?.[1];
 ok("B4 — dock ouvert ou agrandi, le délai s'affiche dans l'en-tête à la place de l'aide, dans la couleur « urgent » du chrono ; un seul texte pour la pastille et l'en-tête", game.includes("const finalAlertText = state.finalDeadline && state.firstConfirmedBy !== me.id && !locked") && game.includes('<small className={finalAlertText ? "urgent" : undefined}>') && game.includes("finalAlertText ? `⚡ ${finalAlertText}` : c.placeHint") && game.includes('{finalAlertText && <div className="ot-final-alert">⚡ {finalAlertText}</div>}') && !!urgentHead && urgentHead === urgentClock, `en-tête ${urgentHead} · chrono ${urgentClock}`);
+
+section("audit 2026-12-22 — W-01 à W-05 : carrefours, cadrage, attribution, départ, lieu passé");
+{
+  // W-01 — le style réellement construit, pas son source.
+  const layers = G.buildGuessMapStyle({ id: "ot-shields", type: "symbol" }).layers;
+  const at = (id) => layers.findIndex((layer) => layer.id === id);
+  const layer = (id) => layers[at(id)] || { minzoom: 99 };
+  const big = ["tertiary", "secondary", "primary", "trunk", "motorway"];
+  const lines = ["service", "minor", ...big];
+  const from = (id) => layer(id).minzoom ?? 0;
+  ok("W-01 — « Zoomez jusqu'au carrefour » est tenable : rues mineures, voies de service, piétonnes, sentiers et chemins sont tous dessinés au zoom 15", ["ot-road-fill-minor", "ot-road-fill-service", "ot-road-fill-pedestrian", "ot-road-path", "ot-road-track"].every((id) => from(id) <= 15), ["minor", "service"].map((c) => `${c} dès ${from(`ot-road-fill-${c}`)}`).join(" · "));
+  ok("W-01 — les rues mineures portent leur nom au zoom 15, et bâtiments, parcs et noms de parcs sont là", from("ot-road-name-minor") <= 15 && JSON.stringify(layer("ot-road-name-minor").filter || []).includes("minor") && from("ot-building") <= 15 && from("ot-green") <= 15 && from("ot-park-name") <= 15);
+  ok("W-01 — tous les contours passent AVANT tous les remplissages (sinon chaque croisement est barré d'un trait), et une avenue passe par-dessus sa ruelle", Math.max(...lines.map((c) => at(`ot-road-casing-${c}`))) < Math.min(...lines.map((c) => at(`ot-road-fill-${c}`))) && lines.every((c, i) => at(`ot-road-casing-${c}`) >= 0 && (!i || at(`ot-road-fill-${c}`) > at(`ot-road-fill-${lines[i - 1]}`))));
+  const fresh = ["ot-green", "ot-building", "ot-pedestrian-area", "ot-road-path", "ot-road-track", "ot-road-casing-pedestrian", "ot-road-fill-pedestrian", "ot-road-casing-minor", "ot-road-fill-minor", "ot-road-casing-service", "ot-road-fill-service", "ot-road-name-minor", "ot-park-name"];
+  ok("W-01 — aux petits zooms la carte reste celle d'avant : rien de neuf sous le zoom 11", fresh.every((id) => at(id) >= 0 && from(id) >= 11), `plus tôt : ${Math.min(...fresh.map(from))}`);
+  ok("W-01 — les rues suivent l'échelle jusqu'au zoom 19 (un palier après 16), au lieu de rester un fil entre les immeubles", lines.every((c) => { const w = layer(`ot-road-fill-${c}`).paint?.["line-width"] || []; return w[w.length - 2] === 19 && w[w.length - 1] >= 2.5 * w[w.length - 3]; }));
+
+  // W-03 — l'attribution.
+  ok("W-03 — l'attribution naît repliée (MapLibre l'ouvre d'office sous 640 px de carte)", /function collapseAttribution\(map\) \{[\s\S]{0,400}classList\.add\("maplibregl-compact"\);[\s\S]{0,200}classList\.remove\("maplibregl-compact-show"\)/.test(map) && /\n\s*collapseAttribution\(map\);/.test(map));
+  const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const linkColor = /\.maplibregl-ctrl\.maplibregl-ctrl-attrib a\{ color:(#[0-9a-f]{6});[^}]*text-decoration:underline/.exec(css)?.[1] || "#000000";
+  const contrast = (luminance(linkColor) + 0.05) / (luminance("#050914") + 0.05);
+  ok("W-03 — ses liens se lisent : soulignés, contraste ≥ 7 sur le fond sombre, par un sélecteur plus fort que celui de MapLibre", contrast >= 7 && /\.maplibregl-ctrl\.maplibregl-ctrl-attrib\{[^}]*background-color:rgba\(5,9,20,\.9\)/.test(css), `contraste ${contrast.toFixed(1)}`);
+  ok("W-03 — la marge basse de la révélation compte la hauteur des crédits, et une réponse à l'autre bout du monde garde ses deux épingles au cadre", map.includes("bottom: Math.max(REVEAL_MARGIN, (credits ? credits.offsetHeight : 0) + PIN_BELOW_ANCHOR)") && /map\.setMinZoom\(0\);\s*if \(view\.bounds\) map\.fitBounds/.test(map));
+
+  // W-04 — le départ. Mesures à froid : ouverture de l'iframe → image nette
+  // après onLoad, à 20, 8, 4, 2 et 1,2 Mb/s (mandataire local, 2026-12-22).
+  const measured = [[1900, 3800], [1400, 3300], [2900, 6600], [4100, 5600], [5200, 12200]];
+  ok("W-04 — sur chacune des cinq connexions mesurées, l'image est nette avant que le chrono parte", measured.every(([opening, sharp]) => R.panoramaSettleMs(opening) + R.COUNTDOWN_MS >= sharp), measured.map(([o, n]) => `${(R.panoramaSettleMs(o) + R.COUNTDOWN_MS) / 1000} s pour ${n / 1000}`).join(" · "));
+  ok("W-04 — l'attente reste bornée : jamais plus courte qu'avant, jamais sans fin, et une mesure absurde retombe sur le minimum", R.panoramaSettleMs(100) === R.PANORAMA_SETTLE_MIN_MS && R.PANORAMA_SETTLE_MIN_MS === 2500 && R.panoramaSettleMs(60000) === R.PANORAMA_SETTLE_MAX_MS && [NaN, -5, 0, undefined].every((v) => R.panoramaSettleMs(v) === R.PANORAMA_SETTLE_MIN_MS));
+  ok("W-04 — chacun attend SON image avant d'accuser, et l'hôte lance le décompte dès le dernier accusé, sans délai à lui", /setTimeout\(\(\) => onReadyRef\.current\?\.\(roundId\), panoramaSettleMs\(performance\.now\(\) - openedAtRef\.current\)\)/.test(frame) && /expected\.every\(\(seat\) => state\.loaded\?\.\[seat\.id\]\)\) \{\s*hostTimerRef\.current = setTimeout\(\(\) => \{[\s\S]{0,800}?\n\s*\}, 0\);/.test(game) && !game.includes("PANORAMA_SETTLE"));
+
+  // W-05 — passer un lieu mort.
+  ok("W-05 — passer un lieu est arbitré par l'hôte, qui retient QUI l'a demandé ; une avancée normale ne garde aucun nom", /if \(request\.kind === "location_problem" && locationVoidable && request\.roundId === current\.roundId\) \{\s*emitState\(nextLocation\(current, false, request\.from\)\);/.test(game) && game.includes("function nextLocation(state, advanceRound, skippedBy = null)") && game.includes("emitState(nextLocation(current, true));"));
+  ok("W-05 — une réponse verrouillée désactive le bouton AVANT le clic, avec sa raison (l'hôte refuserait en silence)", game.includes("disabled={skipTooLate}") && /const skipTooLate = state\.phase === "playing" && playingSeats\(state\)\.some\(\(seat\) => state\.answers\?\.\[seat\.id\]\?\.confirmed\)/.test(game) && /\.ot-skip:disabled\{/.test(css));
+  const copies = [S.copyFor("fr"), S.copyFor("en")];
+  ok("W-05 — bouton, confirmation, refus et note « X a passé le lieu » existent dans les deux langues", copies.every((c) => c.report && c.reportConfirm && c.reportConfirmHint && c.skipTooLate && c.skippedBy("Zoé").includes("Zoé")) && ["report", "reportConfirm", "reportConfirmHint", "skipTooLate"].every((k) => copies[0][k] !== copies[1][k]), copies.map((c) => c.report).join(" / "));
+}
+
+section("audit 2026-12-22 (suite) — W-07 : textes et mise en page");
+{
+  // Le banc ne voit pas l'écran : il tient les réglages mesurés en jeu aux
+  // quatre tailles, pour qu'une retouche ne les défasse pas en silence.
+  const start = css.indexOf("body.ousthat-active{");
+  const sheet = css.slice(start, css.indexOf("FERME VALLÉE", start)).replace(/\/\*[\s\S]*?\*\//g, "");
+  const has = (text) => sheet.includes(text);
+  const small = [...sheet.matchAll(/([^{}]*)\{([^{}]*)\}/g)].flatMap(([, rule, body]) => [...body.matchAll(/font(?:-size)?:([^;}]*)/g)].flatMap(([, value]) => [...value.matchAll(/([\d.]+)px/g)].map(([, px]) => +px).filter((px) => px < 12).map((px) => `${rule.trim().slice(-40)} ${px}px`)));
+  ok("W-07 — aucun corps de texte sous 12 px dans tout le bloc du jeu, et un <small> sans règle à lui ne retombe pas à 83 % de son parent", start > 0 && sheet.length > 40000 && !small.length && has(".ot-root small{ font-size:var(--ot-t-note); }"), small.slice(0, 4).join(" · "));
+  const play = +(/--ot-t-play:([\d.]+)px/.exec(sheet)?.[1] || 0);
+  ok("W-07 — ce qui se lit pendant le chrono tient en 14 px au moins, à toutes les tailles (une seule définition)", play >= 14 && (sheet.match(/--ot-t-play:/g) || []).length === 1 && [".ot-round-clock small", ".ot-player-copy small", ".ot-solo-track li b", ".ot-final-alert,.ot-locked-toast"].every((rule) => new RegExp(`${rule.replace(/\./g, "\\.")}\\{[^}]*font-size:var\\(--ot-t-play\\)`).test(sheet)), `${play} px`);
+  const sizes = G.buildGuessMapStyle({ id: "ot-shields", type: "symbol" }).layers.filter((layer) => layer.layout?.["text-size"]).map((layer) => { const size = layer.layout["text-size"]; return Array.isArray(size) ? Math.min(...size.slice(3).filter((_, i) => i % 2)) : size; });
+  ok("W-07 — sur la carte, aucun nom de rue, de ville ou de pays sous 12 px", sizes.length >= 6 && Math.min(...sizes) >= 12, `${sizes.length} couches, ${Math.min(...sizes)} px au moins`);
+  ok("W-07 — carte de réponse, carte agrandie, révélation et pastilles se calent sur le bord bas de la barre, redéfini aux trois formats", (sheet.match(/--ot-hud-b:/g) || []).length === 3 && (sheet.match(/--ot-room:/g) || []).length === 3 && has("inset:calc(var(--ot-hud-b) + 8px)") && has("top:calc(var(--ot-hud-b) + 8px)") && has("min(760px,var(--ot-room))"));
+  ok("W-07 — la barre solo montre la partie : cinq cases en Pinpoint, les derniers drapeaux trouvés en série, lus dans l'historique (rien de plus sur le réseau)", /function SoloTrack\([\s\S]{0,200}state\.history/.test(game) && game.includes("<SoloTrack") && game.includes("STREAK_FLAGS_SHOWN = 6") && has(".ot-hud.ot-hud-solo{"));
+  ok("W-07 — le coin des commandes s'efface sous un panneau qui le couvrirait : Pays, carte agrandie, révélation", [".ot-country-picker.open", ".ot-map-dock.open.expanded", ".ot-reveal-dock.open"].every((panel) => new RegExp(`\\.ot-arena:has\\(${panel.replace(/\./g, "\\.")}\\) \\.ot-corner-actions\\{ opacity:0; pointer-events:none;`).test(sheet)));
+  ok("W-07 — la carte vit dans <body> : c'est elle qui se coupe au bord du panneau qui défile, qui ne peut pas le faire", portal.includes('closest(".ot-reveal-dock, .ot-reveal-root")') && portal.includes("container.style.clipPath = "));
+  ok("W-07 — les nombres suivent la langue du JEU, pas celle du navigateur (« 5,183 HP », « 5 183 PV »)", !/toLocaleString\(\)/.test(game) && S.copyFor("fr").hpShort === "PV" && S.copyFor("en").hpShort === "HP");
+}
 
 console.log(fails ? `\n${fails} ÉCHEC(S) sur ${total} contrôles.\n` : `\n${total}/${total} contrôles verts.\n`);
 if (process.argv.includes("--falsify")) console.log("Mutation active : ce passage ne doit JAMAIS être vert.\n");

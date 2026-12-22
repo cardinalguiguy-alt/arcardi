@@ -1,5 +1,6 @@
 "use client";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { panoramaSettleMs } from "./rules";
 
 const LOAD_WATCHDOG_MS = 18000;
 
@@ -23,36 +24,55 @@ export function streetViewUrl(location, key, lang = "fr") {
   return `https://www.google.com/maps/embed/v1/streetview?${params.toString()}`;
 }
 
-function StreetViewFrame({ location, roundId, lang, onFrameLoad, onSlow }) {
+// `preload` (2026-12-22, W-04) : le panorama de la manche SUIVANTE, chargé sous
+// la révélation. La même iframe devient ensuite celle de la manche — jamais
+// démontée ni déplacée (une iframe déplacée dans le DOM se recharge), d'où une
+// clé par manche chez l'appelant. ⚠️ Il doit rester PLEIN CADRE (.ot-sv.preload) :
+// l'ancien préchargement, 1×1 px hors écran, faisait bien partir `onLoad` mais
+// Chrome suspend une iframe hors champ — zéro tuile téléchargée, image noire
+// 2,5 s après l'affichage (mesuré) — et l'iframe était jetée, puis rechargée à
+// neuf. L'accusé « chargé » de toutes les manches après la première était creux.
+function StreetViewFrame({ location, roundId, lang, preload = false, onReady, onSlow }) {
   const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY || "";
   const src = useMemo(() => streetViewUrl(location, key, lang), [location, key, lang]);
   const [loaded, setLoaded] = useState(false);
-  const loadSentRef = useRef(null);
-  const loadedRef = useRef(false);
+  const readySentRef = useRef(null);
+  const openedAtRef = useRef(0);
+  const settleTimerRef = useRef(null);
+  const onReadyRef = useRef(onReady);
   const onSlowRef = useRef(onSlow);
+  onReadyRef.current = onReady;
   onSlowRef.current = onSlow;
 
   useEffect(() => {
     setLoaded(false);
-    loadedRef.current = false;
-    loadSentRef.current = null;
-    if (!src) return;
-    const timer = setTimeout(() => { if (!loadedRef.current) onSlowRef.current?.(); }, LOAD_WATCHDOG_MS);
-    return () => clearTimeout(timer);
+    readySentRef.current = null;
+    openedAtRef.current = performance.now();
+    return () => clearTimeout(settleTimerRef.current);
   }, [roundId, src]);
+
+  // Le chien de garde ne parle que pour le panorama de la manche en cours : un
+  // préchargement lent n'a rien à annoncer pendant la révélation.
+  useEffect(() => {
+    if (!src || preload || loaded) return;
+    const timer = setTimeout(() => onSlowRef.current?.(), LOAD_WATCHDOG_MS);
+    return () => clearTimeout(timer);
+  }, [roundId, src, preload, loaded]);
 
   if (!src) return <div className="ot-sv ot-sv-missing" aria-hidden="true" />;
 
   return (
     <iframe
       key={roundId}
-      className={"ot-sv" + (loaded ? " loaded" : "")}
+      className={"ot-sv" + (loaded ? " loaded" : "") + (preload ? " preload" : "")}
+      aria-hidden={preload || undefined}
       src={src}
       title="Google Street View"
       loading="eager"
       // Pas de allowFullScreen (audit 2026-09-06) : le plein écran natif de
-      // Google fait disparaître tout le HUD Arcardi ET contourne
-      // ot-google-place-mask — c'était le moyen de triche le plus direct.
+      // Google fait disparaître tout le HUD Arcardi ET ramène à l'écran le
+      // cartouche d'adresse, que l'arène rogne (.ot-sv, globals.css) — c'était
+      // le moyen de triche le plus direct.
       // tabIndex=-1 : exclut l'iframe (et tout ce qu'elle contient) de la
       // navigation Tab, seconde moitié du même contournement.
       tabIndex={-1}
@@ -60,13 +80,15 @@ function StreetViewFrame({ location, roundId, lang, onFrameLoad, onSlow }) {
       // l'origine, assez pour valider les référents autorisés sans exposer
       // le code du salon ni le chemin complet.
       referrerPolicy="strict-origin-when-cross-origin"
+      // Prêt = page ouverte + le temps que l'image se peigne, estimé sur LA
+      // connexion de ce joueur (panoramaSettleMs, rules.js). L'accusé part d'ici,
+      // chez chacun ; l'hôte n'ajoute plus de délai à lui.
       onLoad={() => {
-        loadedRef.current = true;
         setLoaded(true);
-        if (loadSentRef.current !== roundId) {
-          loadSentRef.current = roundId;
-          onFrameLoad?.();
-        }
+        if (readySentRef.current === roundId) return;
+        readySentRef.current = roundId;
+        clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = setTimeout(() => onReadyRef.current?.(roundId), panoramaSettleMs(performance.now() - openedAtRef.current));
       }}
     />
   );

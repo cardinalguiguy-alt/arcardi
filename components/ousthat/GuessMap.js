@@ -89,6 +89,8 @@ const EMPTY_SEATS = Object.freeze([]);
 // défaut en silence (§8 CLAUDE.md : dériver, jamais régler deux fois).
 const REVEAL_MARGIN = 46;
 const PIN_ABOVE_ANCHOR = 54;
+// Air laissé sous la pointe, au-dessus de l'attribution (2026-12-22).
+const PIN_BELOW_ANCHOR = 14;
 const REVEAL_FLIGHT_MS = 1100;
 const REVEAL_POINT_ZOOM = 15;
 
@@ -102,6 +104,10 @@ const REVEAL_POINT_ZOOM = 15;
 function revealPadding(map) {
   const container = map.getContainer();
   const controls = container.querySelector(".maplibregl-ctrl-top-right");
+  // 2026-12-22 (W-03) : la pointe d'une épingle est son point le plus BAS, et
+  // l'attribution occupe le bas de la carte. Sa hauteur se lit dans le DOM,
+  // comme la colonne +/− : repliée ou ouverte, la pointe finit au-dessus.
+  const credits = container.querySelector(".maplibregl-ctrl-bottom-right");
   let overlayBottom = 0;
   for (const el of container.parentElement?.children || []) {
     if (el !== container) overlayBottom = Math.max(overlayBottom, el.offsetTop + el.offsetHeight);
@@ -109,9 +115,24 @@ function revealPadding(map) {
   return {
     top: Math.max(REVEAL_MARGIN, PIN_ABOVE_ANCHOR + 10, overlayBottom ? overlayBottom + PIN_ABOVE_ANCHOR + 6 : 0),
     right: REVEAL_MARGIN + (controls ? controls.offsetWidth : 0),
-    bottom: REVEAL_MARGIN,
+    bottom: Math.max(REVEAL_MARGIN, (credits ? credits.offsetHeight : 0) + PIN_BELOW_ANCHOR),
     left: REVEAL_MARGIN,
   };
+}
+
+// 2026-12-22 (audit, W-03) — l'attribution s'ouvre REPLIÉE derrière son « i ».
+// `compact: true` ne suffit pas : à la première source chargée, MapLibre 4
+// déplie lui-même le cartouche compact (`_updateCompact` ajoute
+// « maplibregl-compact-show ») — 424×44 px mesurés sur la carte de révélation,
+// posés sur la pointe de l'épingle. Il ne le fait que si le conteneur ne porte
+// pas ENCORE « maplibregl-compact » : la poser d'avance le laisse replié, sans
+// toucher à son interrupteur (un clic sur le « i » l'ouvre et le referme).
+function collapseAttribution(map) {
+  const box = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
+  if (!box) return;
+  box.classList.add("maplibregl-compact");
+  box.classList.remove("maplibregl-compact-show");
+  box.removeAttribute("open");
 }
 
 function containerSizeKey(map) {
@@ -124,6 +145,11 @@ function containerSizeKey(map) {
 // fittedSize retient cette taille, pour savoir plus tard s'il faut recadrer.
 function fitRevealView(map, view, duration) {
   view.fittedSize = containerSizeKey(map);
+  // 2026-12-22 (vu en duel) : le zoom minimal du jeu (1,5) montre ~65° de
+  // latitude sur la carte de révélation. Une réponse au Tchad pour un lieu en
+  // Norvège n'y tient pas : l'épingle du joueur finissait hors champ. La carte
+  // de la manche suivante est neuve, rien à remettre.
+  map.setMinZoom(0);
   if (view.bounds) map.fitBounds(view.bounds, { padding: revealPadding(map), maxZoom: 18, duration });
   else if (duration) map.flyTo({ center: view.center, zoom: REVEAL_POINT_ZOOM, duration });
   else map.jumpTo({ center: view.center, zoom: REVEAL_POINT_ZOOM });
@@ -238,6 +264,7 @@ function GuessMap({ marker, onChange, locked = false, reveal = null, avatar = "�
     }
     map.addControl(new NavigationControl({ showCompass: false, showZoom: true }), "top-right");
     map.addControl(new AttributionControl({ compact: true }), "bottom-right");
+    collapseAttribution(map);
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
     // Les deux cadences distinguent la molette crantée du geste continu du

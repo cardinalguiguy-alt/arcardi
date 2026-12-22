@@ -28,9 +28,68 @@ export const GUESS_MAP_ATTRIBUTION = 'Données : © <a href="https://www.openstr
 // les polices dédiées — voir shieldLayer.js), sinon le nom natif brut.
 const LABEL_TEXT = ["coalesce", ["get", "name:fr"], ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
 
-function roadColor(fill) {
-  return { "line-color": fill };
+// 2026-12-22 (audit, W-01) — LE RÉSEAU COMPLET, DU SENTIER À L'AUTOROUTE. La carte
+// ne dessinait que motorway → tertiary : Lyon était vide au zoom 15 alors que
+// l'aide dit « Zoomez jusqu'au carrefour ». Tout était déjà dans les tuiles
+// téléchargées (lu dans de vraies tuiles : 261 rues « minor » et 125 « service »
+// dans la seule tuile z14 du centre de Lyon) ; rien de plus ne transite.
+//
+// Rangé du plus PETIT au plus GRAND calibre : MapLibre peint dans l'ordre du
+// tableau, donc une avenue passe par-dessus la ruelle qui la rejoint.
+// ⚠️ Tous les CONTOURS d'abord, tous les REMPLISSAGES ensuite (voir roadLayers) :
+// contour et remplissage alternés classe par classe, comme avant, barraient
+// chaque croisement d'un trait — c'est-à-dire exactement là où on pose son point.
+//
+// `from` = premier zoom affiché : celui des tuiles pour les grandes classes
+// (inchangé), et pour les petites celui où elles deviennent utiles sans noircir
+// une vue de ville. `casing`/`fill` = largeur en px à `from`, au zoom 16 et au
+// zoom 19. Les deux premières valeurs des cinq grandes classes n'ont pas bougé :
+// aux petits zooms, la carte est celle d'avant. ⚠️ Le troisième palier manquait :
+// figées à 16, les avenues restaient à 6 px au zoom 19, entre des immeubles à
+// l'échelle — un fil, pas une rue.
+const ROADS = [
+  { cls: "service", from: 14, casing: [0.8, 4, 14], fill: [0.4, 2.8, 12], casingColor: "#cdc2aa", fillColor: "#ffffff" },
+  { cls: "minor", from: 12.5, casing: [0.5, 6, 24], fill: [0.2, 4.6, 21], casingColor: "#bfb296", fillColor: "#ffffff" },
+  { cls: "tertiary", from: 11, casing: [0.9, 6, 28], fill: [0.5, 4.2, 24.5], casingColor: "#c9c2ab", fillColor: "#ffffff" },
+  { cls: "secondary", from: 9, casing: [0.9, 6, 30], fill: [0.5, 4.2, 26], casingColor: "#c9b98a", fillColor: "#fdf3c8" },
+  { cls: "primary", from: 7, casing: [0.9, 6, 32], fill: [0.5, 4.2, 28], casingColor: "#d9a94f", fillColor: "#f7d98a" },
+  { cls: "trunk", from: 4, casing: [0.9, 6, 32], fill: [0.5, 4.2, 28], casingColor: "#c98a4a", fillColor: "#f0bd77" },
+  { cls: "motorway", from: 3, casing: [1.4, 9, 36], fill: [0.9, 6.5, 31], casingColor: "#c0703f", fillColor: "#e8a26a" },
+];
+export const MINOR_ROAD_CLASSES = ["minor", "service", "track", "path"];
+
+const roadWidth = (from, [start, mid, end]) => ["interpolate", ["linear"], ["zoom"], from, start, 16, mid, 19, end];
+
+function roadLayer(kind, road) {
+  const isCasing = kind === "casing";
+  return {
+    id: `ot-road-${kind}-${road.cls}`,
+    type: "line",
+    source: GUESS_MAP_SOURCE_ID,
+    "source-layer": "transportation",
+    minzoom: road.from,
+    filter: ["==", ["get", "class"], road.cls],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": isCasing ? road.casingColor : road.fillColor,
+      "line-width": roadWidth(road.from, isCasing ? road.casing : road.fill),
+    },
+  };
 }
+
+// ⚠️ Lu dans les tuiles, pas supposé : une RUE PIÉTONNE (rue de la République,
+// passage des Imprimeurs…) est rangée dans la classe `path`, sous-classe
+// `pedestrian` — avec les escaliers et les trottoirs. Dessinée comme un sentier,
+// elle disparaissait des centres-villes ; elle a donc son propre ruban, et ses
+// places (les mêmes données, en polygones) leur propre aplat. Les autres chemins
+// restent un fin pointillé. Les couloirs de métro (`brunnel: tunnel`) sont exclus :
+// personne n'y pose de point et ils brouillent la surface.
+const GREEN_SUBCLASSES = ["park", "garden", "recreation_ground", "golf_course", "village_green", "allotments", "grass", "flowerbed"];
+const IS_PATH = ["==", ["get", "class"], "path"];
+const IS_PEDESTRIAN = ["==", ["get", "subclass"], "pedestrian"];
+const IS_LINE = ["==", ["geometry-type"], "LineString"];
+const IS_POLYGON = ["==", ["geometry-type"], "Polygon"];
+const NOT_TUNNEL = ["!=", ["get", "brunnel"], "tunnel"];
 
 export function buildGuessMapStyle(shieldLayer) {
   return {
@@ -62,6 +121,24 @@ export function buildGuessMapStyle(shieldLayer) {
         filter: ["==", ["get", "class"], "ice"],
         paint: { "fill-color": "#f7fbff" },
       },
+      // Parcs, jardins et pelouses. ⚠️ Ils sont dans `landcover` (class grass) et
+      // PAS dans la couche `park`, qui porte les aires protégées : à Lyon, son
+      // unique polygone est le « Site historique » de l'UNESCO, la moitié de la
+      // ville — peinte en vert, la carte mentait. À partir du zoom 11 : plus loin,
+      // la même classe porte les prairies de toute une région, et la carte
+      // d'ensemble doit rester celle d'avant.
+      {
+        id: "ot-green",
+        type: "fill",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "landcover",
+        minzoom: 11,
+        filter: ["all", ["==", ["get", "class"], "grass"], ["in", ["get", "subclass"], ["literal", GREEN_SUBCLASSES]]],
+        paint: {
+          "fill-color": ["match", ["get", "subclass"], ["grass", "flowerbed"], "#dde8cc", "#cfe3b9"],
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0, 12.5, 0.9],
+        },
+      },
       {
         id: "ot-water",
         type: "fill",
@@ -76,36 +153,83 @@ export function buildGuessMapStyle(shieldLayer) {
         "source-layer": "waterway",
         paint: { "line-color": "#a9cfe6", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 2] },
       },
-      // Routes : casing (contour) puis fill (couleur), du plus gros au plus
-      // petit calibre — l'ordre de dessin fait la superposition des
-      // croisements, comme partout ailleurs dans le style.
-      ...["motorway", "trunk", "primary", "secondary", "tertiary"].flatMap((cls, i) => {
-        const minzoom = [3, 4, 7, 9, 11][i];
-        const casing = ["#c0703f", "#c98a4a", "#d9a94f", "#c9b98a", "#c9c2ab"][i];
-        const fill = ["#e8a26a", "#f0bd77", "#f7d98a", "#fdf3c8", "#ffffff"][i];
-        return [
-          {
-            id: `ot-road-casing-${cls}`,
-            type: "line",
-            source: GUESS_MAP_SOURCE_ID,
-            "source-layer": "transportation",
-            minzoom,
-            filter: ["==", ["get", "class"], cls],
-            layout: { "line-cap": "round", "line-join": "round" },
-            paint: { "line-color": casing, "line-width": ["interpolate", ["linear"], ["zoom"], minzoom, i === 0 ? 1.4 : 0.9, 16, i === 0 ? 9 : 6] },
-          },
-          {
-            id: `ot-road-fill-${cls}`,
-            type: "line",
-            source: GUESS_MAP_SOURCE_ID,
-            "source-layer": "transportation",
-            minzoom,
-            filter: ["==", ["get", "class"], cls],
-            layout: { "line-cap": "round", "line-join": "round" },
-            paint: { "line-color": fill, "line-width": ["interpolate", ["linear"], ["zoom"], minzoom, i === 0 ? 0.9 : 0.5, 16, i === 0 ? 6.5 : 4.2] },
-          },
-        ];
-      }),
+      // Bâtiments : à l'échelle, ils disent la forme du pâté de maisons et donc
+      // lequel des quatre coins d'un carrefour on regarde. Fondu d'entrée :
+      // absents des tuiles avant le zoom 14, ils surgiraient d'un bloc.
+      {
+        id: "ot-building",
+        type: "fill",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "building",
+        minzoom: 14,
+        paint: {
+          "fill-color": "#e4dccd",
+          "fill-outline-color": "#cfc4b0",
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 0.9],
+        },
+      },
+      // Places et esplanades piétonnes (polygones de la classe `path`).
+      {
+        id: "ot-pedestrian-area",
+        type: "fill",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "transportation",
+        minzoom: 14,
+        filter: ["all", IS_POLYGON, IS_PATH, IS_PEDESTRIAN, NOT_TUNNEL],
+        paint: { "fill-color": "#fbf7ee", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 1] },
+      },
+      {
+        id: "ot-road-path",
+        type: "line",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "transportation",
+        minzoom: 15,
+        filter: ["all", IS_LINE, IS_PATH, ["!", IS_PEDESTRIAN], NOT_TUNNEL],
+        layout: { "line-cap": "butt", "line-join": "round" },
+        paint: {
+          "line-color": "#b39d78",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.7, 19, 2.4],
+          "line-dasharray": [2, 1.4],
+        },
+      },
+      // Pistes de campagne : en Australie ou en Mongolie, c'est LA route du
+      // panorama — d'où un trait dès le zoom 13, avant les rues de service.
+      {
+        id: "ot-road-track",
+        type: "line",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "transportation",
+        minzoom: 13,
+        filter: ["==", ["get", "class"], "track"],
+        layout: { "line-cap": "butt", "line-join": "round" },
+        paint: {
+          "line-color": "#a98f63",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.7, 16, 1.8, 19, 5],
+          "line-dasharray": [4, 1.6],
+        },
+      },
+      {
+        id: "ot-road-casing-pedestrian",
+        type: "line",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "transportation",
+        minzoom: 14,
+        filter: ["all", IS_LINE, IS_PATH, IS_PEDESTRIAN, NOT_TUNNEL],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#c6ba9f", "line-width": roadWidth(14, [0.8, 4.6, 17]) },
+      },
+      ...ROADS.map((road) => roadLayer("casing", road)),
+      {
+        id: "ot-road-fill-pedestrian",
+        type: "line",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "transportation",
+        minzoom: 14,
+        filter: ["all", IS_LINE, IS_PATH, IS_PEDESTRIAN, NOT_TUNNEL],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#fbf7ee", "line-width": roadWidth(14, [0.4, 3.4, 14.5]) },
+      },
+      ...ROADS.map((road) => roadLayer("fill", road)),
       {
         id: "ot-boundary-state",
         type: "line",
@@ -128,6 +252,26 @@ export function buildGuessMapStyle(shieldLayer) {
           "line-dasharray": ["step", ["zoom"], ["literal", [1]], 3, ["literal", [4, 2]]],
         },
       },
+      // Noms des petites rues : SOUS ceux des grandes dans ce tableau, donc
+      // placés après eux par MapLibre (qui sert les couches du haut d'abord) —
+      // quand la place manque, c'est la ruelle qui se tait.
+      {
+        id: "ot-road-name-minor",
+        type: "symbol",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "transportation_name",
+        minzoom: 14.5,
+        filter: ["all", ["!", ["has", "route_1_ref"]], IS_LINE, ["in", ["get", "class"], ["literal", MINOR_ROAD_CLASSES]]],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 14.5, 12, 17, 13, 19, 15],
+          "symbol-placement": "line",
+          "text-pitch-alignment": "viewport",
+          "text-rotation-alignment": "map",
+        },
+        paint: { "text-color": "#6b5c46", "text-halo-color": "#fbf8f1", "text-halo-width": 1.3 },
+      },
       {
         id: "ot-road-name",
         type: "symbol",
@@ -138,12 +282,30 @@ export function buildGuessMapStyle(shieldLayer) {
         layout: {
           "text-field": LABEL_TEXT,
           "text-font": ["Noto Sans Regular"],
-          "text-size": 11,
+          "text-size": ["interpolate", ["linear"], ["zoom"], 16, 12, 19, 15],
           "symbol-placement": "line",
           "text-pitch-alignment": "viewport",
           "text-rotation-alignment": "map",
         },
         paint: { "text-color": "#5b4c36", "text-halo-color": "#f4f1e9", "text-halo-width": 1.2 },
+      },
+      // Noms des parcs : des points de la couche `poi` (les polygones de
+      // `landcover` n'ont pas de nom). `rank` classe par importance dans chaque
+      // secteur : d'abord les grands, tous à partir du zoom 16.
+      {
+        id: "ot-park-name",
+        type: "symbol",
+        source: GUESS_MAP_SOURCE_ID,
+        "source-layer": "poi",
+        minzoom: 14,
+        filter: ["all", ["==", ["get", "class"], "park"], ["has", "name"], ["<=", ["get", "rank"], ["step", ["zoom"], 7, 15, 12, 16, 100]]],
+        layout: {
+          "text-field": LABEL_TEXT,
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 14, 12, 18, 14],
+          "text-max-width": 8,
+        },
+        paint: { "text-color": "#3f6b3a", "text-halo-color": "#f4f1e9", "text-halo-width": 1.3 },
       },
       // Numéros de route : au-dessus du ruban de la route et de son nom,
       // sous les libellés de lieux.
@@ -158,7 +320,7 @@ export function buildGuessMapStyle(shieldLayer) {
         layout: {
           "text-field": LABEL_TEXT,
           "text-font": ["Noto Sans Regular"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 8, 9, 14, 13],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 14],
         },
         paint: { "text-color": "#3a2f21", "text-halo-color": "#f4f1e9", "text-halo-width": 1.3 },
       },
@@ -172,7 +334,7 @@ export function buildGuessMapStyle(shieldLayer) {
         layout: {
           "text-field": LABEL_TEXT,
           "text-font": ["Noto Sans Bold"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 3, 10, 8, 12, 14, 16],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 3, 12, 8, 13, 14, 16],
         },
         paint: { "text-color": "#2c2416", "text-halo-color": "#f4f1e9", "text-halo-width": 1.4 },
       },
@@ -196,7 +358,7 @@ export function buildGuessMapStyle(shieldLayer) {
         layout: {
           "text-field": LABEL_TEXT,
           "text-font": ["Noto Sans Bold"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 1, 10, 6, 13, 14, 17],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 1, 12, 6, 14, 14, 17],
           "text-offset": [0, 0.9],
           "text-anchor": "top",
         },
@@ -214,7 +376,7 @@ export function buildGuessMapStyle(shieldLayer) {
           "text-font": ["Noto Sans Bold"],
           "text-transform": "uppercase",
           "text-letter-spacing": 0.08,
-          "text-size": ["interpolate", ["linear"], ["zoom"], 0, 10, 3, 13, 6, 16],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 0, 12, 3, 13, 6, 16],
         },
         paint: { "text-color": "#3a2f21", "text-halo-color": "#f4f1e9", "text-halo-width": 1.4 },
       },

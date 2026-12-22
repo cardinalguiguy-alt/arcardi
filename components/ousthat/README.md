@@ -4,6 +4,47 @@ Jeu de géolocalisation Arcardi jouable seul ou de 2 à 8 joueurs. Tous les
 clients reçoivent le même panorama Google Street View ; l'hôte arbitre les
 réponses, les changements de manche et la fin de partie.
 
+## Audit du 2026-12-22 — carrefours, cadrage, attribution, départ, lieu passé, mise en page (W-01 à W-07)
+
+Aucune manipulation Supabase, aucun message réseau nouveau (`state.skippedBy` voyage dans l'`apply`
+qui part déjà). **Joué** sur `localhost:3000` avec `fake-supabase`, Chrome sans tête : solo et duel (hôte 1280×800,
+invité 375×812 tactile), Pinpoint et Pays, zéro erreur de console ; page jetable supprimée.
+
+| # | Défaut mesuré | Correctif → vérifié en jeu |
+|---|---|---|
+| W-01 | la carte ne dessinait que motorway → tertiary : Lyon vide au zoom 15, sous une aide qui dit « Zoomez jusqu'au carrefour » | rues mineures (z12,5), chemins (z13), voies de service et bâtiments (z14), sentiers et rues piétonnes (z15), parcs, et leurs noms. Rien de plus à télécharger : tout était dans les tuiles. **Tous les contours avant tous les remplissages**, sinon chaque croisement est barré. Sous le zoom 11, la carte d'avant → Lyon (`gg-0313`), carrefour au bout du pont : clic au bureau 10 m, toucher sur mobile 9 m, 5 000 points ; 60 images/s |
+| W-02 | bloc noir de 370×96 px sur le panorama | l'iframe dépasse le cadre de 96 px par le haut (`--ot-google-crop`) et regagne cette hauteur : adresse hors champ, logo et crédits Google visibles, plein écran compris |
+| W-03 | attribution dépliée (424×44 px), liens bleu pâle sur blanc, sur la pointe de l'épingle | repliée (24×24), fond sombre, liens soulignés ; la marge basse de la révélation compte sa hauteur. Trouvé au passage : le zoom minimal laissait hors cadre l'épingle d'une réponse à l'autre bout du monde (`setMinZoom(0)`) |
+| W-04 | le chrono partait 5,5 s après l'`onLoad` de l'hôte quelle que soit la connexion : à 1,2 Mb/s, l'image arrivait 5,7 s APRÈS le départ. Le préchargement de la manche suivante (1×1 px hors écran) ne chargeait aucune image | chacun attend SON image (`panoramaSettleMs`) avant d'accuser ; l'hôte lance le décompte au dernier accusé. Préchargement plein cadre invisible, la même iframe devenant celle de la manche → invité à 1,2 Mb/s, cache vide : image là au départ, chrono parti au même instant chez les deux ; manches suivantes en 3,0 à 3,2 s (5,5 avant) |
+| W-05 | lieu mort (`gg-0352` : écran noir) : un « Signaler » de 8 px, sans effet visible après une réponse | bouton « Passer ce lieu » en deux clics, validé par l'hôte ; désactivé avec sa raison dès qu'une réponse est verrouillée ; l'autre joueur lit qui a passé le lieu → solo et duel, passé par l'invité, et par les deux à la fois (un seul lieu consommé) |
+| W-07 | textes de 6 à 12,5 px pendant le chrono, 8 à 9 px ailleurs ; carte de révélation 444×318 à 1512×860 ; barre solo vide ; panneau Pays creux | 14 px au moins pour ce qui se lit pendant le chrono, 12 ailleurs, carte comprise. Révélation 1004×536 (tablette 814×496, téléphone 338×461, paysage 433×300). Barre solo : cinq cases en Pinpoint, derniers drapeaux trouvés en série. Panneau Pays à la hauteur de ses choix, grandes cartes à quatre résultats ou moins. Couleurs, style et règles inchangés |
+
+**Le départ reste une ESTIMATION** : l'iframe Google est d'un autre domaine, la page ne peut pas savoir quand son
+image est peinte. L'attente se déduit du temps d'ouverture, mesuré à froid (ouverture → image nette après `onLoad`) :
+20 Mb/s 1,9 → 3,8 s ; 8 Mb/s 1,4 → 3,3 ; 4 Mb/s 2,9 → 6,6 ; 2 Mb/s 4,1 → 5,6 ; 1,2 Mb/s 5,2 → 12,2. D'où
+`ouverture × 2,4 − 3 s` de décompte, bornée entre 2,5 et 12 s : le banc rejoue ces cinq mesures.
+
+**W-07, joué** : solo (Pinpoint, QCM, recherche, réglages) et duel (Pinpoint, Pays, écran de fin) à 1512×860, 1180×820,
+390×780 et 844×390, en français et en anglais : aucun texte sous le seuil, aucun panneau sur un bouton, aucune erreur de
+console. Aussi à trois et à huit joueurs, et de 360×640 à 1920×1080 pour la révélation. Trouvé en jouant, corrigé :
+- « Passer ce lieu » (W-05) recouvrait « Valider ce pays » à 390 px : le coin des commandes s'efface sous tout panneau
+  qui le couvrirait (`:has`, Pays, carte agrandie, révélation) ;
+- en paysage, « Agrandir » n'agrandissait pas la carte, et la carte de révélation cachait « Manche suivante » ;
+- ⚠️ la carte vit dans `<body>` (`MapPortal`), donc **le panneau qui défile ne la coupe pas** : c'est le portail qui se
+  coupe lui-même (`clipPath`) au bord du panneau ;
+- les nombres suivaient la langue du navigateur : `formatNumber(valeur, lang)`, et « PV » se dit « HP » en anglais.
+
+**Bancs** : `verify-ousthat` 183/183 (cinq contrôles de l'ancien masque et de l'ancien préchargement remplacés ou
+retirés, huit de plus pour W-07) ; 33 mutations sur les contrôles neufs ou réécrits, toutes rouges.
+
+**À trancher par Guillaume** : n'importe quel joueur en jeu peut faire passer un lieu, l'hôte ne vérifiant que la règle
+(comportement d'avant, conservé) — ou faut-il l'accord de l'autre ? **Pas vu** : un vrai iPhone ou iPad, Safari, la
+production. **Pas corrigé** : `gg-0352` est toujours dans le tirage ; au moins 21 lieux d'Islande, de Norvège et
+d'Alaska portent `country: "RU"` (`gg-0369`, `gg-0783`, `gg-0626`…), donc un faux drapeau à la révélation et une bonne
+réponse refusée en mode Pays ; `mapData.australie.js` (5 Mo) se charge même pour Beautiful World (W-06) ; les noms
+de la carte restent en français quand le jeu est en anglais (`LABEL_TEXT`, d'avant ce lot) ; à huit joueurs en paysage,
+la barre du haut défile.
+
 ## Audit comparatif du 2026-09-19 — jeu réel, Street View chargé, solo puis 1v1
 
 **Audit du matin : aucune ligne de code modifiée.** Constats et propositions ; chaque correction
@@ -275,7 +316,7 @@ ne demandent ni changement de schéma, ni nouvelle API, ni abonnement payant.
   sert qu'entre le jeu d'une manche et sa révélation (ou la fin de partie).
   `GuessMap.js` perd son prop `expanded` (devenu inutile) pour un `ResizeObserver` qui réagit à
   n'importe quelle cause de redimensionnement, pas seulement l'ouverture du dock de jeu.
-  Le panorama de la manche suivante charge caché (iframe hors écran) PENDANT la révélation —
+  Le panorama de la manche suivante charge caché (iframe hors écran ; ⚠️ remplacé le 2026-12-22, W-04) PENDANT la révélation —
   aucun protocole réseau nouveau, chaque client rattrape son propre accusé `panorama_loaded` dès
   que la manche prédite devient réelle. Le décompte (`countdown`, jamais `preparing`, qui n'a pas
   d'horloge visible) se met en pause côté hôte (`toggleTransitionPause`, règle pure de
@@ -469,28 +510,40 @@ bridées sous 10 messages/s. Le chrono invité est reconstruit à la réception 
 partir d'une durée restante : deux horloges de machines ne sont jamais
 comparées. Une reconnexion demande l'instantané vivant à l'hôte.
 
-Le panorama reste masqué jusqu'à l'acquittement des joueurs connectés, ajoute
-2,5 s de stabilisation, puis un décompte de 3 s. Une iframe chargée prouve que
-le document Google s'est ouvert, pas que sa dernière tuile est rendue.
+Le panorama reste voilé jusqu'à l'accusé de tous les joueurs connectés, puis
+vient un décompte de 3 s. Une iframe chargée prouve que le document Google
+s'est ouvert, pas que son image est peinte : chaque client attend donc un délai
+déduit de SA connexion (`panoramaSettleMs`, 2,5 à 12 s) avant d'accuser, et
+l'hôte n'ajoute rien (2026-12-22). Le panorama de la manche suivante se charge
+pendant la révélation, plein cadre et invisible, et la même iframe sert ensuite
+à la manche : ⚠️ jamais hors écran ni en 1 px (Chrome n'y télécharge aucune
+image), jamais déplacée dans le DOM (elle se rechargerait).
 
-## Interface : masque, plein écran, fin de partie (2026-09-06)
+## Interface : adresse rognée, plein écran, fin de partie
 
 L'iframe Street View n'a **jamais** `allowFullScreen` : Google y promeut SON
-contenu seul dans le calque plein écran, hors de portée d'un masque posé en
-frère dans le DOM. Le plein écran est donc rendu par Arcardi lui-même
-(`requestFullscreen()` sur `ot-arena`, bouton dédié dans le coin) — masque et
-HUD sont des **descendants** de l'élément promu, ils restent affichés par-
-dessus à n'importe quelle taille. `toggleFullscreen` encaisse un refus
+contenu seul dans le calque plein écran, adresse comprise. Le plein écran est donc rendu par Arcardi lui-même
+(`requestFullscreen()` sur `ot-arena`, bouton dédié dans le coin) : le HUD est
+un **descendant** de l'élément promu et reste affiché, et le rognage de
+l'adresse y vaut toujours. `toggleFullscreen` encaisse un refus
 (Permissions-Policy, iframe sans `allow="fullscreen"`) par `try/catch` et
 `.catch()` : Chrome peut lever un `TypeError` **synchrone**
 (« Permissions check failed »), pas seulement rejeter une promesse — trouvé
 en jouant, pas en relisant.
 
-Le masque d'adresse (`ot-google-place-mask`) est en `pointer-events:auto` : un
-masque qui laisse passer le clic n'est qu'un habillage visuel, pas un
-bouclier. Son empreinte (position, taille, dégradé) ne se retouche pas — elle
-couvre exactement le texte de Google. Seul l'habillage (coin arrondi, liseré,
-glyphe à faible opacité) peut changer.
+L'adresse que Google affiche en haut à gauche n'est plus masquée mais **rognée**
+(2026-12-22) : `.ot-sv` dépasse l'arène de `--ot-google-crop` (96 px) par le
+haut et `.ot-root` coupe, à l'œil comme au clic. Le cartouche occupe les pixels
+10 à 66 du haut de l'iframe ; la hauteur est augmentée d'autant pour que le logo
+et les crédits Google, en bas, restent visibles.
+
+**Mise en page (2026-12-22, W-07).** Deux corps communs, posés sur `.ot-root` et `.ot-map-portal` :
+`--ot-t-play` (14 px, tout ce qui se lit pendant le chrono) et `--ot-t-note` (12,5 px, le reste) ; rien sous 12 px.
+Deux repères sur `.ot-arena`, redéfinis à 800 px de large et à 500 px de haut : `--ot-hud-b`, le bord bas de la barre du
+haut, et `--ot-room`, la hauteur qui reste dessous. Carte de réponse, carte agrandie, révélation et pastilles
+(« X a joué », « réponse verrouillée ») s'y calent : une barre plus haute se règle à un seul endroit.
+La barre solo raconte la partie avec `state.history` (`SoloTrack`), sans rien ajouter au réseau.
+La révélation est une grille : carte à gauche et scores à droite en paysage, carte au-dessus ailleurs.
 
 La fin de partie s'incruste sur le dernier panorama (`FinishedDock`, voile +
 carte flottante), au lieu d'une page séparée — même principe que la
@@ -503,7 +556,8 @@ le même jour.
 - Carte de réponse : MapLibre GL JS 4.7.1 avec un style VECTORIEL écrit à la
   main (`guessMapStyle.js`, 2026-09-07, remplace le raster OpenTopoMap) sur
   les tuiles gratuites et sans clé de l'OpenStreetMap US Tileservice —
-  frontières, libellés pays/capitales/villes bilingues FR/EN, rues nommées.
+  frontières, libellés pays/capitales/villes bilingues FR/EN, réseau complet de
+  l'autoroute au sentier avec ses noms, bâtiments et parcs (2026-12-22).
   Les numéros de route portent le VRAI code couleur du pays (rouge/blanc
   pour une autoroute française, jaune/noir pour une route de voïvodie
   polonaise, bouclier bleu pour une Interstate US…) via la bibliothèque CC0
@@ -515,7 +569,8 @@ le même jour.
   pins portent les mascottes Arcardi pour les réponses, tandis que le vrai
   lieu est une épingle verte avec drapeau séparé. Aucun compte, clé ou moyen
   de paiement requis ; l'attribution (OSM + OpenStreetMap US + Americana)
-  reste visible et aucune tuile n'est préchargée ou relayée par Arcardi.
+  se déplie d'un clic sur le « i » (repliée au départ, 2026-12-22) et aucune
+  tuile n'est préchargée ou relayée par Arcardi.
   ⚠️ Piège mesuré en construisant ce style : l'événement MapLibre "load"
   attend que TOUTES les tuiles de la vue courante arrivent — au zoom monde de
   départ, ça veut dire le monde entier, plusieurs secondes avec du vectoriel.

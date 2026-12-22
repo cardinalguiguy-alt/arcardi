@@ -77,6 +77,15 @@ export default function MapPortal({ anchorRef, active, overlay = null, ...guessM
         container.style.width = `${width}px`;
         container.style.height = `${height}px`;
         container.style.borderRadius = getComputedStyle(anchor).borderRadius;
+        // 2026-12-22 (W-07) : le portail vit dans <body>, donc le panneau qui
+        // porte l'ancre ne le coupe pas quand il défile. Vu en paysage
+        // (844×390) : la carte de révélation sortait du panneau par le bas et
+        // couvrait « Manche suivante ». Les panneaux gardent maintenant la
+        // carte hors de ce qui défile ; ceci la rogne à leur bord s'il le faut
+        // quand même (très petit écran), au dessin comme au toucher.
+        const panel = anchor.closest(".ot-reveal-dock, .ot-reveal-root")?.getBoundingClientRect();
+        const cut = panel ? [panel.top - rect.top, rect.right - panel.right, rect.bottom - panel.bottom, panel.left - rect.left].map((px) => Math.max(0, Math.round(px))) : [];
+        container.style.clipPath = cut.some(Boolean) ? `inset(${cut.map((px) => `${px}px`).join(" ")})` : "none";
       }
       frame = requestAnimationFrame(sync);
     };

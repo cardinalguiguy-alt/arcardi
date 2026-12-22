@@ -6616,6 +6616,14 @@ body.ousthat-active .door-wrap{ display:block; width:auto; max-width:none; margi
 body.ousthat-active .door-stage{ position:static; overflow:visible; width:auto; min-width:0; min-height:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; perspective:none; }
 body.ousthat-active .door-content{ position:static; animation:none; transform:none !important; filter:none !important; }
 
+/* 2026-12-22 (audit, W-07) — DEUX TAILLES DE LECTURE. Le jeu portait des textes
+   de 6 à 9 px, jusque dans ce qu'on lit pendant que le chrono tourne (score,
+   aide de la carte, « réponse verrouillée »). --ot-t-play : tout ce qui se lit
+   chrono en marche. --ot-t-note : les légendes hors chrono. Rien sous 12 px dans
+   le jeu, y compris sur téléphone, où l'on agrandit la place, pas l'inverse
+   (contrôlé par tools/verify-ousthat.mjs). Déclarées aussi sur le portail de la
+   carte, qui vit dans <body>. */
+.ot-root,.ot-map-portal{ --ot-t-play:14px; --ot-t-note:12.5px; }
 .ot-root{
   --ot-ink:#070b19; --ot-panel:rgba(10,16,35,.91); --ot-panel-solid:#0d142a;
   --ot-line:rgba(175,206,255,.2); --ot-cyan:#68d9ff; --ot-gold:#ffca5f;
@@ -6625,14 +6633,17 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 }
 .ot-root h1,.ot-root h2,.ot-root p{ margin:0; }
 .ot-root button,.ot-root input{ font:inherit; }
-.ot-kicker{ color:var(--ot-cyan); font-size:11px; letter-spacing:.18em; text-transform:uppercase; font-weight:800; }
+/* Un <small> sans corps à lui vaut 83 % de son parent dans tout navigateur : la règle
+   du résumé des réglages s'affichait en 10,8 px (mesuré, 2026-12-22). */
+.ot-root small{ font-size:var(--ot-t-note); }
+.ot-kicker{ color:var(--ot-cyan); font-size:var(--ot-t-note); letter-spacing:.18em; text-transform:uppercase; font-weight:800; }
 .ot-btn{ min-height:43px; border-radius:12px; border:1px solid transparent; padding:10px 18px; color:#fff; font-size:12px; font-weight:900; cursor:pointer; transition:transform .16s ease,filter .16s ease,box-shadow .16s ease; }
 .ot-btn:hover:not(:disabled){ transform:translateY(-1px); filter:brightness(1.08); }
 .ot-btn:active:not(:disabled){ transform:translateY(1px); }
 .ot-btn:disabled{ opacity:.38; cursor:not-allowed; }
 .ot-btn.primary{ color:#07101d; background:linear-gradient(135deg,var(--ot-gold),#ff9f5a); box-shadow:0 8px 28px rgba(255,176,75,.2); }
 .ot-btn.secondary{ background:rgba(255,255,255,.06); border-color:var(--ot-line); }
-.ot-text-button{ border:0; background:none; color:#9aa6c4; cursor:pointer; padding:8px; font-size:11px; text-decoration:underline; text-underline-offset:3px; }
+.ot-text-button{ border:0; background:none; color:#9aa6c4; cursor:pointer; padding:8px; text-decoration:underline; text-underline-offset:3px; }
 
 .ot-center{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:radial-gradient(circle at 50% 40%,#172c51,#060914 62%); }
 .ot-center h1{ font-family:'Bungee',sans-serif; font-size:clamp(26px,5vw,58px); }
@@ -6711,7 +6722,7 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 .ot-advanced-toggle{ width:100%; box-sizing:border-box; display:flex; align-items:center; gap:10px; margin-bottom:12px; padding:11px 14px; border:1px solid var(--ot-line); border-radius:13px; color:var(--ot-cream); background:rgba(255,235,210,.03); cursor:pointer; text-align:left; }
 .ot-advanced-toggle b{ flex:none; font-size:12.5px; }
 .ot-advanced-toggle small{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ot-cream-mute); font-size:12px; }
-.ot-advanced-toggle i{ flex:none; font-style:normal; color:var(--ot-cream-mute); font-size:10px; transition:transform .18s ease; }
+.ot-advanced-toggle i{ flex:none; font-style:normal; color:var(--ot-cream-mute); font-size:12px; transition:transform .18s ease; }
 .ot-advanced.open .ot-advanced-toggle i{ color:var(--ot-gold); }
 .ot-summary{ display:grid; grid-template-columns:auto 1fr; gap:6px 18px; margin-top:14px; padding:13px 15px; border-radius:14px; color:var(--ot-cream); background:var(--ot-gold-05); border:1px solid var(--ot-gold-13); font-size:13px; }
 .ot-summary>b{ color:var(--ot-gold); }.ot-summary>span{ text-align:right; font-weight:900; }.ot-summary>small{ grid-column:1/-1; line-height:1.6; color:var(--ot-cream-mute); }
@@ -6741,14 +6752,28 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 .ot-setup-root .ot-orbit{ border-color:var(--ot-gold-2); border-top-color:var(--ot-gold); box-shadow:0 0 25px var(--ot-gold-18); }
 .ot-setup-root .ot-text-button{ color:var(--ot-cream-mute); }
 
-.ot-arena{ background:#040714; }
-.ot-sv{ position:absolute; inset:0; width:100%; height:100%; border:0; background:#060914; opacity:0; transition:opacity .35s ease; }
+/* 2026-12-22 (audit, W-02) — L'ADRESSE DE GOOGLE EST ROGNÉE, PLUS MASQUÉE. Son
+   cartouche (nom du lieu, « Afficher dans Google Maps ») occupe TOUJOURS les
+   pixels 10 à 66 en haut à gauche de l'iframe : lu dans son document, sur cinq
+   lieux à 375 px de large et deux à 1280. L'iframe dépasse donc l'arène de
+   --ot-google-crop par le haut, et .ot-root (overflow:hidden) coupe — à l'œil
+   comme au clic : ce qui déborde en haut n'est atteignable par aucun
+   défilement. Un bloc noir de 370×96 px était posé dessus jusque-là. La hauteur
+   compense, sinon le logo et les crédits, en bas, remonteraient d'autant (et ils
+   doivent rester visibles). ⚠️ `height` est obligatoire : une iframe en
+   height:auto fait 150 px, même avec top et bottom. */
+/* 2026-12-22 (W-07) — DEUX REPÈRES pour tout ce qui se range sous la barre du haut :
+   --ot-hud-b, son bord bas (mesuré en duel, le cas le plus haut : 78, 63 et 41 px
+   de barre selon l'écran), et --ot-room, la hauteur libre dessous. La carte
+   agrandie, la révélation, le panneau Pays et les pastilles lisent ces deux-là. */
+.ot-arena{ --ot-google-crop:96px; --ot-hud-b:calc(max(10px,env(safe-area-inset-top)) + 80px); --ot-room:calc(100vh - var(--ot-hud-b) - 26px); --ot-map-h:min(500px,58vh); background:#040714; }
+.ot-sv{ position:absolute; top:calc(-1 * var(--ot-google-crop,96px)); left:0; width:100%; height:calc(100% + var(--ot-google-crop,96px)); border:0; background:#060914; opacity:0; transition:opacity .35s ease; }
 .ot-sv.loaded{ opacity:1; }
-/* Rythme des tours (2026-09-11) : charge le panorama suivant pendant la
-   révélation. position:fixed sur CE conteneur (pas .ot-sv lui-même) fait de
-   lui l'ancêtre positionné le plus proche : le inset:0 de .ot-sv se résout
-   contre cette boîte de 1px, jamais contre .ot-arena en entier. */
-.ot-sv-preload{ position:fixed; top:-9999px; left:-9999px; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
+/* 2026-12-22 (W-04) : le panorama suivant charge PLEIN CADRE, invisible sous la
+   révélation. ⚠️ Ni display:none, ni hors écran, ni réduit à 1 px (ce qu'il
+   était) : Chrome suspend une iframe d'un autre domaine hors du cadre, qui
+   annonce alors `onLoad` sans avoir téléchargé une seule tuile. */
+.ot-sv.preload{ opacity:0; pointer-events:none; }
 /* Bandeaux de joueurs, polis à chaud le 2026-09-11 (retour de Guillaume en
    regardant l'écran : "pas élégant") — un geste CONTENU, pas la refonte
    face-à-face/chrono central déjà actée séparément pour §"transitions et
@@ -6766,14 +6791,17 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
    pour 3+ joueurs. */
 .ot-player:nth-child(3){ direction:rtl; }.ot-player:nth-child(3) .ot-player-copy{ text-align:right; direction:ltr; }.ot-player:nth-child(3) .ot-hp{ direction:ltr; }
 .ot-player.active{ background:rgba(255,202,95,.08); }.ot-player.answered{ box-shadow:inset 0 0 0 1px rgba(98,231,175,.24); }
-.ot-player-avatar{ grid-row:1/3; font-size:24px; }.ot-player-copy{ min-width:0; display:flex; flex-direction:column; gap:1px; }.ot-player-copy b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px; font-weight:700; }.ot-player-copy small{ color:#9aa8c5; font-size:11px; font-variant-numeric:tabular-nums; }
+.ot-player-avatar{ grid-row:1/3; font-size:26px; }.ot-player-copy{ min-width:0; display:flex; flex-direction:column; gap:1px; }.ot-player-copy b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ot-t-play); font-weight:700; }.ot-player-copy small{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#b3bfd9; font-size:var(--ot-t-play); font-variant-numeric:tabular-nums; }
 .ot-hp{ grid-column:2/4; height:6px; margin-top:1px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.09); }.ot-hp i{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#ff647d,#ffca5f); box-shadow:0 0 8px rgba(255,180,120,.35); transition:width .75s cubic-bezier(.22,.9,.35,1); }
-.ot-ready-dot{ width:8px; height:8px; border-radius:50%; background:#525d78; box-shadow:0 0 0 3px rgba(82,93,120,.13); }.ot-ready-dot.ready{ background:#62e7af; box-shadow:0 0 0 3px rgba(98,231,175,.13),0 0 9px #62e7af; }
+/* Sans barre de vie (solo, mode Pays), une seule rangée : la seconde, vide,
+   remontait le nom au-dessus du chrono. */
+.ot-player.no-hp{ grid-template-rows:auto; }.ot-player.no-hp .ot-player-avatar{ grid-row:1; }
+.ot-ready-dot{ grid-row:1; grid-column:3; width:8px; height:8px; border-radius:50%; background:#525d78; box-shadow:0 0 0 3px rgba(82,93,120,.13); }.ot-ready-dot.ready{ background:#62e7af; box-shadow:0 0 0 3px rgba(98,231,175,.13),0 0 9px #62e7af; }
 /* Épinglé volontairement en Space Mono (2026-09-12) : seul élément que
    l'harmonisation Outfit du reste du jeu ne doit pas toucher — le rythme des
    tours vient d'être livré et vérifié à deux clients (voir .ot-root et le
    bloc ⏭️ REPRISE de CLAUDE.md). */
-.ot-round-clock{ min-width:96px; text-align:center; font-family:'Space Mono',ui-monospace,SFMono-Regular,Menlo,monospace; }.ot-round-clock small{ display:block; color:#9daccc; font-size:9px; text-transform:uppercase; letter-spacing:.12em; }.ot-round-clock strong{ display:block; font-size:25px; line-height:1.08; font-variant-numeric:tabular-nums; letter-spacing:-.06em; }.ot-round-clock strong.urgent{ color:#ffca5f; animation:otPulse 1s ease-in-out infinite; }
+.ot-round-clock{ min-width:96px; text-align:center; font-family:'Space Mono',ui-monospace,SFMono-Regular,Menlo,monospace; }.ot-round-clock small{ display:block; color:#b3bfd9; font-size:var(--ot-t-play); text-transform:uppercase; letter-spacing:.01em; white-space:nowrap; }.ot-round-clock strong{ display:block; font-size:25px; line-height:1.08; font-variant-numeric:tabular-nums; letter-spacing:-.06em; }.ot-round-clock strong.urgent{ color:#ffca5f; animation:otPulse 1s ease-in-out infinite; }
 @keyframes otPulse{ 50%{ opacity:.62; transform:scale(.97); } }
 /* Toujours monté (voir OusThatGame.js) : .hidden pilote un fondu de sortie au
    lieu d'un démontage sec — le panorama, déjà chargé, apparaissait sinon
@@ -6784,26 +6812,29 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 .ot-panorama-cover.hidden{ opacity:0; pointer-events:none; }
 .ot-panorama-cover::before{ content:""; position:absolute; inset:0; opacity:.16; background:repeating-linear-gradient(90deg,transparent 0 69px,rgba(104,217,255,.18) 70px),repeating-linear-gradient(0deg,transparent 0 69px,rgba(104,217,255,.18) 70px); mask-image:radial-gradient(circle,#000,transparent 70%); }
 .ot-cover-card{ position:relative; width:min(530px,90vw); display:flex; flex-direction:column; align-items:center; gap:14px; padding:28px; box-sizing:border-box; text-align:center; border:1px solid var(--ot-line); border-radius:24px; background:rgba(8,14,31,.88); box-shadow:0 25px 80px rgba(0,0,0,.45); }
-.ot-cover-card h2{ font-family:'Bungee'; font-size:17px; }.ot-cover-card p{ color:#b3bfd9; font-size:11px; line-height:1.6; }.ot-cover-card>small{ color:#7483a3; font-size:9px; line-height:1.55; }
-.ot-load-list{ width:100%; display:grid; gap:6px; }.ot-load-list span{ display:block; padding:8px 10px; border-radius:10px; color:#8492af; background:rgba(255,255,255,.035); font-size:10px; }.ot-load-list span.ready{ color:#9ff2cf; background:rgba(98,231,175,.07); }
+.ot-cover-card h2{ font-family:'Bungee'; font-size:17px; }.ot-cover-card p{ color:#b3bfd9; font-size:14px; line-height:1.55; }.ot-cover-card>small{ color:#93a1bf; font-size:var(--ot-t-note); line-height:1.5; }
+.ot-load-list{ width:100%; display:grid; gap:6px; }.ot-load-list span{ display:block; padding:8px 10px; border-radius:10px; color:#9fadca; background:rgba(255,255,255,.035); font-size:14px; }.ot-load-list span.ready{ color:#9ff2cf; background:rgba(98,231,175,.07); }
 .ot-countdown{ font-family:'Bungee'; font-size:min(30vw,170px); color:var(--ot-gold); line-height:1; text-shadow:0 0 55px rgba(255,202,95,.45); animation:otCount .75s cubic-bezier(.2,.8,.2,1); }
 @keyframes otCount{ from{ opacity:0; transform:scale(1.4); } }
-.ot-transition-paused-note{ color:#9ff2cf; font-size:11px; }
-.ot-transition-pause{ min-height:36px; padding:8px 16px; font-size:11px; }
+.ot-transition-paused-note{ color:#9ff2cf; }
+.ot-transition-pause{ min-height:40px; padding:8px 16px; }
 
 /* right:82px, pas 14px : la boussole et le zoom natifs de Google occupent déjà
    la colonne du bord droit (§ audit 2026-09-06) — coller notre bulle dessous
    la faisait lire comme un quatrième bouton de la même pile plutôt que
    comme un contrôle Arcardi distinct. */
 .ot-map-dock{ position:absolute; z-index:9; right:82px; bottom:14px; width:58px; height:58px; display:block; overflow:hidden; border:1px solid rgba(220,235,255,.25); border-radius:50%; background:var(--ot-panel); box-shadow:0 22px 70px rgba(0,0,0,.48); backdrop-filter:blur(12px); transition:inset .24s ease,width .24s ease,height .24s ease,border-radius .24s ease,box-shadow .2s ease; }
-.ot-map-dock.open{ width:min(450px,42vw); height:min(390px,50vh); display:grid; grid-template-rows:auto 1fr auto; border-radius:20px; }
-.ot-map-dock.expanded{ position:fixed; inset:clamp(72px,9vh,104px) clamp(18px,4vw,56px) clamp(18px,4vh,42px); width:auto; height:auto; z-index:14; border-radius:24px; }
-.ot-map-peek{ position:absolute; inset:0; z-index:3; display:grid; place-items:center; border:0; border-radius:50%; color:#fff; background:radial-gradient(circle at 35% 28%,#25476d,#091226 72%); cursor:pointer; transition:opacity .16s ease,transform .2s ease,box-shadow .2s ease; }.ot-map-peek:hover{ transform:scale(.96); box-shadow:inset 0 0 0 2px rgba(104,217,255,.35); }.ot-map-peek span{ font-size:25px; filter:drop-shadow(0 3px 5px rgba(0,0,0,.35)); }.ot-map-peek i{ position:absolute; right:1px; top:1px; display:grid; place-items:center; width:18px; height:18px; border:2px solid #081020; border-radius:50%; color:#07101d; background:#62e7af; font-size:9px; font-style:normal; font-weight:1000; }.ot-map-dock.open .ot-map-peek{ opacity:0; transform:scale(.72); pointer-events:none; }
+/* 2026-12-22 (W-07) : 600×500 au plus (450×390 avant), l'aide en 14 px prenant sa
+   ligne à la carte. La hauteur vit dans --ot-map-h (.ot-arena) : sur téléphone, le
+   coin des commandes se pose au-dessus du dock et lit la MÊME valeur. */
+.ot-map-dock.open{ width:min(600px,42vw); height:var(--ot-map-h); display:grid; grid-template-rows:auto 1fr auto; border-radius:20px; }
+.ot-map-dock.expanded{ position:fixed; inset:calc(var(--ot-hud-b) + 8px) clamp(18px,4vw,56px) clamp(18px,4vh,42px); width:auto; height:auto; z-index:14; border-radius:24px; }
+.ot-map-peek{ position:absolute; inset:0; z-index:3; display:grid; place-items:center; border:0; border-radius:50%; color:#fff; background:radial-gradient(circle at 35% 28%,#25476d,#091226 72%); cursor:pointer; transition:opacity .16s ease,transform .2s ease,box-shadow .2s ease; }.ot-map-peek:hover{ transform:scale(.96); box-shadow:inset 0 0 0 2px rgba(104,217,255,.35); }.ot-map-peek span{ font-size:25px; filter:drop-shadow(0 3px 5px rgba(0,0,0,.35)); }.ot-map-peek i{ position:absolute; right:1px; top:1px; display:grid; place-items:center; width:20px; height:20px; border:2px solid #081020; border-radius:50%; color:#07101d; background:#62e7af; font-size:12px; font-style:normal; font-weight:1000; }.ot-map-dock.open .ot-map-peek{ opacity:0; transform:scale(.72); pointer-events:none; }
 .ot-map-dock.collapsed>.ot-map-head,.ot-map-dock.collapsed>.ot-map-canvas,.ot-map-dock.collapsed>.ot-map-actions{ visibility:hidden; pointer-events:none; }
-.ot-map-head{ min-width:0; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 11px 9px 14px; border-bottom:1px solid var(--ot-line); }.ot-map-head>div:first-child{ min-width:0; }.ot-map-head b{ display:block; font-size:11px; }.ot-map-head small{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#8f9bb7; font-size:8px; margin-top:2px; }.ot-map-head-controls{ display:flex; flex:none; gap:5px; }.ot-map-head-controls button{ width:32px;height:32px;flex:none;border:1px solid var(--ot-line);border-radius:9px;color:#fff;background:rgba(255,255,255,.06);cursor:pointer; }
+.ot-map-head{ min-width:0; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 11px 9px 14px; border-bottom:1px solid var(--ot-line); }.ot-map-head>div:first-child{ min-width:0; }.ot-map-head b{ display:block; font-size:15px; }.ot-map-head small{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:#b3bfd9; font-size:var(--ot-t-play); line-height:1.25; margin-top:2px; }.ot-map-head-controls{ display:flex; flex:none; gap:5px; }.ot-map-head-controls button{ width:36px;height:36px;flex:none;border:1px solid var(--ot-line);border-radius:9px;color:#fff;background:rgba(255,255,255,.06);cursor:pointer; }
 /* B4 (audit 2026-09-19) : le délai après la première réponse, affiché dans
    l'en-tête du dock ouvert à la place de l'aide — la couleur « urgent » du
-   chrono (.ot-round-clock strong.urgent), seule. Taille inchangée. */
+   chrono (.ot-round-clock strong.urgent), seule. */
 .ot-map-head small.urgent{ color:#ffca5f; }
 .ot-map-canvas{ width:100%; height:100%; min-height:0; cursor:crosshair; background:#0b1326; touch-action:none; }
 /* Rythme des tours (2026-09-11) : couche du <GuessMap> persistant
@@ -6826,16 +6857,24 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
    (audit 2026-09-06). */
 .ot-map-canvas .maplibregl-canvas{ opacity:0; transition:opacity .3s ease; }
 .ot-map-canvas.ready .maplibregl-canvas{ opacity:1; }
-.ot-map-unavailable{ display:grid; place-content:center; justify-items:center; gap:10px; padding:24px; box-sizing:border-box; text-align:center; cursor:default; }.ot-map-unavailable span{ font-size:34px; }.ot-map-unavailable b{ max-width:360px; color:#c8d2e7; font-size:10px; line-height:1.6; }
+.ot-map-unavailable{ display:grid; place-content:center; justify-items:center; gap:10px; padding:24px; box-sizing:border-box; text-align:center; cursor:default; }.ot-map-unavailable span{ font-size:34px; }.ot-map-unavailable b{ max-width:360px; color:#c8d2e7; font-size:14px; line-height:1.55; }
 .ot-map-canvas .maplibregl-canvas{ cursor:crosshair; }
 .ot-map-canvas .maplibregl-ctrl-group{ overflow:hidden; border:1px solid rgba(255,255,255,.13); border-radius:10px; background:#0c1429; box-shadow:0 5px 18px rgba(0,0,0,.35); }
 .ot-map-canvas .maplibregl-ctrl-group button{ background-color:#0c1429; }.ot-map-canvas .maplibregl-ctrl-group button:hover{ background-color:#182541; }.ot-map-canvas .maplibregl-ctrl-icon{ filter:invert(1) brightness(1.7); }
-.ot-map-canvas .maplibregl-ctrl-attrib{ color:#aeb8cc; background:rgba(5,9,20,.84); font-size:8px; }.ot-map-canvas .maplibregl-ctrl-attrib a{ color:#cce9ff; }
+/* 2026-12-22 (audit, W-03) : liens illisibles — le fond sombre posé ici PERDAIT
+   contre « .maplibregl-ctrl-attrib.maplibregl-compact{background:#fff} », la
+   feuille de MapLibre, même poids et chargée après : mesuré rgb(204,233,255)
+   sur rgb(255,255,255). D'où le sélecteur doublé (.maplibregl-ctrl), qui pèse
+   plus lourd quel que soit l'ordre des feuilles. Le « i » de MapLibre est noir :
+   éclairci sur le fond sombre. */
+.ot-map-canvas .maplibregl-ctrl.maplibregl-ctrl-attrib{ color:#c3cde0; background-color:rgba(5,9,20,.9); font-size:12px; line-height:1.5; }
+.ot-map-canvas .maplibregl-ctrl.maplibregl-ctrl-attrib a{ color:#9fd8ff; text-decoration:underline; text-underline-offset:2px; }
+.ot-map-canvas .maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button{ background-color:transparent; filter:invert(1); }
 .ot-map-marker{ position:relative; width:46px; height:50px; filter:drop-shadow(0 5px 8px rgba(0,0,0,.5)); }
 .ot-map-pin{ --pin-color:var(--ot-gold); position:absolute; left:4px; top:1px; display:grid; place-items:center; width:38px; height:38px; box-sizing:border-box; border:3px solid #fff; border-radius:50%; background:var(--pin-color); }
 .ot-map-pin::after{ content:""; position:absolute; z-index:-1; left:50%; bottom:-10px; width:16px; height:16px; box-sizing:border-box; transform:translateX(-50%) rotate(45deg); border-right:3px solid #fff; border-bottom:3px solid #fff; border-radius:0 0 4px 0; background:var(--pin-color); }
 .ot-map-pin-avatar{ position:relative; z-index:1; color:#07101d; font-family:system-ui,sans-serif; font-size:22px; line-height:1; filter:drop-shadow(0 1px 1px rgba(255,255,255,.25)); }
-.ot-map-marker small{ position:absolute; z-index:3; top:-3px; right:-1px; display:grid; place-items:center; width:18px; height:18px; border:2px solid #fff; border-radius:50%; color:#07101d; background:var(--pin-color); font:900 9px/1 system-ui,sans-serif; }
+.ot-map-marker small{ position:absolute; z-index:3; top:-3px; right:-1px; display:grid; place-items:center; width:20px; height:20px; border:2px solid #fff; border-radius:50%; color:#07101d; background:var(--pin-color); font:900 12px/1 system-ui,sans-serif; }
 /* Hors-zip 2026-09-06 : la cible n'est pas une mascotte de plus. Sa boîte
    finit à y=50, au bout de la pointe : l'ancre MapLibre `bottom` tombe donc
    sur la coordonnée exacte, tandis que le drapeau reste un cartouche voisin. */
@@ -6844,30 +6883,28 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 .ot-map-target-pin path{ fill:currentColor; stroke:#fff; stroke-width:2; stroke-linejoin:round; }
 .ot-map-target-pin circle{ fill:#fff; stroke:rgba(255,255,255,.7); stroke-width:2; }
 .ot-map-target-flag{ position:absolute; z-index:3; left:38px; top:-4px; display:grid; place-items:center; min-width:25px; height:22px; box-sizing:border-box; padding:1px 4px; border:1px solid rgba(255,255,255,.75); border-radius:7px; background:rgba(8,14,31,.94); box-shadow:0 3px 9px rgba(0,0,0,.38); font:normal 16px/1 system-ui,sans-serif; }
-.ot-map-actions{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-top:1px solid var(--ot-line); }.ot-map-actions>span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#8c99b5; font-size:8px; font-variant-numeric:tabular-nums; }.ot-map-actions .ot-btn{ min-height:36px; padding:7px 11px; font-size:9px; }
-.ot-corner-actions{ position:absolute; z-index:10; left:12px; bottom:12px; display:flex; flex-direction:column; align-items:flex-start; gap:5px; }.ot-corner-actions button{ border:1px solid rgba(255,255,255,.16); border-radius:9px; padding:7px 9px; color:#d2d9e9; background:rgba(6,10,23,.7); backdrop-filter:blur(8px); cursor:pointer; font-size:8px; transition:background .15s ease,border-color .15s ease,color .15s ease; }.ot-corner-actions button.armed{ border-color:rgba(255,142,110,.7); color:#ffd9cd; background:rgba(120,42,30,.75); }
+.ot-map-actions{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-top:1px solid var(--ot-line); }.ot-map-actions>span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#b3bfd9; font-size:var(--ot-t-play); font-variant-numeric:tabular-nums; }.ot-map-actions .ot-btn{ flex:none; min-height:40px; padding:8px 16px; font-size:15px; font-weight:700; }
+.ot-corner-actions{ transition:opacity .16s ease; position:absolute; z-index:10; left:12px; bottom:12px; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }.ot-corner-row{ display:flex; gap:6px; }.ot-corner-actions .ot-corner-row button:not(:last-child){ padding:0; font-size:19px; line-height:1; }.ot-corner-actions button{ min-width:38px; min-height:38px; border:1px solid rgba(255,255,255,.16); border-radius:11px; padding:7px 11px; color:#d2d9e9; background:rgba(6,10,23,.78); backdrop-filter:blur(8px); cursor:pointer; font-size:var(--ot-t-play); transition:background .15s ease,border-color .15s ease,color .15s ease; }.ot-corner-actions button.armed{ border-color:rgba(255,142,110,.7); color:#ffd9cd; background:rgba(120,42,30,.75); }
+/* 2026-12-22 (audit, W-05) : passer un lieu mort existait déjà (« Panorama
+   indisponible », 8 px, gris) — l'audit a joué une manche noire sans le voir.
+   Seul bouton du coin qui sauve une manche : seul en gras, seul sur sa ligne. */
+.ot-corner-actions button.ot-skip{ padding:8px 13px; border-color:rgba(255,255,255,.28); color:#eef3ff; background:rgba(6,10,23,.82); font-weight:700; }
+.ot-corner-actions button.ot-skip.armed{ border-color:rgba(255,142,110,.8); color:#fff; background:rgba(150,48,32,.92); }
+.ot-corner-actions button.ot-skip:disabled{ opacity:.6; cursor:default; }
+.ot-skipped-note{ padding:8px 13px; border-radius:99px; color:#ffe0a0 !important; background:rgba(255,202,95,.1); font-weight:700; }
 /* min(420px, 100vw - 32px), pas calc(100vw - 500px) : sur un viewport sous
    500px (tous les mobiles) l'ancienne formule tombait négative, et un
    max-width négatif est repris à 0 par le moteur — la bulle « premier
    verrouillé »/« réponse verrouillée » y était donc invisible depuis
-   toujours, sur les deux modes (§ audit 2026-09-06 bis). */
-.ot-final-alert,.ot-locked-toast{ position:absolute; z-index:10; left:50%; transform:translateX(-50%); bottom:20px; max-width:min(420px,calc(100vw - 32px)); padding:9px 13px; border-radius:99px; font-size:9px; font-weight:900; background:rgba(8,13,29,.88); border:1px solid rgba(255,202,95,.35); box-shadow:0 8px 25px rgba(0,0,0,.4); }
+   toujours, sur les deux modes (§ audit 2026-09-06 bis).
+   2026-12-22 (W-07) : SOUS LA BARRE DU HAUT, plus au bas de l'écran. En 14 px,
+   elles y touchaient la carte ouverte, et sur téléphone il n'y restait plus de
+   place entre les commandes, la bulle et le logo de Google (c'était déjà le M2 du
+   2026-09-19 : elles recouvraient la bulle du mode Pays). L'urgence se lit ainsi
+   contre le chrono qu'elle concerne. */
+.ot-final-alert,.ot-locked-toast{ position:absolute; z-index:10; left:50%; transform:translateX(-50%); top:calc(var(--ot-hud-b) + 8px); width:max-content; box-sizing:border-box; max-width:min(440px,calc(100vw - 32px)); padding:10px 16px; border-radius:22px; text-align:center; font-size:var(--ot-t-play); font-weight:800; background:rgba(8,13,29,.88); border:1px solid rgba(255,202,95,.35); box-shadow:0 8px 25px rgba(0,0,0,.4); }
 .ot-locked-toast{ color:#a7f0d1; border-color:rgba(98,231,175,.35); }
-/* M2 (audit 2026-09-19, mesuré : toast y=749–780 posé sur la bulle du pays
-   repliée, y=730–786) : en mode Pays, la bulle repliée (.ot-country-picker
-   .collapsed : 56 px de haut, à 14 px du bas — 9 px sous 800 px de large)
-   occupe le bas-centre ; le toast se pose au-dessus (14 + 56 + 8). ⚠️ Ce
-   78 px dépend de ces deux valeurs : les changer, c'est changer celui-ci.
-   Trouvé en vérifiant M2 le même jour, corrigé le 2026-09-19 : .ot-final-alert
-   vit dans le même coin (règle du dessus) et recouvrait la même bulle, donc
-   au doigt on ne pouvait plus l'ouvrir pendant les 10 s (souris épargnée par
-   le survol des bords). Même bulle, même 78 px. */
-.ot-arena.country .ot-final-alert,.ot-arena.country .ot-locked-toast{ bottom:78px; }
-/* Urgence/résultats (audit 2026-09-11 §P1, livré 2026-09-12) : ce message
-   porte désormais un nom et une durée ("Robin a joué — 10 s") au lieu d'une
-   phrase générique — 9px le rendait illisible, un défaut que le texte fixe
-   d'avant n'exposait pas autant. */
-.ot-final-alert{ font-size:12px; font-weight:800; padding:10px 15px; }.ot-network-note{ position:absolute; z-index:15; top:90px; left:50%; transform:translateX(-50%); padding:8px 12px; border-radius:10px; color:#ffe0a0; background:rgba(40,28,8,.88); border:1px solid rgba(255,202,95,.3); font-size:9px; }
+.ot-network-note{ position:absolute; z-index:15; top:calc(var(--ot-hud-b) + 56px); left:50%; transform:translateX(-50%); padding:8px 12px; border-radius:10px; color:#ffe0a0; background:rgba(40,28,8,.88); border:1px solid rgba(255,202,95,.3); font-size:var(--ot-t-play); }
 
 /* Fin de partie EN INCRUSTATION sur le dernier panorama (2026-09-06, retour
    de Guillaume), plutôt qu'une page séparée : .ot-finished-overlay est le
@@ -6876,21 +6913,24 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
    flottante, plus la position:fixed d'un root à elle seule. */
 .ot-finished-overlay{ position:absolute; inset:0; z-index:15; display:flex; align-items:center; justify-content:center; padding:clamp(12px,3vw,32px); box-sizing:border-box; background:rgba(4,7,16,.72); backdrop-filter:blur(10px) saturate(1.1); animation:otFinishedIn .4s ease; }
 @keyframes otFinishedIn{ from{ opacity:0; } }
-.ot-finished-overlay .ot-reveal-root{ width:100%; max-height:100%; border:1px solid var(--ot-line); border-radius:26px; box-shadow:0 30px 100px rgba(0,0,0,.5); }
+/* 2026-12-22 (W-07) : la carte s'arrête où s'arrête son contenu (1180 px, 900 en
+   solo) ; elle prenait toute la largeur et laissait deux marges vides. */
+.ot-finished-overlay .ot-reveal-root{ width:100%; max-width:1264px; max-height:100%; border:1px solid var(--ot-line); border-radius:26px; box-shadow:0 30px 100px rgba(0,0,0,.5); }
 /* Les deux réglages ci-dessous supposaient une page PLEINE HAUTEUR (avant
    2026-09-06) : dans la carte flottante, ils gonfleraient inutilement une
    fin de partie courte au lieu de s'ajuster à son contenu. */
 .ot-finished-overlay .ot-reveal-grid{ min-height:0; max-height:min(640px,72vh); }
+.ot-finished-overlay .ot-reveal-root.solo{ max-width:984px; }
 .ot-finished-overlay .ot-final-summary{ margin-top:0; }
 .ot-reveal-root{ overflow:auto; padding:clamp(18px,3vw,42px); box-sizing:border-box; background:radial-gradient(circle at 50% -20%,#1c3e65,#070b19 56%); }
 .ot-reveal-root.finished::before{ content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(circle at 50% 0,rgba(255,202,95,.15),transparent 46%); }
-.ot-reveal-head{ position:relative; max-width:1180px; margin:0 auto 18px; display:flex; align-items:flex-end; justify-content:space-between; }.ot-reveal-head h1{ margin-top:4px; font-family:'Bungee'; font-size:clamp(28px,5vw,58px); line-height:1; }.ot-damage-burst{ display:grid; grid-template-columns:auto auto; align-items:end; gap:0 8px; text-align:right; }.ot-damage-burst small{ grid-column:1/-1; color:#8f9dbb; font-size:9px; letter-spacing:.14em; text-transform:uppercase; }.ot-damage-burst strong{ color:#ff8b72; font-size:clamp(34px,5vw,64px); line-height:.85; font-variant-numeric:tabular-nums; }.ot-damage-burst span{ color:var(--ot-gold); font-size:13px; }
+.ot-reveal-head{ position:relative; max-width:1180px; margin:0 auto 18px; display:flex; align-items:flex-end; justify-content:space-between; }.ot-reveal-head h1{ margin-top:4px; font-family:'Bungee'; font-size:clamp(28px,5vw,58px); line-height:1; }.ot-damage-burst{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:flex-end; gap:0 8px; text-align:right; }.ot-damage-burst small{ flex:1 0 100%; color:#a5b2cf; font-size:var(--ot-t-note); letter-spacing:.06em; text-transform:uppercase; }.ot-damage-burst strong{ color:#ff8b72; font-size:clamp(34px,5vw,64px); line-height:.85; font-variant-numeric:tabular-nums; }.ot-damage-burst span{ color:var(--ot-gold); font-size:15px; font-weight:700; }
 .ot-reveal-grid{ position:relative; max-width:1180px; min-height:min(690px,calc(100vh - 150px)); margin:auto; display:grid; grid-template-columns:minmax(0,1.55fr) minmax(330px,.85fr); gap:16px; }
-.ot-reveal-map{ position:relative; min-height:480px; overflow:hidden; border:1px solid var(--ot-line); border-radius:22px; box-shadow:0 20px 60px rgba(0,0,0,.35); }.ot-actual-chip{ position:absolute; z-index:500; top:12px; left:12px; padding:7px 10px; border-radius:99px; color:#fff; background:#a93d56; box-shadow:0 5px 18px rgba(0,0,0,.25); font-size:9px; font-weight:900; }
-.ot-scoreboard{ display:flex; flex-direction:column; gap:10px; }.ot-scoreboard article{ padding:15px; border:1px solid var(--ot-line); border-left:3px solid var(--seat); border-radius:16px; background:rgba(13,20,42,.82); transition:transform .4s ease,background .4s ease; }.ot-scoreboard article.damaged{ background:rgba(71,22,37,.58); animation:otHit .48s ease-out; }@keyframes otHit{ 35%{ transform:translateX(-7px); } 65%{ transform:translateX(4px); } }
-.ot-scoreboard article header{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:9px; }.ot-scoreboard article header span{ font-size:23px; }.ot-scoreboard article header b{ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px; }.ot-scoreboard article header strong{ color:var(--seat); font-size:22px; font-variant-numeric:tabular-nums; }.ot-scoreboard article>div{ display:flex; justify-content:space-between; gap:8px; margin-top:7px; color:#8996b2; font-size:8px; }.ot-scoreboard article>div b{ color:#d9e1f2; }
+.ot-reveal-map{ position:relative; min-height:480px; overflow:hidden; border:1px solid var(--ot-line); border-radius:22px; box-shadow:0 20px 60px rgba(0,0,0,.35); }.ot-actual-chip{ position:absolute; z-index:500; top:12px; left:12px; padding:7px 10px; border-radius:99px; color:#fff; background:#a93d56; box-shadow:0 5px 18px rgba(0,0,0,.25); font-size:13px; font-weight:800; }
+.ot-scoreboard{ display:flex; flex-direction:column; gap:10px; }.ot-scoreboard article{ padding:13px 15px; border:1px solid var(--ot-line); border-left:3px solid var(--seat); border-radius:16px; background:rgba(13,20,42,.82); transition:transform .4s ease,background .4s ease; }.ot-scoreboard article.damaged{ background:rgba(71,22,37,.58); animation:otHit .48s ease-out; }@keyframes otHit{ 35%{ transform:translateX(-7px); } 65%{ transform:translateX(4px); } }
+.ot-scoreboard article header{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:9px; }.ot-scoreboard article header span{ font-size:23px; }.ot-scoreboard article header b{ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px; }.ot-scoreboard article header strong{ color:var(--seat); font-size:24px; font-variant-numeric:tabular-nums; }.ot-scoreboard article>div{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; margin-top:7px; color:#a5b2cf; font-size:13px; }.ot-scoreboard article>div b{ color:#d9e1f2; }
 .ot-reveal-hp{ display:block; height:8px; margin-top:10px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.08); }.ot-reveal-hp i{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#ff647d,#ffca5f); transition:width 1s cubic-bezier(.18,.85,.3,1); }
-.ot-damage-copy{ padding:12px 14px; border-radius:13px; color:#aeb9d3; background:rgba(255,255,255,.035); font-size:9px; line-height:1.6; }.ot-reveal-actions{ margin-top:auto; display:flex; flex-wrap:wrap; gap:8px; }.ot-reveal-actions p{ width:100%; color:#8c99b6; font-size:9px; }.ot-reveal-actions .ot-btn{ flex:1; }
+.ot-damage-copy{ padding:8px 12px; border-radius:13px; color:#aeb9d3; background:rgba(255,255,255,.035); font-size:var(--ot-t-note); line-height:1.4; }.ot-reveal-actions{ margin-top:auto; display:flex; flex-wrap:wrap; gap:8px; }.ot-reveal-actions p{ width:100%; color:#a5b2cf; font-size:14px; }.ot-reveal-actions .ot-btn{ flex:1; }
 
 /* Où's that ? v2 — les choix de mode et le roster remplacent le face-à-face
    figé. Le roster défile horizontalement : huit joueurs tiennent sans réduire
@@ -6919,35 +6959,44 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 
 .ot-hud.ot-hud-many{ width:min(1080px,calc(100vw - 24px)); grid-template-columns:minmax(0,1fr) auto; }
 .ot-player-strip{ min-width:0; display:flex; gap:5px; overflow-x:auto; scrollbar-width:none; }.ot-player-strip::-webkit-scrollbar{ display:none; }
-.ot-player-strip .ot-player{ flex:1 0 130px; max-width:210px; border-left:3px solid var(--seat); background:linear-gradient(90deg,color-mix(in srgb,var(--seat) 14%,transparent),transparent 60%),rgba(255,255,255,.025); box-shadow:-6px 0 14px -10px var(--seat); direction:ltr; }
+.ot-player-strip .ot-player{ flex:1 0 150px; max-width:210px; border-left:3px solid var(--seat); background:linear-gradient(90deg,color-mix(in srgb,var(--seat) 14%,transparent),transparent 60%),rgba(255,255,255,.025); box-shadow:-6px 0 14px -10px var(--seat); direction:ltr; }
 .ot-player-strip .ot-player .ot-player-copy{ text-align:left; direction:ltr; }.ot-player-strip .ot-player .ot-hp{ direction:ltr; }
+/* 2026-12-22 (audit, W-07) — LA BARRE DU SOLO se serre sur son contenu : 1080 px
+   pour un joueur et un chrono, c'était une barre vide. Au milieu, la partie en
+   cours (SoloTrack, OusThatGame.js) : cinq manches avec leur jauge, ou les
+   derniers drapeaux de la série. Le nom cède la place avant le reste. */
+.ot-hud.ot-hud-solo{ width:max-content; max-width:calc(100vw - 24px); grid-template-columns:minmax(0,auto) auto auto; gap:14px; }
+.ot-hud-solo .ot-player-strip .ot-player{ flex:0 1 auto; min-width:150px; max-width:260px; }
+.ot-solo-track{ display:flex; gap:6px; margin:0; padding:0; list-style:none; }
+.ot-solo-track li{ display:grid; gap:5px; width:68px; text-align:center; color:#7d8bab; }
+.ot-solo-track li b{ font-size:var(--ot-t-play); font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
+.ot-solo-track li.done{ color:#f5f7ff; }.ot-solo-track li.current{ color:var(--ot-gold); }
+.ot-solo-track li span{ display:block; height:6px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); }
+.ot-solo-track li.current span{ box-shadow:0 0 0 1px rgba(255,202,95,.5); }
+.ot-solo-track li i{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#ff9f5a,var(--ot-gold)); transition:width .75s cubic-bezier(.22,.9,.35,1); }
+.ot-solo-flags{ display:flex; gap:5px; font-size:25px; line-height:1; }
+.ot-solo-flags span{ animation:otFlagIn .38s cubic-bezier(.2,.8,.2,1); }
+@keyframes otFlagIn{ from{ opacity:0; transform:scale(.5); } }
 .ot-player.eliminated{ opacity:.48; filter:grayscale(.8); }.ot-player.eliminated .ot-player-copy small::before{ content:"☠ "; }
-/* pointer-events:auto (audit 2026-09-06) : un masque en pointer-events:none
-   ne repeint que des pixels, la souris traverse jusqu'à l'iframe Google en
-   dessous (adresse/recherche cliquables). Ce bloc doit rester OPAQUE au clic
-   pour être un vrai bouclier, pas seulement un habillage visuel.
-   Habillage « dynamic island » (2026-09-06, retour de Guillaume : le bandeau
-   plat lisait comme un bug) : coin arrondi côté panorama (top/left restent
-   francs contre les bords réels de l'écran, seul le coin exposé se galbe),
-   liseré et ombre pour lire comme un panneau posé plutôt qu'un aplat, un
-   glyphe en très faible opacité pour signer la forme. Empreinte (position,
-   taille, opacité du dégradé) INCHANGÉE : c'est elle qui couvre le texte de
-   Google, la retoucher redonnerait la fuite. */
-.ot-google-place-mask{ position:absolute; z-index:6; top:0; left:0; width:min(370px,78vw); height:96px; pointer-events:auto; cursor:default; border-radius:0 0 28px 0; border-right:1px solid rgba(255,255,255,.07); border-bottom:1px solid rgba(255,255,255,.07); box-shadow:0 14px 30px -12px rgba(0,0,0,.55); background:linear-gradient(135deg,#040714 0%,#040714 80%,transparent); }
-.ot-google-place-mask-glyph{ position:absolute; left:58%; bottom:10px; display:grid; place-items:center; width:22px; height:22px; border-radius:50%; color:rgba(210,225,255,.38); background:rgba(255,255,255,.05); font-size:12px; line-height:1; }
-
-.ot-country-picker{ position:absolute; z-index:9; left:50%; bottom:14px; transform:translateX(-50%); width:min(760px,calc(100vw - 28px)); height:min(460px,66vh); overflow:hidden; box-sizing:border-box; padding:15px; border:1px solid rgba(220,235,255,.25); border-radius:21px; background:rgba(6,11,26,.91); box-shadow:0 24px 80px rgba(0,0,0,.55); backdrop-filter:blur(16px) saturate(1.2); transition:width .24s ease,height .24s ease,border-radius .24s ease,padding .24s ease,box-shadow .2s ease; }
-.ot-country-picker.open{ overflow-y:auto; }
-.ot-country-picker.collapsed{ width:198px; height:56px; padding:0; border-radius:28px; cursor:pointer; }
+/* 2026-12-22 (W-07) : le panneau faisait 460 px pour 230 px de QCM, donc creux de
+   moitié. Au QCM il prend la hauteur de son contenu ; en recherche il garde une
+   hauteur fixe (le champ ne doit pas bouger pendant la frappe) et c'est la liste
+   qui remplit. L'ouverture s'anime sur max-height : une hauteur « auto » ne
+   s'anime pas, et le pays en cache toujours plus que la bulle n'en montre. */
+.ot-country-picker{ --ot-country-h:min(480px,68vh); position:absolute; z-index:9; left:50%; bottom:14px; transform:translateX(-50%); width:min(760px,calc(100vw - 28px)); max-height:var(--ot-country-h); display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box; padding:16px; border:1px solid rgba(220,235,255,.25); border-radius:21px; background:rgba(6,11,26,.91); box-shadow:0 24px 80px rgba(0,0,0,.55); backdrop-filter:blur(16px) saturate(1.2); transition:width .24s ease,max-height .24s ease,border-radius .24s ease,padding .24s ease,box-shadow .2s ease; }
+.ot-country-picker>*{ flex:none; }
+.ot-country-picker.open{ z-index:11; overflow-y:auto; }
+.ot-country-picker.open.search{ height:var(--ot-country-h); }
+.ot-country-picker.collapsed{ width:198px; max-height:56px; padding:0; border-radius:28px; cursor:pointer; }
 .ot-country-picker.collapsed>.ot-country-title,.ot-country-picker.collapsed>.ot-country-choices,.ot-country-picker.collapsed>.ot-country-search,.ot-country-picker.collapsed>.ot-country-submit{ visibility:hidden; pointer-events:none; }
-.ot-country-peek{ position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:28px; color:#eef4ff; background:radial-gradient(circle at 30% 24%,#25476d,#091226 74%); cursor:pointer; font-size:11px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .16s ease,transform .2s ease; }
+.ot-country-peek{ position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:28px; color:#eef4ff; background:radial-gradient(circle at 30% 24%,#25476d,#091226 74%); cursor:pointer; opacity:0; pointer-events:none; transition:opacity .16s ease,transform .2s ease; }
 .ot-country-peek span{ font-size:24px; flex:none; filter:drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
 .ot-country-peek b{ min-width:0; max-width:118px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ot-country-peek i{ position:absolute; right:10px; top:10px; display:grid; place-items:center; width:16px; height:16px; border:2px solid #081020; border-radius:50%; color:#07101d; background:#62e7af; font-size:8px; font-style:normal; font-weight:1000; }
+.ot-country-peek i{ position:absolute; right:10px; top:10px; display:grid; place-items:center; width:20px; height:20px; border:2px solid #081020; border-radius:50%; color:#07101d; background:#62e7af; font-size:12px; font-style:normal; font-weight:1000; }
 .ot-country-picker.collapsed .ot-country-peek{ opacity:1; pointer-events:auto; }
 .ot-country-picker.collapsed .ot-country-peek:hover{ transform:scale(.97); }
-.ot-country-title{ position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:11px; padding-right:32px; }.ot-country-title h2{ font-family:'Bungee'; font-size:clamp(15px,2.5vw,23px); }
-.ot-country-collapse{ position:absolute; right:0; top:-2px; width:26px; height:26px; border:1px solid var(--ot-line); border-radius:8px; color:#fff; background:rgba(255,255,255,.06); cursor:pointer; font-size:13px; line-height:1; }
+.ot-country-title{ position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:12px; padding-right:46px; }.ot-country-title .ot-kicker{ font-size:var(--ot-t-play); }.ot-country-title h2{ font-family:'Bungee'; font-size:clamp(15px,2.5vw,23px); }
+.ot-country-collapse{ position:absolute; right:0; top:-4px; width:34px; height:34px; border:1px solid var(--ot-line); border-radius:10px; color:#fff; background:rgba(255,255,255,.06); cursor:pointer; line-height:1; }
 
 /* Révélation incrustée sur le panorama toujours monté (2026-09-06), même
    patron replié/déplié que le dock de carte et le panneau Pays. right:82px
@@ -6957,22 +7006,41 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
    rejoue donc à chaque fois sans piège de classe qui ne redémarre pas
    (retour de Guillaume sur les transitions, 2026-09-06 — avant, le dock
    apparaissait d'un coup, sans transition d'entrée). */
-.ot-reveal-dock{ position:absolute; z-index:11; right:82px; bottom:14px; width:220px; height:58px; overflow:hidden; box-sizing:border-box; padding:0; border:1px solid rgba(220,235,255,.25); border-radius:29px; background:rgba(6,11,26,.94); box-shadow:0 24px 80px rgba(0,0,0,.55); backdrop-filter:blur(16px) saturate(1.2); transition:width .24s ease,height .24s ease,border-radius .24s ease,padding .24s ease; animation:otRevealIn .38s cubic-bezier(.2,.8,.2,1); }
+.ot-reveal-dock{ position:absolute; z-index:11; right:82px; bottom:14px; width:220px; height:58px; overflow:hidden; box-sizing:border-box; padding:0; border:1px solid rgba(220,235,255,.25); border-radius:29px; background:rgba(6,11,26,.94); box-shadow:0 24px 80px rgba(0,0,0,.55); backdrop-filter:blur(16px) saturate(1.2); transition:width .24s ease,height .24s ease,max-height .24s ease,border-radius .24s ease,padding .24s ease; animation:otRevealIn .38s cubic-bezier(.2,.8,.2,1); }
 @keyframes otRevealIn{ from{ opacity:0; transform:translateY(10px) scale(.94); } }
-.ot-reveal-dock.open{ --ot-reveal-pad:16px; width:min(480px,44vw); height:min(600px,78vh); padding:var(--ot-reveal-pad); border-radius:22px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+/* 2026-12-22 (audit, W-07) — LA CARTE DE RÉVÉLATION PREND LA PLACE. Elle faisait
+   444×318 dans un écran de 1512×860. Le panneau est une grille : la rangée de la
+   carte prend tout ce que les autres laissent, et c'est la liste des joueurs qui
+   défile quand ils sont nombreux, jamais la carte (son portail vit dans <body>,
+   une carte qui défile sort du panneau : voir MapPortal.js). Trois mises en
+   place : large (ici), étroite, et basse (téléphone couché), plus bas. */
+.ot-reveal-dock.open{ --ot-reveal-pad:16px; width:min(1040px,72vw,100vw - 320px); height:min(760px,var(--ot-room)); padding:var(--ot-reveal-pad); border-radius:22px; overflow-y:auto; display:grid; gap:12px 16px; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(180px,1fr) auto; grid-template-areas:"head burst" "map map" "scores actions"; }
+.ot-reveal-dock .ot-reveal-map{ grid-area:map; }.ot-reveal-dock .ot-scoreboard{ grid-area:scores; }.ot-reveal-dock .ot-reveal-actions{ grid-area:actions; }
+.ot-reveal-dock .ot-score-burst,.ot-reveal-dock .ot-damage-burst{ grid-area:burst; margin-right:50px; }
+/* Mode Pays : pas de carte, donc une colonne, à la hauteur de son contenu
+   (max-height pour l'animation, comme .ot-country-picker). */
+.ot-reveal-dock.country{ height:auto; max-height:58px; }
+.ot-reveal-dock.country.open{ display:flex; flex-direction:column; gap:12px; width:min(480px,100vw - 110px); height:auto; max-height:min(680px,var(--ot-room)); }
 .ot-reveal-dock.collapsed>*:not(.ot-reveal-peek){ visibility:hidden; pointer-events:none; }
 .ot-reveal-peek{ position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:29px; color:#eef4ff; background:radial-gradient(circle at 30% 24%,#2d5a3f,#091226 74%); cursor:pointer; font-size:12px; font-weight:800; opacity:0; pointer-events:none; transition:opacity .16s ease,transform .2s ease; }
 .ot-reveal-dock.country .ot-reveal-peek{ background:radial-gradient(circle at 30% 24%,#25476d,#091226 74%); }
 .ot-reveal-peek span{ font-size:22px; flex:none; filter:drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
 .ot-reveal-dock.collapsed .ot-reveal-peek{ opacity:1; pointer-events:auto; }
 .ot-reveal-dock.collapsed .ot-reveal-peek:hover{ transform:scale(.97); }
-.ot-reveal-dock-head{ position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex:none; padding-right:32px; }.ot-reveal-dock-head h2{ font-family:'Bungee'; font-size:clamp(14px,2vw,19px); }
+.ot-reveal-dock-head{ position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex:none; padding-right:46px; }.ot-reveal-dock-head h2{ font-family:'Bungee'; font-size:clamp(17px,2vw,23px); }
+/* Avec une carte, le × se cale sur le coin du panneau : l'en-tête partage sa
+   rangée avec le score. */
+.ot-reveal-dock:not(.country) .ot-reveal-dock-head{ grid-area:head; position:static; padding-right:0; }
+.ot-reveal-dock:not(.country) .ot-country-collapse{ top:var(--ot-reveal-pad,0); right:var(--ot-reveal-pad,0); }
 .ot-reveal-dock .ot-score-burst,.ot-reveal-dock .ot-damage-burst{ flex:none; }
-.ot-reveal-dock .ot-score-burst strong,.ot-reveal-dock .ot-damage-burst strong{ font-size:clamp(24px,3.4vw,36px); }
+.ot-reveal-dock .ot-score-burst strong,.ot-reveal-dock .ot-damage-burst strong{ font-size:clamp(28px,3.4vw,40px); }
 .ot-reveal-dock .ot-country-target{ flex:none; }
-.ot-reveal-dock .ot-reveal-map{ flex:none; position:relative; min-height:220px; height:38vh; max-height:320px; overflow:hidden; border:1px solid var(--ot-line); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
-.ot-reveal-streak{ flex:none; padding:8px 12px; border-radius:99px; font-size:10px; font-weight:900; }.ot-reveal-streak.correct{ color:#9ff2cf; background:rgba(98,231,175,.1); }.ot-reveal-streak.wrong{ color:#ff9eb0; background:rgba(255,100,125,.1); }
-.ot-reveal-dock .ot-scoreboard{ flex:none; }
+.ot-reveal-dock .ot-reveal-map{ position:relative; min-height:0; overflow:hidden; border:1px solid var(--ot-line); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+.ot-reveal-streak{ flex:none; padding:9px 14px; border-radius:99px; font-size:14px; font-weight:800; }.ot-reveal-streak.correct{ color:#9ff2cf; background:rgba(98,231,175,.1); }.ot-reveal-streak.wrong{ color:#ff9eb0; background:rgba(255,100,125,.1); }
+.ot-reveal-dock:not(.country) .ot-scoreboard{ flex-flow:row wrap; align-content:flex-start; max-height:30vh; overflow-y:auto; }
+.ot-reveal-dock:not(.country) .ot-scoreboard article{ flex:1 1 230px; box-sizing:border-box; min-width:0; }
+.ot-reveal-dock .ot-damage-copy{ flex:1 0 100%; box-sizing:border-box; }
+.ot-reveal-dock.country .ot-scoreboard{ flex:none; }
 .ot-reveal-dock .ot-reveal-actions{ flex:none; margin-top:0; }
 /* B3 (audit 2026-09-19, reproduit à 1280×800 : panneau de 598 px pour 758 px
    de contenu en duel Pinpoint, « Manche suivante » à y=886, l'hôte devait
@@ -6987,29 +7055,56 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
    négative : même place qu'avant en fin de défilement. --ot-reveal-pad est LA
    marge du panneau (.ot-reveal-dock.open), jamais une copie de sa valeur. */
 .ot-reveal-dock .ot-reveal-actions{ position:sticky; bottom:calc(-1 * var(--ot-reveal-pad, 0px)); z-index:1; margin-bottom:calc(-1 * var(--ot-reveal-pad, 0px)); padding:10px 0 var(--ot-reveal-pad, 0px); border-top:1px solid var(--ot-line); background:rgb(6,11,26); }
+/* Écran large : le pied devient une colonne à droite des scores. Rien n'y défile
+   dessous, donc ni bord collant, ni séparateur, ni fond. */
+@media (min-width:1000px) and (min-height:501px){
+  .ot-reveal-dock:not(.country) .ot-reveal-actions{ position:static; width:230px; margin:0; padding:0; border:0; background:none; flex-direction:column; flex-wrap:nowrap; justify-content:center; }
+  .ot-reveal-dock:not(.country) .ot-reveal-actions .ot-btn{ flex:none; width:100%; }
+}
 .ot-country-choices{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-.ot-country-choices>button{ min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:94px; padding:9px; border:1px solid var(--ot-line); border-radius:14px; color:#eef4ff; background:rgba(255,255,255,.045); cursor:pointer; transition:transform .14s ease,border-color .14s ease,background .14s ease; }
+.ot-country-choices>button{ min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:138px; padding:10px; border:1px solid var(--ot-line); border-radius:14px; color:#eef4ff; background:rgba(255,255,255,.045); cursor:pointer; transition:transform .14s ease,border-color .14s ease,background .14s ease; }
 .ot-country-choices>button:hover:not(:disabled){ transform:translateY(-2px); border-color:rgba(104,217,255,.6); }.ot-country-choices>button.selected{ border-color:var(--ot-gold); background:rgba(255,202,95,.14); box-shadow:inset 0 0 0 1px rgba(255,202,95,.22); }
-.ot-country-choices>button>span{ font-size:38px; line-height:1; filter:drop-shadow(0 4px 6px rgba(0,0,0,.32)); }.ot-country-choices>button>b{ overflow:hidden; text-overflow:ellipsis; max-width:100%; font-size:9px; }
-.ot-country-searchbox{ display:grid; grid-template-columns:auto 1fr; align-items:center; gap:8px; padding:3px 11px; border:1px solid var(--ot-line); border-radius:11px; background:#080e21; }.ot-country-searchbox:focus-within{ border-color:var(--ot-cyan); box-shadow:0 0 0 3px rgba(104,217,255,.1); }
-.ot-country-searchbox>span{ color:var(--ot-cyan); font-size:20px; }.ot-country-searchbox input{ min-width:0; width:100%; box-sizing:border-box; padding:9px 0; border:0; outline:0; color:#fff; background:transparent; font-size:11px; user-select:text; }
-.ot-country-results{ max-height:min(28vh,220px); overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:7px; }
-.ot-country-results>button{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; min-width:0; padding:7px 9px; border:1px solid transparent; border-radius:9px; text-align:left; color:#dce6f7; background:rgba(255,255,255,.035); cursor:pointer; }.ot-country-results>button.selected{ border-color:var(--ot-gold); background:rgba(255,202,95,.1); }.ot-country-results>button span{ font-size:21px; }.ot-country-results>button b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; }.ot-country-results>button small{ color:#71809f; font-size:8px; }.ot-country-results>p{ grid-column:1/-1; padding:14px; color:#8290ad; text-align:center; font-size:9px; }
-.ot-country-submit{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }.ot-country-submit>span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#cdd8ec; font-size:10px; }.ot-country-submit .ot-btn{ min-height:38px; padding:7px 14px; }
+.ot-country-choices>button>span{ font-size:60px; line-height:1; filter:drop-shadow(0 4px 6px rgba(0,0,0,.32)); }.ot-country-choices>button>b{ overflow:hidden; text-overflow:ellipsis; max-width:100%; font-size:16px; line-height:1.2; }
+/* 16 px dans le champ : en dessous, Safari sur iPhone zoome la page au premier toucher. */
+.ot-country-search{ min-height:0; flex:1 1 auto; display:flex; flex-direction:column; }
+.ot-country-searchbox{ flex:none; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:8px; padding:3px 11px; border:1px solid var(--ot-line); border-radius:11px; background:#080e21; }.ot-country-searchbox:focus-within{ border-color:var(--ot-cyan); box-shadow:0 0 0 3px rgba(104,217,255,.1); }
+.ot-country-searchbox>span{ color:var(--ot-cyan); font-size:20px; }.ot-country-searchbox input{ min-width:0; width:100%; box-sizing:border-box; padding:9px 0; border:0; outline:0; color:#fff; background:transparent; font-size:16px; user-select:text; }
+.ot-country-results{ flex:1 1 0; min-height:0; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(44px,1fr); gap:6px; margin-top:8px; }
+.ot-country-results.few{ grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+.ot-country-results.few>button{ grid-template-columns:1fr; grid-template-rows:auto auto; align-content:center; justify-items:center; gap:10px; border-radius:14px; text-align:center; }
+.ot-country-results.few>button span{ font-size:60px; line-height:1; }.ot-country-results.few>button:only-child span{ font-size:clamp(60px,14vh,110px); }.ot-country-results.few>button b{ max-width:100%; font-size:16px; }.ot-country-results.few>button small{ display:none; }
+.ot-country-results>button{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; min-width:0; padding:7px 12px; border:1px solid transparent; border-radius:9px; text-align:left; color:#dce6f7; background:rgba(255,255,255,.035); cursor:pointer; }.ot-country-results>button.selected{ border-color:var(--ot-gold); background:rgba(255,202,95,.1); }.ot-country-results>button span{ font-size:24px; }.ot-country-results>button b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }.ot-country-results>button small{ color:#8c9ab8; font-size:var(--ot-t-play); }.ot-country-results>p{ grid-column:1/-1; align-self:center; padding:14px; color:#a5b2cf; text-align:center; font-size:var(--ot-t-play); }
+.ot-country-submit{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }.ot-country-submit>span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#cdd8ec; font-size:16px; }.ot-country-submit .ot-btn{ flex:none; min-height:42px; padding:8px 18px; }
 
-.ot-score-burst{ text-align:right; }.ot-score-burst small{ display:block; color:#8f9dbb; font-size:9px; text-transform:uppercase; }.ot-score-burst strong{ color:var(--ot-gold); font-size:clamp(34px,5vw,64px); line-height:.95; font-variant-numeric:tabular-nums; }
-.ot-country-target{ display:flex; align-items:center; gap:12px; padding:8px 12px; border:1px solid rgba(98,231,175,.25); border-radius:14px; background:rgba(98,231,175,.06); }.ot-country-target>span{ font-size:37px; }.ot-country-target small,.ot-country-target b{ display:block; }.ot-country-target small{ color:#8f9dbb; font-size:8px; text-transform:uppercase; }.ot-country-target b{ margin-top:2px; font-size:12px; }
+.ot-score-burst{ text-align:right; }.ot-score-burst small{ display:block; color:#a5b2cf; font-size:var(--ot-t-note); text-transform:uppercase; letter-spacing:.06em; }.ot-score-burst strong{ color:var(--ot-gold); font-size:clamp(34px,5vw,64px); line-height:.95; font-variant-numeric:tabular-nums; }
+.ot-country-target{ display:flex; align-items:center; gap:12px; padding:8px 12px; border:1px solid rgba(98,231,175,.25); border-radius:14px; background:rgba(98,231,175,.06); }.ot-country-target>span{ font-size:37px; }.ot-country-target small,.ot-country-target b{ display:block; }.ot-country-target small{ color:#a5b2cf; font-size:var(--ot-t-note); text-transform:uppercase; }.ot-country-target b{ margin-top:2px; font-size:17px; }
 .ot-country-reveal{ min-height:480px; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--ot-line); border-radius:22px; text-align:center; background:radial-gradient(circle at 50% 38%,rgba(104,217,255,.18),rgba(8,14,31,.92) 58%); box-shadow:0 20px 60px rgba(0,0,0,.35); }
-.ot-country-reveal-flag{ font-size:clamp(90px,16vw,190px); line-height:1; filter:drop-shadow(0 18px 24px rgba(0,0,0,.35)); }.ot-country-reveal h2{ margin-top:5px; font-family:'Bungee'; font-size:clamp(25px,4vw,48px); }.ot-country-reveal p{ margin-top:18px; padding:8px 12px; border-radius:99px; font-size:10px; font-weight:900; }.ot-country-reveal p.correct{ color:#9ff2cf; background:rgba(98,231,175,.1); }.ot-country-reveal p.wrong{ color:#ff9eb0; background:rgba(255,100,125,.1); }
+.ot-country-reveal-flag{ font-size:clamp(90px,16vw,190px); line-height:1; filter:drop-shadow(0 18px 24px rgba(0,0,0,.35)); }.ot-country-reveal h2{ margin-top:5px; font-family:'Bungee'; font-size:clamp(25px,4vw,48px); }.ot-country-reveal p{ margin-top:18px; padding:8px 14px; border-radius:99px; font-size:14px; font-weight:800; }.ot-country-reveal p.correct{ color:#9ff2cf; background:rgba(98,231,175,.1); }.ot-country-reveal p.wrong{ color:#ff9eb0; background:rgba(255,100,125,.1); }
 .ot-scoreboard article.correct{ background:rgba(20,65,52,.55); }.ot-scoreboard article.wrong{ background:rgba(62,25,38,.52); }
-.ot-final-summary{ position:relative; width:min(900px,calc(100vw - 32px)); margin:9vh auto 0; padding:clamp(22px,4vw,42px); box-sizing:border-box; text-align:center; border:1px solid var(--ot-line); border-radius:25px; background:rgba(10,17,36,.9); box-shadow:0 28px 90px rgba(0,0,0,.45); }.ot-final-icon{ display:block; font-size:55px; }.ot-final-summary h2{ margin-top:7px; color:#a8b6d1; font-size:13px; text-transform:uppercase; letter-spacing:.14em; }.ot-final-summary>strong{ display:block; margin-top:9px; color:var(--ot-gold); font-family:'Bungee'; font-size:clamp(35px,7vw,82px); font-variant-numeric:tabular-nums; }
-.ot-history{ display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin-top:24px; }.ot-history>div{ display:grid; gap:3px; padding:10px 6px; border:1px solid rgba(98,231,175,.2); border-radius:11px; background:rgba(98,231,175,.055); }.ot-history>div.wrong{ border-color:rgba(255,100,125,.25); background:rgba(255,100,125,.055); }.ot-history span{ color:#72809e; font-size:8px; }.ot-history b{ font-size:18px; }.ot-history small{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#aab6cf; font-size:8px; }
-.ot-final-actions{ width:min(900px,calc(100vw - 32px)); margin:14px auto; display:flex; justify-content:center; gap:9px; }.ot-final-actions .ot-btn{ min-width:160px; }
+/* width:100%, plus calc(100vw - 32px) : la carte a ses propres marges, et la
+   version en vw dépassait à droite sur téléphone (2026-12-22). */
+.ot-final-summary{ position:relative; width:100%; max-width:900px; margin:9vh auto 0; padding:clamp(22px,4vw,42px); box-sizing:border-box; text-align:center; border:1px solid var(--ot-line); border-radius:25px; background:rgba(10,17,36,.9); box-shadow:0 28px 90px rgba(0,0,0,.45); }.ot-final-icon{ display:block; font-size:55px; }.ot-final-summary h2{ margin-top:7px; color:#a8b6d1; font-size:15px; text-transform:uppercase; letter-spacing:.14em; }.ot-final-summary>strong{ display:block; margin-top:9px; color:var(--ot-gold); font-family:'Bungee'; font-size:clamp(35px,7vw,82px); font-variant-numeric:tabular-nums; }
+.ot-history{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:24px; }.ot-history>div{ flex:1 1 128px; min-width:0; max-width:190px; box-sizing:border-box; display:grid; gap:4px; padding:12px 8px; border:1px solid rgba(98,231,175,.2); border-radius:11px; background:rgba(98,231,175,.055); }.ot-history>div.wrong{ border-color:rgba(255,100,125,.25); background:rgba(255,100,125,.055); }.ot-history span{ color:#93a1bf; font-size:13px; }.ot-history b{ font-size:20px; }.ot-history small{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#b3bfd9; font-size:14px; }
+.ot-final-actions{ width:100%; max-width:900px; margin:14px auto 0; display:flex; justify-content:center; gap:9px; }.ot-final-actions .ot-btn{ min-width:160px; }
 
+/* Révélation étroite (2026-12-22, W-07) : téléphone debout, tablette debout,
+   fenêtre réduite. Mêmes rangées, les scores et le pied l'un sous l'autre. */
+@media (max-width:999px){
+  .ot-reveal-dock.open:not(.country){ width:min(640px,100vw - 110px); grid-template-rows:auto minmax(180px,1fr) auto auto; grid-template-areas:"head burst" "map map" "scores scores" "actions actions"; }
+}
 @media (max-width:800px){
   .ot-settings{ grid-template-columns:1fr 1fr; }
-  .ot-map-dock{ right:76px; bottom:10px; }.ot-map-dock.open{ width:calc(100vw - 20px); height:min(39vh,340px); right:10px; }
-  .ot-reveal-dock{ right:76px; bottom:10px; }.ot-reveal-dock.open{ width:calc(100vw - 20px); height:min(72vh,560px); right:10px; }.ot-reveal-dock .ot-reveal-map{ height:30vh; min-height:180px; }
+  .ot-arena{ --ot-hud-b:calc(max(6px,env(safe-area-inset-top)) + 64px); --ot-room:calc(100vh - var(--ot-hud-b) - 18px); --ot-map-h:min(48vh,400px); }
+  .ot-map-dock{ right:76px; bottom:10px; }.ot-map-dock.open{ width:calc(100vw - 20px); right:10px; }
+  /* Le bloc du titre répète ce que la bulle vient de dire : sur 370 px, la place
+     va à l'aide (deux lignes de 14 px) et à la carte. */
+  .ot-map-head b{ display:none; }
+  .ot-reveal-dock{ right:76px; bottom:10px; }
+  .ot-reveal-dock.open,.ot-reveal-dock.open:not(.country){ --ot-reveal-pad:14px; width:calc(100vw - 20px); height:min(720px,var(--ot-room)); right:10px; gap:10px; }
+  .ot-reveal-dock.country.open{ width:calc(100vw - 20px); height:auto; max-height:var(--ot-room); }
+  .ot-reveal-dock:not(.country) .ot-scoreboard{ gap:8px; max-height:38vh; }.ot-reveal-dock .ot-scoreboard article{ padding:8px 12px; }
+  /* L'invité attend l'hôte sur la ligne du bouton : la place va à la carte. */
+  .ot-reveal-dock .ot-reveal-actions{ flex-wrap:nowrap; align-items:center; }.ot-reveal-dock .ot-reveal-actions p{ flex:1; width:auto; }
   /* Sur un viewport étroit, la bulle repliée du dock de révélation (220px)
      et celle du panneau Pays (198px, centrée) débordent jusque sous
      ot-corner-actions (bottom:12px, ancré à gauche) : les deux boutons se
@@ -7017,33 +7112,86 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
      remonte le coin plutôt que de rétrécir chaque bulle : ça vaut pour les
      deux docks, quel que soit leur contenu ou la langue du bouton. */
   .ot-corner-actions{ bottom:80px; }
-  .ot-hud{ top:max(6px,env(safe-area-inset-top)); width:calc(100vw - 12px); gap:3px; padding:5px; }
-  .ot-hud.ot-hud-many{ width:calc(100vw - 12px); }.ot-player-strip .ot-player{ flex-basis:112px; }
-  .ot-player{ padding:3px; gap:1px 4px; }.ot-player-avatar{ font-size:19px; }.ot-player-copy b{ font-size:9px; }.ot-player-copy small{ font-size:7px; }.ot-round-clock{ min-width:67px; }.ot-round-clock strong{ font-size:20px; }.ot-round-clock small{ font-size:7px; }
-  .ot-arena.map-open .ot-corner-actions{ bottom:calc(min(39vh,340px) + 17px); }
-  .ot-arena.map-open .ot-final-alert,.ot-arena.map-open .ot-locked-toast{ bottom:calc(min(39vh,340px) + 18px); max-width:55vw; }
-  .ot-map-dock.expanded{ inset:64px 8px 8px; width:auto; height:auto; }
-  .ot-country-picker{ bottom:9px; width:calc(100vw - 18px); }.ot-country-choices{ grid-template-columns:1fr 1fr; }.ot-country-choices>button{ min-height:70px; flex-direction:row; justify-content:flex-start; }.ot-country-choices>button>span{ font-size:29px; }.ot-country-results{ grid-template-columns:1fr; max-height:24vh; }
-  .ot-reveal-grid{ grid-template-columns:1fr; min-height:0; }.ot-reveal-map,.ot-country-reveal{ min-height:55vh; }.ot-scoreboard{ padding-bottom:20px; }
+  .ot-hud{ top:max(6px,env(safe-area-inset-top)); width:calc(100vw - 12px); gap:4px; padding:5px; }
+  .ot-hud.ot-hud-many{ width:calc(100vw - 12px); }.ot-player-strip .ot-player{ flex-basis:132px; }
+  .ot-hud.ot-hud-solo{ grid-template-columns:auto minmax(0,1fr) auto; gap:10px; }.ot-hud-solo .ot-player-strip .ot-player{ min-width:0; }
+  .ot-player{ padding:3px; gap:1px 5px; }.ot-player-avatar{ font-size:21px; }.ot-round-clock{ min-width:67px; padding-right:4px; }.ot-round-clock strong{ font-size:21px; }.ot-round-clock small{ text-transform:none; letter-spacing:-.04em; }
+  /* Parcours solo au téléphone : les jauges seules, les scores sont dans la
+     révélation et la fin de partie. */
+  .ot-solo-track{ gap:4px; }.ot-solo-track li{ flex:1; width:auto; min-width:0; }.ot-solo-track li b{ display:none; }
+  .ot-solo-flags{ justify-content:flex-end; overflow:hidden; gap:3px; font-size:20px; }
+  .ot-arena.map-open .ot-corner-actions{ bottom:calc(var(--ot-map-h) + 17px); }
+  .ot-map-dock.expanded{ inset:var(--ot-hud-b) 8px 8px; width:auto; height:auto; }
+  .ot-country-picker{ --ot-country-h:min(480px,72vh); bottom:9px; width:calc(100vw - 18px); }.ot-country-choices{ grid-template-columns:1fr 1fr; }.ot-country-choices>button{ min-height:84px; gap:12px; padding:10px 12px; flex-direction:row; justify-content:flex-start; }.ot-country-choices>button>span{ font-size:36px; }.ot-country-choices>button>b{ font-size:15px; }
+  .ot-reveal-grid{ grid-template-columns:1fr; min-height:0; }.ot-reveal-map,.ot-country-reveal{ min-height:55vh; }.ot-scoreboard{ padding-bottom:20px; }.ot-reveal-dock .ot-scoreboard{ padding-bottom:0; }
+}
+/* Petit téléphone (360×640) : sans la phrase de règle, la carte garde 220 px ; en
+   dessous, le cadrage n'a plus la place des épingles et recule au monde entier. */
+@media (max-width:800px) and (max-height:700px){
+  .ot-reveal-dock .ot-damage-copy{ display:none; }.ot-reveal-dock .ot-scoreboard article{ padding:6px 11px; }.ot-reveal-dock .ot-reveal-hp{ height:5px; margin-top:5px; }.ot-reveal-dock .ot-scoreboard article>div{ margin-top:4px; }
 }
 @media (max-width:540px){
-  .ot-setup-root{ display:block; --ot-setup-pad:8px; }.ot-setup-card{ width:100%; padding:20px 16px; border-radius:20px; }.ot-versus{ gap:34px; margin:18px 0; }.ot-versus>div{ padding:8px; }.ot-versus span{ font-size:21px; }.ot-versus b{ font-size:10px; }.ot-mode-picker{ grid-template-columns:1fr; }.ot-settings{ grid-template-columns:1fr; gap:7px; }.ot-field{ padding:9px; }.ot-summary{ grid-template-columns:1fr; }.ot-summary>span{ text-align:left; }.ot-setup-actions{ flex-direction:column-reverse; }.ot-setup-actions .ot-btn{ width:100%; }
-  .ot-map-head small{ max-width:74vw; }.ot-map-actions{ align-items:stretch; }.ot-map-actions>span{ display:none; }.ot-map-actions .ot-btn{ width:100%; }
-  .ot-country-picker{ padding:11px; }.ot-country-title{ align-items:flex-start; flex-direction:column; }.ot-country-submit{ align-items:stretch; flex-direction:column; }.ot-country-submit .ot-btn{ width:100%; }.ot-country-choices>button b{ text-align:left; }.ot-country-results{ max-height:20vh; }
-  .ot-reveal-root{ padding:14px 8px; }.ot-reveal-head{ align-items:center; }.ot-damage-burst strong{ font-size:34px; }.ot-reveal-map,.ot-country-reveal{ min-height:48vh; }.ot-country-target{ padding:5px 8px; }.ot-country-target>span{ font-size:28px; }.ot-history{ grid-template-columns:repeat(2,1fr); }.ot-final-actions{ flex-direction:column; }.ot-final-actions .ot-btn{ width:100%; }
+  .ot-setup-root{ display:block; --ot-setup-pad:8px; }.ot-setup-card{ width:100%; padding:20px 16px; border-radius:20px; }.ot-versus{ gap:34px; margin:18px 0; }.ot-versus>div{ padding:8px; }.ot-versus span{ font-size:21px; }.ot-versus b{ font-size:12px; }.ot-mode-picker{ grid-template-columns:1fr; }.ot-settings{ grid-template-columns:1fr; gap:7px; }.ot-field{ padding:9px; }.ot-summary{ grid-template-columns:1fr; }.ot-summary>span{ text-align:left; }.ot-setup-actions{ flex-direction:column-reverse; }.ot-setup-actions .ot-btn{ width:100%; }
+  .ot-map-actions{ align-items:stretch; }.ot-map-actions>span{ display:none; }.ot-map-actions .ot-btn{ width:100%; }
+  .ot-country-picker{ padding:14px; }.ot-country-title{ align-items:flex-start; flex-direction:column; gap:4px; }.ot-country-submit{ align-items:stretch; flex-direction:column; }.ot-country-submit .ot-btn{ width:100%; }.ot-country-choices>button b{ text-align:left; }
+  .ot-reveal-root{ padding:14px; }.ot-reveal-head{ align-items:center; margin-bottom:12px; }.ot-damage-burst strong{ font-size:34px; }.ot-reveal-map,.ot-country-reveal{ min-height:32vh; }
+  /* Fin de partie au téléphone : « Rejouer » se voit sans défiler. */
+  .ot-finished-overlay .ot-reveal-grid{ max-height:none; gap:12px; }.ot-finished-overlay .ot-scoreboard{ padding-bottom:0; }.ot-finished-overlay .ot-scoreboard article{ padding:9px 13px; }.ot-finished-overlay .ot-reveal-actions{ margin-top:0; flex-wrap:nowrap; align-items:center; }.ot-finished-overlay .ot-reveal-actions p{ flex:1; width:auto; }.ot-country-target{ padding:5px 8px; }.ot-country-target>span{ font-size:28px; }.ot-final-actions{ flex-direction:column; }.ot-final-actions .ot-btn{ width:100%; }
 }
 /* Téléphone en paysage (large mais bas, ~375-430px de haut) : les règles
    ci-dessus ne se déclenchent que sur la LARGEUR (max-width:800px) — un
    paysage assez large hérite donc du dimensionnement bureau alors que son
    vrai goulot est la HAUTEUR (audit 2026-09-06, carte Pinpoint réduite à une
    bande trop courte pour viser précisément). On gate sur max-height, pas
-   max-width, pour attraper ce cas indépendamment de la largeur réelle. */
+   max-width, pour attraper ce cas indépendamment de la largeur réelle.
+   2026-12-22 (W-07) : la barre du haut passe sur UNE ligne au lieu de réduire
+   ses textes à 6 px, et tout le reste occupe la hauteur sous elle. */
 @media (max-height:500px){
-  .ot-hud{ padding:4px; gap:2px; }
-  .ot-player{ padding:2px; gap:1px 3px; }.ot-player-avatar{ font-size:16px; }.ot-player-copy b{ font-size:8px; }.ot-player-copy small{ font-size:6px; }
-  .ot-round-clock{ min-width:56px; }.ot-round-clock strong{ font-size:16px; }.ot-round-clock small{ font-size:6px; }
-  .ot-map-dock.open{ width:min(340px,52vw); height:min(78vh,300px); }
-  .ot-corner-actions button{ padding:5px 7px; font-size:7px; }
+  .ot-arena{ --ot-hud-b:calc(max(6px,env(safe-area-inset-top)) + 42px); --ot-room:calc(100vh - var(--ot-hud-b) - 14px); --ot-map-h:var(--ot-room); }
+  /* :not(.expanded) : sans lui, cette règle battait .expanded (même poids, plus
+     bas) et « Agrandir la carte » la déplaçait sans l'agrandir (2026-12-22). */
+  .ot-map-dock.open:not(.expanded){ width:min(460px,56vw); right:82px; }
+  .ot-map-dock.expanded{ inset:calc(var(--ot-hud-b) + 4px) 10px 10px; }
+  /* Carte ouverte : son en-tête dit déjà « X a joué », et la pastille le couvrait. */
+  .ot-arena.map-open .ot-final-alert{ display:none; }
+  .ot-map-dock{ bottom:10px; }.ot-map-head{ padding:7px 9px 7px 14px; }.ot-map-head b{ display:none; }.ot-map-actions{ padding:6px 9px; }
+  .ot-hud{ top:max(6px,env(safe-area-inset-top)); padding:2px 6px; gap:10px; }
+  .ot-player{ padding:3px 6px; gap:0 8px; }.ot-player-avatar{ font-size:20px; }.ot-player-copy{ flex-direction:row; align-items:baseline; gap:8px; }.ot-hud:not(.ot-hud-many)>.ot-player:nth-child(3) .ot-player-copy{ flex-direction:row-reverse; justify-content:flex-start; }.ot-player-copy small{ flex:none; }.ot-hud:not(.ot-hud-solo) .ot-player-strip .ot-player{ flex-basis:215px; max-width:260px; }
+  .ot-hp{ height:4px; }
+  .ot-round-clock{ display:flex; align-items:baseline; gap:9px; min-width:0; }.ot-round-clock strong{ font-size:19px; }.ot-round-clock small{ text-transform:none; letter-spacing:-.04em; }
+  .ot-solo-track li{ width:56px; gap:2px; }.ot-solo-track li span{ height:4px; }
+  .ot-corner-actions{ bottom:10px; }.ot-arena.map-open .ot-corner-actions{ bottom:10px; }
+  .ot-cover-card{ padding:16px 24px; gap:9px; }.ot-cover-card .ot-orbit{ width:26px; height:26px; }.ot-countdown{ font-size:min(30vw,120px); }
+  /* Révélation : la carte à gauche sur toute la hauteur, le reste à droite. */
+  .ot-reveal-dock{ bottom:10px; }
+  .ot-reveal-dock.open:not(.country){ --ot-reveal-pad:12px; right:82px; width:calc(100vw - 94px); height:var(--ot-room); gap:7px 14px; grid-template-columns:minmax(0,1fr) minmax(250px,38%); grid-template-rows:auto auto minmax(0,1fr) auto; grid-template-areas:"map head" "map burst" "map scores" "map actions"; }
+  .ot-reveal-dock .ot-score-burst,.ot-reveal-dock .ot-damage-burst{ display:flex; flex-wrap:nowrap; justify-content:flex-start; align-items:baseline; gap:8px; margin-right:0; }.ot-reveal-dock .ot-damage-burst small{ flex:none; }.ot-reveal-dock .ot-score-burst strong,.ot-reveal-dock .ot-damage-burst strong{ font-size:26px; line-height:1; }
+  .ot-reveal-dock:not(.country) .ot-scoreboard{ gap:6px; max-height:none; min-height:0; }.ot-reveal-dock .ot-scoreboard article{ padding:7px 11px; }.ot-reveal-dock .ot-scoreboard article header strong{ font-size:20px; }.ot-reveal-dock .ot-scoreboard article>div{ margin-top:3px; }.ot-reveal-dock .ot-reveal-hp{ height:5px; margin-top:5px; }
+  .ot-reveal-dock .ot-reveal-actions{ flex-wrap:nowrap; align-items:center; gap:6px; padding-top:8px; }.ot-reveal-dock .ot-reveal-actions p{ flex:1; width:auto; }.ot-reveal-dock .ot-reveal-actions .ot-btn{ min-height:38px; padding:6px 8px; font-size:14px; }
+  .ot-reveal-dock.country.open{ max-height:var(--ot-room); gap:7px 12px; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:none; grid-template-areas:"head target" "streak streak" "scores scores" "actions actions"; }
+  .ot-reveal-dock.country .ot-reveal-dock-head{ grid-area:head; position:static; padding-right:0; }.ot-reveal-dock.country .ot-country-collapse{ top:var(--ot-reveal-pad,0); right:var(--ot-reveal-pad,0); }
+  .ot-reveal-dock.country .ot-country-target{ grid-area:target; margin-right:46px; padding:3px 12px; }.ot-reveal-dock.country .ot-country-target>span{ font-size:28px; }.ot-reveal-dock.country .ot-reveal-streak{ grid-area:streak; padding:6px 14px; }
+  .ot-country-picker{ --ot-country-h:var(--ot-room); bottom:10px; }.ot-country-title{ align-items:flex-end; flex-direction:row; }.ot-country-choices{ grid-template-columns:repeat(4,1fr); }.ot-country-choices>button{ min-height:112px; gap:6px; padding:8px; flex-direction:column; justify-content:center; }.ot-country-choices>button>span{ font-size:46px; }.ot-country-submit{ align-items:center; flex-direction:row; }
+  .ot-country-picker.search{ padding:10px 14px; }.ot-country-picker.search .ot-country-title{ margin-bottom:8px; }.ot-country-results.few>button span{ font-size:40px; }
+  .ot-finished-overlay{ padding:8px 12px; }.ot-reveal-root{ padding:14px 20px; }.ot-reveal-head{ margin-bottom:10px; }.ot-reveal-head h1{ font-size:30px; }
+  .ot-finished-overlay .ot-reveal-grid{ grid-template-columns:minmax(0,1fr) minmax(280px,.8fr); height:calc(100vh - 118px); max-height:none; gap:12px; }.ot-finished-overlay .ot-scoreboard{ gap:7px; min-height:0; }.ot-finished-overlay .ot-scoreboard article{ padding:7px 12px; }.ot-finished-overlay .ot-scoreboard article>div{ margin-top:3px; }.ot-finished-overlay .ot-reveal-hp{ height:5px; margin-top:5px; }.ot-finished-overlay .ot-damage-copy{ display:none; }.ot-finished-overlay .ot-reveal-actions{ margin-top:auto; flex-wrap:nowrap; align-items:center; }.ot-finished-overlay .ot-reveal-actions p{ flex:1; width:auto; }.ot-finished-overlay .ot-reveal-actions .ot-btn{ min-height:40px; padding:6px 10px; font-size:14px; }.ot-reveal-head .ot-damage-burst strong{ font-size:30px; }.ot-reveal-map,.ot-country-reveal{ min-height:0; }.ot-reveal-grid .ot-scoreboard{ padding:0; }.ot-country-reveal-flag{ font-size:90px; }.ot-country-reveal h2{ font-size:26px; }
+  .ot-final-summary{ padding:14px 18px; }.ot-final-summary>strong,.ot-final-icon{ display:none; }.ot-history{ margin-top:12px; }.ot-history>div{ flex-basis:100px; padding:8px 6px; }.ot-final-actions{ flex-direction:row; margin-top:10px; }.ot-final-actions .ot-btn{ width:auto; }
+}
+/* Le panneau Pays ouvert occupe tout le bas d'un petit écran : le coin des
+   commandes s'efface. Sinon « Passer ce lieu » recouvrait « Valider ce pays »
+   (vu à 390 px, 2026-12-22). De même sous la révélation, tant que l'écran n'a pas
+   la largeur de les montrer côte à côte ; elle porte son propre « Retour au
+   salon », et la replier rend le coin. */
+@media (max-width:1220px), (max-height:500px){
+  .ot-arena:has(.ot-country-picker.open) .ot-corner-actions{ opacity:0; pointer-events:none; }
+}
+/* La carte agrandie passe devant le coin : à moitié couvert, il ne servait plus. */
+.ot-arena:has(.ot-map-dock.open.expanded) .ot-corner-actions{ opacity:0; pointer-events:none; }
+@media (max-width:999px){
+  .ot-arena:has(.ot-reveal-dock.open:not(.country)) .ot-corner-actions{ opacity:0; pointer-events:none; }
+}
+@media (max-width:800px){
+  .ot-arena:has(.ot-reveal-dock.open) .ot-corner-actions{ opacity:0; pointer-events:none; }
 }
 @media (max-height:780px) and (min-width:541px){
   .ot-setup-root{ --ot-setup-pad:10px; align-items:start; }
@@ -7065,9 +7213,9 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 }
 @media (prefers-reduced-motion:reduce){
   .ot-orbit,.ot-round-clock strong.urgent,.ot-countdown,.ot-scoreboard article.damaged{ animation:none; }
-  .ot-btn,.ot-map-dock,.ot-sv,.ot-hp i,.ot-reveal-hp i{ transition:none; }
+  .ot-btn,.ot-map-dock,.ot-country-picker,.ot-reveal-dock,.ot-sv,.ot-hp i,.ot-reveal-hp i,.ot-solo-track li i{ transition:none; }
   .ot-panorama-cover{ transition:none; }
-  .ot-reveal-dock,.ot-finished-overlay{ animation:none; }
+  .ot-reveal-dock,.ot-finished-overlay,.ot-solo-flags span{ animation:none; }
   .ot-map-canvas .maplibregl-canvas{ transition:none; }
 }
 

@@ -13,6 +13,11 @@
 - **À deux, loin** : un vrai essai avec l'Asie ou l'Australie. Mesuré en simulation seulement (300 ms) : geste visible en 5 à 22 ms contre 317 à 360.
 - **Clavier français** : l'invite « Q : parler » et la touche M du plan ne tombent pas sur les touches écrites (anciennes, pas touchées).
 
+### 2026-12-22 — WHERE'S THAT (à voir en jouant)
+
+- **Passer un lieu** : un seul joueur suffit aujourd'hui, l'autre lit qui l'a fait. Garder, ou demander l'accord de l'autre ?
+- **Sur un vrai iPhone et un vrai iPad** : jamais essayé, Safari non plus.
+
 ### PASSE DE CLÔTURE DU 2026-10-23 — LES 61 VERDICTS DE GUILLAUME (page https://claude.ai/artifact/JreJydrumfC55eFBPh2pmS)
 
 Les 22 blocs « À juger » du 2026-10-11 au 2026-10-22 et le chapitre « Toujours ouvert » ont été triés en 61 points, chacun avec la

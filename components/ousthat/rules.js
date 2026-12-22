@@ -296,6 +296,7 @@ export function resetForRematch(state, order, matchId) {
     winnerTeamId: null,
     transitionPaused: false,
     pausedCountdownMs: null,
+    skippedBy: null,
   };
 }
 
@@ -304,6 +305,29 @@ export function resetForRematch(state, order, matchId) {
 // du composant) pour que cette règle pure puisse la reprendre sans dépendre
 // du fichier React.
 export const COUNTDOWN_MS = 3000;
+
+// 2026-12-22 (audit, W-04) — QUAND LE PANORAMA EST-IL VRAIMENT À L'ÉCRAN ?
+// `onLoad` prouve que la page de Google s'est ouverte, pas que son image est
+// peinte, et une iframe d'un autre domaine ne dit rien de plus. L'hôte comptait
+// donc 2,5 s fixes + 3 s de décompte. Mesuré en bridant la connexion (Lyon,
+// cache vide, « ouverture » = montage de l'iframe → onLoad) :
+//     8 Mb/s : ouverture 1,4 s, image nette 3,3 s après onLoad
+//     4 Mb/s : ouverture 2,9 s, image nette 6,6 s après
+//   1,2 Mb/s : ouverture 5,2 s, image 12,2 s après — chrono parti depuis 5,7 s
+// L'image arrive donc au pire 2,4 × l'ouverture plus tard, et l'ouverture, elle,
+// se mesure chez chaque joueur. Le décompte joue sous le même voile : il compte
+// dans cette attente. Le plancher est l'ancien délai fixe — jamais moins de
+// marge qu'avant ; le plafond évite qu'un accroc isolé ne fige une soirée.
+export const PANORAMA_SETTLE_MIN_MS = 2500;
+export const PANORAMA_SETTLE_MAX_MS = 12000;
+export const PANORAMA_IMAGE_RATIO = 2.4;
+
+export function panoramaSettleMs(openingMs) {
+  const opening = Number(openingMs);
+  if (!Number.isFinite(opening) || opening <= 0) return PANORAMA_SETTLE_MIN_MS;
+  const wait = Math.round(opening * PANORAMA_IMAGE_RATIO - COUNTDOWN_MS);
+  return Math.min(PANORAMA_SETTLE_MAX_MS, Math.max(PANORAMA_SETTLE_MIN_MS, wait));
+}
 
 // Mettre en pause/reprendre le décompte "countdown" — jamais la phase
 // "preparing" (qui n'a pas d'horloge visible à figer, seulement une liste
