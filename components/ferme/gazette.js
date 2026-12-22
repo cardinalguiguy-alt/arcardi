@@ -152,12 +152,14 @@ export function gazetteOfDay(w) {
   else if (q.warned) head = { key: "warned" };
   else if (q.yardTaken) head = { key: "yardTaken", args: [q.yardBy || ""] };
   else if (q.yardOffer) head = { key: "yardOffer" };
+  else if (w.piscine && w.piscine.une) head = { key: w.piscine.une };   // 2026-12-22 : l'annonce et l'ouverture de la piscine (les deux premiers jours réels)
   else if (w.electionToday) head = { key: "election", args: [w.mayorKey] };
   else if (w.newcomer) head = { key: "newcomer", args: [w.newcomer] };
   else head = { key: "filler" + Math.floor(boardHash(w.seed, day, 77) * GAZETTE_FILLERS) };
   const briefs = [];
   briefs.push(w.tomorrow ? { key: "wxTomorrow", args: [w.tomorrow.kind, w.tomorrow.part] } : { key: "wxFine" });
   if (w.mayorKey) briefs.push({ key: "mayor", args: [w.mayorKey, w.nextElection] });
+  if (w.piscine && w.piscine.etape < 6) briefs.push({ key: "piscine", args: [w.piscine.etape, Math.max(1, w.piscine.dodos)] });
   if (w.voyagerAway) briefs.push({ key: "voyage" });
   if (w.inTown > 0) briefs.push({ key: "inTown", args: [w.inTown] });
   if (w.candles > 0) briefs.push({ key: "candles", args: [w.candles] });
@@ -165,6 +167,6 @@ export function gazetteOfDay(w) {
   if (w.ads > 0) briefs.push({ key: "ads", args: [w.ads] });
   return { day, head, briefs };
 }
-export const GAZETTE_HEAD_KEYS = ["launch", "finale", "wreck", "meteor", "fallen", "warned", "yardTaken", "yardOffer", "election", "newcomer",
+export const GAZETTE_HEAD_KEYS = ["launch", "finale", "wreck", "meteor", "fallen", "warned", "yardTaken", "yardOffer", "piscineAnnonce", "piscineOuverte", "election", "newcomer",
   ...Array.from({ length: GAZETTE_FILLERS }, (_, i) => "filler" + i)];
-export const GAZETTE_BRIEF_KEYS = ["wxTomorrow", "wxFine", "mayor", "voyage", "inTown", "candles", "medal", "ads"];
+export const GAZETTE_BRIEF_KEYS = ["wxTomorrow", "wxFine", "mayor", "piscine", "voyage", "inTown", "candles", "medal", "ads"];

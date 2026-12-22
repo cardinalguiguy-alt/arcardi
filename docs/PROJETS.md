@@ -177,25 +177,19 @@ Reste vrai : un M4 est bien plus rapide qu'un iPad ordinaire (A14 ≈ 0,55 × en
 
 ---
 
-## 5. La piscine municipale — un centre aquatique permanent (décidé, GROS CHANTIER, rien de codé)
+## 5. La piscine municipale — un centre aquatique permanent (CONSTRUIT le 2026-12-22, ouvre le 1er janvier 2027 à 10 h)
 
-> Demandé le 2026-10-06 (« gros chantier mais super résultat »), inspiré des **Antilles de Jonzac** (centre thermal et de loisirs). Un bâtiment
-> **TOTALEMENT NEUF**, ouvert toute l'année (aucune dépendance de saison), dans Valley Town.
+> Demandé le 2026-10-06, inspiré des **Antilles de Jonzac** ; « tu peux être inventif, annonce la construction » le 2026-12-22. Le récit, les
+> mesures et les pièges : README ferme (journal 2026-12-22). Règles : `components/ferme/piscine.js` (chantier), `components/ferme/bains.js` (dedans).
 
-- **Où** : au **nord-est** de la ville. Emplacement exact et emprise à choisir contre la carte (`docs/CARTE.md`, `fermeEngine.js` : le générateur,
-  README ferme §15 bis) — un lieu dont le placement ne casse pas la génération (piège de la carte regénérée depuis sa graine).
-- **L'extérieur** : un grand bâtiment **style années 30** (Art déco/paquebot), « magnifique de l'extérieur ». Image Gemini à envisager
-  (`docs/IMAGES-ET-BLENDER.md`) : le prompt se PROPOSE à Guillaume, il ne l'appelle pas (noyau §2).
-- **L'intérieur** : plusieurs **grandes salles**, des **fondus enchaînés** entre elles (mécanisme des intérieurs comme le tribunal — troisième
-  carte, README ferme §22 — à relire avant de décider si la piscine est une quatrième carte ou une extension). **Des palmiers et une végétation
-  tropicale À L'INTÉRIEUR.**
-- **Ce qu'on y fait (beaucoup)** : hammam, sauna, jacuzzis, bains froids ; **un bassin olympique** (**courses** et **nage libre**) ; un **espace libre
-  « tropical »** ; **toboggans** ; **plongeoirs**. Chaque activité doit être une MÉCANIQUE à elle, pas un décor (cf. la patinoire).
-- **À lui demander AVANT de dessiner** : une ou plusieurs cartes ? maillots (garde-robe) et nage (animation du personnage, nouvelle) ? courses
-  contre la montre à deux/trois (réutiliser `course.js` ou pas) ? entrée payante ? effets (vapeur, reflets : `eau.js`, `lumiere.js`) ?
-  découpage en lots livrables (extérieur d'abord, puis salles).
-- **Pièges prévisibles** : nouveau lieu = nouveau repère de carte (noyau §4 : une position taguée par sa zone) ; l'altitude/étage se déduit et ne se
-  diffuse pas ; ≤ 10 messages/s par client.
+- **Fait, dehors** : un paquebot de céramique des années 30, rendu par Blender (gratuit, aucun générateur d'images) ; cinq étapes de chantier en
+  dix jours réels, l'équipe de la place, une pelleteuse, une grue, une palissade à hublots, l'affiche, la gazette, le plan ; pluie, neige, nuit.
+- **Fait, dedans** (zone `bains`, un seul grand plan de 50 × 35 cases) : grand bassin (100 m au rythme, à plusieurs), trois plongeoirs et trois
+  juges, toboggan vu de l'intérieur, lagon, sauna, hammam, bain froid, bain bouillonnant, transats, six maillots, habitués, maître-nageur, caisse,
+  tableau des records partagé (`shared.bains`, aucun SQL).
+- **Décidé seul, à juger en jouant** : entrée libre ; un maillot prêté à qui entre dans l'eau habillé ; les thermes ne donnent RIEN (un bonus
+  d'énergie changerait une règle : à lui de le dire) ; la porte est ouverte jour et nuit, les habitués rentrent à 22 h.
+- **Pas fait** : la fumée de la cheminée ; les silhouettes qui passent dans le toboggan vu de la rue.
 
 ---
 
@@ -592,7 +586,7 @@ Sa phrase : « on retravaillera aussi la grande quête des astéroïdes pour vé
 `components/ferme/QUETE.md` (l'AUTORITÉ du 2026-09-13 bis, D1–D15, et « ce qui reste codé mais n'a pas été vu en jeu ») ;
 `verify-quete`, `render-etoile`, `render-navire`.
 
-## 15. LES SERVICES — des missions de quartier façon GTA, sans violence (LOT 1 FAIT le 2026-11-22 — à jouer ; lot 2 à faire)
+## 15. LES SERVICES — des missions de quartier façon GTA, sans violence (LOTS 1 ET 2 FAITS le 2026-11-22 — à jouer ; lot 3 pas commencé)
 
 Sa phrase : « inspire-toi des missions mineures dans des jeux GTA (sans violence) : aider untel à faire ceci ou cela, apporter quelque
 chose à quelqu'un pour obtenir un contact, etc. » C'est le chantier « les commissions » du §0 (point 4), pris par le bout du récit :
@@ -629,3 +623,33 @@ phrases, un CADEAU par mission (une décoration du catalogue) et un peu d'or, tr
 s'allument ensuite chaque soir), les jalons, la bouteille à la mer (journal du README de la ferme, 2026-11-22 fin).
 **Lot 3 (pas commencé)** : les demandes qui reviennent, par contact (Toinou certains soirs, Fernand quand la mairie mesure…) ; l'effet
 du coin de Toinou ; d'autres donneurs (Tristan à la scierie, Colette, Carla et Léo) ; la page « carnet » des contacts.
+
+---
+
+## 16. MIEUX TRAVAILLER ENSEMBLE — ce qui démultiplierait Claude (relecture des sessions du 2026-12-21 ; PROPOSÉ, rien de codé, rien de validé)
+
+Guillaume a demandé « ce qui pourrait faire exploser ton efficacité », pas ce qui ralentit. Conclusions tirées des transcriptions
+(295 sessions Arcardi). **La réflexion continue** : compléter cette section avec lui, et ne lancer un levier qu'à son accord.
+
+1. **L'atelier de réglage (recommandé en premier).** Des curseurs dans le menu dev, un bouton avant/après, « copier mes réglages » :
+   il règle en jouant, Claude fixe les valeurs dans le code. Pourquoi : au moins six messages le 2026-10-24 sur la seule marche ;
+   plusieurs sur la vitesse des escaliers et les gerbes de patin. Existant : les interrupteurs `AJOUTS` de `FermeGame.js`, aucun
+   curseur dans la ferme. Premier lot : bras, tête et cadence de la marche ; escaliers ; gerbes. Pièges : un réglage visuel n'entre
+   pas dans la collision ; une vitesse changée ne doit pas désynchroniser une partie à deux ; un dessin en cache est à régénérer.
+2. **La planche photo en une commande.** Les mêmes lieux de jour, de nuit, sous la pluie et sous la neige, avant et après un
+   changement, sur UNE image. Pourquoi : environ 4 200 captures ou zooms, presque toujours un par un. Existant : `tools/cdp.mjs`
+   (Chrome sans fenêtre) et `__scene`, `__setHour` de `app/audit-tmp`.
+3. **Partir d'une image forte.** Pour un grand décor, 3 ou 4 directions en images avant de coder, et une planche de ce qu'il a validé
+   comme référence de goût. Pourquoi : l'hôtel de ville et le tribunal, qu'il a trouvés réussis, viennent d'images Gemini intégrées
+   ensuite. Inchangé : c'est lui qui lance Gemini (`CLAUDE.md` §2).
+4. **La demande qui marche le mieux** : un objectif, une image ou un exemple, ce qui ne doit pas changer, puis de l'autonomie jusqu'au
+   bout (les ajouts des 21 et 22 novembre).
+
+Le volet « outils de prof » (factures, « Mes comptes », StudioCards) est dans `~/Documents/Facturations/CLAUDE.md`.
+
+---
+
+## 17. Un jeu d'horreur « type From » (IDÉE de Guillaume, 2026-12-22 — pas commencé, rien de décidé d'autre)
+
+- **Décidé** : ce sera **un jeu à part**, pas une nuit de Valley Town.
+- **Pas tout de suite** : attendre qu'il en reparle. Alors : ses questions d'abord (l'ambiance, à combien, la durée d'une partie), rien de codé avant.

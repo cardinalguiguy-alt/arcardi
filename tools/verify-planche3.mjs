@@ -52,8 +52,11 @@ console.log("\n=== 1. la carte d'avant le branchement sort au bit près ===\n");
    Seul `generateTownWorld` a bougé (trois blocs, tous les bois).
    ⚠️ 2026-10-30 : RENOUVELÉE (6b9b07f7 → 3c1cc04) — le boulodrome (`032d88e`, `boulodrome.js`) plante ses CINQ érables
    (`BOULO_TREES`) dans `objects` : la carte change VOLONTAIREMENT. Vérifié : les mêmes cases remises à `O_NONE`, l'empreinte
-   redevient 6b9b07f7 au bit près — rien d'autre n'a bougé (ses bancs et ses mâts sont des `props`, hors empreinte). */
-const HEAD_FP = "3c1cc04";
+   redevient 6b9b07f7 au bit près — rien d'autre n'a bougé (ses bancs et ses mâts sont des `props`, hors empreinte).
+   ⚠️ 2026-12-22 : RENOUVELÉE (3c1cc04 → 7d012bec) — la piscine municipale (`piscine.js`) pose son parvis (95 cases de sol) et retire quinze
+   arbres et buissons de la prairie du nord-est : la carte change VOLONTAIREMENT. Vérifié contre la carte de `50da153`, case par case : aucune
+   différence hors du terrain (x 188 à 221, y 19 à 34). */
+const HEAD_FP = "7d012bec";
 function fingerprint(w) {
   let h = 0x811c9dc5 >>> 0;
   const f = (v) => { h ^= v & 255; h = Math.imul(h, 16777619) >>> 0; };

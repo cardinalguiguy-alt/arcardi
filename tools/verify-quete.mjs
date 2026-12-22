@@ -2642,7 +2642,10 @@ section("Lot A3 — la verte : sa marche, ses indices, sa trouvaille");
   }
 
   /* ── LE POINT DU MENEUR. Pure, donc mesurable — c'est la raison pour laquelle
-     elle est dans `quete.js` et pas dans la closure de `drawPetsFor`. */
+     elle est dans `quete.js` et pas dans la closure de `drawPetsFor`.
+     ⚠️ PAS TENU ICI (relevé le 2026-09-03, noté le 2026-12-22) : ce chemin est SYNTHÉTIQUE, un point par pas, départ
+     compris. Le vrai `townFindPath` ne rend que les virages, sans le joueur ; c'est ce qui figeait « la reine mène »
+     en ville. Corrigé dans `starGuideAim` (FermeGame.js), qu'aucun banc n'appelle : à tester avec un vrai chemin. */
   const line = []; for (let i = 0; i <= 20; i++) line.push({ x: i, y: 0 });
   ok("un chemin vide ne rend pas de point", Q.starGuidePoint([], 0, 0, 3) === null);
   {

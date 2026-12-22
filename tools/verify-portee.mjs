@@ -90,7 +90,7 @@ const GLOBALS = new Set([
   "requestAnimationFrame", "cancelAnimationFrame", "requestIdleCallback",
   "localStorage", "sessionStorage", "fetch", "Headers", "Request", "Response",
   "URL", "URLSearchParams", "Blob", "File", "FileReader", "FormData", "Image",
-  "Audio", "AudioContext", "webkitAudioContext", "Path2D", "ImageData",
+  "Audio", "AudioContext", "webkitAudioContext", "Path2D", "ImageData", "DOMMatrix",
   "MessageChannel", "MutationObserver", "ResizeObserver", "IntersectionObserver",
   "WebSocket", "AbortController", "CustomEvent", "Event", "KeyboardEvent",
   "MouseEvent", "PointerEvent", "TouchEvent", "DOMParser", "crypto", "matchMedia",

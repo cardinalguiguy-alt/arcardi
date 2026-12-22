@@ -6,18 +6,16 @@
 
 ---
 
-> ⚠️ **RÉGIME DEPUIS LE 2026-10-03 — LIRE AVANT LE §14.2 CI-DESSOUS.** Le seuil de « 200 lignes » visait UN fichier de 1 661 lignes. Il
-> s'applique désormais au NOYAU de `CLAUDE.md` avec un plafond de **350 lignes**, tenu par `tools/verify-docs.mjs` (il rougit au-dessus :
-> passe d'élagage, pas un seuil relevé). Les `docs/*.md` ne grossissent pas par livraison (on y range, on n'y raconte pas) ; ils se
-> taillent comme les README, à la mesure (leçon n°6). Un piège neuf : récit dans `docs/PIEGES.md` + titre dans le §4 du noyau.
-> Le bloc REPRISE et la liste « Toujours ouvert » : le premier reste dans le noyau (se REMPLACE), la seconde est dans `docs/A-JUGER.md`.
+> **Régime depuis le 2026-10-03.** Un piège neuf : récit dans `docs/PIEGES.md` + titre dans le §4 du noyau. Le bloc REPRISE reste dans le
+> noyau (il se REMPLACE) ; la liste « Toujours ouvert » est dans `docs/A-JUGER.md`. Les `docs/*.md` ne grossissent pas par livraison (on y
+> range, on n'y raconte pas) ; ils se taillent comme les README, à la mesure (leçon n°6).
 
 ## 14. Comment maintenir ce fichier
 
 1. **Remplacer, ne jamais empiler.** Ce fichier décrit le **présent**. Une information périmée
    se supprime, elle ne se date pas.
-2. **200 lignes = passe d'élagage obligatoire. Ne pas relever le seuil.** L'élagage se fait
-   AVANT d'ajouter.
+2. **350 lignes pour le noyau, tenues par `tools/verify-docs.mjs` : au-dessus, passe d'élagage. Ne pas relever le seuil.** L'élagage se
+   fait AVANT d'ajouter.
    ⚠️⚠️⚠️ **QUARANTE-DEUX PASSES D'ÉLAGAGE ONT EU LIEU ; LEUR RÉCIT A ÉTÉ SUPPRIMÉ, PAS RÉSUMÉ.**
    Ce chapitre a porté jusqu'à quatre cent trente lignes de procès-verbaux — un tiers du fichier
    occupé à raconter comment on avait raccourci le fichier, dont la moitié désignait un objet

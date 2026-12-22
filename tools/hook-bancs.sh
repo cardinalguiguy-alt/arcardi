@@ -11,24 +11,24 @@
 #
 # ⚠️ UN BANC ROUGE N'EST PAS UNE DETTE QUI ATTEND : C'EST UNE PROTECTION QUI A
 # DÉJÀ CESSÉ. D'où ce hook — appelé par le HARNAIS au démarrage d'une session,
-# pas par le modèle. La règle « Claude ne lance pas de bancs de son propre chef »
-# (§13) reste donc intacte : ce n'est pas un jugement d'agent, c'est un réflexe
-# de la machine.
+# en plus de ce que l'agent relance lui-même (CLAUDE.md §2). Il se lance aussi à la
+# main, une fois, en fin de livraison quand un module partagé a bougé.
 #
 # ⚠️ IL EST MUET QUAND TOUT EST VERT, et c'est délibéré : un filet qui parle à
 # chaque session cesse d'être lu au bout de trois. Il ne parle que pour dire
 # qu'une protection est tombée.
 #
-# ⚠️ 63 s pour les vingt (mesuré) — d'où `async: true` dans settings.json. Il ne
-# doit JAMAIS bloquer un tour.
+# ⚠️ QUATRE À LA FOIS (2026-12-22) : l'un après l'autre, les soixante prenaient 251 s
+# pour une limite de 300 s (`timeout` de settings.json) — au-delà, le filet serait
+# coupé sans rien dire. Le plancher est le plus long banc (`verify-skatepark`, 99 s).
+# Le dossier partagé `tools/.cache` supporte les bancs simultanés : `loadFerme`
+# (lib-canvas.mjs) y écrit par `rename`. `async: true` : il ne bloque JAMAIS un tour.
 # ─────────────────────────────────────────────────────────────────────────────
 cd "$(dirname "$0")/.." || exit 0
-red=""
-for b in tools/verify-*.mjs; do
-  [ -e "$b" ] || continue
-  node "$b" >/dev/null 2>&1 || red="$red $(basename "$b" .mjs)"
-done
+red=$(ls tools/verify-*.mjs 2>/dev/null \
+  | xargs -P 4 -I{} sh -c 'node "$1" >/dev/null 2>&1 || basename "$1" .mjs' _ {} \
+  | sort | tr '\n' ' ')
 if [ -n "$red" ]; then
-  printf '{"systemMessage":"BANCS ROUGES :%s — un banc rouge ne peut plus rien dire du defaut suivant (CLAUDE.md 10)."}\n' "$red"
+  printf '{"systemMessage":"BANCS ROUGES : %s— un banc rouge ne peut plus rien dire du defaut suivant (CLAUDE.md 10)."}\n' "$red"
 fi
 exit 0

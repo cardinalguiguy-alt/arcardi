@@ -390,7 +390,16 @@ export async function loadFerme(root, names) {
     if (seen.has(n)) return;
     seen.add(n);
     const src = fs.readFileSync(path.join(root, "components", "ferme", n + ".js"), "utf8");
-    fs.writeFileSync(path.join(dir, n + ".mjs"), src.replace(/from "\.\/([A-Za-z0-9_]+)"/g, 'from "./$1.mjs"'));
+    /* ⚠️ 2026-12-22 — LE DOSSIER EST PARTAGÉ PAR DES BANCS QUI TOURNENT EN MÊME TEMPS (`hook-bancs.sh` les lance à
+       quatre). `writeFileSync` vide le fichier puis le remplit : un voisin qui l'importe entre les deux lit un module
+       tronqué et rougit pour rien. On n'écrit donc que si le contenu a changé, à côté, puis `rename` (atomique). */
+    const cible = path.join(dir, n + ".mjs");
+    const texte = src.replace(/from "\.\/([A-Za-z0-9_]+)"/g, 'from "./$1.mjs"');
+    if (!fs.existsSync(cible) || fs.readFileSync(cible, "utf8") !== texte) {
+      const provisoire = `${cible}.${process.pid}.tmp`;
+      fs.writeFileSync(provisoire, texte);
+      fs.renameSync(provisoire, cible);
+    }
     for (const m of src.matchAll(/from "\.\/([A-Za-z0-9_]+)"/g)) copy(m[1]);
   };
   for (const n of names) copy(n);

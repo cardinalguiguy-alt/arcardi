@@ -1,0 +1,30 @@
+/* ÉCRIT PAR tools/build-bains-sprites.mjs — ne pas modifier à la main. Où se pose chaque image des bains (en cases, coin nord-ouest) et sa ligne
+   de tri (`null` : le fond). Les images : public/town/bains/<pièce>-<jour|nuit>-z<cran>.png */
+export const CRANS = [1,2,3,4,5];
+export const CADRES = {
+  fond0: {x: 0, y: 0, w: 25, h: 17, tri: null},
+  fond1: {x: 25, y: 0, w: 25, h: 17, tri: null},
+  fond2: {x: 0, y: 17, w: 25, h: 18, tri: null},
+  fond3: {x: 25, y: 17, w: 25, h: 18, tri: null},
+  cloison: {x: 0.6875, y: 19.0625, w: 48.625, h: 3.1875, tri: 22.1},
+  nord0: {x: 15.875, y: 19.9375, w: 0.875, h: 8.1875, tri: 22.15},
+  nord1: {x: 30.875, y: 19.9375, w: 0.875, h: 8.1875, tri: 22.15},
+  refend0: {x: 15.875, y: 28.125, w: 0.875, h: 6.1875, tri: 30.4},
+  refend1: {x: 30.875, y: 28.125, w: 0.875, h: 6.1875, tri: 30.4},
+  sud: {x: 0.6875, y: 32.75, w: 48.625, h: 2.25, tri: 35},
+  tour: {x: 36.4375, y: 0.875, w: 7.875, h: 8.375, tri: 8.2},
+  chaise: {x: 31.75, y: 8.6875, w: 2.5, h: 5.4375, tri: 14},
+  comptoir: {x: 17.4375, y: 25, w: 4.9375, h: 2.375, tri: 27.3},
+  cabines: {x: 26, y: 21.1875, w: 5, h: 3.9375, tri: 25},
+  tobo: {x: 44.75, y: 18.625, w: 5.25, h: 9.9375, tri: 25.05},
+  murets: {x: 1.6875, y: 26.8125, w: 13.4375, h: 1.5, tri: 28.2},
+  fanions: {x: 8.875, y: 5.5625, w: 19.3125, h: 13.5, tri: 18.8},
+  palmier0: {x: 31.1875, y: 28.4375, w: 3.1875, h: 5, tri: 32.9},
+  palmier1: {x: 46.4375, y: 27.5, w: 3, h: 5.625, tri: 32.6},
+  palmier2: {x: 41.25, y: 24.875, w: 3.1875, h: 4.25, tri: 28.95},
+  palmier3: {x: 36.625, y: 20.5, w: 3.1875, h: 5.3125, tri: 25.3},
+  palmier4: {x: 15.9375, y: 28.875, w: 3.375, h: 4.25, tri: 32.6},
+  palmier5: {x: 28.3125, y: 28.875, w: 3.25, h: 4.25, tri: 32.6},
+  palmier6: {x: 0.5625, y: 2.4375, w: 3.5, h: 5.0625, tri: 7},
+  palmier7: {x: 45.75, y: 2.625, w: 3.375, h: 5.3125, tri: 7.4},
+};

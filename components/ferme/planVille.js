@@ -473,6 +473,7 @@ function collectBuildings(tw, C) {
   civ(C.TOWN_CHURCH, "church", [92, 96, 110], [226, 220, 206]);
   civ(C.TOWN_BOUTIQUE, "shop", [168, 76, 92], [238, 228, 208]);
   civ(C.TOWN_SALON, "shop", [74, 128, 150], [238, 228, 208]);
+  if (tw.pool) civ({ x: 191, y: 21, w: 26, h: 6 }, tw.travaux ? "poolSite" : "pool", [214, 190, 150], [240, 232, 212], { door: 202.2 });   // 2026-12-22 (`piscine.js`, LIEU)
   civ(C.TOWN_STATION, "station", [150, 70, 62], [226, 214, 190]);
   // Tout ce qui bloque sans être connu (la scierie, l'atelier de verre, les remises…) : un bâtiment générique par
   // composante connexe de cases pleines, hors eau, arbres, haies et décor de sol.
@@ -485,6 +486,7 @@ function collectBuildings(tw, C) {
     if (o === C.O_TREE || o === C.O_TREE2 || o === C.O_TREE_DEAD) continue;
     if (tw.hedge && tw.hedge[i]) continue;
     if (propAt.has(i)) continue;
+    if (tw.pool) { const x = i % W, y = (i / W) | 0, R = tw.pool.site; if (x >= R.x && x < R.x + R.w && y >= R.y && y < R.y + R.h) continue; }   // 2026-12-22 : tout le terrain de la piscine est plein pendant le chantier
     // 2026-10-05 : la bande de la patinoire n'est pas un bâtiment (le plan montre la glace et son pourtour)
     if (tw.rink) { const x = i % W, y = (i / W) | 0, R = C.TOWN_RINK; if (x >= R.x0 - 1 && x <= R.x1 + 1 && y >= R.y0 - 1 && y <= R.y1 + 1) continue; }
     lump[i] = 1;
@@ -537,6 +539,15 @@ function drawBuilding(g, bd, S) {
     const fw = w * 0.34;
     poly(g, [[cx - fw / 2, ry1], [cx + fw / 2, ry1], [cx, ry1 - h * 0.34]], rgbaS(shade(roof, 1.3), 1));
     poly(g, [[cx, ry1 - h * 0.34], [cx + fw / 2, ry1], [cx, ry1]], rgbaS(shade(roof, 1.0), 1));
+  } else if (bd.kind === "poolSite") {            // la piscine en chantier : la terre, la fouille, la grue
+    g.fillStyle = "rgb(139,103,71)"; g.fillRect(x0 - 3, y0 - 3, w + 6, h + 9); g.fillStyle = "rgb(107,76,50)"; g.fillRect(rx0 + 2, ry0 + 2, w - 5, h - 5);
+    g.strokeStyle = "rgb(237,181,44)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0 - 2, y1 + 2); g.lineTo(cx + w * 0.2, y0 - 2); g.stroke(); g.fillStyle = "rgb(210,58,46)"; g.fillRect(x0 - 3.5, y1 + 0.5, 3, 3);
+  } else if (bd.kind === "pool") {                // la piscine : le pont de bois arrondi, la tour, la verrière et ses fermes
+    const xa = x0 + w * 0.35, xb = x0 + w * 0.52;
+    g.fillStyle = "rgb(178,120,66)"; g.beginPath(); g.moveTo(xa, ry0); g.lineTo(rx0 + 3, ry0); g.quadraticCurveTo(rx0, ry0, rx0, ry0 + 3); g.lineTo(rx0, ry1 - 6); g.quadraticCurveTo(rx0, ry1, rx0 + 6, ry1); g.lineTo(xa, ry1); g.fill();
+    g.fillStyle = "rgb(150,214,214)"; g.fillRect(xb, ry0, rx1 - xb, ry1 - ry0); g.fillStyle = "rgb(250,248,240)"; for (let k = 0; k <= 6; k++) g.fillRect(xb + k * (rx1 - xb - 0.6) / 6, ry0, 0.7, ry1 - ry0); g.fillRect(xb, cy - 0.4, rx1 - xb, 0.8);
+    g.fillStyle = "rgb(47,145,144)"; g.fillRect(xa, ry0 - 1, xb - xa, ry1 - ry0 + 2); g.fillStyle = "rgb(240,232,212)"; g.fillRect(xa + 1.2, ry0 + 0.6, xb - xa - 2.4, ry1 - ry0 - 1.6); g.fillStyle = "rgb(210,58,46)"; g.beginPath(); g.arc(xa - 3, cy - 1, 1.6, 0, 7); g.fill();
+    g.strokeStyle = "rgb(232,165,42)"; g.lineWidth = 1.6; g.beginPath(); g.arc(x1 + 1.5, cy + 1, 3, -1.5, 2.2); g.stroke();
   } else if (bd.kind === "station") {
     gable(g, rx0, ry0, rx1, ry1, roof, w >= h);
   } else if (bd.kind === "ruin") {

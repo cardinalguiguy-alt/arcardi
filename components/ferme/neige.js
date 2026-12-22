@@ -530,6 +530,7 @@ function bil(F, W, H, fx, fy) {
    ⚠️ STOCKÉ SERRÉ (un octet par grandeur et par pixel, avec son échelle) : une
    parcelle en flottants pesait 350 Ko, et on en garde une centaine. */
 export const CH = 128;
+const DIRTY_MS = 110;   // voir `update` : le rythme des traces de pas
 export const SZ = CH + 2;
 /* 2026-09-29 — `TILLED` : la terre labourée de la FERME (le champ, arrosé ou non,
    l'herbe qui repousse). Guillaume : « neige fine, sillons lisibles » — la neige
@@ -1633,10 +1634,19 @@ export function makeSnowField(tw, env) {
     update(budgetMs, now) {
       const t0 = now();
       const todo = [];
-      for (const ch of chunks.values()) if (ch.use === frame && (ch.slot < 0 || ch.ver !== ver || ch.dirty)) todo.push(ch);
+      for (const ch of chunks.values()) {
+        if (ch.use !== frame) continue;
+        if (ch.slot < 0 || ch.ver !== ver) todo.push(ch);
+        /* 2026-12-22 (audit P-02) — LES PAS SE DESSINENT PAR PAQUETS. Une parcelle (8 × 8 cases) se refaisait à CHAQUE pas de chaque
+           habitant et de chaque oiseau : 44 par seconde sur la place, neige pourtant immobile. Une parcelle seulement « salie » attend
+           `DIRTY_MS` depuis son dernier rendu : la trace paraît au pire un dixième de seconde après le pied qui la couvre encore.
+           `ch.at` vaut 0 quand il ne faut pas attendre (jamais rendue, sol changé, bancs dont l'horloge est figée à 0). */
+        else if (ch.dirty && !(ch.at > 0 && t0 >= ch.at && t0 - ch.at < DIRTY_MS)) todo.push(ch);
+      }
       todo.sort((p, q) => (p.slot < 0 ? 0 : 1) - (q.slot < 0 ? 0 : 1));
       for (const ch of todo) {
         if (!renderOne(ch.cx, ch.cy, ch)) break;
+        ch.at = t0;
         if (now() - t0 > budgetMs) break;
       }
       evict();
@@ -1678,7 +1688,7 @@ export function makeSnowField(tw, env) {
       const c = Math.max(0, Math.floor((y0 - M) * T / CH)), d = Math.min(NY - 1, Math.floor((y1 + M + 1) * T / CH));
       for (let cy = c; cy <= d; cy++) for (let cx = a; cx <= b; cx++) {
         const ch = chunks.get(key(cx, cy));
-        if (ch) { ch.st = null; ch.dirty = true; }
+        if (ch) { ch.st = null; ch.dirty = true; ch.at = 0; }
       }
     },
     /* ╔══════════════════════════════════════════════════════════════════════
@@ -1714,7 +1724,7 @@ export function makeSnowField(tw, env) {
         if (!ch || !ch.st) continue;
         const ox = cx * CH - 1, oy = cy * CH - 1;
         buildChunkStatic(tw, cx, cy, envS, { st: ch.st, px0: X0 - ox, py0: Y0 - oy, px1: X1 - ox, py1: Y1 - oy });
-        ch.dirty = true;
+        ch.dirty = true; ch.at = 0;   // un coup de houe se voit tout de suite
       }
     },
     refreshFields() {
@@ -1746,7 +1756,9 @@ export function makeSnowField(tw, env) {
         if (!a) { a = new Int8Array(CH * CH); prints.set(k, a); printCum.set(k, cum); }
         else fill(k);
         const o = (y - cy * CH) * CH + (x - cx * CH), v = Math.max(-100, Math.min(100, pct));
-        if (v > 0 ? v > a[o] : (a[o] <= 0 && v < a[o])) a[o] = v;
+        // 2026-12-22 (audit P-02) : un pas dans une trace déjà creusée ne change rien — la parcelle n'est plus à refaire.
+        if (!(v > 0 ? v > a[o] : (a[o] <= 0 && v < a[o]))) return;
+        a[o] = v;
         const ch = chunks.get(k);
         if (ch) ch.dirty = true;
         // Une empreinte au bord d'une parcelle change aussi le relief de la voisine.
@@ -1772,7 +1784,7 @@ export function makeSnowField(tw, env) {
     // Comble toutes les parcelles d'empreintes de ce qui est tombé (un banc s'en sert ; le jeu comble à la demande).
     fillAll() { for (const k of [...prints.keys()]) fill(k); },
     printCount() { let n = 0; for (const a of prints.values()) for (let i = 0; i < a.length; i++) if (a[i] > 0) n++; return n; },
-    clearPrints() { prints.clear(); printCum.clear(); for (const ch of chunks.values()) ch.dirty = true; },
+    clearPrints() { prints.clear(); printCum.clear(); for (const ch of chunks.values()) { ch.dirty = true; ch.at = 0; } },
     stats() { return { chunks: chunks.size, prints: prints.size, slots: NSLOT - free.length }; },
   };
   return api;

@@ -344,6 +344,8 @@ markRect({ x: C.TOWN_MONUMENT_FOOT.x, y: C.TOWN_MONUMENT_FOOT.y }, C.TOWN_MONUME
    n'aurait rien levé tant que la spirale tombe au même endroit.
    ⚠️ Ce contrôle a servi DÈS LE PREMIER LANCEMENT : douze cases bloquantes
    orphelines, exactement comme les trois bâtiments du 427. */
+/* 2026-12-22 — LA PISCINE : son emprise et les quatre pieds du toboggan, LUS SUR LE MONDE (`tw.pool`, posé par le générateur). */
+if (tw.pool) for (const r of tw.pool.solides) markRect(r);
 if (tw.shipX)
   markRect({ x: tw.shipX - (C.STAR_SHIP_BLOCK_W >> 1), y: tw.shipY - C.STAR_SHIP_BLOCK_H + 1 },
            C.STAR_SHIP_BLOCK_W, C.STAR_SHIP_BLOCK_H);

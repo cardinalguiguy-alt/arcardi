@@ -100,7 +100,7 @@ title("1. tout bitmap passe par la table");
   }
   /* `want[key]` (ex-`want.day`, 2026-10-02 : `key` = l'état éteint / allumé d'un lampadaire) / `mip.glow` : les deux appels de `screenBitmapPick` /
      `drawScreenExactBitmap` (FermeGame.js), dont l'URL sort de `townBitmapMip`. */
-  const tableRef = /^(SB\.(day|glow)|C\.TOWN_BITMAPS\.\w+\.(day|glow)|want\.day|want\[key\]|C\.townBitmapMip\(SB, \w+\)\[key\]|mip\.glow|mip\.flood|mip\.snowL|mip\.snowH|mip\.wet|C\.townBitmapMip\(SB, \w+\)\.(day|glow))$/;   // 2026-09-28 : `mip.flood`, la façade éclairée ; `mip.snowL/H`, la neige des toits (phase 12a) ; 2026-11-21 : `mip.wet`, la façade mouillée
+  const tableRef = /^(SB\.(day|glow)|C\.TOWN_BITMAPS\.\w+\.(day|glow)|want\.day|want\[key\]|C\.townBitmapMip\(SB, \w+\)\[key\]|mip\.day|mip\.glow|mip\.flood|mip\.snowL|mip\.snowH|mip\.wet|C\.townBitmapMip\(SB, \w+\)\.(day|glow))$/;   // 2026-09-28 : `mip.flood`, la façade éclairée ; `mip.snowL/H`, la neige des toits (phase 12a) ; 2026-11-21 : `mip.wet`, la façade mouillée
   const grassTpl = "`/town/${variant}.png`";
   /* 2026-10-17 — LES MEUBLES DES MAISONS ONT LEUR PROPRE TABLE : `maisonSprites.js`,
      GÉNÉRÉE par Blender (`tools/blender/rendre_meubles.py`), où sont la taille et
@@ -149,6 +149,11 @@ title("1. tout bitmap passe par la table");
        dizaine de cases — posée en paliers, elle dessinait des courbes de niveau qui glissaient sur l'herbe. Ce n'est pas un sprite. */
     ["nuagesArt.js", 'g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low";'],
     ["nuagesArt.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "low";'],
+    /* 2026-12-22 — L'AFFICHE DE LA PISCINE : le bâtiment réduit à une fraction quelconque sur un papier imprimé (un panneau, une fenêtre) ;
+       au plus proche, ses fenêtres d'un pixel disparaissaient une sur deux. L'affiche finie, elle, se pose au pixel près. */
+    ["piscineArt.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(im, x + w * 0.045'],
+    /* 2026-12-22 — LA LUEUR DES BASSINS LA NUIT : une tache floue de 4 px par case, étirée sur toute la salle. Une lumière, pas un sprite. */
+    ["bainsArt.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(LUEUR, 0, 0, B.W * T, B.H * T);'],
   ];
   let smoothTrue = 0, smoothOk = 0;
   const staleOk = [];

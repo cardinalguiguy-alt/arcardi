@@ -1,29 +1,31 @@
 # CLAUDE.md — CONTEXTE ARCARDI (NOYAU)
 
-**Lis ce fichier en entier avant toute action. Puis arrête de lire et demande.**
+**Lis ce fichier en entier avant toute action, puis la ligne du ROUTEUR de ta tâche, et mets-toi au travail.** Quand demander : §2.
 Il est volontairement COURT : c'est le noyau, vrai pour toute tâche. Le détail vit dans `docs/` et dans les
 README à côté du code ; le **ROUTEUR** ci-dessous dit quoi lire selon la tâche. Le README de la ferme est un
 journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
-**Neutre vis-à-vis de l'agent** (Claude Code, Codex) : des fichiers markdown ordinaires et deux commandes
-`node`, aucun mécanisme propre à un outil — c'est ce qui garde ce fichier source unique (§2, `AGENTS.md`).
+**Neutre vis-à-vis de l'agent** : des fichiers markdown et des commandes `node`, aucun mécanisme propre à un outil (§2, `AGENTS.md`).
 
 ---
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### 2026-11-22 — AJOUTS AUTONOMES DES 21-22 NOVEMBRE + LES SERVICES (LOT 1). ⚠️ NON COMMITÉ DEPUIS « flaque »
+### 2026-12-22 — LA PISCINE, LE JEU À DISTANCE, LES RÉPARATIONS DE L'AUDIT. RIEN N'EST COMMITÉ (les commits sont à Guillaume)
 
-1. **Compte rendu** : https://claude.ai/artifact/SugLyrNxiciUHQZDDGFhQC (journal du README de la ferme, 21-22 novembre). **Chaque ajout a
-   son interrupteur** (menu dev, « Ajouts de la nuit du 21 novembre », `AJOUTS` de FermeGame.js, local) : nuages, façades mouillées, pas
-   de côté et potence du park, grues et leur cri (JAMAIS ÉCOUTÉ), fondu d'étage, salon blanchi, miroir qui marche, porte de cuisine,
-   personnages soignés, vêtements Garfield en deux tons, buée, rosée, parapluies (et pour deux), reflets dans les flaques, brume du matin
-   (ferme), « on se regarde ». Un banc par ajout (`tools/README.md`), tous verts.
-2. **LES SERVICES, lots 1 et 2** (`services.js`, `ServicePanel.js`, `docs/PROJETS.md` §15) : six missions des boulistes (affiches, borne,
-   poissons, lampions, jalons, bouteille), un cadeau chacune, état partagé `shared.services`, requête `service` (⚠️ champ `sid`).
-3. **Pas vu** : à deux sur de vrais appareils, iPad. Séance à deux : https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE.
+1. **La piscine municipale** (`docs/PROJETS.md` §5) : chantier de dix jours au nord-est (annonce, affiche, gazette, plan), **ouverture réelle le
+   1er janvier 2027 à 10 h**, puis l'intérieur (zone `bains`) : course, plongeon, toboggan, thermes, maillots. Pour voir avant : menu dev, étape
+   forcée, ou téléport « dans la piscine ».
+2. **Jouer loin les uns des autres** : gestes de l'invité immédiats (`prediction.js`), délai affiché, meilleur hôte conseillé, nouvelles
+   groupées (`liaison.js`). Interrupteur `AJOUTS.predict`. **Réparations** P-01, P-02, P-03 et G-02 de l'audit : faites.
+3. **Where's that** : session à part, worktree `claude/strange-hodgkin-d0ce39` (W-01 à W-05 faits, W-07 en cours). **Pas dans ce dossier.**
+4. **Pas vu** : un vrai iPad, deux vrais appareils ; le son de la piscine (`sonBains.js`) n'a JAMAIS été écouté.
    ⚠️ Tout crochet React neuf se déclare APRÈS `sharedRef`.
 
-### ⏭️ ACTION SUIVANTE — QU'IL JOUE LES SERVICES (À DEUX SI POSSIBLE) ET TRANCHE `A-JUGER` ; PUIS LE LOT 3 (CE QUI REVIENT CHAQUE SOIR)
+### ⏭️ ACTION SUIVANTE — RÉUNIR WHERE'S THAT (le worktree du point 3), avec l'accord de Guillaume
+
+Ensuite, dans l'ordre : l'ouverture du salon (S-01, S-02), la ferme au niveau de la ville (création : questions d'abord), l'audit des AUTRES
+jeux. Le jeu d'horreur « type From » (`docs/PROJETS.md` §17) : quand IL en reparle. Toujours en attente de lui : un essai sur iPad, la séance à deux (https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE),
+jouer les services (`docs/PROJETS.md` §15, lot 3 ensuite), trancher `docs/A-JUGER.md`.
 
 ## 🧭 ROUTEUR — QUOI LIRE SELON LA TÂCHE (2026-10-03)
 
@@ -32,12 +34,11 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 (`docs/PIEGES.md`) AVANT d'éditer — c'est ce qui garde la précision sans payer 25 k tokens à chaque tâche.
 
 ### Méthode de lecture (un gros fichier coûte des centaines de milliers de tokens)
-1. **Jamais un gros fichier en entier.** `FermeGame.js` ≈ 41 000 l., `fermeArt.js` ≈ 20 000, `fermeEngine.js` ≈ 13 000,
-   `fermeConstants.js` ≈ 9 000, `fermeStrings.js` ≈ 7 000, `quete.js` ≈ 5 700 ; README de la ferme ≈ 5 600, `QUETE.md` ≈ 3 500,
-   `tools/README.md` ≈ 1 800.
+1. **Jamais un gros fichier en entier** : `FermeGame.js` (plus de 50 000 l.), `fermeArt.js`, `fermeEngine.js`, `fermeConstants.js`,
+   `fermeStrings.js`, `quete.js`, le README de la ferme, `QUETE.md`, `tools/README.md` (`wc -l` au besoin).
 2. **`node tools/doc-index.mjs <fichier> [motif]`** rend `début-fin` de chaque fonction (.js) ou section (.md) : on lit
    CETTE plage (`Read` offset/limit, ou `sed -n 'a,bp'`), pas « largement autour ». Calculé à la demande : jamais périmé.
-3. **Le README de la ferme se lit par section.** Ses ~2 400 premières lignes sont le JOURNAL (une entrée par livraison,
+3. **Le README de la ferme se lit par section.** Tout ce qui précède `## 1. La carte` est le JOURNAL (une entrée par livraison,
    la plus récente en tête) ; les sections numérotées 1 à 23 qui suivent sont l'ÉTAT. `doc-index.mjs components/ferme/README.md <mot>`.
 4. **`grep` avant de lire**, et chercher les AUTRES usages d'un symbole avant de l'éditer (§4 : closure de la boucle, clés en double…).
 5. **Exploration large** (« où est utilisé X dans tout le dépôt ? ») : un sous-agent d'exploration, si l'outil en propose, qui
@@ -72,7 +73,7 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Maire, élections, audience | `components/ferme/maire.js`, `MaireScene.js`, `maireBureau.js` | `verify-maire`, `render-maire` |
 | Scierie de Tristan | `components/ferme/scierie.js`, `scierieAtelier.js`, `ScierieScene.js` | `verify-scierie`, `render-scierie` |
 | Marché, vente, économie | README ferme §14 ; `fermeEngine.js` | `verify-vallee` |
-| Réseau, salons, sauvegardes | §3 ci-dessous ; `lib/gameSync.js`, `lib/realtimeQuota.js` ; `components/ferme/SECURITE.md` ; le plan « instantané, sans limite » (mesures, pièges, R0–R3) : `docs/PROJETS.md` §13 | (aucun banc réseau) `tools/fake-supabase.mjs` pour jouer à deux |
+| Réseau, salons, sauvegardes | §3 ci-dessous ; `lib/gameSync.js`, `lib/realtimeQuota.js` ; `components/ferme/SECURITE.md` ; le plan « instantané, sans limite » (mesures, pièges, R0–R3) : `docs/PROJETS.md` §13 ; **délai, meilleur hôte, lots, gestes immédiats de l'invité** : `components/ferme/liaison.js`, `prediction.js`, `LiaisonHud.js` | `verify-liaison`, `verify-prediction` ; `tools/fake-supabase.mjs` pour jouer à deux |
 | Textes, traduction | `components/ferme/fermeStrings.js` | `verify-strings` |
 | Noms au-dessus des personnages | `components/ferme/pixelFont.js` | `verify-noms` |
 | Personnages : le TRAIT SIMPLE (style par défaut : l'ancien peint à ×2, signes du vêtement, marche au demi-pas ; style partagé `PERSO_HD`, `applyPersoStyle`), le détaillé en 32 × 48, visages et expressions automatiques | trait simple : `components/ferme/persoSimpleArt.js`, `makeCharSimple` et `drawCharFrame` (fermeArt.js), `docs/PROJETS.md` §12 ; détaillé : `components/ferme/persoHdArt.js`, `components/ferme/expressions.js` ; `getCharHD` (fermeArt.js), `drawCharacter`, `drawCharHD`, `drawPoseHD` (FermeGame.js) ; README ferme (journaux des 2026-10-23, 24 et 31) | `verify-perso-simple`, `render-perso-simple`, `verify-expressions`, `render-perso-hd`, `render-pnj-hd`, `render-garderobe-hd`, `render-poses-hd` (`STYLE=simple`) |
@@ -80,12 +81,15 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Autres jeux | `components/chess/`, `components/PetitsChevaux.js` + `ludoBot.js`, `public/candyluge/README.md` | `verify-echecs`, `verify-ludo`, `verify-ousthat` |
 | Jouer / vérifier à l'écran | `docs/VERIFICATION.md` (§10) | — |
 | Quel banc pour ceci ? | `node tools/doc-index.mjs tools/README.md <mot>` | — |
+| Mieux travailler avec Claude (atelier de réglage, planche photo, images d'abord : proposé, pas validé) | `docs/PROJETS.md` §16 | — |
 | « Reprends le travail » / choisir un chantier | le bloc REPRISE ci-dessus, puis `docs/A-JUGER.md` ; les projets décidés pas commencés : `docs/PROJETS.md` | — |
 | **Skatepark** (relief, collision, dessin, montures, corps des riders, figures, grinds, chutes, commandes clavier/tactiles et « ? », cabane et échange, sons) | `components/ferme/skatepark.js`, `monture.js`, `skateparkArt.js`, `montureArt.js`, `sonPark.js`, `SkateHelp.js` ; `rideStepMe`, `rideDrawOf` dans FermeGame.js ; `resolveRentRide` dans fermeEngine.js ; README ferme (journaux 2026-10-11, 2026-10-14 et 2026-10-15 suite) | `verify-skatepark`, `verify-monture`, `render-skatepark` ; les poses : `app/audit-riders` (navigateur) |
 | **Fluidité de la ville** (sol cuit par blocs, coût par image, mesure et comparaison au pixel au navigateur) | `TOWN_GROUND`, `paintTownGroundTile`, `townGroundFrame` dans FermeGame.js (`node tools/doc-index.mjs components/ferme/FermeGame.js townGround`) ; `app/audit-tmp` (`?raf=real`, `__ft`) ; README ferme (journal 2026-10-15) | aucun banc : `__arcardiGround.off` au navigateur |
 | **Chantier de la place** (horloge de Paris, script des ouvriers, engins, barrière, glace qui fond, sons ; l'équipe à resservir) | `components/ferme/chantier.js`, `chantierArt.js`, `sonChantier.js` ; « LE CHANTIER DE LA PLACE » dans FermeGame.js ; README ferme (journal 2026-10-12) | `verify-chantier`, `verify-pluie` |
 | **Intérieurs des maisons** (zone « home » : plan, carte à ×2 du personnage — `HOME_K`, collision, escalier, murs coupés, lumière, mode déco, équipements — `homeFixes` ; meubles rendus par Blender à 64 px par case ; cotes d'usage ÷ K : `ECHELLE_USAGE`, `ECHELLE_Z` ; catalogue et cartons : `HOME_CATALOGUE` ; appliques : `homeAppliques` ; ombres portées : `components/ferme/ombresMaison.js` ; interrupteurs, lampes, feu, objets de mur, revente : section « LOT 2c » de `maison.js`, `homeUseTarget` ; rideaux et teinture de Colette : section « LOT 2d », passes `tools/blender/rendre_teintes.py`, `maisonArt.teindrePx` ; sonnette, doubles, s'asseoir : « LOT 4 », `homeVisitReq` ; à venir : rares, dressing) | `docs/PROJETS.md` §6 ; `components/ferme/maison.js`, `components/ferme/maisonArt.js` ; `drawHomeFrame`, `updateMeHome`, `getCamHome`, `homeFrameNow` dans FermeGame.js ; `tools/blender/studio.py`, `tools/blender/meubles.py`, `tools/blender/rendre_meubles.py` ; README ferme (journaux du 2026-10-16) | `verify-maison`, `render-maison` ; les sprites : Blender `-b -P tools/blender/rendre_meubles.py` |
-| **Garde-robe** (cabine Garfield, vêtements : `components/ferme/garderobeArt.js`, `render-garderobe` ; coupes du salon : `components/ferme/coiffureArt.js`, `render-coiffure`), création du personnage (coiffure), tests iPad, **usages de la place hors printemps et hiver (miroir d'eau l'été, Halloween l'automne), piscine municipale (centre aquatique, nord-est)** | `docs/PROJETS.md` (§1 à §5) puis `components/ferme/README.md` (garde-robe, §12) | `render-garderobe`, `render-coiffure` ; en 32 × 48 : `render-garderobe-hd` |
+| **Piscine : le chantier et le bâtiment** (calendrier, équipe, engins, affiche, palissade ; images de Blender) | `components/ferme/piscine.js`, `piscineArt.js`, `enginsArt.js`, `petit3d.js`, `PiscineAnnonce.js` ; `tools/blender/piscine.py`, `tools/build-piscine-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-piscine`, `verify-densite`, `verify-vallee` |
+| **Piscine : l'intérieur** (zone `bains` : plan, nage, course, plongeon, toboggan, thermes, maillots, records, habitués, eau) | `components/ferme/bains.js` (règles), `bainsJeu.js` (jeu), `bainsArt.js` (dessin), `BainsHud.js`, `sonBains.js` ; `tools/blender/bains.py`, `tools/build-bains-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-bains`, `verify-densite` |
+| **Garde-robe** (cabine Garfield, vêtements : `components/ferme/garderobeArt.js`, `render-garderobe` ; coupes du salon : `components/ferme/coiffureArt.js`, `render-coiffure`), création du personnage (coiffure), tests iPad, **usages de la place hors printemps et hiver (miroir d'eau l'été, Halloween l'automne)** | `docs/PROJETS.md` (§1 à §5) puis `components/ferme/README.md` (garde-robe, §12) | `render-garderobe`, `render-coiffure` ; en 32 × 48 : `render-garderobe-hd` |
 <!-- routeur:fin -->
 
 
@@ -130,14 +134,22 @@ tribunal** en est la troisième. **`candyluge`** est une descente 3D solo en thr
   peut plus juger lequel a produit quoi. ⚠️ **Levée par lui pour la feuille de route graphique de
   Valley Town (2026-09-25)** : là, une phase se livre d'un bloc. Partout ailleurs, la règle tient.
 - **Commentaires systématiques** partout où il y a un *pourquoi*, une hypothèse écartée, un
-  piège — avec le numéro de zip. C'est la mémoire longue du projet.
+  piège — avec la DATE (les numéros de zip des anciens commentaires restent valables). C'est la mémoire longue du projet.
 - **« caveman on »** inverse le contrat : exécuter, vite et bien, sans questions ni
-  préambule. « caveman off » rétablit. Accuser réception en une ligne.
+  préambule. « caveman off » rétablit. Accuser réception en une ligne. Ça change le RYTHME, pas l'écriture : phrases complètes.
+- **Demander, ou trancher ?** On demande pour une création, une règle de jeu, une donnée sauvegardée. On tranche seul un correctif
+  clair et tout réglage de SENSATION (commandes, tolérance) : mesurer avant et après, dire le chiffre.
+- **Rester dans la demande.** À l'intérieur d'une demande créative, les initiatives sont bienvenues, chacune avec son interrupteur
+  (`AJOUTS`, FermeGame.js). En dehors (autre module, refonte) : le noter en fin de réponse, ne pas y toucher.
+- **Vérifier à la juste dose.** Pendant le travail : le seul banc de ce qu'on modifie, relancé quand le code qu'il couvre a changé.
+  En fin de livraison, UNE fois : les bancs de la ligne du routeur, `verify-docs`, et tous les `verify-*` si un module partagé a bougé
+  (`./tools/hook-bancs.sh` : en parallèle, muet si tout est vert). Petit correctif (texte, couleur, valeur) : un banc, un coup d'œil, fini. Ce qui se voit est regardé EN JEU avant
+  d'être dit livré. Réseau, sauvegarde, collision, bogue difficile à reproduire : autant que nécessaire.
 - ⚠️⚠️ **FIN DE LIVRAISON : METTRE CE FICHIER À JOUR FAIT PARTIE DE LA LIVRAISON, ÇA NE SE
   PROPOSE PAS** (ordre de Guillaume au 449 : « à toujours opérer quand tu finis un delivery »). ⚠️ **Dans cet ordre** : (1) réécrire le bloc **⏭️ REPRISE** en tête — il se REMPLACE, il ne
   s'empile pas, et il désigne UNE action suivante ; (2) faire la passe d'élagage (§14, `docs/ENTRETIEN.md`) **avant**
   d'ajouter quoi que ce soit ; (3) n'inscrire que la **LEÇON** d'un défaut, jamais son histoire —
-  celle-ci va en commentaire de code avec le n° de zip, ou dans le README du module concerné ; (4) un ajout MAJEUR (ce qu'un joueur
+  celle-ci va en commentaire de code daté, ou dans le README du module concerné ; (4) un ajout MAJEUR (ce qu'un joueur
   remarque) = une ligne en bas de `components/ferme/nouveautes.js` (rubrique « Nouveautés » du menu dev, FR et EN).
   **Commits et push restent à
   Guillaume** (GitHub Desktop). **Dire si une manipulation Supabase est nécessaire — et le dire
@@ -147,41 +159,18 @@ tribunal** en est la troisième. **`candyluge`** est une descente 3D solo en thr
 | Quoi | Où |
 |---|---|
 | Récit d'une étape | **en tête du README** |
-| Le *pourquoi* d'une ligne, un piège local | **commentaire de code**, avec le n° de zip |
+| Le *pourquoi* d'une ligne, un piège local | **commentaire de code** daté |
 | Objectif, contraintes, avancement, TITRES des pièges, routeur | **ce fichier** (noyau court) |
 | Récits complets des pièges, vérification, images, carte, jugements en attente | **`docs/`** (voir la table du §5 à 13) |
 
 Jamais de fichier de doc autonome à la racine (`AUDIT-X.md`, `NOTES.md`…) : `docs/` est le seul dossier de docs transverses.
 
-⚠️⚠️ **EXCEPTION DATÉE À LA RÈGLE CI-DESSUS : `AGENTS.md`, À LA RACINE, N'EST PAS UN DOC DE PLUS —
-C'EST LE POINT D'ENTRÉE DE CODEX, L'AGENT QUI PREND LE RELAIS SUR CE DÉPÔT QUAND CE N'EST PAS
-CLAUDE CODE.** Guillaume l'a déjà posé, volontairement vide de contenu projet : il dit seulement
-« lis `CLAUDE.md` en entier avant toute action, applique ses instructions » et « n'ajoute aucun
-contexte projet ici ». **Ne JAMAIS l'étoffer** — le jour où `AGENTS.md` porterait sa propre
-version des pièges/leçons/état d'avancement, ce fichier-ci cesserait d'être la source unique, et
-les deux divergeraient exactement comme le §4 le décrit pour deux cartes sans repère commun. Trois
-règles, symétriques dans les deux sens :
-1. **Codex lit CE fichier en entier avant d'agir**, exactement comme le demande la première ligne
-   de ce document — `AGENTS.md` ne fait que le rediriger ici, il ne le remplace pas.
-2. **Codex met CE fichier à jour en fin de livraison, EN SUIVANT SON PROPRE §14** — français,
-   dense, le bloc ⏭️ REPRISE qui se REMPLACE et ne s'empile jamais, la passe d'élagage avant
-   d'ajouter, la LEÇON seule (jamais son histoire). Rien de spécifique à Codex (nom d'un outil,
-   d'un mode d'exécution, d'un détail de sandbox) n'a sa place ici : ce fichier reste lisible et
-   actionnable par n'importe quel agent, Claude compris à la reprise suivante.
-3. **Une session Claude qui reprend après Codex ignore `AGENTS.md`** — il n'est jamais lu
-   automatiquement par Claude Code, et il ne contient de toute façon aucun fait projet à perdre.
-   Seul CE fichier fait foi, pour Claude comme pour Codex, dans les deux sens de la passation.
+**`AGENTS.md`**, à la racine, n'est qu'un renvoi vers ce fichier, pour un agent autre que Claude Code : ne jamais l'étoffer (`verify-docs` le
+vérifie). Guillaume n'a plus accès à Codex depuis le 2026-11-01 : ne pas le proposer.
 
-⚠️ **UN AUTRE RISQUE, PUREMENT MÉCANIQUE : DEUX AGENTS SUR LE MÊME ARBRE DE TRAVAIL NON COMMITÉ.**
-Ni Claude ni Codex ne commit ni ne push de sa propre initiative (règle ci-dessus, inchangée) — donc
-un arbre de travail peut rester durablement modifié entre deux sessions. **Avant de faire démarrer
-l'un après l'autre, vérifier `git status`/`git diff`** : l'agent qui commence une session doit
-comprendre ce qui est déjà là (souvent le travail non revu de l'agent précédent, décrit dans le
-bloc ⏭️ REPRISE) avant d'y toucher, jamais le nettoyer ou l'écraser sans le comprendre.
+⚠️ **UN ARBRE DE TRAVAIL PEUT RESTER MODIFIÉ ENTRE DEUX SESSIONS** (les commits sont à lui) : `git status` et `git diff` en commençant, et
+comprendre ce qui est là avant d'y toucher ; jamais le nettoyer ni l'écraser.
 
-⚠️ **CODEX COMME AGENT SECONDAIRE : PLUS DISPONIBLE DEPUIS LE 2026-11-01** (Guillaume n'y a plus accès) — ne pas le proposer. S'il
-revient : seulement sur un gros chantier, prompt de passation précis (portée, fichiers, format de retour, arbre non commité partagé), et
-JAMAIS le dessin ni un jugement visuel (Codex : tests, orchestration, audit non visuel).
 ⚠️ **SPRITE COMPLEXE NOUVEAU (végétation, infrastructures de ville…) : PROPOSER UN PROMPT GEMINI,
 JAMAIS L'APPELER SOI-MÊME.** Quand le décor à créer n'existe pas encore et sort du procédural
 simple (une haie, un pont, un bâtiment détaillé — pas une teinte ou un décalage de pose), Claude
@@ -313,6 +302,8 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - `crystal` n'affiche AUCUNE image
 - La caméra de `walk` est 2,6 unités DERRIÈRE le personnage.
 - Rendre un objet invisible ne le retire pas du monde.
+- DES MOTIFS `createPattern` QUI SE RELAIENT FONT SAUTER DES IMAGES : UNE SEULE PLANCHE ET `drawImage`
+- LE MESSAGE DE FIN D'UN GESTE ARRIVE AVANT LA FIN DU GESTE REJOUÉ : C'EST LUI QUI CONCLUT
 - `h >> n` SUR UN HACHAGE NON SIGNÉ REND UN INDICE NÉGATIF UNE FOIS SUR DEUX
 
 <!-- pieges:fin -->
@@ -334,6 +325,7 @@ Tout « §N » cité dans le code, les README et les bancs reste valable : on le
 | 14 | maintenir ce fichier (règles et leçons complètes) | `docs/ENTRETIEN.md` |
 | — | audit 2026-10 : graphismes (ferme, ville, intérieurs), fluidité à deux, corrections FIX-… | `docs/AUDIT-2026-10.md` |
 | — | audit en jeu de la quête du bateau des étoiles (2026-11-07) | `docs/AUDIT-QUETE-2026-11.md` |
+| — | audit 2026-12 : Where's that, ferme, Valley Town, salon (mesures en production, essais chiffrés, méthode de mesure) | `docs/AUDIT-2026-12.md` |
 
 ## 14. Maintenir ce fichier — RÉSUMÉ (règles et leçons complètes : `docs/ENTRETIEN.md`, à lire en fin de livraison)
 

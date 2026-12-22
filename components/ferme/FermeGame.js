@@ -94,7 +94,14 @@ import * as DU from "./duo"; // 2026-10-06 (soir) — les figures à deux sur la
 import * as EX from "./expressions"; // 2026-10-23 — les expressions automatiques des personnages en 32 × 48 (pur)
 import * as SPK from "./skatepark";      // 2026-10-11 — le skatepark de la place (printemps) : son relief, ses garde-corps, la marche (pur)
 import * as BD from "./boulodrome";      // 2026-10-29 — le boulodrome : son emprise, ses arbres, ses fils (pur)
-import * as BA from "./boulodromeArt";   // 2026-10-29 — le boulodrome : son sol (sable éclairé, madriers), ses bancs, ses mâts, sa guirlande
+import * as BA from "./boulodromeArt";
+import * as PI from "./piscine";              // 2026-12-22 : la piscine municipale, son calendrier, son chantier
+import * as PIA from "./piscineArt";
+import PiscineAnnonce from "./PiscineAnnonce";
+import * as BNS from "./bains";               // 2026-12-22 : les bains municipaux, à l'intérieur : le plan et les règles (pur)
+import { creerBains } from "./bainsJeu";
+import BainsHud from "./BainsHud";
+import * as ENA from "./enginsArt";   // 2026-10-29 — le boulodrome : son sol (sable éclairé, madriers), ses bancs, ses mâts, sa guirlande
 import * as PQ from "./petanque";      // 2026-10-31 — la règle et la physique de la pétanque (⚠️ `PT` est le patin)
 import * as BJ from "./bouloJeu";        // 2026-10-31 — le boulodrome, lot 3 : jouer (les sessions, le guide, le placement ; pur)
 import * as BJA from "./bouloJeuArt";    // 2026-10-31 — les boules, le cochonnet, le guide, la jauge, l'anneau du point (au pixel d'écran)
@@ -135,6 +142,9 @@ import * as HOM from "./ombresMaison"; // 2026-10-18 — les ombres portées des
 import { MEUBLES as HOME_MEUBLES } from "./maisonSprites";   // 2026-10-16 — les sprites de meubles rendus par Blender (généré)
 import { buildTownPlan } from "./planVille";   // 2026-10-03 — le plan illustré de Valley Town (carte ouverte) : toits, berges, relief, arbres
 import { fstr } from "./fermeStrings";
+import * as LI from "./liaison";      // 2026-12-22 — le délai entre joueurs (dans le ping), le meilleur hôte, les nouvelles groupées (pur)
+import * as PRD from "./prediction"; // 2026-12-22 — les gestes immédiats de l'invité, confirmés ou défaits par l'hôte (pur)
+import LiaisonHud from "./LiaisonHud";
 import { NOUVEAUTES } from "./nouveautes";   // 2026-10-21 — la rubrique « Nouveautés » du menu développeur
 // ZIP 441 — l'orgue de l'église. Le lecteur de fichiers existe depuis longtemps
 // (bruit de caisse, de porte, de pioche) : on ne monte pas un second pipeline
@@ -357,10 +367,15 @@ function drawPoseHD(ctx, naked, old, px, py, fn, key) {
    2 sans reflets dans l'eau. Sur une machine qui tient (≈ 60 i/s) RIEN ne change : le seuil est une mesure, pas un réglage.
    · Fenêtre de 3 s de temps réel, 5 s de chauffe (cuisson de l'eau, arrivée de zone) ; un intervalle > 250 ms (onglet masqué)
      n'est pas une mesure.
-   · Un palier qui n'améliore pas la moyenne d'au moins 10 % est ANNULÉ et fige tout (un affichage plafonné à 30 Hz par
-     l'économie d'énergie ne rame pas : l'alléger serait perdre du dessin pour rien).
    · Il faut DEUX fenêtres lentes de suite pour monter d'un palier.
-   · Retour d'un palier après 90 s de bonne tenue ; s'il re-dégrade dans les 15 s, tout est figé jusqu'au rechargement.
+   · 2026-12-22 (audit P-03) — ON JUGE L'ENSEMBLE, PAS CHAQUE PALIER. Avant, un palier qui rendait moins de 10 % était annulé et TOUT
+     se figeait en qualité pleine, sans essayer le suivant ; or chacun rend 2 à 8 % à lui seul (mesuré, processeur ×4). On monte
+     maintenant jusqu'au dernier, puis on compare à la qualité pleine : moins de `PERF_MIN_GAIN` de gain en tout, on rend le dessin et
+     on n'y touche plus (un affichage plafonné à 30 Hz par l'économie d'énergie ne rame pas : l'alléger ne lui rendrait rien).
+   · Retour d'un palier après 90 s de bonne tenue ; s'il re-dégrade dans les 15 s, on REPREND le palier qui tenait et on y reste
+     jusqu'au rechargement (avant : on se figeait sur la qualité qui venait de ramer).
+   · ⚠️ Ces paliers n'offrent que quelques images par seconde : aucun effet de la ville ne pèse 10 % à lui seul. Le vrai gain est venu
+     de ce qui se refaisait pour rien (l'ombre des maisons, la fumée, les parcelles de neige).
    · `?perf=1` dans l'URL affiche fps / ms / palier en haut à gauche ; `window.__arcardiPerf` les donne à la console.
    · 2026-10-12 : le MENU DEV force un palier (`perfDevSet`, `forced`) pour voir ce que verrait une machine qui rame sur une qui ne rame
      pas — figé (`lock`), la mesure ne le touche plus ; « auto » (`null`) rend la main à la mesure. */
@@ -370,7 +385,7 @@ function perfDevSet(t) {
   if (t == null) { P.forced = false; P.lock = false; P.tier = 0; P._chg = 0; P._before = 0; P._probe = false; P._slowN = 0; return; }
   P.forced = true; P.lock = true; P.tier = t;
 }
-const PERF_SLOW_MS = 26, PERF_FAST_MS = 18, PERF_WARMUP_MS = 5000, PERF_WINDOW_MS = 3000, PERF_RETRY_MS = 90000, PERF_PROBE_MS = 15000, PERF_MAX_TIER = 2;
+const PERF_SLOW_MS = 26, PERF_FAST_MS = 18, PERF_WARMUP_MS = 5000, PERF_WINDOW_MS = 3000, PERF_RETRY_MS = 90000, PERF_PROBE_MS = 15000, PERF_MAX_TIER = 2, PERF_MIN_GAIN = 0.05;
 function perfTick(rawMs, now) {
   const P = PERF;
   if (!P._t0) {
@@ -385,13 +400,16 @@ function perfTick(rawMs, now) {
   P._n = 0; P._sum = 0; P._worst = 0;
   if (P.lock) return;
   const since = now - P._chg;
-  if (P._chg && since < PERF_WINDOW_MS * 1.5 && P._before && avg > P._before * 0.9 && P.tier > 0 && !P._probe) {
-    P.tier--; P.lock = true; return;   // le palier n'a rien amélioré : on le rend, et on ne touche plus à rien
+  if (P._before && P.tier === PERF_MAX_TIER && !P._probe && since >= PERF_WINDOW_MS) {   // au dernier palier, une fenêtre entière mesurée
+    const gain = 1 - avg / P._before;
+    P._before = 0;
+    if (avg > PERF_SLOW_MS && gain < PERF_MIN_GAIN) { P.tier = 0; P.lock = true; return; }   // rien n'y fait : on rend tout le dessin
   }
   P._slowN = avg > PERF_SLOW_MS ? P._slowN + 1 : 0;
   if (avg > PERF_SLOW_MS && P.tier < PERF_MAX_TIER && P._slowN >= 2) {   // deux fenêtres lentes de suite : un pic isolé (chargement, zone) ne dégrade rien
-    if (P._probe) { P.lock = true; return; }   // on a rendu un palier et ça re-rame : définitif
-    P._before = avg; P._chg = now; P.tier++; P._slowN = 0; return;
+    if (P._probe) { P.tier++; P._probe = false; P.lock = true; return; }   // on a rendu un palier et ça re-rame : on le reprend, définitif
+    if (P.tier === 0) P._before = avg;   // la qualité pleine : c'est à elle que le dernier palier se compare
+    P._chg = now; P.tier++; P._slowN = 0; return;
   }
   if (P._probe && since > PERF_PROBE_MS) P._probe = false;
   if (P.tier > 0 && avg < PERF_FAST_MS && since > PERF_RETRY_MS) { P.tier--; P._chg = now; P._before = 0; P._probe = true; }
@@ -742,7 +760,47 @@ function drawScreenLamp(ctx, SB, cxW, byW, lit) {
    lissé jurerait avec le reste du décor, dessiné à la grille de l'art. */
 const GROUND_BAND = [0.34, 0.25, 0.17, 0.11, 0.065, 0.035, 0.015];
 const GROUND_FLANK = [0.24, 0.15, 0.085, 0.04, 0.015];
+/* 2026-12-22 (audit P-01) — PEINTE UNE FOIS PAR TAILLE, PUIS POSÉE. Elle ne dépend que de la largeur du bâtiment et de sa profondeur,
+   et elle refaisait 67 `fillRect` (autant de chaînes `rgba`) par maison ET PAR IMAGE : 30 % du calcul de la ville par temps sec, sur un
+   processeur ralenti ×4 (9,5 → 6,6 ms). L'image est au pixel d'art, posée sans lissage : écart mesuré avec le dessin direct, 1/255.
+   `GROUND_PAD` : les flancs débordent de 5 px et la bande de 2. */
+const GROUND_PAD = 6, groundingCache = new Map();
 function drawPaintedGrounding(ctx, baseL, baseR, byW, depth) {
+  const L = Math.round(baseL), R = Math.round(baseR), B = Math.round(byW), w = R - L, D = Math.round(depth);
+  if (!(w > 0) || !(D >= 0)) return;
+  const k = w + "|" + D;
+  let cv = groundingCache.get(k);
+  if (!cv) {
+    if (groundingCache.size >= 64) groundingCache.clear();   // une vingtaine de tailles en ville ; borne de prudence
+    cv = document.createElement("canvas"); cv.width = w + 2 * GROUND_PAD; cv.height = D + GROUND_BAND.length + 1;
+    paintGrounding(cv.getContext("2d"), GROUND_PAD, GROUND_PAD + w, D, D);
+    groundingCache.set(k, cv);
+  }
+  const sm = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cv, L - GROUND_PAD, B - D);
+  ctx.imageSmoothingEnabled = sm;
+}
+/* 2026-12-22 (audit P-01, suite) — LES BOUFFÉES DE FUMÉE, MÊME REMÈDE : un disque de pixels opaque par rayon (0, 2, 3, 4) et par gris
+   (une trentaine), posé avec l'opacité de la bouffée. Chacune se refaisait en 5 à 9 `fillRect` et une chaîne `rgba` par image : 9 % du
+   calcul de la rue des maisons l'hiver. Les rangées d'un disque ne se recouvrent pas : le pixel rendu est le même. */
+const smokePuffCache = new Map();
+function smokePuffSprite(rr, g) {
+  const k = rr * 256 + g;
+  let cv = smokePuffCache.get(k);
+  if (cv) return cv;
+  cv = document.createElement("canvas"); cv.width = cv.height = rr ? 2 * rr + 1 : 2;
+  const c = cv.getContext("2d");
+  c.fillStyle = `rgb(${g},${g - 2},${g - 6})`;
+  if (!rr) c.fillRect(0, 0, 2, 2);
+  else for (let dy = -rr; dy <= rr; dy++) {
+    const hw = Math.floor(Math.sqrt(rr * rr + 0.25 - dy * dy));
+    c.fillRect(rr - hw, rr + dy, 2 * hw + 1, 1);
+  }
+  smokePuffCache.set(k, cv);
+  return cv;
+}
+function paintGrounding(ctx, baseL, baseR, byW, depth) {
   const L = Math.round(baseL), R = Math.round(baseR), B = Math.round(byW);
   ctx.save();
   GROUND_BAND.forEach((a, r) => {
@@ -983,7 +1041,7 @@ const SMALL_FOLK = { on: false };
    (cet écran, retenu par machine comme le cran de zoom ; rien ne part sur le réseau), lu par la boucle de rendu et par le menu dev
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
-const AJOUTS = { clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true };
+const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true };
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
@@ -1252,13 +1310,22 @@ function townSeasonKindNow(E2) {
   }
   return TOWN_SEASON_MEMO.kind;
 }
+/* 2026-12-22 — L'ÉTAPE DE LA PISCINE (`piscine.js`) : la date, ou celle que le menu dev force ICI SEULEMENT (`PISCINE_DEV.etape`, 1 à 6 ;
+   null : la date). Relue au plus toutes les secondes : `getTownWorldCached` passe ici à chaque image. */
+const PISCINE_DEV = { etape: null }, PISCINE_MEMO = { at: -1e9, e: 1 };
+function piscineEtape() {
+  if (PISCINE_DEV.etape != null) return PISCINE_DEV.etape;
+  const t = Date.now();
+  if (t - PISCINE_MEMO.at > 1000 || t < PISCINE_MEMO.at) { PISCINE_MEMO.at = t; PISCINE_MEMO.e = PI.etapeA(t); }
+  return PISCINE_MEMO.e;
+}
 /* Le chantier en cours ({ type, t }) ou null — lu par le dessin. */
 function chantierNow() { const st = TOWN_SEASON_MEMO.state; return st && st.kind === "chantier" ? st : null; }
 /* 2026-10-11 — la fabrique de canevas du skatepark (sa cuisson vit au niveau du module, comme le monde de la ville). */
 const parkCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 function getTownWorldCached(E2) {
   if (!townWorldModuleCache) townWorldModuleCache = E2.generateTownWorld();
-  return E2.townSeasonWorld(townWorldModuleCache, townSeasonKindNow(E2));
+  return E2.townSeasonWorld(townWorldModuleCache, townSeasonKindNow(E2), piscineEtape() < PI.OUVERTE);
 }
 // Zip 426 : l'intérieur du tribunal, MÊME motif de cache. Il est purement
 // déterministe (aucune graine, voir generateCourtWorld) : deux joueurs y voient
@@ -2996,11 +3063,54 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const feteSeenRef = useRef({});
   const feteFrameRef = useRef({ cine: 0, lamps: [], st: null });   // ce que l'image courante sait de la fête (la boucle de rendu)
   const [feteUi, setFeteUi] = useState(null);
+  const feteUiNowRef = useRef(null);   // 2026-12-22 — le même, lisible par un effet monté une fois (l'affiche de la piscine attend la fin des scènes)
   const isHostRef = useRef(isHost); isHostRef.current = isHost;   // l'horloge de la fête lit l'hôte À JOUR (un invité peut être promu)
   // 2026-10-23 — le style des personnages, pour l'interface (boutons du menu dev, portraits). L'état qui compte est `PERSO_HD` (module),
   // posé par `applyPersoStyle` ; celui-ci ne sert qu'à redessiner. 2026-10-31 : une chaîne ("simple", "detaille", "ancien"), plus un booléen.
   // ⚠️ Déclaré APRÈS `sharedRef` : le harnais `app/audit-tmp` vise les crochets d'avant par leur distance.
   const [persoHdUi, setPersoHdUi] = useState("simple");
+  /* 2026-12-22 — L'AFFICHE DE LA PISCINE. Elle s'ouvre seule une fois par appareil à l'annonce, une fois à l'ouverture (la clé dit laquelle a
+     été vue) ; jamais par-dessus une autre fenêtre ni pendant une scène : on réessaie. `hublotRef` : on regarde le chantier par un hublot. */
+  const [piscineAff, setPiscineAff] = useState(false);
+  const hublotRef = useRef(null);   // { x, y (où l'on se tient), t0, fin }
+  const bainsRef = useRef(null);    // les bains municipaux (`creerBains`), prêtés par la boucle de rendu
+  useEffect(() => {
+    if (phase !== "playing") return undefined;
+    const CLE = "arcardi_piscine_affiche";
+    const id = setInterval(() => {
+      const veut = PI.etapeA(Date.now()) >= PI.OUVERTE ? "ouverte" : "annonce"; let vu = null; try { vu = localStorage.getItem(CLE); } catch (e) { vu = veut; }
+      if (vu === veut || (vu === "ouverte")) { clearInterval(id); return; }
+      const m = meRef.current; if (!m || (m.zone && m.zone !== "town" && m.zone !== "farm") || document.hidden || document.querySelector(".ferme-modal") || feteUiNowRef.current || bouloInGame() || rideRef.current) return;
+      try { localStorage.setItem(CLE, veut); } catch (e) { /* navigation privée : on la reverra */ }
+      clearInterval(id); setPiscineAff(true);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Ce que E ferait ici : lire l'affiche du panneau, regarder par un hublot, reculer. Un seul prédicat pour l'invite et la touche. */
+  function piscineNear() {
+    const m = meRef.current; if (!m || m.zone !== "town") return null;
+    if (piscineEtape() >= PI.OUVERTE) return nearCivicDoor(PI.PORTE) ? "piscineEntrer" : null;
+    if (hublotRef.current && !hublotRef.current.fin) return "piscineRecule";
+    const x = C.footX(m.x), y = C.footY(m.y);
+    return PI.panneauPres(x, y) ? "piscineAff" : PI.hublotPres(x, y) ? "piscineHublot" : null;
+  }
+  function piscineE() {
+    const q = piscineNear(), m = meRef.current; if (!q) return false;
+    if (q === "piscineEntrer") enterBains();
+    else if (q === "piscineAff") setPiscineAff(true);
+    else if (q === "piscineRecule") hublotRef.current.fin = performance.now();
+    else hublotRef.current = { x: m.x, y: m.y, t0: performance.now(), fin: 0 };
+    return true;
+  }
+  /* La part du regard passée par le hublot (0 à 1), lissée à l'aller et au retour ; un pas suffit à reculer. */
+  function hublotK() {
+    const h = hublotRef.current, m = meRef.current; if (!h) return 0;
+    const now = performance.now(), va = Math.min(1, (now - h.t0) / 700);
+    if (!h.fin && (!m || m.zone !== "town" || Math.hypot(m.x - h.x, m.y - h.y) > 0.25)) h.fin = now;
+    const k = h.fin ? va * (1 - Math.min(1, (now - h.fin) / 500)) : va;
+    if (h.fin && k <= 0) { hublotRef.current = null; return 0; }
+    return k * k * (3 - 2 * k);
+  }
   const [svPanel, setSvPanel] = useState(null);   // 2026-11-22 — le dialogue d'un service ({ giver, after }) ; ⚠️ après `sharedRef` (voir plus haut)
   /* 2026-10-31 — LE SEUL ÉCRIVAIN DU STYLE (voir `PERSO_HD`) : l'état partagé, sa copie de module, la fabrique des feuilles, l'interface.
      Appelée partout où l'état partagé arrive (chargement, instantané d'un arrivant, `p.state`) et chez l'hôte par `devPersoStyle`.
@@ -3068,6 +3178,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const lakeWatchRef = useRef({ at: 0, on: null });   // 2026-10-06 : le lac du sud a-t-il pris ? (le message du gel ; `null` : pas encore lu)
   const skateHelpVMRef = useRef(null);   // 2026-10-06 : la vue du « ? » du patinage (affiché en ville, près de la patinoire ou chaussé)
   const [skateHelpGet] = useState(() => () => (skateHelpVMRef.current ? skateHelpVMRef.current() : null));
+  // 2026-12-22 — le panneau de la liaison lit sa vue (`LiaisonHud`), comme le « ? » : lui seul se re-rend.
+  const liaisonVMRef = useRef(null);
+  const [liaisonGet] = useState(() => () => (liaisonVMRef.current ? liaisonVMRef.current() : null));
+  const [liaisonOpenSet] = useState(() => (v) => { liaisonOpenRef.current = !!v; });
   const invRef = useRef(null);
   // AUDIT 2026-10 (FIX-004) — l'état affiché de l'interrupteur du dallage civique haute résolution (menu dev, local).
   const [civicHdUi, setCivicHdUi] = useState(() => HD.civicHD.on);
@@ -3119,6 +3233,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   // Audit août 2026 : throttle de l'avertissement console « message jeté »
   // (le dépassement du plafond 10 msg/s est continu, pas ponctuel).
   const lastDropWarnRef = useRef(0);
+  // 2026-12-22 — la liaison et la prédiction (`liaison.js`, `prediction.js`), créées une fois ; `liaisonOpenRef` : le panneau est ouvert
+  // (le signal part alors toutes les 3 s au lieu de 20) ; `pingAtRef` : l'heure du dernier signal émis.
+  const liaisonRef = useRef(null); if (!liaisonRef.current) liaisonRef.current = LI.makeLiaison(me.id);
+  const predRef = useRef(null); if (!predRef.current) predRef.current = PRD.makePrediction();
+  const liaisonOpenRef = useRef(false), pingAtRef = useRef(0);
   const mapOpenRef = useRef(false);
   const devMenuOpenRef = useRef(false); // zip 392 : lu par onKeyDown, qui vit dans une closure à deps vides
   const shopOpenRef = useRef(false);
@@ -3640,6 +3759,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         const scam = starCamNow(m.zone || "farm");
         if (scam && scam.k > 0.02) ui = { kind: null, cine: true };
       }
+      feteUiNowRef.current = ui;
       setFeteUi(prev => (JSON.stringify(prev) === JSON.stringify(ui) ? prev : ui));
     }, 250);
     return () => clearInterval(id);
@@ -3891,6 +4011,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
      trois façons de l'ouvrir (M, le bouton, le bouton tactile) passent toutes par ici. */
   useEffect(() => {
     if (mapOpen && meRef.current && meRef.current.zone === "home") { setMapOpen(false); pushToast(L.homeNoMap); }
+    if (mapOpen && meRef.current && meRef.current.zone === "bains") { setMapOpen(false); pushToast(L.bains.pasDeCarte); }   // 2026-12-22 — aux bains non plus
   }, [mapOpen]);
   useEffect(() => { slotRef.current = slot; }, [slot]);
   useEffect(() => { handModeRef.current = handMode; }, [handMode]); // zip 251
@@ -4077,7 +4198,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         bushTrim: (saved && saved.bushTrim) || {},
         rinkRec: (saved && saved.rinkRec) || null, rink: null, boulo: null,   // 2026-10-05 (nuit) : les records de la patinoire (la session, elle, ne survit pas)
         bouloBilan: (saved && saved.bouloBilan) || {},
-        services: (saved && saved.services) || null,   // 2026-11-22 — les services (services.js) : même chemin, aucune migration   // 2026-11-01 (lot 4) : le bilan de chaque joueur contre chaque bouliste, et le jour de sa dernière prime (`BL.solder`) — un champ de plus dans le JSON, aucune migration
+        services: (saved && saved.services) || null,   bains: (saved && saved.bains) || null,   // 2026-12-22 — les records des bains (`BNS.inscrire`), même chemin, aucune migration
+   // 2026-11-22 — les services (services.js) : même chemin, aucune migration   // 2026-11-01 (lot 4) : le bilan de chaque joueur contre chaque bouliste, et le jour de sa dernière prime (`BL.solder`) — un champ de plus dans le JSON, aucune migration
         /* 2026-10-05 — LES BONSHOMMES DE NEIGE (`bonhomme.js`) : un champ de plus dans le JSON
            de `ferme_saves`, comme `townChop`. AUCUNE MIGRATION. `snowRoll` (ce que chacun
            pousse) repart vide : une boule qu'on roulait au moment de la sauvegarde est perdue. */
@@ -4396,7 +4518,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       decor: E.migrateDecor(payload.decor), // zip 251
       crafts: E.migrateCrafts(payload.crafts), craftStock: E.migrateCraftStock(payload.craftStock), // zip 252
       townChop: payload.townChop || {}, // zip 426
-      rinkRec: payload.rinkRec || null, rink: payload.rink || null, boulo: payload.boulo || null, bouloBilan: payload.bouloBilan || {}, services: payload.services || null,   // 2026-10-05 (nuit) : la patinoire
+      rinkRec: payload.rinkRec || null, rink: payload.rink || null, boulo: payload.boulo || null, bouloBilan: payload.bouloBilan || {}, services: payload.services || null, bains: payload.bains || null,   // 2026-10-05 (nuit) : la patinoire
       snowmen: BN.normalizeSnowmen(payload.snowmen), snowRoll: payload.snowRoll || {},   // 2026-10-05
       wardrobe: payload.wardrobe || {},  // zip 427
       homes: HM.migrateHomes(payload.homes),   // 2026-10-16 (lot 2a) ; 2026-10-17 : recalées si écrites sur le plan de 7 cases
@@ -4502,13 +4624,26 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     // ------------------------------------------------------------------
     {
       const rawSend = ch.send.bind(ch);
+      /* 2026-12-22 — LES NOUVELLES DES HABITANTS PARTENT GROUPÉES (`LI.makeLot`) : elles attendent un tiers de seconde, ou la première
+         nouvelle urgente qui passe. Un habitant qui démarre 0,35 s plus tard ne se voit pas ; un message jeté par le plafond, si. Un
+         instantané part APRÈS ce qui attendait : reçues derrière lui, ces nouvelles plus vieilles auraient fait refaire un trajet. */
+      const lot = LI.makeLot((payload) => emettre({ type: "broadcast", event: "apply", payload }), (fn, ms) => setTimeout(fn, ms));
       ch.send = (msg, opts) => {
+        if (msg && msg.event === "apply" && msg.payload) {
+          const payload = lot.passe(msg.payload);
+          if (!payload) return Promise.resolve("ok");
+          return emettre(payload === msg.payload ? msg : { ...msg, payload }, opts);
+        }
+        if (msg && msg.event === "snapshot") lot.vide();
+        return emettre(msg, opts);
+      };
+      const emettre = (msg, opts) => {
         const st = netStatsRef.current;
         // Clé lisible : pour un "apply", les champs réellement transportés
         // (c'est ce qui permet de dire QUEL système consomme, pas juste
         // "apply"). Tronqué à 3 champs pour rester lisible.
         const key = (msg && msg.event === "apply" && msg.payload)
-          ? "apply:" + Object.keys(msg.payload).filter(k => k !== "hostNow").slice(0, 3).join("+")
+          ? "apply:" + (msg.payload.lot ? "lot de " + msg.payload.lot.length : Object.keys(msg.payload).filter(k => k !== "hostNow").slice(0, 3).join("+"))
           : ((msg && msg.event) || "?");
         st.sent++;
         st.byKey[key] = (st.byKey[key] || 0) + 1;
@@ -4631,7 +4766,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     ch.on("broadcast", { event: "leave" }, ({ payload }) => {
       if (payload.id === me.id) return;
       const r = playersRef.current.get(payload.id);
-      playersRef.current.delete(payload.id);
+      playersRef.current.delete(payload.id); LI.oublie(liaisonRef.current, payload.id);
       petFollowRef.current.delete(payload.id); // zip 247: libère l'état de suivi des pets du partant
       petZoneRef.current.delete(payload.id); petRidingPrevRef.current.delete(payload.id); // chantier "pets à cheval"
       petIdleRef.current.delete(payload.id);   // zip 388
@@ -4732,7 +4867,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       r.gender = payload.gender; r.outfit = payload.outfit; r.name = payload.name; r.sleeping = !!payload.sleeping;
       r.torch = !!payload.torch; r.fishing = !!payload.fishing; r.zone = payload.zone || "farm";
       r.starFocus = payload.starFocus || null;
-      r.bp = payload.bp | 0;   // 2026-10-31 — la posture d'un bouliste au cercle (`bouloPoseOf`)   // hors-zip — le focus personnel de CE camarade, pour l'indice discret de chevauchement
+      /* ⚠️ 2026-12-22 — LA TENUE VOYAGEAIT DEPUIS LE 427 (`pub.look`) ET PERSONNE NE LA LISAIT : les vêtements de Garfield et les coupes du
+         salon ne se voyaient que chez celui qui les porte. Trouvé en regardant plonger une invitée tout habillée. Même faute que `sit`, ci-dessous. */
+      r.look = typeof payload.look === "string" && payload.look.length < 160 ? payload.look : null;
+      r.bp = payload.bp | 0;   r.ba = Array.isArray(payload.ba) ? payload.ba : null; r.baT = performance.now();   // 2026-12-22 — son geste aux bains (`bainsJeu.js`), daté ici   // 2026-10-31 — la posture d'un bouliste au cercle (`bouloPoseOf`)   // hors-zip — le focus personnel de CE camarade, pour l'indice discret de chevauchement
       /* ⚠️ ZIP SUIVANT — L'ASSISE ÉTAIT ÉMISE ET JAMAIS LUE. `pubMe` pose
          `pub.sit = [x, y, place]` depuis le 428 (« à deux, personne n'aurait
          jamais vu personne s'asseoir », dit sa note) — mais ce handler ne la
@@ -4774,6 +4912,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     // joueur simplement parce qu'il ne bouge pas.
     ch.on("broadcast", { event: "ping" }, ({ payload }) => {
       if (!payload || payload.id === me.id) return;
+      // 2026-12-22 — le délai : l'écho de mon dernier signal (`LI.onPing`). Un nouveau venu, ou quelqu'un qui regarde le panneau (`o`),
+      // reçoit le mien tout de suite, une fois : sans quoi la première mesure demanderait jusqu'à quarante secondes.
+      LI.onPing(liaisonRef.current, payload, performance.now());
+      if ((payload.o || !(payload.e && payload.e[me.id])) && performance.now() - pingAtRef.current > 2500) sendPing();
       const r = playersRef.current.get(payload.id);
       if (r) r.lastSeenAt = Date.now();
       // Volontairement PAS de ensureRemote ici : un ping seul ne porte ni nom
@@ -4792,7 +4934,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       else announceMe();
     });
     ch.on("broadcast", { event: "req" }, ({ payload }) => { if (isHost) hostHandleReq(payload); });
-    ch.on("broadcast", { event: "apply" }, ({ payload }) => applyDeltas(payload));
+    ch.on("broadcast", { event: "apply" }, ({ payload }) => LI.applyLot(payload, applyDeltas, (e) => console.error("[FERME] une nouvelle du lot a échoué, les autres passent.", e)));
     ch.on("broadcast", { event: "newday" }, ({ payload }) => applyNewDay(payload));
     ch.on("broadcast", { event: "chat" }, ({ payload }) => addChat(payload.from, payload.msg));
     /* ╔══════════════════════════════════════════════════════════════════════
@@ -4885,15 +5027,17 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const PLAYER_TTL_MS = 60000; // 3 pings manqués avant de conclure à une absence
     const ping = setInterval(() => {
       if (!channelReadyRef.current || !joinedRef.current) return;
-      channelRef.current?.send({ type: "broadcast", event: "ping", payload: { id: me.id } });
+      sendPing();
     }, PING_MS);
     const sweep = setInterval(() => {
       const now = Date.now();
       let removed = false;
+      if (liaisonOpenRef.current && playersRef.current.size && performance.now() - pingAtRef.current > 3000) sendPing();   // le panneau est ouvert
+      predExpire();
       for (const [id, p] of playersRef.current) {
         if (!p) continue;
         if (now - (p.lastSeenAt || 0) > PLAYER_TTL_MS) {
-          playersRef.current.delete(id);
+          playersRef.current.delete(id); LI.oublie(liaisonRef.current, id);
           petFollowRef.current.delete(id); petZoneRef.current.delete(id); petRidingPrevRef.current.delete(id); petIdleRef.current.delete(id);
           removed = true;
         }
@@ -5068,7 +5212,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          à l'autre (leçon des vergers, zip 398). */
       townChop: s.townChop || {},
       bushTrim: s.bushTrim || {},
-      rinkRec: s.rinkRec || null, rink: s.rink || null, boulo: s.boulo || null, bouloBilan: s.bouloBilan || {}, services: s.services || null,   // 2026-11-01 (lot 4) : le bilan contre les boulistes (sauvegardé : `persistFarm` écrit cet instantané)
+      rinkRec: s.rinkRec || null, rink: s.rink || null, boulo: s.boulo || null, bouloBilan: s.bouloBilan || {}, services: s.services || null, bains: s.bains || null,   // 2026-11-01 (lot 4) : le bilan contre les boulistes (sauvegardé : `persistFarm` écrit cet instantané)
         // 2026-10-31 : les parties de boules, pour un arrivant (une sauvegarde rechargée les oublie)   // 2026-10-05 (nuit) : records persistés ; la session voyage avec l'instantané (un arrivant la voit)
       rinkIce: iceSnapshot(),   // 2026-10-06 : l'usure de la glace et l'âge de la passe, pour un arrivant (jamais relus au chargement d'une sauvegarde)
       // 2026-10-05 : les bonshommes de neige, par le même chemin (et ce que chacun pousse, pour un invité qui arrive).
@@ -5446,6 +5590,16 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       dirtyRef.current = true;
       hostFlushOut(out, f, null);
       return;
+    }
+    /* 2026-12-22 — LES BAINS : un résultat (l'hôte tient les records, `BNS.inscrire`) ou le départ commun d'une course (il le relaie tel quel :
+       chacun compte ses trois secondes chez soi, aucune horloge ne traverse). Rien d'autre ne passe par lui : nager se voit dans `pos`. */
+    if (req.kind === "bains") {
+      if (req.act === "top") { out.bainsTop = (Array.isArray(req.ids) ? req.ids : []).slice(0, 6).map(String); hostFlushOut(out, f, null); return; }
+      const e = String(req.e || ""), v = +req.v; if (req.act !== "note" || !BNS.EPREUVES.includes(e) || !BNS.plausible(e, v)) return;
+      const r = BNS.inscrire(s.bains, e, f.id, f.name, v); if (r.rang) { s.bains = r.b; out.state = shareState(); dirtyRef.current = true; }
+      out.bainsNote = { id: f.id, n: f.name, e, v: Math.round(v * 100) / 100, rang: r.rang };
+      if (r.rang === 1) broadcastChat("🏊", L.bains.recordChat(f.name, e, e === "plongeon" ? v.toFixed(1) : BNS.chrono(v)));
+      hostFlushOut(out, f, null); return;
     }
     if (req.kind === "devPersoStyle") {
       if (!PERSO_STYLES.includes(req.style) || req.style === (s.persoStyle || "simple")) return;
@@ -6745,8 +6899,18 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const r = E.resolveUseSalve(f);
       if (r.invChanged) out.farmer = { id: f.id, energy: f.energy, tools: f.tools, inv: f.inv };
       if (r.toast) out.toast = { id: f.id, key: r.toast };
+    } else if (req.kind === "cellAsk") {
+      // 2026-12-22 — un invité n'est plus sûr d'une case (une réponse perdue) : on la lui redit, sol, objet et culture.
+      const i = req.i | 0;
+      if (i >= 0 && i < w.ground.length) {
+        const c = w.crops.get(i);
+        out.tiles.push({ i, g: w.ground[i], o: w.objects[i], hp: w.objHp.get(i) });
+        out.crops.push({ i, c: c ? { t: c.t, n: c.n || 1, bankedMs: c.bankedMs, wateredAt: c.wateredAt } : null });
+      }
     } else if (req.kind === "act") {
       const r = E.resolveAct(w, f, req);
+      // 2026-12-22 — le numéro du geste revient à l'invité, accepté ou refusé (`prediction.js`)
+      if (req.aq) out.ack = { id: f.id, n: req.aq | 0, ok: !!(r.invChanged || r.fx.length || r.tiles.length || r.cropTiles.length) };
       for (const i of r.tiles) { recordTileOverride(i); out.tiles.push({ i, g: w.ground[i], o: w.objects[i], hp: w.objHp.get(i) }); }
       for (const i of r.cropTiles) { const c = w.crops.get(i); out.crops.push({ i, c: c ? { t: c.t, n: c.n || 1, bankedMs: c.bankedMs, wateredAt: c.wateredAt } : null }); }
       out.fx = r.fx;
@@ -10459,7 +10623,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
      un scalaire partagé qui change rarement. Un canal à lui coûterait un
      `send` de plus par changement (§3 : seul le NOMBRE de send est facturé),
      un champ de plus à réconcilier, et un point de divergence de plus. */
-  function shareState() { const s = sharedRef.current; return { money: s.money, day: s.day, dayStartAt: s.dayStartAt, totalEarned: s.totalEarned, forcedWorld: s.forcedWorld || null, churchCandles: s.churchCandles | 0, forcedWeather: s.forcedWeather || null, forcedSeason: s.forcedSeason || null, forcedSeasonP: s.forcedSeasonP == null ? null : s.forcedSeasonP, persoStyle: s.persoStyle || null, services: s.services || null }; }
+  function shareState() { const s = sharedRef.current; return { money: s.money, day: s.day, dayStartAt: s.dayStartAt, totalEarned: s.totalEarned, forcedWorld: s.forcedWorld || null, churchCandles: s.churchCandles | 0, forcedWeather: s.forcedWeather || null, forcedSeason: s.forcedSeason || null, forcedSeasonP: s.forcedSeasonP == null ? null : s.forcedSeasonP, persoStyle: s.persoStyle || null, services: s.services || null, bains: s.bains || null }; }
   function toolName(k) { return (lang === "en" ? C.TOOL_NAMES_EN : C.TOOL_NAMES)[k]; }
 
   // -------- Tous : application des deltas reçus --------
@@ -10473,6 +10637,14 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        il n'y a rien à annoncer au retour. */
     if (p.hostActivity === "hidden" && !isHost) pushToast(L.star.net.hostAway);
     const w = worldRef.current;
+    /* 2026-12-22 — chez l'invité, les cases où un de ses gestes attend sa réponse sont tenues par la prédiction ; le reste passe comme
+       avant. ⚠️ `p` est RECOPIÉ, jamais modifié : c'est l'objet du réseau. */
+    if (!isHost && w && (p.tiles || p.crops || p.ack)) {
+      const q = PRD.recevoir(predRef.current, w, p, me.id);
+      p = { ...p, tiles: q.tiles, crops: q.crops, fx: q.fx };
+      if (q.change) minimapDirtyRef.current = true;
+      for (const i of q.demander) askCell(i);
+    }
     if (w && p.tiles) for (const tl of p.tiles) {
       w.ground[idxOf(E.xOf(tl.i), E.yOf(tl.i))] = tl.g; w.objects[tl.i] = tl.o;
       if (tl.o === C.O_NONE) w.objHp.delete(tl.i);
@@ -10640,7 +10812,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     // le moteur à jour ; le changement d'index qui en découle est ensuite
     // ramassé par la détection de rotation déjà en place (passageAppliedIdxRef),
     // qui purge les breloques, les monstres et le cache de carte toute seule.
-    if (p.state) { const s = sharedRef.current; s.money = p.state.money; s.day = p.state.day; s.dayStartAt = p.state.dayStartAt; s.totalEarned = p.state.totalEarned; applyForcedWorld(p.state.forcedWorld); applyForcedSky(p.state.forcedWeather, p.state.forcedSeason, p.state.forcedSeasonP); if ("persoStyle" in p.state) applyPersoStyle(p.state.persoStyle); if ("services" in p.state) s.services = p.state.services; if (typeof p.state.churchCandles === "number") s.churchCandles = p.state.churchCandles; setHud(h => ({ ...h, money: s.money, day: s.day })); }
+    if (p.state) { const s = sharedRef.current; s.money = p.state.money; s.day = p.state.day; s.dayStartAt = p.state.dayStartAt; s.totalEarned = p.state.totalEarned; applyForcedWorld(p.state.forcedWorld); applyForcedSky(p.state.forcedWeather, p.state.forcedSeason, p.state.forcedSeasonP); if ("persoStyle" in p.state) applyPersoStyle(p.state.persoStyle); if ("services" in p.state) s.services = p.state.services; if ("bains" in p.state) s.bains = p.state.bains; if (typeof p.state.churchCandles === "number") s.churchCandles = p.state.churchCandles; setHud(h => ({ ...h, money: s.money, day: s.day })); }
     // 2026-10-04 — leurs patins, pour la pose qu'on leur voit sur la glace (`remoteHasSkates`).
     if (p.farmer && p.farmer.id !== me.id && p.farmer.inv) {
       const rs = playersRef.current.get(p.farmer.id);
@@ -10754,6 +10926,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (p.joy) exprEvent(p.joy, "joie");
     if (p.horses) { sharedRef.current.horses = p.horses; syncBuildings(); }
     if (p.boat) sharedRef.current.boat = p.boat;   // 2026-08-31 — la barque
+    if (p.bainsTop && bainsRef.current) bainsRef.current.top(p.bainsTop);        // 2026-12-22 — aux bains : le départ d'une course à plusieurs,
+    if (p.bainsNote && bainsRef.current) bainsRef.current.resultat(p.bainsNote);   // et ce que les autres viennent de réussir
     if (p.rinkRec) sharedRef.current.rinkRec = p.rinkRec;   // 2026-10-05 (nuit) — les records de la patinoire
     if (p.rink !== undefined) rinkApply(p.rink || null, p.rinkT || null);   // 2026-10-05 (nuit) — la session de course
     if (p.bouloBilan) sharedRef.current.bouloBilan = p.bouloBilan;   // 2026-11-01 (lot 4) — le bilan contre les boulistes (avant la session : la fin de partie le lit)
@@ -11712,6 +11886,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     pendingSkinRef.current = mySkinRec().skin === undefined ? skinPick : null;
     doJoinWith((nameVal || "Fermier").trim().slice(0, 14) || "Fermier", gender, myOutfit); }
   /* Le parvis d'un bâtiment civique (tribunal, mairie, église), en ville : là où l'on ressort. `bkey` = `COURT_FLOORS[].bld`. */
+  const bainsDevant = () => ({ x: PI.PORTE.x + PI.PORTE.w / 2 - C.BODY_CX, y: PI.PORTE.y + PI.PORTE.h + 0.8 });   // 2026-12-22 — devant la porte des bains, en ville
   function civicParvisPos(bkey) {
     const b = bkey === "hall" ? C.TOWN_HALL : bkey === "church" ? C.TOWN_CHURCH : C.TOWN_COURT;
     return { x: b.x + b.w / 2, y: b.y + b.h + 2 };
@@ -11754,6 +11929,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     }
     if (p.z === "town") return townAt(p.x, p.y);
     if (p.z === "court") { const pv = civicParvisPos(E.courtBuildingOf(p.y).key); return townAt(pv.x, pv.y); }
+    if (p.z === "bains") { const d = bainsDevant(); return townAt(d.x, d.y); }   // 2026-12-22 — on rouvre devant la porte des bains
     if (p.z === "home") {
       const loc = HM.homeFootLocal(p.x, p.y), door = homeDoorTownPos(loc.slot);
       if (loc.slot >= 0 && loc.slot === homeSlotOfId(me.id) && canStandHomeAt(p.x, p.y) && !HM.homeInStair(HM.PLAN_ETROITE, loc.lx, loc.ly)) {
@@ -11928,8 +12104,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        de plus, et le destinataire n'a rien à réconcilier — la chaîne EST la
        clé de cache de la feuille de sprite (voir S.getChar). Omise quand rien
        n'est porté, donc invisible pour la quasi-totalité des paquets. */
-    const wlook = wardrobeLookOf(m.id);
+    const auxBains = m.zone === "bains" ? bainsRef.current : null;   // 2026-12-22 — aux bains : le maillot au bout de la tenue (`!n`), et le geste (`ba`)
+    const wlook = auxBains ? auxBains.look(wardrobeLookOf(m.id)) : wardrobeLookOf(m.id);
     if (wlook) pub.look = wlook;
+    if (auxBains) { const ba = auxBains.pub(); if (ba) pub.ba = ba; }
     /* ⚠️ L'ASSISE VOYAGE ICI, dans le paquet qui part déjà, et elle porte la
        CASE DU BANC plutôt qu'un booléen : le destinataire dessine la pose
        alignée sur l'assise, exactement comme pour un résident (voir le champ
@@ -12043,7 +12221,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     /* 2026-11-08 (audit G8) — la lumière du halage change la clé : on hale IMMOBILE, sans elle l'hôte n'apprendrait jamais
        qu'il doit écarter ses créatures (un paquet quand elle s'allume, un quand elle s'éteint). */
     const halo = m && m.zone === "evil" && performance.now() < evilHaloUntilRef.current ? "h" : "";
-    return (m && m.moving ? ("m" + (m.vx || 0).toFixed(1) + "," + (m.vy || 0).toFixed(1)) : "s" + seat) + (tk ? "t" + tk : "") + rk + (bouloMyPosture() ? "b" + bouloMyPosture() : "") + halo + active;
+    return (m && m.moving ? ("m" + (m.vx || 0).toFixed(1) + "," + (m.vy || 0).toFixed(1)) : "s" + seat) + (tk ? "t" + tk : "") + rk + (bouloMyPosture() ? "b" + bouloMyPosture() : "") + halo + (m && m.zone === "bains" && bainsRef.current ? "B" + bainsRef.current.cle() : "") + active;
   }
   /* ⚠️ 2026-10-05 (nuit) — `pubMe` lit `meRef.current` sans garde : appelé avant que le joueur existe
      (un `join` reçu pendant le chargement), il levait une TypeError dans le gestionnaire réseau. Sans
@@ -12337,6 +12515,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       ? (x, y) => { const cw = courtWorldRef.current; return !cw || !api ? true : api.court(cw, x, y); }
       : p.zone === "home"
       ? (x, y) => (!api || !api.home ? true : api.home(x, y))
+      : p.zone === "bains" ? (x, y) => !!p.ba || !BNS.plein(C.footX(x), C.footY(y))   // 2026-12-22 — un geste (la planche, le plot) passe où le pied ne va pas
       : (!p.zone || p.zone === "farm") ? (x, y) => { const w = worldRef.current; return !!w && canStand(w, x, y); } : null;
     if (!collide) return; // zone "evil" : voie de rendu distincte (ex/ey), hors périmètre
     const buf = p.buf;
@@ -12822,7 +13001,26 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     // Le req est de toute facon host-only (les invites l'ignorent) et l'hote
     // diffuse ensuite l'"apply" aux autres depuis hostHandleReq -> inchange.
     if (isHost) { hostHandleReq(full); return; }
+    /* 2026-12-22 — LE GESTE SE VOIT TOUT DE SUITE (`prediction.js`) : la case et ses éclats, joués ici avec le résolveur de l'hôte. Le
+       numéro `aq` revient dans sa réponse (`ack`), qui confirme ou défait. Le sac, l'énergie et l'or attendent l'hôte, toujours. */
+    if (full.kind === "act" && AJOUTS.predict && worldRef.current && !isInjured()) {
+      try {
+        const g = PRD.predire(predRef.current, worldRef.current, { energy: energyRef.current, tools: toolsRef.current, inv: invRef.current }, full, performance.now());
+        if (g) { full.aq = g.n; if (g.tuile) minimapDirtyRef.current = true; for (const q of g.fx) spawnFx(q); }
+      } catch (e) { console.error("[FERME] geste non prédit (l'hôte répondra)", e); }
+    }
     channelRef.current?.send({ type: "broadcast", event: "req", payload: full });
+  }
+  /* Les gestes restés sans réponse (un message perdu) : la case est rendue, et on demande à l'hôte ce qu'il en est. */
+  function predExpire() {
+    if (isHost || !worldRef.current) return;
+    for (const i of PRD.expirer(predRef.current, performance.now())) { minimapDirtyRef.current = true; askCell(i); }
+  }
+  function askCell(i) { channelRef.current?.send({ type: "broadcast", event: "req", payload: { kind: "cellAsk", i, id: me.id, name: meRef.current && meRef.current.name } }); }
+  /* Le signal de présence, avec de quoi mesurer le délai (`liaison.js`). `o` : mon panneau est ouvert, réponds-moi vite. */
+  function sendPing() {
+    pingAtRef.current = performance.now();
+    channelRef.current?.send({ type: "broadcast", event: "ping", payload: { id: me.id, h: isHost ? 1 : 0, ...(liaisonOpenRef.current ? { o: 1 } : null), ...LI.pingPayload(liaisonRef.current, pingAtRef.current) } });
   }
   function isInjured() { return Date.now() < injuredUntilRef.current; }
   function doAction() {
@@ -12859,7 +13057,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        outil inutile.
        ⚠️ Le tribunal, lui, ne reçoit AUCUN outil : on n'abat pas une colonne.
        2026-10-16 : la maison non plus (on n'abat pas sa cloison). */
-    if (m.zone === "court" || m.zone === "home") return;
+    if (m.zone === "court" || m.zone === "home" || m.zone === "bains") return;
     if (m.zone === "town") {
       /* ⚠️ ASSIS, ESPACE JETTE DU PAIN — et c'est en TÊTE de la branche ville
          parce que la suite exige une hache : sans ce retour, un joueur assis
@@ -14538,6 +14736,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     }
   }
   /* LA VUE DE L'ÉCRAN DE LA PARTIE (`BouloHud`, ~20 images/s). */
+  function bainsVMGet() { return bainsRef.current ? bainsRef.current.vm() : null; }   // 2026-12-22
+  function bainsAct(k, v) { if (bainsRef.current) bainsRef.current.act(k, v); }
   function bouloVMGet() {
     const R = bouloRef.current, nowP = performance.now(), m = meRef.current;
     if (!m || m.zone !== "town") return null;
@@ -15007,7 +15207,21 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     return vm;
   }
   raceVMRef.current = raceVM;
+  /* La vue de la liaison : pour un invité, le délai vers l'hôte (celui de ses actions) ; pour l'hôte, le plus long des invités. */
+  liaisonVMRef.current = () => {
+    const LL = liaisonRef.current, autres = [...playersRef.current.values()].filter((p) => p && p.id);
+    if (!autres.length) return null;
+    const list = autres.map((p) => ({ id: p.id, name: p.name || "?", ms: LI.delai(LL, p.id), host: !isHost && LL.hote === p.id }));
+    const hote = isHost ? me.id : LL.hote, mien = isHost ? list.reduce((a, p) => (p.ms != null && (a == null || p.ms > a) ? p.ms : a), null) : LI.delai(LL, hote);
+    const b = hote ? LI.meilleurHote(LL, hote, [me.id, ...autres.map((p) => p.id)]) : null;
+    return { isHost, ms: mien, q: LI.qualite(mien), list, best: b ? { ...b, name: b.id === me.id ? L.liaison.you : (autres.find((p) => p.id === b.id) || {}).name || "?", me: b.id === me.id } : null };
+  };
   skateHelpVMRef.current = () => {
+    /* 2026-12-22 : hors du park et de la patinoire, le « ? » dit les touches du jeu (il remplace les deux lignes de texte du bas). Au doigt,
+       rien : il n'y a pas de touche à nommer. */
+    return skateHelpVM() || (touchUiRef.current || rideRef.current ? null : { show: true, help: "farm" });
+  };
+  function skateHelpVM() {
     const m = meRef.current, tw = townWorldRef.current;
     if (!m || (m.zone || "farm") !== "town" || !tw) return null;
     /* 2026-10-14 — LE « ? » DU PARK (Guillaume : « les commandes pour les figures doivent être accessibles, bouton interactif discret
@@ -15031,7 +15245,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const R = C.TOWN_RINK, fx = C.footX(m.x), fy = C.footY(m.y), M = 9;
     const near = fx >= R.x0 - M && fx <= R.x1 + 1 + M && fy >= R.y0 - M && fy <= R.y1 + 1 + M;
     return near || E.skatesActive(invRef.current, Date.now()) ? { show: true, help: "rink" } : null;
-  };
+  }
   /* Les AUTRES coureurs (joueurs inscrits, en ville, et résidents), pour l'aspiration et le classement. */
   function rinkOthersPos() {
     const rk = sharedRef.current.rink, me = meRef.current, out = rinkBotPos();
@@ -17517,6 +17731,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       candles: s.churchCandles | 0,
       medal, medalDay: medal ? medal.day : null,
       ads: boardAdsNow().length,
+      piscine: { etape: PI.etapeA(Date.now()), dodos: PI.dodosA(Date.now()), une: Date.now() - PI.CALENDRIER.annonce < 2 * PI.JOUR ? "piscineAnnonce" : Date.now() >= PI.CALENDRIER.ouverture && Date.now() < PI.CALENDRIER.ouverture + 2 * PI.JOUR ? "piscineOuverte" : null },
     };
   }
 
@@ -18553,7 +18768,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   function devBackToNormal() {
     snowDevRef.current = { depth: null, trees: null, ice: null, lake: null };
     setSnowDevUi({ depth: null, trees: null, ice: null, lake: null });
-    parkDevReset();
+    parkDevReset(); PISCINE_DEV.etape = null;
     perfDevSet(null);
     PERF.show = /[?&]perf=1/.test(window.location.search || "");   // le compteur revient à ce que l'adresse demande (`?perf=1`), pas à « toujours éteint »
     setParkDevUi(n => n + 1);
@@ -19772,6 +19987,15 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (zoneTransRef.current.active) return;
     zoneTransRef.current = { active: true, t0: performance.now(), toEvil: false, swapped: false, dest: "townFromHome" };
   }
+  /* 2026-12-22 — LES BAINS MUNICIPAUX (`bainsJeu.js`) : la même machinerie de fondu ; dedans, le module a la main. */
+  function enterBains() {
+    if (zoneTransRef.current.active || !bainsRef.current) return;
+    zoneTransRef.current = { active: true, t0: performance.now(), toEvil: false, swapped: false, dest: "bains" };
+  }
+  function leaveBains() {
+    if (zoneTransRef.current.active) return;
+    zoneTransRef.current = { active: true, t0: performance.now(), toEvil: false, swapped: false, dest: "townFromBains" };
+  }
   /* 2026-10-16 (lot 2a) — QUI HABITE OÙ : le rang d'un fermier parmi les
      fermiers triés est le rang de sa parcelle (`townHouseOwners`), et l'inverse. */
   function homeIds() { return Object.keys(farmersRef.current || {}).sort(); }
@@ -19982,6 +20206,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
             if (ground) { m.x = ground.x + 0.5; m.y = ground.y + 0.5; }
             else { m.x = C.EVIL_SPAWN.x; m.y = C.EVIL_SPAWN.y; }
           }
+        } else if (dk === "townBains") {   // 2026-12-22 — dans la piscine, même avant son ouverture ; on ressort devant sa porte
+          if (wasFarm) { m.farmX = m.x; m.farmY = m.y; }
+          if (!townWorldRef.current) townWorldRef.current = getTownWorldCached(E);
+          const d0 = bainsDevant(), q0 = nearestStart((x, y) => townCanStand(townWorldRef.current, x, y), d0.x, d0.y) || d0; m.townX = q0.x; m.townY = q0.y;
+          if (bainsRef.current) bainsRef.current.entrer();
         } else if (((C.DEV_TELEPORTS.find(d => d.key === dk) || {}).zone) === "town") {
           /* ⚠️⚠️ ZIP 446 — UNE JOINTURE, PLUS UNE LISTE. Cette ligne énumérait
              sept clés à la main, et c'est exactement le défaut n°1 du 444 :
@@ -20002,7 +20231,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
              ⚠️ On se pose DEVANT (au sud de) chaque monument, pas dessus : leur
              emprise est bloquante, et arriver à l'intérieur d'un bâtiment
              coincerait le joueur — la même précaution que DEV_BRIDGE_OFFSET. */
-          if (dk === "townPlaza") { m.x = C.TOWN_FOUNTAIN.x; m.y = C.TOWN_FOUNTAIN.y + 3; }
+          if (dk === "townPool") { m.x = PI.LIEU.x + 11; m.y = PI.PARVIS.y + 5.4; }
+          else if (dk === "townPlaza") { m.x = C.TOWN_FOUNTAIN.x; m.y = C.TOWN_FOUNTAIN.y + 3; }
           /* 2026-10-12 — le skatepark (son entrée est, sur le dallage) et l'allée de l'est d'où l'on regarde le chantier (au nord du
              chalet des patins). Dérivés du plan du park (`SPK.PARK`), jamais recopiés. */
           else if (dk === "townPark") { m.x = SPK.PARK.x0 + SPK.PARK.w - 1.2 - C.BODY_CX; m.y = SPK.PARK.y0 + SPK.EAST_GATE.v0 + 1.5 - C.BODY_FY; }
@@ -20193,6 +20423,13 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         pushToast(L.homeEnterToast);
         /* 2026-10-18 (lot 2b) — les cartons livrés devant la porte entrent avec leur propriétaire (une `req`, seulement s'il y en a). */
         if (zt.slot === homeSlotOfId(me.id) && HM.homeCartons(HM.homeOf(sharedRef.current.homes, me.id)).some((c) => c.d <= (sharedRef.current.day | 0) && !c.i)) sendReq({ kind: "homeCartonsIn" });
+      } else if (zt.dest === "bains") {
+        m.townX = m.x; m.townY = m.y; m.sitOn = null; m.seat = 0;
+        if (bainsRef.current) { bainsRef.current.entrer(); sendPos(); pushToast(L.bains.bienvenue); }
+      } else if (zt.dest === "townFromBains") {
+        const d0 = bainsDevant(); m.zone = "town"; m.sitOn = null; m.seat = 0;
+        m.x = (typeof m.townX === "number" ? m.townX : d0.x); m.y = (typeof m.townY === "number" ? m.townY : d0.y);
+        m.dir = 0; m.moving = false; if (bainsRef.current) bainsRef.current.sortir(); sendPos(); pushToast(L.bains.dehors);
       } else if (zt.dest === "townFromHome") {
         m.zone = "town";
         m.sitOn = null; m.seat = 0; m.homeSeatFrom = null;   // 2026-10-22 (lot 4) : `sitOn` d'une maison ({ x: u, y: −1 }) n'est pas un banc
@@ -20252,7 +20489,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   function checkWalkOverPassage() {
     if (zoneTransRef.current.active) return; // pas de nouveau déclenchement pendant une transition en cours
     const m = meRef.current;
-    if (m.zone === "town" || m.zone === "court" || m.zone === "home") return; // zip 234: Valley Town rides back via E at the sign, never by walk-over (its coords would collide with farm passage math). Zip 426 : idem à l'intérieur du tribunal — ses coordonnées sont celles d'une TROISIÈME carte.
+    if (m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains") return; // zip 234: Valley Town rides back via E at the sign, never by walk-over (its coords would collide with farm passage math). Zip 426 : idem à l'intérieur du tribunal — ses coordonnées sont celles d'une TROISIÈME carte.
     const tx = Math.floor(m.x + 0.5), ty = Math.floor(m.y + 0.5);
     if (m.zone === "evil") {
       const ew = evilWorldRef.current; if (!ew) return;
@@ -20296,7 +20533,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   // -------- Téléport maison (nouveauté) --------
   function teleportHome() {
     const m = meRef.current; if (!m) return;
-    if (m.zone === "evil" || m.zone === "town" || m.zone === "court" || m.zone === "home") { pushToast(L.homeBlockedToast); return; } // zip 234: teleporting home from Valley Town would desync zone/coords — ride the train back instead (zip 426 : et depuis le tribunal, il faut d'abord ressortir)
+    if (m.zone === "evil" || m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains") { pushToast(L.homeBlockedToast); return; } // zip 234: teleporting home from Valley Town would desync zone/coords — ride the train back instead (zip 426 : et depuis le tribunal, il faut d'abord ressortir)
     m.x = C.SPAWN.x; m.y = C.SPAWN.y; m.moving = false;
     sendPos();
     pushToast(L.homeToast);
@@ -20558,6 +20795,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       // 2026-10-16 (lot 2a) — chez soi, B ouvre le mode déco ; dedans, ses touches passent avant tout le reste.
       if (meRef.current && meRef.current.zone === "home" && homeDecoKey(e)) { e.preventDefault(); return; }
       // 2026-10-31 — EN PARTIE DE BOULES, le clavier vise d'abord (`bouloKey`) : les gestes, la donnée, la jauge ; on ne marche pas.
+      if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "bains" && bainsRef.current && bainsRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-22 — nager, sauter, se grouper
       if (!devMenuOpenRef.current && bouloKey(e)) { e.preventDefault(); return; }
       keysRef.current[e.code] = true;
       if (e.code >= "Digit1" && e.code <= "Digit9") {
@@ -20700,7 +20938,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         if (evilHaulRef.current && evilHaulRef.current.phase !== "won") { evilHaulRef.current = null; setEvilHaulActive(false); }
       }
     }
-    function onKeyUp(e) { keysRef.current[e.code] = false; }
+    function onKeyUp(e) { keysRef.current[e.code] = false; if (meRef.current && meRef.current.zone === "bains" && bainsRef.current) bainsRef.current.touche(e.code, false); }
     function onMove(e) { mouseRef.current.x = e.clientX; mouseRef.current.y = e.clientY; }
     function onDown(e) {
       // 2026-10-16 (lot 2a) — en mode déco, le clic prend, pose ou choisit une pièce ; le clic droit tourne.
@@ -20896,7 +21134,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          de cette boucle, exactement comme elle l'est déjà pour la ville et le
          tribunal plus bas (eux n'ont jamais eu ce défaut : leur bloc vient
          APRÈS cette ligne, pas avant). */
-      if (actAnimRef.current > 0 && (m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "evil")) actAnimRef.current -= dt;
+      if (actAnimRef.current > 0 && (m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "evil")) actAnimRef.current -= dt;
       if (m.zone === "evil") {
         updateRunAmbush(dt); // zip 375 : embuscade locale de la jetée
         // Zip 425 : c'est ICI que se joue l'essentiel du gain — les cinq
@@ -20971,6 +21209,14 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         drawHomeFrame(now, dt);
         const faH = zoneFadeAlpha();
         if (faH > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "black"; ctx.globalAlpha = faH; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
+        drawStarOverlay(now);
+        return;
+      }
+      if (m.zone === "bains") {   // 2026-12-22 — les bains municipaux : `bainsJeu.js` peint la salle entière
+        if (overlayUp || !bainsRef.current) return;
+        bainsRef.current.frame(now, dt);
+        const faB = zoneFadeAlpha();
+        if (faB > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "black"; ctx.globalAlpha = faB; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
         drawStarOverlay(now);
         return;
       }
@@ -21678,7 +21924,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         if (!inMap(x, y)) continue;
         const o = w.objects[idxOf(x, y)];
         if (o === C.O_TREE || o === C.O_TREE2) {
-          const _se = E.seasonOf().key; const img = o === C.O_TREE ? (_se === "autumn" ? sprites.oakAutumn : _se === "spring" ? sprites.oakSpring : sprites.oak) : (_se === "autumn" ? sprites.pineAutumn : _se === "spring" ? sprites.pineSpring : sprites.pine);
+          const _se = E.seasonOf().key; const img = o === C.O_TREE ? (_se === "autumn" ? sprites.oakAutumn : _se === "spring" ? sprites.oakSpring : sprites.oak) : sprites.pine;
           /* 2026-09-29 — la neige dans ses branches : la charge du manteau (`tl` pour le
              chêne, `tc` pour le pin, qui la garde plus longtemps), décalée par arbre. */
           const load = fSnowF ? (o === C.O_TREE2 ? fSnowPk.tc : fSnowPk.tl) : 0, jit = (NG.h32(x, y, 7) % 100) / 100;
@@ -24315,6 +24561,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       // `drawChurchBitmap` pose le pied du dessin sur `(b.y + b.h) × T`, soulevé par `elAt(b.x, b.y + b.h - 1)`
       return monumentHeadroom(m, b, SB.dispH * SB.grow, { x: b.x, y: b.y + b.h - 1 }, C.TOWN_ZOOM_HEADROOM_TALL, 6);
     }
+    function poolHeadroom(m) { return monumentHeadroom(m, { x: PI.LIEU.x, y: PI.LIEU.y, w: PI.LIEU.w, h: PI.LIEU.h }, C.TOWN_BITMAPS.piscine6.cadre[1] * T, { x: PI.LIEU.x, y: PI.SUD }, 0.08, 6); }   // 2026-12-22
     function townZoomTarget(m) {
       if (!m) return { zoom: manualZoomRef.current, headroom: 0 };
       /* Les lieux qui MÉRITENT d'être vus en entier. ⚠️ LA LISTE EST DÉRIVÉE
@@ -24336,6 +24583,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       for (const spec of [
         { b: C.TOWN_COURT, headroom: courtHeadroom },   // calculé, pas constant — voir courtHeadroom
         { b: C.TOWN_HALL },
+        { b: PI.ZONE_VUE, headroom: poolHeadroom },     // 2026-12-22 : la piscine et son panneau
         { b: C.TOWN_CHURCH, headroom: churchHeadroom }, // 0,17 en plancher, calculé au-delà — voir monumentHeadroom
         { b: C.TOWN_BOUTIQUE }, { b: C.TOWN_SALON },
         { b: C.TOWN_BELVEDERE }, { b: C.TOWN_PLAZA }, { b: C.TOWN_PIER },
@@ -24385,14 +24633,16 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          les deux cartes. Deux écritures auraient donné la pire des ambiguïtés —
          « la scène est juste à la ferme et fausse en ville ». */
       const sc0 = starCamNow("town");
-      const fx = fc ? m.x + (fc.x - 0.5 - m.x) * fc.k : sc0 ? m.x + (sc0.x - m.x) * sc0.k : m.x;
-      const fy = fc ? m.y + (fc.y - 0.5 - m.y) * fc.k : sc0 ? m.y + (sc0.y - m.y) * sc0.k : m.y;
+      const hk = fc || sc0 ? 0 : hublotK(), hq = hublotRef.current;   // 2026-12-22 — l'œil au hublot : le regard entre dans le chantier, et balaie lentement
+      const hx = hk ? Math.max(PI.LIEU.x + 7, Math.min(PI.LIEU.x + 19, hq.x)) + 3.5 * Math.sin((performance.now() - hq.t0) / 4200) : 0;
+      const fx = fc ? m.x + (fc.x - 0.5 - m.x) * fc.k : sc0 ? m.x + (sc0.x - m.x) * sc0.k : m.x + (hx - 0.5 - m.x) * hk;
+      const fy = fc ? m.y + (fc.y - 0.5 - m.y) * fc.k : sc0 ? m.y + (sc0.y - m.y) * sc0.k : m.y + (PI.SUD - 5.7 - m.y) * hk;
       let cx = (fx + 0.5) * T - vw / 2, cy = (fy + 0.5) * T - vh / 2;
       // Le HEADROOM (voir townZoomTarget) : décale le cadre vers le haut, donc
       // montre plus de ciel/bâtiment au-dessus du joueur et un peu moins de
       // parvis en dessous — jamais l'inverse, jamais une case de plus des
       // deux côtés (rien en cases ne bouge, seul le cadrage RGB le fait).
-      if (!fc) cy -= (townZoomRef.current.h || 0) * vh;
+      if (!fc) cy -= (townZoomRef.current.h || 0) * vh * (1 - hk);
       /* ⚠️ LE RECADRAGE SUR LES BORDS N'EST PLUS INCONDITIONNEL. Dézoomé, la
          vue peut devenir plus LARGE que la carte ; `Math.min(tw.w*T - vw, …)`
          rendrait alors une borne négative et collerait la caméra hors du monde,
@@ -25761,6 +26011,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       // ZIP 434 — le revêtement vit dans fermeArt (§ drawTownRoadTile) pour
       // qu'un banc puisse le REGARDER ; ici on ne garde que le repli.
       else if (g === C.G_PATH) { if (!A.drawTownRoadTile(ctx, sprites, tw, x, y, px, py)) ctx.drawImage(sprites.path, px, py); }
+      else if (tw.pool && g === C.G_PATH_STONE && piscineEtape() < 5 && x >= PI.PARVIS.x && x < PI.PARVIS.x + PI.PARVIS.w && y >= PI.PARVIS.y && y < PI.PARVIS.y + PI.PARVIS.h) A.drawTownGrassTile(ctx, sprites, tw, x, y, px, py);   // le parvis n'est pas encore posé
       else if (g === C.G_PATH_STONE) {
         /* ⚠️⚠️ ZIP 436 — LE DERNIER DAMIER DE 16 px DE LA VILLE EST PARTI
            DANS `fermeArt`. Ce qu'il y avait ici depuis le 425 : `(x + y) % 2`
@@ -26052,6 +26303,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       /* 2026-10-29 — LE BOULODROME (`boulodromeArt.js`) : sa part de la case, cuite par-dessus le gazon (transparente hors des
          pistes et des madriers), SOUS la neige et la pluie, qui le lisent au pixel (`townSnowEnv.bouloAt`). Fixe : il se cuit. */
       if (tw.boulo) BA.drawBouloTile(ctx, x, y, px, py);
+      if (tw.pool) PIA.drawSolTile(ctx, x, y, px, py, piscineEtape(), parkCanvas);   // 2026-12-22 : la terre du chantier de la piscine, puis son parvis (l'étape est dans `sig`)
       /* 2026-10-05 (nuit) — la glace de la patinoire (monde d'hiver) : toute case de son rectangle, au pixel près
          (`A.drawRinkIceTile` ne pose que ce qui est dans l'arrondi — les coins de la bande restent de la pierre). */
       if (dyn && tw.rink && x >= C.TOWN_RINK.x0 && x <= C.TOWN_RINK.x1 && y >= C.TOWN_RINK.y0 && y <= C.TOWN_RINK.y1) {
@@ -26135,7 +26387,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const flag = sprites.townRoad && sprites.townRoad.flag, hc = HD.civicHD.on ? HD.civicHDCost(flag) : null;
       // Le dallage HD se fabrique par atlas, un par cran : seuls ceux du cran courant changent ce qui se peint ici.
       const hdN = hc ? hc.atlases.filter((k) => k.endsWith("-" + zm) || k === "h" + zm || k === "v" + zm).length : -1;
-      const sig = zm + "|" + E.seasonOf().key + "|" + (snowOn ? 1 : 0) + (dynOn ? 1 : 0) + "|" + (HD.civicHD.on ? hdN : "off");
+      const sig = zm + "|" + E.seasonOf().key + "|" + (snowOn ? 1 : 0) + (dynOn ? 1 : 0) + "|" + (HD.civicHD.on ? hdN : "off") + "|" + (tw.pool ? piscineEtape() : 0);
       if (G.tw !== tw || G.sprites !== sprites || G.bake !== bake || G.sig !== sig) townGroundReset(G, tw, sprites, bake, sig, zm, snowOn, dynOn);
       const BW = G.B * T;
       const bx0 = Math.floor(cam.x / BW), bx1 = Math.floor((cam.x + cam.vw - 0.001) / BW);
@@ -26681,7 +26933,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
                sans erreur et sans que rien ne le signale. `A.drawTownTree`
                rend `false` s'il n'a pas d'atlas, et le repli du 232 suit. */
             const fallback = o === C.O_TREE ? (_se === "autumn" ? sprites.oakAutumn : _se === "spring" ? sprites.oakSpring : sprites.oak)
-                                            : (_se === "autumn" ? sprites.pineAutumn : _se === "spring" ? sprites.pineSpring : sprites.pine);
+                                            : sprites.pine;
             /* 2026-09-28 (phase 12a) — l'hiver : la charge de CET arbre, ses
                paquets qui tombent, et le tremblement quand on l'a heurté. */
             let tLoad = null, shakeDx = 0;
@@ -29107,23 +29359,20 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          d'écran scintille pendant un fondu de zoom (la parade de la couture verte, phase 2). */
       const smokeBuf = [], smokeWind = () => wxFrame().wind || 0;
       const drawChimneySmoke = (chims, level) => {
-        const tSec = now / 1000, wk = smokeWind();
+        const tSec = now / 1000, wk = smokeWind(), ga0 = ctx.globalAlpha, sm0 = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = false;
         for (const c of chims) {
           FU.smokePuffs(c.key, level, tSec, wk, smokeBuf);
           for (const q of smokeBuf) {
             const px = Math.round(c.x + q.dx), py = Math.round(c.y - q.dy);
             const g = Math.round(238 - 34 * Math.min(1, q.r / 4.2));
-            ctx.fillStyle = `rgba(${g},${g - 2},${g - 6},${Math.min(0.72, q.a).toFixed(3)})`;
-            if (q.r < 1.7) ctx.fillRect(px, py, 2, 2);                      // une bouffée naissante : un carré de 2 pixels, pas une croix
-            else {
-              const rr = Math.max(2, Math.round(q.r - 0.3));
-              for (let dy = -rr; dy <= rr; dy++) {
-                const hw = Math.floor(Math.sqrt(rr * rr + 0.25 - dy * dy));
-                ctx.fillRect(px - hw, py + dy, 2 * hw + 1, 1);
-              }
-            }
+            const rr = q.r < 1.7 ? 0 : Math.max(2, Math.round(q.r - 0.3));   // 0 : une bouffée naissante, un carré de 2 pixels, pas une croix
+            const cv = smokePuffSprite(rr, g);
+            ctx.globalAlpha = ga0 * Math.min(0.72, q.a);
+            ctx.drawImage(cv, px - rr, py - rr);
           }
         }
+        ctx.globalAlpha = ga0; ctx.imageSmoothingEnabled = sm0;
       };
       const queueTownHouse = (hsn, look, o) => {
         const M = C.TOWN_HOUSE_MODELS[look.model], V = M.variants[look.variant];
@@ -29413,6 +29662,93 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         });
       };
       for (const mk of Object.keys(C.TOWN_SHOP_MODELS)) queueTownShop(mk);
+      /* Un ouvrier à son poste (extrait du chantier de la place le 2026-12-22, pour resservir à la piscine) : la marche ordinaire, ou le geste
+         (`CA.drawWorkerAct`) et la charge portée. `pw` : où est son partenaire. */
+      const dessineOuvrier = (cw, w, pw) => {
+        const sprO = spritesRef.current;
+        const p = { id: "crew-" + cw.id, x: w.x - C.footX(0), y: w.y - C.footY(0), dir: w.dir, moving: w.moving, animT: w.phase * 7, gender: cw.gender, outfit: cw.outfit, look: cw.look, zone: "town" };
+        const special = w.act !== "walk" && w.act !== "stand";
+        if (!special) { drawCharacter(p, false); return; }
+        const sheet = sprO.getChar(cw.gender, cw.outfit, false, false, false, false, false, false, cw.look);
+        const row = w.dir === 0 ? 0 : w.dir === 1 ? 1 : 2, px = Math.round(p.x * T), py = Math.round(p.y * T), frame = w.moving ? Math.floor(w.phase * 7) % 4 : 0;
+        ctx.fillStyle = "rgba(0,0,0,0.25)"; fillPixEllipse(ctx, px + C.CHAR_SPRITE_W / 2, py + C.CHAR_SHADOW_PY, 6, C.CHAR_SHADOW_RY);
+        // 2026-10-23 (lot A) — le geste d'un ouvrier en 32 × 48 : la même pose, rejouée sur la toile ×2 (`drawPoseHD`).
+        const act = (c, sh) => {
+          if (w.dir !== 2) return CA.drawWorkerAct(c, sh, row, px, py, w.act, w.phase, frame);
+          c.save(); c.translate(px + 16, 0); c.scale(-1, 1); const hh = CA.drawWorkerAct(c, sh, row, 0, py, w.act, w.phase, frame); c.restore();
+          return hh ? { x: px + 16 - hh.x, y: hh.y } : hh;
+        };
+        const hdW = persoHdOn() && sprO.getCharHD ? sprO.getCharHD(cw.gender, cw.outfit, cw.look, true, "neutre", true) : null;
+        const hand = hdW ? drawPoseHD(ctx, hdW, sheet, px, py, act) : act(ctx, sheet);
+        // la charge portée : à deux (une feuille entre les deux paires de mains), seul (un panneau de barrière)
+        if (w.act === "carry" && hand) {
+          if (pw && pw.act === "carry") { if (cw.id < w.with) CA.drawCarriedLoad(ctx, hand.x, hand.y, Math.round(pw.x * T), Math.round(pw.y * T) - 25, "sheet"); }
+          else if (!w.with) CA.drawCarriedLoad(ctx, hand.x - 7, hand.y, hand.x + 7, hand.y, "fence");
+        }
+      };
+      /* ╔══════════════════════════════════════════════════════════════════════
+         ║ 2026-12-22 — LA PISCINE MUNICIPALE (`piscine.js`, `piscineArt.js`, `enginsArt.js`) : le bâtiment à son étape, son chantier.
+         ╚══════════════════════════════════════════════════════════════════════
+         Tout se lit sur la DATE (l'étape), l'heure réelle (les gestes : les mêmes chez tous) et l'heure du jeu (les heures de travail) ; rien
+         ne circule. ⚠️ Hors de la vue, rien n'est demandé : une étape pèse un demi-mégaoctet, qu'on ne charge qu'en approchant. */
+      if (tw.pool && x1 >= PI.SITE.x - 3 && x0 <= PI.SITE.x + PI.SITE.w + 2 && yBot >= PI.SUD - 19 && y0 <= PI.SITE.y + PI.SITE.h + 6) {
+        const etP = piscineEtape(), secP = (Date.now() % 86400000) / 1000, zmP = townZoomRef.current.v || manualZoomRef.current, enTravaux = etP < PI.OUVERTE;
+        const pose = (cle, x, y, lit, dessus, avance) => {
+          const B = C.TOWN_BITMAPS[cle];
+          pushE(y * T + (avance || 0), 0, () => {
+            const r = drawScreenExactBitmap(ctx, B, (x + B.cadre[0]) * T + B.disp / 2, (y + B.pied) * T, lit, { snow: roofSnowFrame && roofSnowFrame.cold, wet: facadeWetFrame, foot: y * T });
+            const lueur = r && dessus && dessus(r);   // le panneau rend sa lueur passée par l'affiche
+            if (r && r.glowImg) lightScreenGlow(lueur || r.glowImg, r.left, r.top, r.dw, r.dh, lit);
+          });
+        };
+        const LP = PI.LIEU;
+        pose("piscine" + etP, LP.x, PI.SUD, houseLit, (r) => {
+          if (etP >= 3) lightBuilding(LP.x * T, LP.y * T, (LP.x + LP.w) * T, PI.SUD * T, r.img, r.left, r.top, r.dw, r.dh, true);
+          if (etP >= 4) PIA.drawAiguilles(ctx, r, winTmin);
+        });
+        if (etP >= 5 && houseLit > 0.01) {
+          townWinLights.push({ x: LP.x + 11.2, y: PI.SUD + 1.6, r: 3.4, c: "vitrine", k: 0.62 * houseLit });
+          for (const [dx, r, k] of [[2.5, 2.4, 0.3], [6.3, 2.4, 0.3]]) townWinLights.push({ x: LP.x + dx, y: PI.SUD + 0.7, r, c: "window", k: k * houseLit });
+          for (let k = 0; k < 6; k++) townWinLights.push({ x: LP.x + 14.6 + k * 2.05, y: PI.SUD + 0.6, r: 2.0, c: "bassin", k: 0.42 * houseLit });
+        }
+        if (enTravaux) {
+          const travail = PI.auTravail(winTmin), sonP = { weld: 0, drill: 0, engine: 0, rev: 0, hyd: 0 }, lxP = C.footX(m.x), lyP = C.footY(m.y), loin = (x, y) => Math.max(0, 1 - Math.hypot(x - lxP, y - lyP) / 22) ** 2;
+          // l'enclos, la cabane, le grand panneau
+          const hkP = hublotK(), sousOeil = (r) => hkP > 0.6 && r;   // l'œil au hublot : on est passé DE L'AUTRE CÔTÉ de la clôture et du panneau
+          for (const q of PI.PALISSADE) if (!sousOeil(q.t !== "cote")) pose({ plein: "piscinePlein", hublot: "piscineHublot", cote: "piscineCote", portail: "piscinePortail" }[q.t], q.x, q.y, 0);
+          const cabLit = houseLit * (winTmin > 1110 && winTmin < 1320 ? 1 : 0.0);
+          pose("piscineCabane", PI.CABANE.x, PI.CABANE.y, cabLit);
+          if (cabLit > 0.01) townWinLights.push({ x: PI.CABANE.x + 2.4, y: PI.CABANE.y + 0.5, r: 1.8, c: "window", k: 0.5 * cabLit });
+          const mip = C.townBitmapMip(C.TOWN_BITMAPS.piscine6, zmP >= 2 ? 2 : 1), imAff = loadBitmap(mip.day);
+          if (!sousOeil(true)) pose("piscinePanneau", PI.PANNEAU.x, PI.PANNEAU.y, houseLit, (r) => {
+            const q = PIA.PAPIER, w = Math.round(q.w * r.dw), h = Math.round(q.h * r.dh), cv = PIA.afficheCanvas("ville", w, h, L.piscine.affiche(PI.dodosA(Date.now())), imAff);
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(cv, Math.round(r.left + q.x * r.dw), Math.round(r.top + q.y * r.dh)); ctx.restore();
+            return r.glowImg && r.glowImg.naturalWidth ? PIA.lueurAffiche(r.glowImg, r.dw, r.dh, cv, Math.round(q.x * r.dw), Math.round(q.y * r.dh)) : null;
+          });
+          if (houseLit > 0.01) for (const dx of [1.2, 3.0, 4.8]) townWinLights.push({ x: PI.PANNEAU.x + dx, y: PI.PANNEAU.y + 0.5, r: 2.1, c: "lamp", k: 0.5 * houseLit });
+          // les engins : la pelleteuse à la fouille, la toupie au béton, la grue jusqu'au verre
+          const pe = PI.pelleA(etP, secP, winTmin);
+          if (pe) { pushE((PI.PELLE.y + 1) * T, 0, () => ENA.drawPelleteuse(ctx, T, zmP, PI.PELLE.x, PI.PELLE.y, pe.u, pe.marche, secP)); if (pe.marche) { const f = loin(PI.PELLE.x, PI.PELLE.y); sonP.engine = f; sonP.rev = pe.u < 0.45 ? 0.6 : 0.3; sonP.hyd = f * 0.7; } }
+          if (etP === 2 || etP === 3) pushE((PI.TOUPIE.y + 0.7) * T, 0, () => ENA.drawToupie(ctx, T, zmP, PI.TOUPIE.x, PI.TOUPIE.y, travail ? secP * 0.9 : 0.4));
+          if (travail && (etP === 2 || etP === 3)) sonP.engine = Math.max(sonP.engine, 0.6 * loin(PI.TOUPIE.x, PI.TOUPIE.y));
+          const gr = PI.grueA(etP, secP, winTmin);
+          if (gr) {
+            pushE((PI.GRUE.y + 1.15) * T, 0, () => { if (Number.isInteger(zmP)) { const q = ENA.grueMatCuit(T, zmP, parkCanvas); ctx.drawImage(q.im, q.x, q.y, q.w, q.h); } else ENA.drawGrueMat(ctx, T, zmP); });
+            if (gr.charge) { const X = PI.GRUE.x + Math.cos(gr.a) * gr.r, Y = PI.GRUE.y + Math.sin(gr.a) * gr.r; if (Y > PI.SUD) pushE(Y * T - 2, 0, () => { ctx.fillStyle = "rgba(20,16,12,0.24)"; fillPixEllipse(ctx, X * T, Y * T, 15, 5); }); }
+            // la flèche passe au-dessus de tout : triée après les rangées qu'elle survole
+            pushE((PI.GRUE.y + PI.GRUE.fleche + 2) * T, 0, () => ENA.drawGrueHaut(ctx, T, zmP, gr, secP, houseLit));
+            if (gr.bouge && !gr.nuit) { sonP.hyd = Math.max(sonP.hyd, 0.5 * loin(PI.GRUE.x, PI.GRUE.y)); }
+          }
+          // l'équipe
+          for (const cw of PI.equipe(etP)) {
+            const w = PI.ouvrierA(etP, cw.id, secP, winTmin); if (!w) continue;
+            if (w.act === "weld") sonP.weld = Math.max(sonP.weld, loin(w.x, w.y)); else if (w.act === "screw") sonP.drill = Math.max(sonP.drill, loin(w.x, w.y));
+            // ⚠️ debout SUR l'ouvrage (une dalle, un plancher, le fond de la fouille), il est au nord du mur : sans cette clé, l'image le couvrirait
+            pushE(Math.max(PI.SUD + 0.05, w.y) * T + 1, 0, () => dessineOuvrier(cw, w, w.with ? PI.ouvrierA(etP, w.with, secP, winTmin) : null), Math.round(w.z * T));
+          }
+          if (!tw.chantier) { chantierSoundUpdate({ ...sonP, reverse: 0 }); chantierSndRef.current.at = performance.now(); }
+        }
+      }
       // Station sign (ride back to the farm), reusing the farm's ad board sprite.
       draws.push({ y: (C.TOWN_STATION_SIGN.y + 1) * T, fn: () => ctx.drawImage(sprites.signBoard, C.TOWN_STATION_SIGN.x * T - 1, C.TOWN_STATION_SIGN.y * T - 6) });
       // 2026-11-22 (lot 2) — les lampions du boulodrome (éteints, puis allumés) et, pendant la mission, leurs cercles
@@ -30108,28 +30444,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           if (!w || w.act === "ride") continue;
           if (w.act === "weld") snd.weld = Math.max(snd.weld, fall(w.x, w.y) * (Math.sin(w.phase * 23) > -0.6 ? 1 : 0.25));
           else if (w.act === "screw") snd.drill = Math.max(snd.drill, fall(w.x, w.y));
-          const p = { id: "crew-" + cw.id, x: w.x - C.footX(0), y: w.y - C.footY(0), dir: w.dir, moving: w.moving, animT: w.phase * 7, gender: cw.gender, outfit: cw.outfit, look: cw.look, zone: "town" };
-          const special = w.act !== "walk" && w.act !== "stand";
-          pushE((p.y + 1) * T, 0, () => {
-            if (!special) { drawCharacter(p, false); return; }
-            const sheet = sprC.getChar(cw.gender, cw.outfit, false, false, false, false, false, false, cw.look);
-            const row = w.dir === 0 ? 0 : w.dir === 1 ? 1 : 2, px = Math.round(p.x * T), py = Math.round(p.y * T), frame = w.moving ? Math.floor(w.phase * 7) % 4 : 0;
-            ctx.fillStyle = "rgba(0,0,0,0.25)"; fillPixEllipse(ctx, px + C.CHAR_SPRITE_W / 2, py + C.CHAR_SHADOW_PY, 6, C.CHAR_SHADOW_RY);
-            // 2026-10-23 (lot A) — le geste d'un ouvrier en 32 × 48 : la même pose, rejouée sur la toile ×2 (`drawPoseHD`).
-            const act = (c, sh) => {
-              if (w.dir !== 2) return CA.drawWorkerAct(c, sh, row, px, py, w.act, w.phase, frame);
-              c.save(); c.translate(px + 16, 0); c.scale(-1, 1); const hh = CA.drawWorkerAct(c, sh, row, 0, py, w.act, w.phase, frame); c.restore();
-              return hh ? { x: px + 16 - hh.x, y: hh.y } : hh;
-            };
-            const hdW = persoHdOn() && sprC.getCharHD ? sprC.getCharHD(cw.gender, cw.outfit, cw.look, true, "neutre", true) : null;
-            const hand = hdW ? drawPoseHD(ctx, hdW, sheet, px, py, act) : act(ctx, sheet);
-            // la charge portée : à deux (une feuille entre les deux paires de mains), seul (un panneau de barrière)
-            if (w.act === "carry" && hand) {
-              const pw = w.with ? posOf(w.with) : null;
-              if (pw && pw.act === "carry") { if (cw.id < w.with) CA.drawCarriedLoad(ctx, hand.x, hand.y, Math.round(pw.x * T), Math.round(pw.y * T) - 25, "sheet"); }
-              else if (!w.with) CA.drawCarriedLoad(ctx, hand.x - 7, hand.y, hand.x + 7, hand.y, "fence");
-            }
-          }, 0, Math.floor(w.x));
+          const pieds = w.y - C.footY(0) + 1;
+          pushE(pieds * T, 0, () => dessineOuvrier(cw, w, w.with ? posOf(w.with) : null), 0, Math.floor(w.x));
         }
         // les engins
         const MA0 = CH.machinesAt(mt), chefHat = hatOf("chef:0");
@@ -31058,6 +31374,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          425 poussée d'un cran : l'invite décrit l'action disponible MAINTENANT,
          et un taxi à l'arrêt moteur tournant est ce qu'il y a de plus éphémère
          à l'écran. Une plaque de bâtiment sera encore là dans dix secondes. */
+      { const hk = hublotK(); if (hk > 0.01) PIA.drawHublot(ctx, canvas.width, canvas.height, hk, 7.2 * T * (townZoomRef.current.v || manualZoomRef.current)); }   // 2026-12-22 — par-dessus la ville entière, lumière comprise
       const tw2 = taxiRef.current;
       /* ⚠️ EN VOITURE, AUCUNE INVITE. Le passager est à la position du véhicule :
          sans cette coupure, traverser la place proposait « E : faire un vœu » à
@@ -31086,6 +31403,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       else if (nearBuildingDoor(C.TOWN_BOUTIQUE)) tpk = { neutre: "townBoutiqueShut", travaux: "townBoutiqueWorks", ouverte: "townBoutique", fermee: "townBoutiqueOff" }[garfieldStageNow()];
       else if (nearBuildingDoor(C.TOWN_SALON)) tpk = { neutre: "townSalonShut", travaux: "townSalonWorks", relache: "townSalonOff", ferme: "townSalonOff", ouvert: "townSalon" }[salonStageNow()];
       else if (nearMarket()) tpk = "townMarket";
+      else if (piscineNear()) tpk = piscineNear();   // 2026-12-22 — le panneau et les hublots du chantier de la piscine
       else if (nearTownProp("newsBoard", 1.7)) tpk = svPostKey("news") || "townNews";
       else if (faunaNearby()) tpk = faunaNearby().key;         // 2026-09-26 — avant le banc, même ordre que la touche E
       else if (nearTownProp("bench", 1.2)) tpk = "townBench";
@@ -31689,6 +32007,22 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       ctx.restore();
       world();
     }
+    /* 2026-12-22 — LES BAINS MUNICIPAUX. Le jeu prête au module ses fonctions de dessin et de réseau, et rien de son état ; `avant` : cet effet
+       se remonte quand on devient l'hôte, et l'on garde alors son maillot et son geste. */
+    bainsRef.current = creerBains({
+      C, ctx, canvas, avant: bainsRef.current, L: () => L.bains, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current,
+      bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom, sprites: () => spritesRef.current, fin: persoHdOn,
+      poste: sendPos, position: maybeSendPos, demande: sendReq, toast: pushToast, quitter: leaveBains, invite: setPromptKeyThrottled, look: wardrobeLookOf, records: () => sharedRef.current.bains, perso: (p, soi) => drawCharacter(p, soi),
+      // assis à une hauteur donnée (un banc, un gradin, la chaise du maître-nageur) : la pose de toujours, sur la feuille en maillot
+      assis: (p, look, px, py, dir) => {
+        const sp = spritesRef.current, vieux = sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, look), fin = persoHdOn() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, look, true, "neutre", null) : null;
+        const flip = dir === 2, row = dir === 0 ? 0 : dir === 1 ? 1 : 2, fn = (c, sh) => { if (flip) { c.save(); c.translate(px + 16, 0); c.scale(-1, 1); A.drawSeated(c, sh, row, 0, py); c.restore(); } else A.drawSeated(c, sh, row, px, py); };
+        if (fin) drawPoseHD(ctx, fin, vieux, px, py, fn, "assis|" + row + "|" + (flip ? 1 : 0)); else fn(ctx, vieux);
+      },
+      nom: (p, soi, x, y) => queueNameTag(p, soi, x, y), noms: { ouvrir: openNameTags, fermer: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); flushNameTags(); } }, bulle: (txt, x, y, k) => drawSpeechBubble(ctx, x, y, txt, false, k),
+      avance: (p, dt) => { advanceRemote(p); const k = Math.min(1, dt * 22); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.animT = p.moving ? (p.animT || 0) + dt * 9 : 0; },
+      ambiance: () => { const W = wxFrame(), nuit = Math.max(0, Math.min(1, LUM.nightFromSky(skyNow()))); return { nuit, min: E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()), soleil: Math.max(0, 1 - (W.dark || 0) * 1.6), pluie: W.rain || 0, neige: Math.max(W.snow || 0, E.seasonOf().key === "winter" ? 0.12 : 0) }; },
+    });
     function drawHomeFrame(now, dt) {
       const m = meRef.current, sprites = spritesRef.current;
       if (!m || !sprites) return;
@@ -32719,11 +33053,12 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       // dupliqué (voir tickFishHaul, qui ne lit `h.town` que pour savoir quel
       // req envoyer à la victoire, jamais pour choisir de tourner ou non).
       tickFishHaul(dt);
-      { const z = m.zone || "farm"; if (uiZoneRef.current !== z) { uiZoneRef.current = z; setUiZone(z); } }
+      { const z = m.zone || "farm"; if (uiZoneRef.current !== z) { if (uiZoneRef.current === "bains" && bainsRef.current) bainsRef.current.sortir(); uiZoneRef.current = z; setUiZone(z); } }
       if (m.zone === "evil") { updateMeEvil(dt); return; }
       if (m.zone === "town") { updateMeTown(dt); return; } // Valley Town (zip 234)
       if (m.zone === "court") { updateMeCourt(dt); return; } // intérieur du tribunal (zip 426)
       if (m.zone === "home") { updateMeHome(dt); return; }   // 2026-10-16 — chez soi
+      if (m.zone === "bains") { if (bainsRef.current) bainsRef.current.update(dt); return; }   // 2026-12-22
       const w = worldRef.current;
       const horseNow = (sharedRef.current.horses || []).find(h => h.rider2 === me.id);
       if (horseNow) {
@@ -34052,7 +34387,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          QUAND et À QUELLE INTENSITÉ, jamais COMMENT. */
       const questDone = fallen && Q.starDone(sharedRef.current.star);
       const isNight = E.isNightTime(tmin, daySkyBounds());   // 2026-09-29 (phase 12c) : la nuit de la saison (visuel)
-      if (fallen && skyZone !== "court" && skyZone !== "home" && (isNight || questDone)) {
+      if (fallen && skyZone !== "court" && skyZone !== "home" && skyZone !== "bains" && (isNight || questDone)) {
         const sx = W - 134, sy = 60;
         /* Survol : une seule mesure, jamais recalculée pour le dessin ET pour
            la décision — `A.starConstellationHit` est LA fonction qui répond
@@ -35927,7 +36262,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const mz = (meRef.current && meRef.current.zone) || "farm";
       if (mz === "town") return drawTownMap();
       if (mz === "court") return drawCourtMap();
-      if (mz === "home") return;   // 2026-10-16 — chez soi, pas de carte : la maison tient dans l'écran
+      if (mz === "home" || mz === "bains") return;   // 2026-10-16 — chez soi, pas de carte : la maison tient dans l'écran
       const mc = mapCanvasRef.current; if (!mc) return;
       const w = worldRef.current;
       if (minimapDirtyRef.current || !minimapImgRef.current) buildMinimapBase();
@@ -36055,6 +36390,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         // n'existe pas.
         [C.TOWN_BOUTIQUE.x + C.TOWN_BOUTIQUE.w / 2, C.TOWN_BOUTIQUE.y + C.TOWN_BOUTIQUE.h, "👗", L.mapTownBoutique],
         [C.TOWN_SALON.x + C.TOWN_SALON.w / 2, C.TOWN_SALON.y + C.TOWN_SALON.h, "💈", L.mapTownSalon],
+        [PI.LIEU.x + 11.2, PI.SUD, piscineEtape() < PI.OUVERTE ? "🏗️" : "🏊", piscineEtape() < PI.OUVERTE ? L.piscine.carteChantier : L.piscine.carte],   // 2026-12-22
       ];
       g.textAlign = "center";
       const tags = [];   // 2026-09-25 : peintes à la fin — voir mapTag
@@ -36368,7 +36704,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const z = (meRef.current && meRef.current.zone) || "farm";
     if (z === "town") { const tw = townWorldRef.current; return tw ? { w: tw.w, h: tw.h } : null; }
     if (z === "court") return { w: C.COURT_MAP_W, h: C.COURT_MAP_H };
-    if (z === "home") return null;
+    if (z === "home" || z === "bains") return null;
     if (z === "evil") return null;   // la carte maléfique n'a pas de plan cliquable
     const w = worldRef.current; return w ? { w: w.w, h: w.h } : null;
   }
@@ -36694,7 +37030,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        posée aux coordonnées du tribunal SUR LA FERME — c'est-à-dire n'importe
        où, sans le moindre message. C'est exactement le repli silencieux dont
        CLAUDE.md dit qu'il ment mieux qu'un plantage (§10). */
-    if (m.zone === "court" || m.zone === "home") { pushToast(L.decorBadSpot); return; }
+    if (m.zone === "court" || m.zone === "home" || m.zone === "bains") { pushToast(L.decorBadSpot); return; }
     const zone = m.zone === "town" ? "town" : "farm";
     const tt = zone === "town" ? targetTileTown() : targetTile();
     const armed = handModeRef.current;
@@ -37951,6 +38287,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const all = (sharedRef.current.station && sharedRef.current.station.residents) || [];
     if (townHash(res.rid + 7, res.actAt) % 4 === 0 && all.some((o) => o && o.rid === C.FROUFROU_RID && o.movedIn))
       return L.froufrouGossip[townHash(res.rid, res.actAt + 1) % L.froufrouGossip.length];
+    // 2026-12-22 — la piscine : une bulle sur cinq pendant les travaux et la première semaine (l'étape vient de la DATE : la même chez tous)
+    { const eP = PI.etapeA(Date.now()), pp = eP < PI.OUVERTE ? L.piscine.potins : PI.inauguration(Date.now()) ? L.piscine.potinsOuverts : null;
+      if (pp && townHash(res.rid + 13, res.actAt) % 5 === 0) return pp[townHash(res.rid, res.actAt + 2) % pp.length]; }
     const pool = (L.townActLines || {})[res.act];
     if (!pool || !pool.length) return null;
     return pool[townHash(res.rid, res.actAt) % pool.length];
@@ -42180,6 +42519,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        coïncidence de coordonnées ouvrirait la boutique depuis les archives. */
     /* ---- CHEZ SOI (2026-10-16). Sortie anticipée comme le tribunal : la porte
        (sortir) puis le lit (se coucher) — l'ordre de l'invite (`drawHomeFrame`). */
+    if (m0 && m0.zone === "bains") { if (bainsRef.current) bainsRef.current.E(); return; }   // 2026-12-22
     if (m0 && m0.zone === "home") {
       const P = HM.PLAN_ETROITE, ft = HM.homeFootLocal(m0.x, m0.y), fac = homeFacadeOfSlot(ft.slot);
       if (m0.sitOn) { homeStandUp(); return; }   // 2026-10-22 (lot 4) : assis, E relève
@@ -42372,6 +42712,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          plus large. Le champ de foire couvre 26×26 cases plus quatre de marge —
          le tester trop tôt avalerait tout ce qui s'y trouve. */
       if (nearMarket()) { setMarketOpen(true); return; }
+      if (piscineE()) return;
       if (nearTownProp("newsBoard", 1.7)) { if (svPostKey("news")) { sendSv({ act: "post", place: "news" }); return; } setNewsBoardOpen(true); return; }
       /* ZIP 428 — LE BANC SE PREND. Il ne rendait qu'un message depuis le 427 :
          sur onze interactions de la ville, quatre n'étaient qu'un toast, et
@@ -43413,7 +43754,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       <div className={"ferme-hud panel" + (craftMenuOpen ? " ferme-hud-pinned" : "")}>
         <div className="row"><Sprite img={spritesReady ? spritesRef.current.icons.gold : null} w={18} h={18} /> <span>{hud.money}</span> <span className="ferme-hud-sub">{L.goldCommon}</span></div>
         <div className="row">📅 {L.day} {hud.day} &nbsp; {(() => { const se = E.seasonOf(); /* 2026-09-26 : sans argument — il lui passait le numéro de jour, qu'elle ignorait */ const nm = { spring: L.seasonSpring, summer: L.seasonSummer, autumn: L.seasonAutumn, winter: L.seasonWinter }[se.key]; return se.emoji + " " + nm; })()} &nbsp; 🕐 {clockStr}{typeof hud.temp === "number" ? <> &nbsp; 🌡️ {L.tempC(hud.temp)}</> : null}</div>
-        <div className="row ferme-hud-players">👥 {L.playersOnline(hud.players)}</div>
+        <div className="row ferme-hud-players">👥 {L.playersOnline(hud.players)}{hud.players > 1 && <LiaisonHud getVM={liaisonGet} onOpen={liaisonOpenSet} L={L} />}</div>
         {/* 2026-10-04 — les médailles : une ligne cliquable, visible d'emblée dès
             qu'une médaille est gagnée (c'est un trophée, on le montre), sinon
             rangée avec le reste au survol. */}
@@ -43479,6 +43820,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           source de vérité (`meRef.current.zone`), pas sur le miroir. L'icône et
           l'infobulle, elles, peuvent bien retarder d'une image — personne ne le
           voit ; une action qui retarde, si. */}
+      {/* 2026-12-22 — ni cheval ni torche en maillot de bain : ces deux boutons couvraient la cabine sur un téléphone. */}
+      {uiZone !== "bains" && <>
       <button className={"ferme-whistle-btn" + (taxiPhase ? " on" : "")}
               title={uiZone === "town" ? (taxiPhase ? L.taxiBtnCancel : L.taxiBtnCall) : L.whistleTip}
               onClick={() => {
@@ -43491,6 +43834,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       <button className={"ferme-torch-btn" + (torchOn ? " lit" : "")} title={torchOn ? L.torchTipOn : L.torchTipOff} onClick={toggleTorch}>
         <Sprite img={spritesReady ? spritesRef.current.torch : null} w={22} h={30} />
       </button>
+      </>}
 
       {/* Ordre Greg armé (chantier 2026-07 v2) : le joueur a choisi
           culture+nombre à la boutique, il se déplace maintenant librement
@@ -43591,7 +43935,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           expression que le bandeau, et pas ailleurs. Deux traductions du même
           `promptKey` finiraient par diverger d'un libellé, et la divergence
           tomberait sur l'appareil du joueur qui n'a QUE ce bouton. */}
-      {promptKey && <div className="ferme-prompt">{promptKey.startsWith("service:") ? L.services.promptTalk((BL.membre(promptKey.slice(8)) || {}).nom || "") : promptKey.startsWith("servicePost:") ? L.services.promptPost : promptKey === "serviceDig" ? L.services.promptDig : promptKey.startsWith("serviceVisit:") ? L.services.promptVisit[promptKey.slice(13)] : promptKey === "serviceEarly" ? L.services.tooEarly : promptKey === "bouloOpen" ? L.bouloPromptOpen : promptKey.startsWith("bouloDefi:") ? L.bouloPromptDefi(promptKey.slice(10)) : promptKey.startsWith("bouloBusyHab:") ? L.bouloHabBusy(promptKey.slice(13)) : promptKey.startsWith("bouloJoin:") ? L.bouloPromptJoin(promptKey.slice(10)) : promptKey === "bouloSnow" ? L.bouloSnow : promptKey === "sellAnimal" ? L.promptSellAnimal(Math.round(((C.ANIMALS[(sharedRef.current.animals[heldAnimalRef.current] || {}).type] || {}).cost || 0) / 3)) : promptKey === "station" ? L.promptStation : promptKey === "trainRide" ? L.promptTrainRide : promptKey === "trainBack" ? L.promptTrainBack : promptKey === "townJump" ? L.promptTownJump : promptKey === "parkMount" ? L.promptParkMount(parkMountReady(meRef.current)) : promptKey === "townChurch" ? L.promptTownChurch : promptKey === "townHall" ? L.promptTownHall : promptKey === "townHallEnter" ? L.promptTownHallEnter : promptKey === "townCourt" ? L.promptTownCourt : promptKey === "townBoutique" ? L.promptTownBoutique : promptKey === "townBoutiqueShut" ? L.promptTownBoutiqueShut : promptKey === "townBoutiqueOff" ? L.promptTownBoutiqueOff : promptKey === "townBoutiqueWorks" ? L.promptTownBoutiqueWorks : promptKey === "townSalon" ? L.promptTownSalon : promptKey === "townSalonShut" ? L.promptTownSalonShut : promptKey === "townSalonWorks" ? L.promptTownSalonWorks : promptKey === "townSalonOff" ? L.promptTownSalonOff : promptKey === "townNews" ? L.promptTownNews : promptKey === "townMarket" ? L.promptTownMarket : promptKey === "townBench" ? L.promptTownBench : promptKey === "townStand" ? L.promptTownStand : promptKey === "townWish" ? L.promptTownWish : promptKey === "catMilk" ? L.promptCatMilk : promptKey === "netBfly" ? L.promptNetBfly : promptKey === "netCarp" ? L.promptNetCarp : promptKey === "townKiosk" ? L.promptTownKiosk : promptKey === "townSkates" ? L.promptTownSkates : promptKey === "townSkatesBack" ? L.promptTownSkatesBack : promptKey === "snowStart" ? L.promptSnowStart : promptKey === "snowDropCarry" ? L.promptSnowDropCarry : promptKey === "snowStackCarry" ? L.promptSnowStackCarry : promptKey === "snowTooBigCarry" ? L.promptSnowTooBigCarry : promptKey === "snowDrop" ? L.promptSnowDrop : promptKey === "snowStack" ? L.promptSnowStack : promptKey === "snowTooBig" ? L.promptSnowTooBig : promptKey === "snowTakeTop" ? L.promptSnowTakeTop : promptKey === "snowDeco" ? L.promptSnowDeco : promptKey === "townPier" ? L.promptTownPier : promptKey === "townView" ? L.promptTownView : promptKey === "courtExit" ? L.promptCourtExit : promptKey === "churchStand" ? L.promptChurchStand : promptKey === "churchOrgan" ? L.promptChurchOrgan : promptKey === "churchCandle" ? L.promptChurchCandle : promptKey === "churchPew" ? L.promptChurchPew : promptKey === "courtBoard" ? L.promptCourtBoard : promptKey === "priceBoard" ? L.promptPriceBoard : promptKey === "hallClerk" ? L.promptHallClerk : promptKey === "mayorDoor" ? L.promptMayorDoor : promptKey.startsWith("courtDoor:") ? L.promptCourtDoor(L.courtRoomName(promptKey.slice(10))) : promptKey === "taxiBoard" ? L.promptTaxiBoard : promptKey === "townSleep" ? L.promptTownSleep : promptKey === "townHome" ? L.promptTownHome : promptKey === "homeExit" ? L.promptHomeExit : promptKey === "homeCatalog" ? L.promptHomeCatalog : promptKey === "homeUnbox" ? L.promptHomeUnbox : promptKey === "homeSwitchOn" ? L.promptHomeSwitchOn : promptKey === "homeSwitchOff" ? L.promptHomeSwitchOff : promptKey === "homeLampOn" ? L.promptHomeLampOn : promptKey === "homeLampOff" ? L.promptHomeLampOff : promptKey === "homeFireOn" ? L.promptHomeFireOn : promptKey === "homeFireOff" ? L.promptHomeFireOff : promptKey === "homeFireRevive" ? L.promptHomeFireRevive : promptKey === "homeDrapeClose" ? L.promptHomeDrapeClose : promptKey === "homeDrapeOpen" ? L.promptHomeDrapeOpen : promptKey === "homeSit" ? L.promptHomeSit : promptKey === "homeStand" ? L.promptHomeStand : promptKey === "homeKeysHook" ? L.promptHomeKeysHook : promptKey.startsWith("homeRing:") ? L.promptHomeRing(promptKey.slice(9)) : promptKey.startsWith("homeKeyDoor:") ? L.promptHomeKeyDoor(promptKey.slice(12)) : promptKey === "homeBed" ? L.promptHomeBed : promptKey === "homeBedFull" ? L.promptHomeBedFull : promptKey === "townSleepFull" ? L.promptTownSleepFull : promptKey === "townHouseSale" ? L.promptTownHouseSale : promptKey.startsWith("townHouse:") ? L.promptTownHouse(promptKey.slice(10)) : promptKey.startsWith("star:") ? L.star.prompt(promptKey.slice(5)) : promptKey.startsWith("visitor:") ? L.promptVisitor(rosterOf(+promptKey.slice(8)).name || "?") : promptKey === "shop" ? L.promptShop : promptKey === "barn" ? L.promptBarn : promptKey === "barnBuild" ? L.promptBarnBuild : promptKey === "cauldron" ? L.promptCauldron : promptKey === "cauldronIgnite" ? L.promptCauldronIgnite : promptKey === "cauldronBrewing" ? L.promptCauldronBrewing(brewSecs) : promptKey === "cauldronCollect" ? L.promptCauldronCollect : promptKey === "evilCauldronPickup" ? L.promptEvilCauldronPickup : promptKey === "evilShardsPickup" ? L.promptEvilShardsPickup : promptKey === "evilStarPickup" ? L.promptEvilStarPickup : promptKey === "mazePrize" ? L.promptMazePrize : promptKey.startsWith("passagePickup:") ? L.promptPassagePickup : promptKey === "rod" ? L.promptRod : L.promptBin}</div>}
+      {promptKey && <div className="ferme-prompt">{promptKey === "piscineEntrer" ? L.bains.entrer : L.bains.invites[promptKey] ? L.bains.invites[promptKey] : promptKey.startsWith("service:") ? L.services.promptTalk((BL.membre(promptKey.slice(8)) || {}).nom || "") : promptKey.startsWith("servicePost:") ? L.services.promptPost : promptKey === "serviceDig" ? L.services.promptDig : promptKey.startsWith("serviceVisit:") ? L.services.promptVisit[promptKey.slice(13)] : promptKey === "serviceEarly" ? L.services.tooEarly : promptKey === "piscineAff" ? L.piscine.lire : promptKey === "piscineHublot" ? L.piscine.hublot : promptKey === "piscineRecule" ? L.piscine.hublotFin : promptKey === "bouloOpen" ? L.bouloPromptOpen : promptKey.startsWith("bouloDefi:") ? L.bouloPromptDefi(promptKey.slice(10)) : promptKey.startsWith("bouloBusyHab:") ? L.bouloHabBusy(promptKey.slice(13)) : promptKey.startsWith("bouloJoin:") ? L.bouloPromptJoin(promptKey.slice(10)) : promptKey === "bouloSnow" ? L.bouloSnow : promptKey === "sellAnimal" ? L.promptSellAnimal(Math.round(((C.ANIMALS[(sharedRef.current.animals[heldAnimalRef.current] || {}).type] || {}).cost || 0) / 3)) : promptKey === "station" ? L.promptStation : promptKey === "trainRide" ? L.promptTrainRide : promptKey === "trainBack" ? L.promptTrainBack : promptKey === "townJump" ? L.promptTownJump : promptKey === "parkMount" ? L.promptParkMount(parkMountReady(meRef.current)) : promptKey === "townChurch" ? L.promptTownChurch : promptKey === "townHall" ? L.promptTownHall : promptKey === "townHallEnter" ? L.promptTownHallEnter : promptKey === "townCourt" ? L.promptTownCourt : promptKey === "townBoutique" ? L.promptTownBoutique : promptKey === "townBoutiqueShut" ? L.promptTownBoutiqueShut : promptKey === "townBoutiqueOff" ? L.promptTownBoutiqueOff : promptKey === "townBoutiqueWorks" ? L.promptTownBoutiqueWorks : promptKey === "townSalon" ? L.promptTownSalon : promptKey === "townSalonShut" ? L.promptTownSalonShut : promptKey === "townSalonWorks" ? L.promptTownSalonWorks : promptKey === "townSalonOff" ? L.promptTownSalonOff : promptKey === "townNews" ? L.promptTownNews : promptKey === "townMarket" ? L.promptTownMarket : promptKey === "townBench" ? L.promptTownBench : promptKey === "townStand" ? L.promptTownStand : promptKey === "townWish" ? L.promptTownWish : promptKey === "catMilk" ? L.promptCatMilk : promptKey === "netBfly" ? L.promptNetBfly : promptKey === "netCarp" ? L.promptNetCarp : promptKey === "townKiosk" ? L.promptTownKiosk : promptKey === "townSkates" ? L.promptTownSkates : promptKey === "townSkatesBack" ? L.promptTownSkatesBack : promptKey === "snowStart" ? L.promptSnowStart : promptKey === "snowDropCarry" ? L.promptSnowDropCarry : promptKey === "snowStackCarry" ? L.promptSnowStackCarry : promptKey === "snowTooBigCarry" ? L.promptSnowTooBigCarry : promptKey === "snowDrop" ? L.promptSnowDrop : promptKey === "snowStack" ? L.promptSnowStack : promptKey === "snowTooBig" ? L.promptSnowTooBig : promptKey === "snowTakeTop" ? L.promptSnowTakeTop : promptKey === "snowDeco" ? L.promptSnowDeco : promptKey === "townPier" ? L.promptTownPier : promptKey === "townView" ? L.promptTownView : promptKey === "courtExit" ? L.promptCourtExit : promptKey === "churchStand" ? L.promptChurchStand : promptKey === "churchOrgan" ? L.promptChurchOrgan : promptKey === "churchCandle" ? L.promptChurchCandle : promptKey === "churchPew" ? L.promptChurchPew : promptKey === "courtBoard" ? L.promptCourtBoard : promptKey === "priceBoard" ? L.promptPriceBoard : promptKey === "hallClerk" ? L.promptHallClerk : promptKey === "mayorDoor" ? L.promptMayorDoor : promptKey.startsWith("courtDoor:") ? L.promptCourtDoor(L.courtRoomName(promptKey.slice(10))) : promptKey === "taxiBoard" ? L.promptTaxiBoard : promptKey === "townSleep" ? L.promptTownSleep : promptKey === "townHome" ? L.promptTownHome : promptKey === "homeExit" ? L.promptHomeExit : promptKey === "homeCatalog" ? L.promptHomeCatalog : promptKey === "homeUnbox" ? L.promptHomeUnbox : promptKey === "homeSwitchOn" ? L.promptHomeSwitchOn : promptKey === "homeSwitchOff" ? L.promptHomeSwitchOff : promptKey === "homeLampOn" ? L.promptHomeLampOn : promptKey === "homeLampOff" ? L.promptHomeLampOff : promptKey === "homeFireOn" ? L.promptHomeFireOn : promptKey === "homeFireOff" ? L.promptHomeFireOff : promptKey === "homeFireRevive" ? L.promptHomeFireRevive : promptKey === "homeDrapeClose" ? L.promptHomeDrapeClose : promptKey === "homeDrapeOpen" ? L.promptHomeDrapeOpen : promptKey === "homeSit" ? L.promptHomeSit : promptKey === "homeStand" ? L.promptHomeStand : promptKey === "homeKeysHook" ? L.promptHomeKeysHook : promptKey.startsWith("homeRing:") ? L.promptHomeRing(promptKey.slice(9)) : promptKey.startsWith("homeKeyDoor:") ? L.promptHomeKeyDoor(promptKey.slice(12)) : promptKey === "homeBed" ? L.promptHomeBed : promptKey === "homeBedFull" ? L.promptHomeBedFull : promptKey === "townSleepFull" ? L.promptTownSleepFull : promptKey === "townHouseSale" ? L.promptTownHouseSale : promptKey.startsWith("townHouse:") ? L.promptTownHouse(promptKey.slice(10)) : promptKey.startsWith("star:") ? L.star.prompt(promptKey.slice(5)) : promptKey.startsWith("visitor:") ? L.promptVisitor(rosterOf(+promptKey.slice(8)).name || "?") : promptKey === "shop" ? L.promptShop : promptKey === "barn" ? L.promptBarn : promptKey === "barnBuild" ? L.promptBarnBuild : promptKey === "cauldron" ? L.promptCauldron : promptKey === "cauldronIgnite" ? L.promptCauldronIgnite : promptKey === "cauldronBrewing" ? L.promptCauldronBrewing(brewSecs) : promptKey === "cauldronCollect" ? L.promptCauldronCollect : promptKey === "evilCauldronPickup" ? L.promptEvilCauldronPickup : promptKey === "evilShardsPickup" ? L.promptEvilShardsPickup : promptKey === "evilStarPickup" ? L.promptEvilStarPickup : promptKey === "mazePrize" ? L.promptMazePrize : promptKey.startsWith("passagePickup:") ? L.promptPassagePickup : promptKey === "rod" ? L.promptRod : L.promptBin}</div>}
       {mountPrompt && <div className="ferme-prompt ferme-prompt-mount">{mountPrompt === "mount" ? L.mountPrompt : L.dismountPrompt}</div>}
       {handHeldUI && !moveConfirmUI && <div className="ferme-prompt ferme-prompt-mount">{L.handHeldHint}</div>}
       {moveConfirmUI && (
@@ -44570,7 +44914,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       )}
 
       {/* Panneau des quêtes de découverte (checklist cochable) */}
-      {questOpen && myQuests && !questsHidden && (
+      {questOpen && myQuests && !questsHidden && uiZone !== "bains" && (
         <div className="ferme-quests panel" ref={questBoxRef}>
           <div className="ferme-quests-head">
             <b>{L.questTitle}</b>
@@ -44647,7 +44991,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           discrètement sur clavier »). 2026-10-14 : elle cède la place au « ? » du park (`SkateHelp`, en bas à droite, à l'endroit même
           où était la ligne) — Guillaume : « bouton interactif discret mais visible, petit » ; la fiche qu'il ouvre dit tout (les
           combinées, les glisses, l'entrée du U), ce que deux lignes de 11 px ne tenaient pas. En monture, la ligne de la ferme se tait. */}
-      {!rideUi && <div className="ferme-help">{L.help1}<br />{L.help2}</div>}
+      {/* 2026-12-22 (audit G-05) — … et les deux lignes de la ferme aussi : du texte pâle de 11 px posé sur l'herbe, dont la fin passait sous
+          la barre d'outils. Partout où le park et la patinoire n'ont rien à dire, le même « ? » ouvre la fiche des touches (`farmHelpRows`). */}
 
       {/* Boutique */}
       {shopOpen && (
@@ -45898,6 +46243,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       <SkateHelp getVM={skateHelpGet} L={L} />
       {/* 2026-10-31 — LE BOULODROME, LOT 3 (`BouloHud.js`) : l'ardoise, l'ouverture d'une partie, la salle, les gestes. Il se redessine seul. */}
       <BouloHud getVM={bouloVMGet} L={L} act={bouloAct} />
+      {/* 2026-12-22 — les bains municipaux : la course, les juges, le toboggan, la cabine. Il se redessine seul. */}
+      {uiZone === "bains" && <BainsHud getVM={bainsVMGet} L={L} act={bainsAct} genre={(meRef.current && meRef.current.gender) || "m"} />}
       <CourseHud getVM={raceVMGet} L={L} onJoin={() => sendReq({ kind: "rinkJoin" })} onLeave={() => sendReq({ kind: "rinkLeave" })}
         onGo={() => sendReq({ kind: "rinkGo" })} onCloseResults={() => { rinkLocalRef.current.resultsOpen = false; }} />
       {/* 2026-10-11 — LA CABANE DU SKATEPARK : choisir une monture et sa couleur, louer (une `req` arbitrée par l'hôte, `rentRide`).
@@ -48424,6 +48771,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           onDefi={() => { setSvPanel(null); bouloRef.current.panel = { defi: g }; }} />;
       })()}
       {(() => { const h = svHudText(); return h ? <div className="ferme-service-hud panel"><span className="ferme-service-hud-tag">📜 {L.services.hud}</span> <b>{h.title}</b> — {h.text}</div> : null; })()}
+      {piscineAff && <PiscineAnnonce L={L} lang={lang} etape={piscineEtape()} onClose={() => setPiscineAff(false)} />}
       {newsBoardOpen && (() => {
         const list = ((sharedRef.current.station && sharedRef.current.station.residents) || []).filter(r => resZone(r) === "town");
         const all = (sharedRef.current.station && sharedRef.current.station.residents) || [];
@@ -48597,6 +48945,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
               <div className="ferme-hint">• {{ neutre: L.newsBoardBoutiqueSoon, travaux: L.newsBoardBoutiqueWorks(carlaDaysToOpen()) }[garfieldStageNow()] || L.newsBoardBoutique}</div>
               <div className="ferme-hint">• {L.newsBoardSalon(salonStageNow())}</div>
               <div className="ferme-hint">• {L.newsBoardCourt}</div>
+              <div className="ferme-hint">• {L.piscine.nom}{lang === "en" ? ": " : " : "}{L.piscine.journal(piscineEtape(), piscineEtape() < PI.OUVERTE ? PI.dodosA(Date.now()) : 0)} <button className="ferme-btn small" onClick={() => { setNewsBoardOpen(false); setPiscineAff(true); }}>{L.piscine.relire}</button></div>
               <div style={{ marginTop: 12 }}><button className="ferme-btn" onClick={() => setNewsBoardOpen(false)}>{L.newsBoardClose}</button></div>
             </div>
           </div>
@@ -48703,6 +49052,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
                 if (PARK_DEV.forced) off.push(L.devParkForce);
                 if (PARK_DEV.chantier) off.push(L.devChantierType(PARK_DEV.chantier.type));
                 if (PARK_DEV.monture) off.push(L.devParkMount(PARK_DEV.monture));
+                if (PISCINE_DEV.etape != null) off.push(L.piscine.nom + " " + PISCINE_DEV.etape);
                 if (PERF.forced) off.push(L.devOffPerf);
                 return (
                   <div className="ferme-dev-cat">
@@ -48951,6 +49301,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
                 {/* 2026-10-12 (soir) — LA QUALITÉ ADAPTATIVE, LOCALE (`PERF`, `perfDevSet`) : un palier forcé pour voir ce que verrait une machine
                     qui rame (l'amie au vieux MacBook) sur la machine de développement, qui ne rame jamais — jusqu'ici seul `?perf=1` ou la console
                     donnaient un palier. « Mesure » rend la main à la mesure ; le compteur est celui de `?perf=1`. */}
+                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devPiscineSection}</div>
+                <div className="ferme-dev-grid">
+                  {[null, 1, 2, 3, 4, 5, 6].map((e) => <button key={"devpisc" + e} className={"ferme-dev-btn" + (PISCINE_DEV.etape === e ? " on" : "")} onClick={() => { PISCINE_DEV.etape = e; setParkDevUi(n => n + 1); }}>{e == null ? L.devPiscineAuto : e + ". " + L.piscine.etapes[e - 1]}</button>)}
+                  <button className="ferme-dev-btn" onClick={() => setPiscineAff(true)}>{L.devPiscineAff}</button>
+                </div>
                 <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devPerfSection}</div>
                 <div className="ferme-dev-hint">{L.devPerfHint}</div>
                 <div className="ferme-dev-grid">

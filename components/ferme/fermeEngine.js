@@ -24,6 +24,7 @@ import * as PT from "./patin";   // 2026-10-05 (nuit, fin quater) : le matériel
 import * as WX from "./meteo";   // 2026-10-05 : l'étiquette de la saison (`seasonTagAt`, fin de saison — meteo.js § 0 bis)
 import * as SPK from "./skatepark";   // 2026-10-11 : le relief du skatepark (pur, il n'importe que les constantes)
 import * as MO from "./monture";     // 2026-10-11 : la location des montures (`rideKitNorm`, `rideKitPrice`) — pure, elle n'importe que le relief
+import * as PI from "./piscine";     // 2026-12-22 : la piscine municipale (pure : le lieu, le calendrier)
 import * as BD from "./boulodrome";  // 2026-10-29 : l'emprise du boulodrome (pure : les constantes et la physique de la pétanque)
 /* ⚠️⚠️ ZIP 444 — LE MOTEUR N'IMPORTE PLUS AUCUNE QUÊTE, ET C'EST UNE RÉPARATION
    AUTANT QU'UN RETRAIT. Le 442 lui faisait emprunter `enqMarketMod` : une issue
@@ -8006,6 +8007,26 @@ export function generateTownWorld() {
     }
   }
 
+  /* 2026-12-22 — LA PISCINE MUNICIPALE (`piscine.js`), EN PASSE FINALE ET SANS UN TIRAGE, comme le boulodrome. Le monde porte ici le bâtiment
+     FINI : son emprise, les poteaux du toboggan, le parvis dallé (le dallage de la ville : la neige, la pluie et les feuilles savent quoi en
+     faire). Le chantier, lui, est un monde DÉRIVÉ (`townSeasonWorld`, `site`) : tout l'enclos y est solide, rien d'autre ne change.
+     Les arbres de la prairie et les buissons du semis cèdent la place ; tout le reste (rue, eau, décor posé) annule tout. */
+  let pool = null;
+  {
+    const S = PI.SITE, V = PI.PARVIS, L = PI.LIEU, U = PI.TUBE;
+    const dans = (R, x, y) => x >= R.x && x < R.x + R.w && y >= R.y && y < R.y + R.h, zone = (x, y) => dans(S, x, y) || dans(V, x, y) || (y === S.y + S.h && x >= S.x && x < S.x + S.w);
+    const autres = props.some((p) => zone(p.x, p.y) && !p.gard);
+    let ok = !autres;
+    for (let y = S.y; ok && y < S.y + S.h; y++) for (let x = S.x; x < S.x + S.w; x++) { const i = id(x, y); if (!inMap(x, y) || ground[i] !== C.G_GRASS || elev[i] !== 0 || hedge[i]) { ok = false; break; } }
+    if (ok) {
+      for (let k = props.length - 1; k >= 0; k--) { const p = props[k]; if (p.gard && zone(p.x, p.y)) { solid[id(p.x, p.y)] = 0; props.splice(k, 1); } }
+      for (let y = S.y; y < V.y + V.h; y++) for (let x = S.x; x < S.x + S.w; x++) if (zone(x, y) && objects[id(x, y)] !== C.O_NONE) { const i = id(x, y); objects[i] = C.O_NONE; objHp.delete(i); solid[i] = 0; }
+      for (let y = V.y; y < V.y + V.h; y++) for (let x = V.x; x < V.x + V.w; x++) if (ground[id(x, y)] === C.G_GRASS) ground[id(x, y)] = C.G_PATH_STONE;
+      for (const R of [L, U]) for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) solid[id(x, y)] = 1;
+      pool = { site: S, parvis: V, solides: [L, U] };
+    }
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
      HORS-ZIP 2026-09-02 — `soft` : LES CASES QU'ON TRAVERSE EN COUCHANT LE
      FEUILLAGE. Dérivée, jamais posée.
@@ -8882,7 +8903,7 @@ export function generateTownWorld() {
     }
   }
 
-  return { w: W, h: H, ground, objects, objHp, elev, deck, solid, soft, props, hedge, road, bloom, depth, shore, shipX, shipY, gates, plots, boulo };
+  return { w: W, h: H, ground, objects, objHp, elev, deck, solid, soft, props, hedge, road, bloom, depth, shore, shipX, shipY, gates, plots, boulo, pool };
 }
 
 /* ╔══════════════════════════════════════════════════════════════════════════
@@ -8928,16 +8949,19 @@ export function townWinterWorld(tw) { return townSeasonWorld(tw, "winter"); }
 /* 2026-10-11 — LE MONDE DU PRINTEMPS : le même marché, PLUS le skatepark sur le dallage de la place (`skatepark.js`). */
 export function townParkWorld(tw) { return townSeasonWorld(tw, "park"); }
 /* `kind` : "winter", "park" ou "market" (un booléen, l'ancienne signature, vaut "winter" / "market"). */
-export function townSeasonWorld(tw, kind) {
+export function townSeasonWorld(tw, kind, site = false) {
   if (!tw) return null;
   tw = tw.base || tw;   // un monde dérivé redonne son brut : on ne dérive jamais d'un dérivé
-  const key = kind === true ? "winter" : kind === "winter" || kind === "park" || kind === "chantier" ? kind : "market";
+  const saison = kind === true ? "winter" : kind === "winter" || kind === "park" || kind === "chantier" ? kind : "market";
   /* 2026-10-11 — LE MONDE DU CHANTIER (`chantier.js`) : les trois heures où la patinoire fond et où le park se monte. La place est
      FERMÉE (tout le dallage solide : on regarde depuis l'allée) ; elle porte la patinoire (sa glace, sa bande, ses mâts, ses braseros,
      son chalet — le dessin les retire à leur minute) ET le park (que le dessin montre en charpente, puis feuille par feuille). Rien
      n'y change de forme pendant le chantier : la collision est celle d'une place close du début à la fin. */
-  const chantier = key === "chantier";
-  const winter = key === "winter";
+  const chantier = saison === "chantier";
+  const winter = saison === "winter";
+  /* 2026-12-22 — `site` : le chantier de la piscine (`piscine.js`, jusqu'à l'ouverture). Un monde À PART par saison, parce que l'identité du
+     monde est la clé de tous les caches : le jour de l'ouverture, on change de monde, on n'en retouche jamais un. */
+  const travaux = !!(site && tw.pool), key = saison + (travaux ? "+site" : "");
   let pair = SEASON_WORLDS.get(tw);
   if (!pair) { pair = { market: null, winter: null, park: null, chantier: null }; SEASON_WORLDS.set(tw, pair); }
   if (pair[key]) return pair[key];
@@ -9095,7 +9119,8 @@ export function townSeasonWorld(tw, kind) {
       props.push({ x: SH.x + (SH.w >> 1), y: SH.y + SH.h - 1, kind: "parkShed", ox: -C.TILE / 2 });
     } else skipped.push(`cabane@${SH.x},${SH.y}`);
   }
-  const layer = { solid, props, duck, base: tw, marketRect: C.TOWN_WINTER_MARKET, layerSkipped: skipped };
+  if (travaux) { const S = tw.pool.site; for (let y = S.y; y < S.y + S.h; y++) for (let x = S.x; x < S.x + S.w; x++) solid[y * W + x] = 1; }
+  const layer = { travaux, solid, props, duck, base: tw, marketRect: C.TOWN_WINTER_MARKET, layerSkipped: skipped };
   if (winter) Object.assign(layer, { rink, rinkGate, rinkBand, rinkGarlands, winter: true });
   if (parkCell && !chantier) Object.assign(layer, { parkCell, skatepark: true });
   if (chantier) {

@@ -6,6 +6,13 @@
 
 ---
 
+### 2026-12-22 — LA PISCINE ET LE JEU À DISTANCE (à voir en jouant)
+
+- **Le son de la piscine** (`sonBains.js`) n'a jamais été écouté : fait à l'aveugle, son coupé.
+- **Les thermes** ne donnent rien aujourd'hui : un peu d'énergie après le tour complet (chaud, vapeur, froid) ? C'est une règle, à lui de la dire.
+- **À deux, loin** : un vrai essai avec l'Asie ou l'Australie. Mesuré en simulation seulement (300 ms) : geste visible en 5 à 22 ms contre 317 à 360.
+- **Clavier français** : l'invite « Q : parler » et la touche M du plan ne tombent pas sur les touches écrites (anciennes, pas touchées).
+
 ### PASSE DE CLÔTURE DU 2026-10-23 — LES 61 VERDICTS DE GUILLAUME (page https://claude.ai/artifact/JreJydrumfC55eFBPh2pmS)
 
 Les 22 blocs « À juger » du 2026-10-11 au 2026-10-22 et le chapitre « Toujours ouvert » ont été triés en 61 points, chacun avec la
@@ -137,10 +144,8 @@ seul souci est le niveau de détail. ») Un seul verdict, deux familles — et *
 2026-09-01, à la demande de Guillaume : « je veux savoir quelle direction donner au jeu, tout en
 réglant l'aspect agréable ou pas, qui ne peut être vérifié que par moi-même »).** Un banc mesure
 la mécanique ; il ne peut jamais dire si c'est AGRÉABLE — seule une vraie séance de jeu le peut,
-et Guillaume est le seul à la faire (Claude ne lance pas de bancs ni de sessions de jeu de son
-propre chef dans cette phase — **exception ponctuelle accordée hors-zip le 2026-09-01, sur
-demande explicite répétée de Guillaume, pour le seul item n°1 ci-dessous** ; la règle reste « ne
-pas se l'accorder soi-même » pour tout le reste). Cette liste ORDONNE ce qui est déjà détaillé
+et ce jugement-là revient à Guillaume (Claude, lui, lance les bancs et regarde EN JEU avant de dire
+livré : `CLAUDE.md` §2). Cette liste ORDONNE ce qui est déjà détaillé
 plus bas dans ce chapitre ; elle ne redit rien de leur contenu, elle priorise LEQUEL jouer en
 premier.
 1. **Gels de PNJ chez l'invité, ferme PEUPLÉE, à deux clients.** ✅ **MÉCANISME TESTÉ, DIAGNOSTIQUÉ

@@ -38,6 +38,7 @@ import { buildFaunaSprites } from "./fauneArt";
 import { paintWardrobe, paintFroufrou } from "./garderobeArt";
 import { lookHair, paintHair, paintBeard } from "./coiffureArt";
 import { drawPixelText, pixelTextWidth, pixelTextSupported } from "./pixelFont";   // 2026-11-08 (M14) — le nom du navire, peint en lettres d'or
+import { lookMaillot } from "./bains";   // 2026-12-22 — la piscine : le maillot voyage au bout de `look` (« !n »)
 import * as PS from "./persoSimpleArt";   // 2026-10-31 — le TRAIT SIMPLE (S.getCharHD quand S.persoStyle === "simple")
 import * as HD from "./persoHdArt";   // 2026-10-23 — les joueurs en 32 × 48 (S.getCharHD)   // 2026-10-21 — le salon de coiffure   // 2026-10-21 — les vêtements de la Maison Garfield
 import * as PT from "./patin";   // 2026-10-05 (fin quater) : les couleurs et les lames du matériel de patin (pur)
@@ -19107,6 +19108,8 @@ export function buildSprites() {
       P(g, x + 3, 11 + bob, 2, 5, o.shirt); P(g, x + 11, 11 + bob, 2, 5, o.shirt);
       P(g, x + 3, 15 + bob, 2, 1, skin); P(g, x + 11, 15 + bob, 2, 1, skin);
     }
+    const mb = sugarWorker || overalls || beeSuit ? null : lookMaillot(look);
+    if (mb) paintMaillot(g, P, CLR, x, { gender, dir, step, bob, skin, skinD, mb, fine });
     P(g, x + 4, 2 + bob, 8, 8, skin);
     P(g, x + 4, 9 + bob, 8, 1, skinD);
     if (!legacy) paintHair(g, P, x, { cut: cutId, col: hair, dir, bob, step: stepI });
@@ -19579,11 +19582,11 @@ export function buildSprites() {
       if (dir === 2) P(g, x + 12, 3 + bob, 2, 1, HAT.lo);
       if (welder) { P(g, x + 4, 0 + bob, 8, 2, "#2a2c33"); P(g, x + 5, 0 + bob, 6, 1, "#454a55"); }   // le masque relevé
     }
-    const wd = parseWardrobeLook(look);
+    const wd = mb ? null : parseWardrobeLook(look);   // en maillot, la garde-robe reste au vestiaire
     /* 2026-10-31 — LES SIGNES DU VÊTEMENT, au pixel fin (`PS.paintHabitFine`) : après tous les costumes, après la teinte de la
        garde-robe (le col d'une chemise teinte cerise est cerise), AVANT sa tenue, son écharpe et son chapeau, qui les recouvrent. */
     const habit = () => {
-      if (!fine || !fine.habit) return;
+      if (!fine || !fine.habit || mb) return;
       const tintCol = wd && wd.tint ? C.WARDROBE_TINTS[wd.tint - 1].col : null;
       const topCol = sugarWorker ? "#c9302c" : tintCol || o.shirt;
       const wkv = wk ? (wk.role === "chef" ? WORKER_VESTS.orange : WORKER_VESTS[WORKER_CREW[wk.v % WORKER_CREW.length].vest]) : null;
@@ -19631,7 +19634,7 @@ export function buildSprites() {
     return n > 0 && n < C.CHAR_SKIN_TONES.length ? n : 0;
   }
   function parseWardrobeLook(look) {
-    if (typeof look === "string") { const cut = look.search(/[~^]/); if (cut >= 0) look = look.slice(0, cut); }   // teinte (~) et coiffure (^) suivent
+    if (typeof look === "string") { const cut = look.search(/[~^!]/); if (cut >= 0) look = look.slice(0, cut); }   // teinte (~) et coiffure (^) suivent
     if (typeof look !== "string" || look.length !== 5 || look[0] !== "w") return null;
     const d = (k) => {
       const n = look.charCodeAt(k) - 48;
@@ -19654,6 +19657,35 @@ export function buildSprites() {
     const gg = Math.max(0, Math.min(255, ((n >> 8) & 255) + d));
     const b = Math.max(0, Math.min(255, (n & 255) + d));
     return `rgb(${r},${gg},${b})`;
+  }
+  /* 2026-12-22 — EN MAILLOT (la piscine municipale, `bains.js`) : peint à la place des habits, avant la tête et les cheveux, sur le même
+     gabarit et le même pas ; les pieds sont nus. Un short pour l'un, une pièce à bretelles pour l'autre, six motifs. */
+  function paintMaillot(g, P, CLR, x, { gender, dir, step, bob, skin, skinD, mb, fine }) {
+    const q = fine ? 0.5 : 1, f = gender === "f", prof = dir === 2, C1 = mb.c, C2 = mb.d, C1D = shade(C1);
+    CLR(g, x + 2, 10, 12, 14);
+    // les jambes et les pieds nus, un liseré d'ombre entre les deux
+    if (f) { P(g, x + 5 + Math.max(0, step) * 0.5, 17 + bob, 3, 7 - bob, skin); P(g, x + 8 + Math.min(0, step) * 0.5, 17 + bob, 3, 7 - bob, skinD); }
+    else { P(g, x + 5 + step * 0.5, 17 + bob, 3, 4, skin); P(g, x + 8 - step * 0.5, 17 + bob, 3, 4, skinD); P(g, x + 5 + step, 21 + bob, 3, 3 - bob, skin); P(g, x + 8 - step, 21 + bob, 3, 3 - bob, skinD); }
+    if (!prof) P(g, x + 8 - q / 2, 18 + bob, q, 5 - bob, shade(skinD));
+    // le buste et les bras
+    P(g, x + 4 + (f ? 0.5 : 0), 10 + bob, f ? 7 : 8, 6, skin); P(g, x + 4 + (f ? 0.5 : 0), 10 + bob, f ? 7 : 8, q, tint(skin));
+    if (prof) { P(g, x + 5, 11 + bob, 1, 5, skinD); P(g, x + 7 + step, 11 + bob, 2, 5, tint(skin)); P(g, x + 7 + step, 15 + bob, 2, 1, skin); P(g, x + 7 + step - q, 11.5 + bob, q, 4, skinD); }
+    else {
+      P(g, x + 3, 11 + bob, 2, 5, skin); P(g, x + 11, 11 + bob, 2, 5, skinD); P(g, x + 5 - q / 2, 12 + bob, q, 4, skinD); P(g, x + 11 - q / 2, 12 + bob, q, 4, skinD);
+      if (!f && dir === 0 && fine) { P(g, x + 5.5, 12.5 + bob, 2, 0.5, skinD); P(g, x + 8.5, 12.5 + bob, 2, 0.5, skinD); P(g, x + 7.5, 14.5 + bob, 1, 0.5, skinD); }
+      if (dir === 1 && fine) P(g, x + 8, 11.5 + bob, 0.5, 3.5, skinD);
+    }
+    // le maillot
+    const y0 = (f ? 11.5 : 15) + bob, h = f ? 6 : 3.5, a = x + 5, w = 6;
+    P(g, a, y0, w, h, C1); P(g, a + w - 1, y0, 1, h, C1D);
+    if (f) {
+      if (dir === 1) { P(g, a + 1, y0, 4, 2.5, skin); P(g, a, 10.5 + bob, 1, 1.5, C1); P(g, a + 5, 10.5 + bob, 1, 1.5, C1); }
+      else { P(g, a + 0.5, 10 + bob, 1, 2, C1); P(g, a + 4.5, 10 + bob, 1, 2, C1); P(g, a + 2, y0, 2, q, skin); }
+      P(g, a, y0 + h - 0.5, 1, 0.5, skin); P(g, a + 5, y0 + h - 0.5, 1, 0.5, skinD);
+    } else P(g, a + 2.5, y0 + h - q, 1, q, skinD);
+    if (mb.raye) for (let k = 1; k < h * (fine ? 1 : 0.5); k += 1) P(g, a, y0 + k * (fine ? 1 : 2), w, q, C2);
+    else if (mb.pois && fine) for (let k = 0; k < h * 2 - 1; k += 2) for (let i = 0; i < 3; i++) { const u = 0.5 + i * 2 + ((k >> 1) % 2); if (!(f && dir === 1 && k < 4 && u > 0.6 && u < 5)) P(g, a + u, y0 + 0.5 + k / 2, 0.5, 0.5, C2); }
+    else P(g, a, f ? y0 + 3 : y0, w, q, C2);
   }
   function charSheet(gender, outfit, overalls, cap, beeSuit, plaid, cheeseHat, sugarWorker, look) {
     const [c, g] = cv(16 * 4, 24 * 3);
@@ -22768,8 +22800,9 @@ house: house(),
   // Zip 235: seasonal foliage variants (autumn = orange leaves,
   // spring = pink blooms). Same size as base sprites, drawn via seasonal
   // tint. FermeGame picks them based on seasonOf().
-  S.oakAutumn = autumnTree(S.oak); S.pineAutumn = autumnTree(S.pine);
-  S.oakSpring = springTree(S.oak); S.pineSpring = springTree(S.pine);
+  // 2026-12-22 (audit G-02) : plus de sapin de saison. La teinte est réglée pour la boule du chêne (les deux tiers du haut) : sur un
+  // sapin, elle donnait un cône brun ou gris posé sur un bas resté vert. Un sapin garde ses aiguilles : `S.pine` toute l'année.
+  S.oakAutumn = autumnTree(S.oak); S.oakSpring = springTree(S.oak);
   // Zip 302 (demande Guillaume, maquette validée) : montgolfière — sprite
   // pixel-art HAUTE DÉFINITION généré une seule fois ici (comme tous les
   // autres sprites de ce fichier), au lieu d'être redessiné en primitives
@@ -22842,6 +22875,7 @@ house: house(),
   }
   // La fabrique de `getCharHD`, sans cache : la cabine d'essayage (`getCharFitting`) a le sien, borné.
   function makeCharHD(gender, outfit, look, naked, expr, npc, fl, variant) {
+    if (lookMaillot(look)) return null;   // 2026-12-22 : le maillot n'existe qu'au trait simple et dans l'ancien dessin, qui prend la suite
     let sheet = null;
     const special = look === "carla" || look === "leo" || look === "froufrou" || look === "vandal" ? look : null, wk = workerLookOf(look);
     const rest = special || wk ? "" : typeof look === "string" ? look.replace(/~\d/, "").replace(/\^.*$/, "") : "";

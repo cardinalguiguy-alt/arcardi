@@ -14,7 +14,8 @@
    PATINANT (les touches restent au jeu), et le bouton refuse le focus — sinon Espace, la touche du saut, le rouvrirait.
    ⚠️ La vue est un objet NEUF à chaque lecture : on la compare par sa forme sérialisée (petite), sans quoi le composant se
    re-rendrait quatre fois par seconde pour rien.
-   Les lignes viennent de `L.skateHelpRows` et `L.parkHelpRows` ([touches, texte]) : un texte de plus se règle dans
+   2026-12-22 — ET PARTOUT AILLEURS, LES TOUCHES DU JEU (`help: "farm"`) : le rond remplace les deux lignes de texte du bas de l'écran.
+   Les lignes viennent de `L.skateHelpRows`, `L.parkHelpRows` et `L.farmHelpRows` ([touches, texte]) : un texte de plus se règle dans
    `fermeStrings.js` (une touche préfixée de « + » se lit « avec la précédente », de « › » « puis », sinon « ou »).
    ========================================================================== */
 import { useEffect, useState } from "react";
@@ -39,11 +40,11 @@ export default function SkateHelp({ getVM, L }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   if (!vm) return null;
-  const park = vm.help === "park";
-  const tip = park ? L.parkHelpTip : L.skateHelpTip;
-  const title = park ? L.parkHelpTitle(vm.kind ? L.parkKindName(vm.kind) : "") : L.skateHelpTitle;
-  const rows = park ? L.parkHelpRows(vm.t, !!vm.touch) : L.skateHelpRows;
-  const note = park ? L.parkHelpNote(!!vm.kind) : L.skateHelpNote;
+  const park = vm.help === "park", farm = vm.help === "farm";
+  const tip = farm ? L.farmHelpTip : park ? L.parkHelpTip : L.skateHelpTip;
+  const title = farm ? L.farmHelpTitle : park ? L.parkHelpTitle(vm.kind ? L.parkKindName(vm.kind) : "") : L.skateHelpTitle;
+  const rows = farm ? L.farmHelpRows : park ? L.parkHelpRows(vm.t, !!vm.touch) : L.skateHelpRows;
+  const note = farm ? L.farmHelpNote : park ? L.parkHelpNote(!!vm.kind) : L.skateHelpNote;
   const sep = (k) => (k.startsWith("+") ? "+" : k.startsWith("›") ? L.helpThen : "/");
   const up = vm.up ? " up" : "";
   return (

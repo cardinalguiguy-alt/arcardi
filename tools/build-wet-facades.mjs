@@ -105,7 +105,7 @@ function wetLayer(day, glow, snowH, foot, z) {
 const sheetRows = [];
 let n = 0;
 for (const [key, b] of Object.entries(C.TOWN_BITMAPS)) {
-  if (!b.wet || !b.snowH) continue;
+  if (!b.wet || !b.snowH || b.pool) continue;   // la piscine a sa fabrique (`build-piscine-sprites.mjs`)
   const foot = footFrac(b);
   for (const z of b.zooms) {
     const mip = C.townBitmapMip(b, z);

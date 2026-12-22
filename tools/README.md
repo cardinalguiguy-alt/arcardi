@@ -396,6 +396,14 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
 - **`tools/verify-regards.mjs` (2026-11-22)** : on se regarde (`components/ferme/regards.js`) — face à face après un instant d'arrêt,
   jamais en marche ni occupé ni loin, le geste jamais contredit, les habitants qui suivent un joueur, le chat, ni hors de vue ni d'une
   autre carte, pas de va-et-vient. 18/18 ; `FALSIFY=manuel|presse`.
+- **`tools/verify-bains.mjs` (2026-12-22)** : l'intérieur de la piscine (`components/ferme/bains.js`) — tout s'atteint à pied depuis la porte (corps
+  entier, au quart de case), les trois épreuves jouées par des joueurs simulés (rien, parfait, humain à 0,22 s de retard, à l'envers), les habitués
+  (jamais dans un mur, jamais de saut), les thermes, le maillot, les records et leur migration. 61/61. Il a trouvé le promeneur dans la chaise.
+- **`tools/verify-piscine.mjs` (2026-12-22)** : son chantier (`components/ferme/piscine.js`) — calendrier à l'heure de Paris, équipe sans saut ni
+  doublon, grue, pelleteuse, palissade, terrain libre d'arbres, une image par étape, par temps et par cran. 24/24.
+- **`tools/verify-liaison.mjs` (2026-12-22)** : le délai entre joueurs aux horloges décalées, le meilleur hôte, les nouvelles groupées (ordre gardé,
+  rien de perdu). 19/19.
+- **`tools/verify-prediction.mjs` (2026-12-22)** : les gestes immédiats de l'invité — rien compté deux fois, refus défait, messages perdus rattrapés. 13/13.
 - **`tools/verify-services.mjs` (2026-11-22)** : les services, lot 1 (`components/ferme/services.js`) — le fil joué par deux fermiers :
   l'ordre des donneurs, les deux affiches (n'importe quel ordre, un par joueur), la borne (le rythme des coups de pelle, deux fois plus vite
   à deux), la livraison (ce qu'on a, jamais plus, les plus communs d'abord), la robustesse (état abîmé, geste hors de propos, abandon).
@@ -2121,10 +2129,9 @@ jugent en jeu.
 
 ## `hook-bancs.sh` — LE FILET, ET IL N'EST PAS UN BANC
 
-⚠️⚠️ **CE N'EST PAS UN BANC DE PLUS : C'EST CE QUI LANCE LES VINGT AUTRES.** Appelé par le HARNAIS
-de Claude Code au démarrage d'une session (`SessionStart`, `async`, `.claude/settings.json`), jamais
-par un modèle — la règle « Claude ne lance pas de bancs de son propre chef » (§13 de `CLAUDE.md`)
-reste donc entière : ce n'est pas un jugement d'agent, c'est un réflexe de la machine.
+⚠️⚠️ **CE N'EST PAS UN BANC DE PLUS : C'EST CE QUI LANCE TOUS LES `verify-*`.** Appelé par le HARNAIS
+de Claude Code au démarrage d'une session (`SessionStart`, `async`, `.claude/settings.json`) ; il se lance
+aussi à la main, une fois, en fin de livraison quand un module partagé a bougé (`CLAUDE.md` §2).
 
 **Pourquoi il existe (2026-09-05) :** deux bancs — `verify-compo` et `verify-cycle` — étaient rouges
 depuis des jours sans que personne le sache, parce que le §10 de `CLAUDE.md` annonçait « TOUS
@@ -2138,7 +2145,8 @@ pas une dette qui attend : c'est une protection qui a déjà cessé.*
 **Trois choix, et chacun a sa raison :**
 - **muet quand tout est vert** — un filet qui parle à chaque session cesse d'être lu au bout de
   trois. Il ne parle que pour dire qu'une protection est tombée ;
-- **`async: true`** — les vingt bancs prennent **63 s** (mesuré le 2026-09-05). Il ne doit jamais
+- **quatre à la fois, `async: true`** — en série, les soixante bancs prenaient **251 s** (mesuré le 2026-12-22)
+  pour une limite de 300 s, au-delà de laquelle le filet serait coupé sans rien dire. Il ne doit jamais
   bloquer un tour ;
 - **`SessionStart`, pas `Stop`** — `Stop` se déclenche à la fin de CHAQUE tour ; une fois par
   session suffit pour attraper exactement ce qui a échappé pendant des jours.

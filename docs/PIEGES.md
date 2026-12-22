@@ -585,3 +585,14 @@ dépôt.
   PROPORTION N'EST PAS UNE DIMENSION »). La parade : le verre passe par LA MÊME correspondance rangée par rangée (`maisonArt.flaredGlass`), cuit
   par ciel arrondi et gardé — pas une troisième formule qui approche la seconde. *Une déformation qui s'applique à un morceau et pas à l'autre
   se voit au premier regard et ne se mesure nulle part.*
+
+- ⚠️ **DES MOTIFS `createPattern` QUI SE RELAIENT FONT SAUTER DES IMAGES : UNE SEULE PLANCHE ET `drawImage`** (2026-12-22, l'eau de la piscine).
+  Vingt-quatre petites toiles, un motif chacune, changées toutes les 95 ms : une image perdue toutes les 0,6 s, jusqu'à 130 ms bloquées dans un
+  `fillRect` (M4, ×2), alors que le calcul en JavaScript affichait 0,4 ms par image. La médiane ne voyait rien ; seule la liste des images de plus
+  de 22 ms l'a montré, et couper `createPattern` l'a prouvé. La parade : les vingt-quatre sur UNE planche, posées tuile par tuile (`bainsArt.filet`) :
+  zéro image perdue en quinze secondes. *Une fluidité se mesure aussi à ses pires images, dans la durée.*
+
+- ⚠️ **LE MESSAGE DE FIN D'UN GESTE ARRIVE AVANT LA FIN DU GESTE REJOUÉ : C'EST LUI QUI CONCLUT** (2026-12-22, le plongeon d'un autre joueur). Chacun
+  rejoue chez soi le vol de l'autre à partir de quelques messages ; « il est sous l'eau » arrivait quand le vol rejoué avait encore dix centimètres à
+  tomber. Le vol restait en suspens, et la gerbe partait au début du plongeon SUIVANT. La parade : tout message qui change de geste termine celui qui
+  se rejoue, avec son effet (`bainsJeu.corps`). *Un état local déduit d'un message n'a pas de fin à lui : on la lui donne.*

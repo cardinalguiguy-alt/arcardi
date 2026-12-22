@@ -1,5 +1,29 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-22 — LA PISCINE MUNICIPALE ; JOUER LOIN LES UNS DES AUTRES ; LES RÉPARATIONS DE L'AUDIT
+
+Guillaume : « prends ton temps, choque-moi avec la qualité de tes améliorations. Tu peux être inventif pour la piscine. Annonce la construction ».
+
+- **Le bâtiment est un MODÈLE, pas une peinture.** `tools/blender/piscine.py` : une seule scène, cinq états de chantier, un rendu par cran de zoom et
+  par temps (sec, mouillé, deux neiges), une passe de lueurs pour la nuit. `tools/build-piscine-sprites.mjs` les réduit et les met en 256 couleurs
+  (`tools/lib-png8.mjs`). Corriger une fenêtre, c'est relancer le rendu. Dedans, même méthode (`bains.py`), jour et nuit fondus à l'heure du jeu.
+- **Le calendrier est réel** (`CALENDRIER`, heure de Paris) et l'équipe travaille aux heures du JEU : à l'heure réelle, un ami du soir ne l'aurait
+  jamais vue. Tout se déduit de l'heure : aucun message.
+- **L'intérieur est une zone `bains`**, son propre repère, un seul plan. `bainsJeu.creerBains(prêts)` ne lit rien de `FermeGame.js` : la boucle lui
+  prête ce qu'il lui faut. Un geste voyage dans `ba` (position) : chacun rejoue le plongeon de l'autre chez soi.
+- **Le toboggan est lancé rayon par rayon**, au pixel d'art, dans un tube courbe. Premier essai en facettes : un entonnoir de papier. La physique est
+  réglée par simulation (`verify-bains`) : l'eau monte dans le virage, il faut rester dedans.
+- **Trouvé en route** : la tenue d'un joueur voyageait depuis le 427 et PERSONNE ne la lisait à l'arrivée. Les vêtements de Garfield et les coupes du
+  salon ne se voyaient que chez celui qui les porte. Corrigé (`r.look`).
+- **Mesuré** (production, M4) : 60 i/s partout dedans, toboggan compris (6,7 ms par image à ×2) ; un accroc toutes les 0,6 s venait des filets d'eau
+  en `createPattern` (piège au §4 du noyau). Vu : à un, à deux (340 ms simulés), téléphone, tablette, anglais, pluie, neige, nuit, retour de partie.
+- **Le jeu à distance** : `prediction.js` joue tout de suite la CASE chez l'invité, l'hôte confirme ou défait ; l'or, l'énergie et les récoltes ne sont
+  jamais prédits. `liaison.js` mesure le délai dans le signal de présence qui partait déjà, conseille un meilleur hôte à trois, groupe les nouvelles des
+  habitants. À 300 ms d'aller-retour : geste visible en 5 à 22 ms au lieu de 317 à 360 ; 40 % de messages en moins pour l'hôte à la ferme ; soixante
+  gestes avec 5 % de pertes, aucune case différente.
+- **Les réparations** : ombres de contact gardées en mémoire (P-01), neige recalculée seulement quand elle change (P-02), allègement automatique qui ne
+  se fige plus (P-03), sapins qui restent verts (G-02). Processeur ÷4, place enneigée : 41 à 48 i/s contre 33 à 38.
+
 ## 2026-11-21 (nuit) — LES OMBRES DES NUAGES ; LE PAS DE CÔTÉ ET LA POTENCE DU PARK ; LES PAGES DE TEST HORS PRODUCTION
 
 Guillaume : « rendre les maisons moins gemini like, et plus intégrées au reste du paysage, sans forcément y toucher », puis une nuit

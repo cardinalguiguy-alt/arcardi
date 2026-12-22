@@ -7945,6 +7945,8 @@ export const DEV_TELEPORTS = [
   { key: "townBoutique",  zone: "town" },  // zip 427 : la Haute-Ville, devant la Maison Garfield (le seul quartier qu'on n'atteint qu'en montant)
   { key: "townSalon",     zone: "town" },  // 2026-10-21 : devant le salon de coiffure (Froufrou)
   { key: "townPlaza",     zone: "town" },  // la place centrale, devant la fontaine
+  { key: "townPool",      zone: "town" },  // 2026-12-22 : devant la piscine (ou sa palissade)
+  { key: "townBains",     zone: "bains" }, // 2026-12-22 : dans la piscine, même avant son ouverture (`bainsJeu.js`)
   { key: "townPark",      zone: "town" },  // 2026-10-12 : le skatepark de l'ancienne place (son entrée est) — le park n'y est que posé (menu dev) ou au printemps
   { key: "townPlaceEast", zone: "town" },  // 2026-10-12 : l'allée de l'est de l'ancienne place, d'où l'on regarde le chantier (la place est fermée)
   { key: "townCourt",     zone: "town" },  // le parvis du tribunal, en Haute-Ville
@@ -8725,6 +8727,24 @@ export const TOWN_SALON = { x: 152, y: 12, w: 7, h: 4 };      // salon de coiffu
    juste au-dessus — plus haut, `TOWN_BOUTIQUE` n'existe pas encore et le
    chargement du module lèverait une ReferenceError (2026-09-27). */
 Object.assign(TOWN_BITMAPS, townShopBitmaps());
+
+/* 2026-12-22 — LA PISCINE MUNICIPALE (`piscine.js`) : une image par étape du chantier (1 la fouille … 6 finie), et ce qui l'entoure pendant
+   les travaux. Des rendus de `tools/blender/piscine.py`, mis au cran par `tools/build-piscine-sprites.mjs`.
+   `cadre` : [x du bord ouest, hauteur du bord nord] en cases du modèle (l'origine au coin sud-ouest du mur ; un point haut de z se lit à
+   y + z). `pied` : ce qui dépasse sous la ligne du pied, en cases. L'image se pose donc à x0 = lieu + cadre[0], bas = sud + pied. */
+export const TOWN_POOL_VERRIERE = [13.5, 25.9, 4.9, 11.2];             // les pans de verre du toit : la neige y fond (x0, x1, bas, haut)
+const poolBitmap = (pool, x0, haut, w, h, calques) => ({
+  grid: "screen", day: `/town/piscine-${pool}-day`, glow: calques.includes("n") ? `/town/piscine-${pool}-glow` : null,
+  snowL: calques.includes("b") ? `/town/piscine-${pool}-snowl` : null, snowH: calques.includes("b") ? `/town/piscine-${pool}-snowh` : null,
+  wet: calques.includes("b") ? `/town/piscine-${pool}-wet` : null, zooms: [1, 2, 3, 4, 5],
+  disp: w * TILE, dispH: h * TILE, grow: 1, smooth: false, pool, cadre: [x0, haut], pied: h - haut, build: "tools/build-piscine-sprites.mjs",
+});
+for (let e = 1; e <= 6; e++) TOWN_BITMAPS["piscine" + e] = poolBitmap(e, -1.5, 14.5, 31, 17, e >= 5 ? "bn" : "b");
+Object.assign(TOWN_BITMAPS, {
+  piscinePlein: poolBitmap("pal-plein", -0.1, 2.15, 2.2, 2.3, "b"), piscineHublot: poolBitmap("pal-hublot", -0.1, 2.15, 2.2, 2.3, "b"),
+  piscineCote: poolBitmap("pal-cote", -0.25, 4.1, 0.65, 4.25, "b"), piscinePortail: poolBitmap("pal-portail", -0.2, 2.35, 4.4, 2.5, ""),
+  piscinePanneau: poolBitmap("panneau", -0.4, 4.9, 6.8, 5.2, "bn"), piscineCabane: poolBitmap("cabane", -0.3, 4.1, 4.3, 4.5, "bn"),
+});
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ZIP 427 — LA GARDE-ROBE DE LA MAISON GARFIELD.
