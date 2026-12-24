@@ -116,7 +116,8 @@ export function drawAffiche(ctx, x, y, w, h, tx, im, panneau) {      // `panneau
   const pix = (s0, a, b, l, hMax, coul, ombre) => { const s = Math.max(1, Math.min(Math.floor(l / Math.max(1, PF.pixelTextWidth(s0))), Math.floor(hMax / 7))); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) PF.drawPixelText(ctx, mkAffiche, s0, a + i * s, b + j * s, s, ombre, ombre); PF.drawPixelText(ctx, mkAffiche, s0, a, b, s, coul, ombre); };
   // les lettres : larges et espacées ; un nom libre se resserre jusqu'à tenir (`l`), une ombre d'or le décolle du ciel
   const lettre = (s0, a, b, taille, l, coul, ombre, esp) => { let s = taille; const mes = () => { ctx.font = `700 ${s}px ${DECO}`; let v = 0; for (const c of s0) v += ctx.measureText(c).width + s * esp; return v - s * esp; }; let v = mes(); if (v > l) { s *= l / v; v = mes(); } ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; for (const [d, c] of ombre ? [[s * 0.055, ombre], [0, coul]] : [[0, coul]]) { let q = a - v / 2; ctx.fillStyle = c; for (const ch of s0) { ctx.fillText(ch, q + d, b + d); q += ctx.measureText(ch).width + s * esp; } } return [v, s]; };
-  if (panneau) { pix(tx.titre, X(0.5), Y(0.285), w * 0.95, h * 0.16, "#fff6dc", "#123f4a"); pix(tx.date, X(0.5), Y(0.965), w * 0.92, h * 0.075, "#ffe9b0", "#0b3440"); }
+  if (panneau) { let date = tx.date; while (PF.pixelTextWidth(date) > w * 0.94 && date.includes(" ")) date = date.slice(date.indexOf(" ") + 1);   // 2026-12-24 — vu de loin (cran 1), un pixel par point ne suffit plus : « DANS 2 JOURS » plutôt qu'une phrase coupée des deux bouts
+    pix(tx.titre, X(0.5), Y(0.285), w * 0.95, h * 0.16, "#fff6dc", "#123f4a"); pix(date, X(0.5), Y(0.965), w * 0.92, h * 0.075, "#ffe9b0", "#0b3440"); }
   else {
     if (tx.sur) lettre(tx.sur, X(0.5), Y(0.098), 23 * u, w * 0.7, "#f8d58a", null, 0.42);
     const [v, s] = lettre(tx.titre, X(0.5), Y(0.225), 88 * u, w * 0.86, "#fff6dc", "#c9822e", 0.06);

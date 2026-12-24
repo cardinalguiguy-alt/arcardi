@@ -100,6 +100,7 @@ import * as PP from "./piscineProjet";        // 2026-12-24 : ce qu'on en décid
 import * as PIA from "./piscineArt";
 import PiscineAnnonce from "./PiscineAnnonce";
 import { MairePiscine, duree as dureePiscine } from "./MairePiscine";   // 2026-12-24 : la discussion au bureau du maire
+import * as VG from "./bainsVisite";          // 2026-12-24 : la visite guidée de la piscine : le parcours et l'arbitrage (pur)
 import * as BNS from "./bains";               // 2026-12-22 : les bains municipaux, à l'intérieur : le plan et les règles (pur)
 import { creerBains } from "./bainsJeu";
 import { creerTrain } from "./trainJeu";       // 2026-12-24 : le voyage en train, la zone « train » (règles : train.js)
@@ -1048,10 +1049,11 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
+const BAINS_VISITE = { v: null };   // 2026-12-24 — la visite guidée en cours (`bainsVisite.js`) ; chaque client garde la dernière reçue : un nouvel hôte la reprend où elle est
 const BAINS_FAITS = new Map();   // 2026-12-24 — côté hôte : quand chaque joueur a gagné sa forme pour la dernière fois, par geste (`BNS.FAITS`)
 const SV_BLANK = SV.blank();
 function pixRows(ctx, x, y, rows, pal) {
@@ -3041,6 +3043,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        échelle non entière… »). Le cran choisi n'est pas touché : il revient en
        sortant. */
     if (meRef.current && meRef.current.zone === "home") want = homeFitZoom(homeFrameNow());
+    if (meRef.current && meRef.current.zone === "bains" && bainsRef.current && bainsRef.current.cran) return (viewZoomRef.current = bainsRef.current.cran(want));   // 2026-12-24 — à la piscine, le recul dépend du lieu (`BNS.CADRAGE`)
     if (!viewZoomRef.current) { viewZoomRef.current = want; return want; }
     const k = Math.min(1, (dt || 0.016) / C.TOWN_ZOOM_MS * 1000);
     let v = viewZoomRef.current + (want - viewZoomRef.current) * k;
@@ -4239,7 +4242,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         bushTrim: (saved && saved.bushTrim) || {},
         rinkRec: (saved && saved.rinkRec) || null, rink: null, boulo: null,   // 2026-10-05 (nuit) : les records de la patinoire (la session, elle, ne survit pas)
         bouloBilan: (saved && saved.bouloBilan) || {},
-        services: (saved && saved.services) || null,   piscine: PP.migrer(saved && saved.piscine),   /* 2026-12-24 — le dossier de la piscine : un champ de plus dans le JSON, aucune migration */   bains: (saved && saved.bains) || null,   // 2026-12-22 — les records des bains (`BNS.inscrire`), même chemin, aucune migration
+        services: (saved && saved.services) || null,   piscine: PP.migrer(saved && saved.piscine),   /* 2026-12-24 — le dossier de la piscine : un champ de plus dans le JSON, aucune migration */   bains: saved && saved.bains ? BNS.migrerBains(saved.bains) : null,   // 2026-12-22 — les records des bains (`BNS.inscrire`), même chemin, aucune migration
    // 2026-11-22 — les services (services.js) : même chemin, aucune migration   // 2026-11-01 (lot 4) : le bilan de chaque joueur contre chaque bouliste, et le jour de sa dernière prime (`BL.solder`) — un champ de plus dans le JSON, aucune migration
         /* 2026-10-05 — LES BONSHOMMES DE NEIGE (`bonhomme.js`) : un champ de plus dans le JSON
            de `ferme_saves`, comme `townChop`. AUCUNE MIGRATION. `snowRoll` (ce que chacun
@@ -5639,6 +5642,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       if (req.act === "top") { out.bainsTop = (Array.isArray(req.ids) ? req.ids : []).slice(0, 6).map(String); hostFlushOut(out, f, null); return; }
       /* 2026-12-24 (lot 2) — LE VOLLEY : l'hôte de la partie ne l'arbitre pas, il transmet. L'arbitre est le joueur qui a lancé le match ; un message par touche (un et
          quart par seconde au plus vite), et aucun quand il n'y a personne d'autre dans la serre (`bainsLieux.envoyer`). */
+      /* 2026-12-24 — LA VISITE GUIDÉE : l'hôte n'en tient que le numéro d'étape et la liste des visiteurs (`VG.arbitrer`) ; une douzaine de messages par visite. */
+      if (req.act === "visite") {
+        if (!AJOUTS.poolTour) return; const la = [...playersRef.current.values()].filter((p) => p.zone === "bains").map((p) => String(p.id)); if (meRef.current && meRef.current.zone === "bains") la.push(String(meRef.current.id));
+        const r = VG.arbitrer(BAINS_VISITE.v, { quoi: String(req.quoi), seul: !!req.seul, i: req.i | 0 }, f.id, la); if (!r) return; BAINS_VISITE.v = r; out.bainsVisite = r; hostFlushOut(out, f, null); return;
+      }
       if (req.act === "volley") { const m = req.m; if (!m || typeof m !== "object" || JSON.stringify(m).length > 900) return; out.bainsVol = { de: String(f.id), m }; hostFlushOut(out, f, null); return; }
       /* 2026-12-24 (lot 2) — LE CORPS ET LA BOUTIQUE. `quoi` nomme ce qui vient d'arriver, jamais un nombre de points : l'hôte lit `BNS.FAITS`, et refuse ce qui
          revient trop vite (`BAINS_FAITS`, son horloge à lui). Un maillot se paie sur l'or commun, comme tout le reste. */
@@ -11003,6 +11011,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (p.boat) sharedRef.current.boat = p.boat;   // 2026-08-31 — la barque
     if (p.bainsCorps && bainsRef.current) bainsRef.current.gagne(p.bainsCorps); if (p.bainsAchat && bainsRef.current) bainsRef.current.vendu(p.bainsAchat);   // 2026-12-24 — la forme, la boutique
     if (p.bainsTop && bainsRef.current) bainsRef.current.top(p.bainsTop);        // 2026-12-22 — aux bains : le départ d'une course à plusieurs,
+    if (p.bainsVisite) { BAINS_VISITE.v = VG.lireVisite(p.bainsVisite); if (bainsRef.current) bainsRef.current.visite(p.bainsVisite); }   // 2026-12-24 — la visite guidée : une étape de plus,
     if (p.bainsVol && bainsRef.current) bainsRef.current.volley(p.bainsVol);     // 2026-12-24 — le volley de la serre,
     if (p.bainsNote && bainsRef.current) bainsRef.current.resultat(p.bainsNote);   // et ce que les autres viennent de réussir
     if (p.piscineNon && p.piscineNon.id === me.id) setMayorPool((v) => v && { ...v, non: { k: p.piscineNon.non, t: Date.now() } });   // 2026-12-24 — l'hôte a refusé : le maire dit pourquoi, et le plan revient
@@ -24687,6 +24696,16 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       return monumentHeadroom(m, b, SB.dispH * SB.grow, { x: b.x, y: b.y + b.h - 1 }, C.TOWN_ZOOM_HEADROOM_TALL, 6);
     }
     function poolHeadroom(m) { return Math.min(0.27, monumentHeadroom(m, { x: PI.LIEU.x, y: PI.LIEU.y, w: PI.LIEU.w, h: PI.LIEU.h }, C.TOWN_BITMAPS.piscine6.cadre[1] * T, { x: PI.LIEU.x, y: PI.SUD }, 0.08, 6)); }   // 2026-12-22 ; 0,27 au plus : à 0,34, l'invite « entrer à la piscine » couvrait celui qui sort
+    /* 2026-12-24 — PENDANT LES TRAVAUX, ON RECULE JUSQU'À VOIR LA GRUE (Guillaume : « zoom out pour voir la crane quand la piscine est en construction »).
+       Au cran 2, une fenêtre de portable montre 22 cases de haut : la grue en fait 23 et il n'en restait que le pied. On descend donc au cran 1, qu'on refuse
+       partout ailleurs (note de `TOWN_ZOOM_NEAR` : on n'y distingue plus les gens) : ici, c'est un panorama qu'on vient regarder, et il dure deux jours.
+       ⚠️ Le cran se choisit pour TOUTE la zone, pas à l'endroit où l'on se tient : décidé sur ma position, il aurait basculé de l'un à l'autre en marchant le
+       long de la palissade, et chaque bascule recuit le sol. ⚠️ L'œil au hublot (`hublotRef`), on se rapproche : c'est le but du geste. */
+    function grueVue(m) {
+      const h = hublotRef.current; if (!AJOUTS.poolCrane || (h && !h.fin) || !PI.grueA(piscineEtape(), 0, 720)) return null;
+      const haut = PI.GRUE.y - PI.GRUE.h - 6.6, Z = PI.ZONE_VUE, bas = Z.y + Z.h + C.TOWN_ZOOM_MARGIN, z = canvas.height / (C.TOWN_ZOOM_NEAR * T) * 0.82 >= bas - haut && canvas.width / (C.TOWN_ZOOM_NEAR * T) / 2 >= Z.x + Z.w - PI.GRUE.x ? C.TOWN_ZOOM_NEAR : 1;
+      return { zoom: Math.min(z, manualZoomRef.current), headroom: Math.max(0, Math.min(0.30, (m.y + 0.5 - haut) * T / (canvas.height / z) - 0.5)), ms: 1100 };
+    }
     function townZoomTarget(m) {
       if (!m) return { zoom: manualZoomRef.current, headroom: 0 };
       /* Les lieux qui MÉRITENT d'être vus en entier. ⚠️ LA LISTE EST DÉRIVÉE
@@ -24726,7 +24745,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
              un PLANCHER. Un joueur déjà réglé plus loin (cran manuel < 2)
              reste aussi loin ; `Math.min` ne resserre jamais un dézoom
              manuel plus généreux que le sien, il ne fait qu'empêcher l'inverse. */
-          return { zoom: Math.min(C.TOWN_ZOOM_NEAR, manualZoomRef.current), headroom: (typeof spec.headroom === "function" ? spec.headroom(m) : spec.headroom) || 0 };
+          { const g = b === PI.ZONE_VUE && grueVue(m); if (g) return g;
+          return { zoom: Math.min(C.TOWN_ZOOM_NEAR, manualZoomRef.current), headroom: (typeof spec.headroom === "function" ? spec.headroom(m) : spec.headroom) || 0 }; }
       }
       return { zoom: manualZoomRef.current, headroom: 0 };
     }
@@ -24734,7 +24754,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const z = townZoomRef.current;
       const want = townZoomTarget(meRef.current);
       if (z.v === 0) { z.v = want.zoom; z.h = want.headroom; }  // première image : pas de fondu
-      const k = Math.min(1, (dt || 0.016) / C.TOWN_ZOOM_MS * 1000);
+      const k = Math.min(1, (dt || 0.016) / (want.ms || C.TOWN_ZOOM_MS) * 1000);
       z.v += (want.zoom - z.v) * k;
       z.h = (z.h || 0) + (want.headroom - (z.h || 0)) * k;
       if (Math.abs(want.zoom - z.v) < 0.01) z.v = want.zoom;     // l'accrochage : voir la note

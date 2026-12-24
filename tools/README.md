@@ -403,7 +403,9 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   rénovations, la prairie d'avant, une vieille sauvegarde. 30/30.
 - **`tools/verify-bains.mjs` (2026-12-24)** : l'intérieur de la piscine (`components/ferme/bains.js`, `bainsEtages.js`) — sur les quatre niveaux, tout s'atteint à pied, et les
   flèches de l'hôtesse ne traversent rien ; les trois épreuves jouées par des joueurs simulés ; le règlement (maillot, casier, vingt secondes) ; forme et performance ; la
-  boutique ; la gym ; douze matchs de volley entre équipiers simulés ; les habitués ; les records et leur migration. 115/115.
+  boutique ; la gym et son solo ; douze matchs de volley entre équipiers simulés ; les habitués ; les records et leur remise à zéro ; le zoom par lieu ; le rebond des tremplins ;
+  les défis ; les pas du bal et ses soirées ; les palets (deux écrans, un message perdu) ; le chemin de la visite guidée. 143/143.
+- **`tools/render-vallee.mjs [saison|toutes] [neige 0|1]` (2026-12-24)** : la vallée vue du toit de la piscine (`components/ferme/bainsVallee.js`), le jour et ses lumières, en planche.
 - **`tools/verify-piscine.mjs` (2026-12-22)** : son chantier (`components/ferme/piscine.js`) — calendrier à l'heure de Paris, équipe sans saut ni
   doublon, grue, pelleteuse, palissade, terrain libre d'arbres, une image par étape, par temps et par cran. 24/24.
 - **`tools/verify-liaison.mjs` (2026-12-22)** : le délai entre joueurs aux horloges décalées, le meilleur hôte, les nouvelles groupées (ordre gardé,

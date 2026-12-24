@@ -13,6 +13,7 @@ import sys, os, json, math, bpy, bmesh, random
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import piscine as P
+import jungle as J
 from piscine import mat, boite, cyl, boule, tube, lisse, prisme, lettres, objet, palmier, ARGS, OUT, PPC
 PL = json.load(open(os.path.join(OUT, "plan.json"))); W, H, MUR = PL["W"], PL["H"], PL["MUR"]
 PASSES = ARGS[1].split(",") if len(ARGS) > 1 else ["jour"]; SEULS = ARGS[4].split(",") if len(ARGS) > 4 else None
@@ -44,7 +45,7 @@ def matieres():
     mat("horloge", "#fbf5e4", 0.6, nuit=("#ffe9b8", 0.55)); mat("tableau", "#1b3a41", 0.8, nuit=("#1b3a41", 0.35)); mat("pierre", "#6d6a66", 1.0, motif="beton"); mat("braise", "#e8662c", 0.6, nuit=("#ff7a30", 4.0)); mat("sapin", "#c98f58", 0.85, motif="bois"); mat("sapin_f", "#a86f3f", 0.85, motif="bois")
     mat("toile_r", "#d2483a", 0.9); mat("toile_b", "#f4ead2", 0.9); mat("toile_v", "#2f8f8d", 0.9); mat("herbe", "#6fa552", 0.95, sale=0.5); mat("terreau", "#5b4230", 1.0); mat("flot_r", "#d8402f", 0.5); mat("flot_b", "#f6f0e2", 0.5); mat("flot_v", "#2a8f94", 0.5)
     mat("feu", "#f0922a", 0.4, nuit=("#ff9a30", 7.0)); mat("ardoise", "#66777c", 0.55, motif="beton"); mat("ardoise_f", "#465357", 0.7, motif="beton"); mat("lanterne", "#f6e3bd", 0.8, nuit=("#ffb65c", 3.4)); mat("eau_seau", "#6fd6dc", 0.3, nuit=("#3fd2d8", 0.5))
-    mat("vitre_cloison", "#a8dcd8", verre=0.86); mat("ombre", "#000000", 1.0)
+    mat("vitre_cloison", "#a8dcd8", verre=0.86); J.matieres(); mat("fleur_o", "#ff8a3a", 0.7); mat("fleur_j", "#ffc83a", 0.7); mat("fleur_v", "#b05ad0", 0.7); mat("fleur_r", "#e8455a", 0.7); mat("fleur_b", "#fff4ea", 0.7); mat("vitre_porte", "#bfe6dc", verre=0.95); mat("vitre_buee", "#e8f6f0", verre=0.90); mat("goutte", "#f2fffb", 0.2); mat("laiton_f", "#6b4e2a", 0.45); mat("jour_serre", "#a9d3a0", 1.0, nuit=("#1c4a3c", 0.7)); mat("vitre_tube", "#8fe6e6", verre=0.86); mat("eau_tube", "#1f9fce", 0.3, nuit=("#2fc4e8", 1.6)); mat("tube_i", "#a05c1c" if not P.PAL else P.PAL.get("tube_j", "#a05c1c"), 0.6); mat("tube_n", "#4a2a18", 0.8); mat("tube_c", "#e8623c", 0.35, nuit=("#e85a34", 0.25)); mat("ombre", "#000000", 1.0)
 
 
 def trou(plan_ext, trous, z, m):
@@ -158,7 +159,11 @@ def fond():
 
 def murs():
     # le mur du nord : sept cases de haut, ses grandes baies, sa frise de vagues, l'horloge, le tableau, la porte de la serre
-    hm = float(MUR); y0 = Y(MUR); T, HO, SE, BA = PL["TABLEAU"], PL["HORLOGE"], PL["SERRE"], PL["BAIE"]; boite(0, y0, 0, W, 0.5, 0.95, "mosaique"); boite(0, y0 + 0.02, 0.95, W, 0.5, hm - 0.95, "creme2"); boite(0, y0 - 0.05, 0.95, W, 0.1, 0.10, "or"); boite(0, y0 - 0.14, hm - 0.30, W, 0.3, 0.30, "bandeau"); boite(0, y0 - 0.16, hm - 0.40, W, 0.3, 0.08, "or")
+    hm = float(MUR); y0 = Y(MUR); T, HO, SE, BA = PL["TABLEAU"], PL["HORLOGE"], PL["SERRE"], PL["BAIE"]; ga, gb = SE["x0"], SE["x1"]
+    for u, v in ((0, ga), (gb, W)):                      # 2026-12-24 — le mur est VRAIMENT percé à la porte de la serre : on voit derrière
+        boite(u, y0, 0, v - u, 0.5, 0.95, "mosaique"); boite(u, y0 + 0.02, 0.95, v - u, 0.5, hm - 0.95, "creme2"); boite(u, y0 - 0.05, 0.95, v - u, 0.1, 0.10, "or")
+    prisme_vertical([(ga, hm), (ga, 3.4)] + [((ga + gb) / 2 - (gb - ga) / 2 * math.cos(q), 3.4 + 1.3 * math.sin(q)) for q in [math.pi * k / 24 for k in range(1, 24)]] + [(gb, 3.4), (gb, hm)], y0 + 0.02, 0.5, "creme2")
+    boite(0, y0 - 0.14, hm - 0.30, W, 0.3, 0.30, "bandeau"); boite(0, y0 - 0.16, hm - 0.40, W, 0.3, 0.08, "or")
     def arche(x, w, bas, haut, arc, couches):
         for m, e, d in couches:
             pts = [(x, bas), (x + w, bas), (x + w, haut)] + [(x + w / 2 + w / 2 * math.cos(q), haut + arc * math.sin(q)) for q in [math.pi * k / 18 for k in range(1, 18)]] + [(x, haut)]; cz = (bas + haut + arc) / 2; h = haut + arc - bas; cx = x + w / 2
@@ -170,17 +175,44 @@ def murs():
         for z in (2.5, 3.5, BA["haut"]):
             boite(x, y0 - 0.12, z, w, 0.06, 0.07, "cadre_clair")
         boite(x - 0.2, y0 - 0.28, BA["bas"] - 0.16, w + 0.4, 0.34, 0.12, "creme")
-    # la porte de la serre : deux battants de verre, des feuillages derrière, son nom en lettres d'or
-    x, w = SE["x0"], SE["x1"] - SE["x0"]; arche(x, w, 0.0, 3.4, 1.3, (("or", 0.22, 0.05), ("bandeau", 0.12, 0.07), ("ciel", 0.0, 0.09))); rnd = random.Random(9)
-    for k in range(22):
-        boule(x + 0.3 + rnd.uniform(0, w - 0.6), y0 - 0.10, 0.2 + rnd.uniform(0, 2.4) * (0.5 + 0.5 * abs(math.sin(k * 1.7))), rnd.uniform(0.18, 0.42), 0.02, rnd.uniform(0.18, 0.5), "herbe")
-    for dx in (0.0, w / 2 - 0.05, w - 0.1):
-        boite(x + dx, y0 - 0.18, 0, 0.1, 0.08, 3.5, "cadre_clair")
-    for z in (0.0, 1.2, 3.4):
-        boite(x, y0 - 0.18, z, w, 0.08, 0.1, "cadre_clair")
-    for s in (-1, 1):
-        boite(x + w / 2 + s * 0.22 - 0.03, y0 - 0.26, 1.3, 0.06, 0.08, 0.7, "or")
-    lettres("LA SERRE", x + w / 2, y0 - 0.12, 5.05, 0.52, "lettre", 0.05)
+    # LA PORTE DE LA SERRE (refaite le 2026-12-24 : « peinte trop négligemment, il faut plus de réalisme pour apercevoir la végétation par transparence et représenter le verre »).
+    # Derrière, un vrai morceau de la serre (les plantes de `jungle.py`, son dallage, sa lumière) ; devant, du verre : des montants fins, deux reflets en biais, la buée au bas des vitres.
+    x, w = SE["x0"], SE["x1"] - SE["x0"]; G = J.Lot(); r = random.Random(9); yb = y0 + 3.4; cx = x + w / 2
+    boite(x - 1.0, y0 + 0.02, -0.02, w + 2.0, 3.6, 0.02, "humus"); boite(x - 1.0, yb, 0, w + 2.0, 0.1, 7.0, "jour_serre"); J.opus(G, [(cx, y0 + 0.0, 0), (cx - 0.1, y0 + 1.2, 0), (cx + 0.3, y0 + 2.4, 0), (cx + 0.9, y0 + 3.4, 0)], r, 0.62)
+    J.palmier(G, x + 0.75, y0 + 2.9, 2.5, r, 0.85); J.bananier(G, x + w - 0.6, y0 + 2.4, 2.5, r); J.bambou(G, x + w - 1.3, y0 + 3.1, 3.4, r, 6); J.arborescente(G, x + 1.5, y0 + 3.0, 1.6, r)
+    for X, d, k, t in ((0.35, 0.75, 1.0, 0), (0.95, 1.35, 1.0, 1), (0.2, 1.7, 1.2, 1), (3.75, 0.7, 0.95, 1), (3.2, 1.25, 1.05, 0), (3.9, 1.6, 1.2, 2), (1.35, 2.2, 0.9, 0), (2.9, 2.5, 0.9, 1)):
+        (J.monstera, J.alocasia, J.strelitzia)[t](G, x + X, y0 + d, k, r)
+    for k in range(26):
+        X = r.uniform(0.1, w - 0.1); d = r.uniform(0.35, 3.0)
+        if abs(X - w / 2 - 0.1 * d) > 0.75:
+            J.fougere(G, x + X, y0 + d, r.uniform(0.35, 0.6), r)
+    for X, d, c in ((0.9, 0.5, "f_rouge"), (3.35, 0.55, "f_rose"), (0.55, 1.2, "fleur_o")):
+        J.bromelia(G, x + X, y0 + d, 0.55, r, c)
+    for k in range(9):                                   # des lianes devant le cintre
+        X = x + 0.3 + (w - 0.6) * k / 8; z = 4.7 - 0.9 * abs(k - 4) / 4; L_ = r.uniform(0.4, 1.3); J.courbe(G, [(X, y0 + 0.8, z), (X + 0.05, y0 + 0.75, z - L_)], 0.018, "f_moyen", 0.01, 4)
+        for q in range(int(L_ * 8)):
+            J.limbe(G, (X, y0 + 0.75, z - q / 8), -1.57 + r.uniform(-1.3, 1.3), 0.17, 0.06, 0.0, -1.1, ("f_vif", "f_clair", "f_moyen")[q % 3], "coeur", 4)
+    G.pose()
+    cintre = lambda k, e=0.0: (cx - (w / 2 + e) * math.cos(math.pi * k / 24), 3.4 + (1.3 + e) * math.sin(math.pi * k / 24))
+    prisme_vertical([(x, 0.0), (x + w, 0.0)] + [cintre(24 - k) for k in range(25)], y0 - 0.02, 0.02, "vitre_porte")
+    for h, m in ((0.45, "vitre_buee"), (0.85, "vitre_buee"), (1.15, "vitre_buee")):      # la buée : trois voiles, plus denses en bas
+        prisme_vertical([(x, 0.06)] + [(x + w * q / 24, h + 0.09 * math.sin(q * 1.3 + h * 5) + 0.05 * math.sin(q * 3.1)) for q in range(25)] + [(x + w, 0.06)], y0 - 0.035 - 0.004 * h, 0.004, m)
+    for k in range(46):                                  # les gouttes, et trois traînées qui ont coulé
+        X, z = x + r.uniform(0.15, w - 0.15), r.uniform(0.12, 1.3) ** 1.1; boite(X, y0 - 0.05, z, 0.028, 0.004, 0.04 if k % 12 else 0.34, "goutte")
+    for e, l, m in ((0.20, 0.10, "or"), (0.10, 0.10, "bandeau"), (0.0, 0.07, "laiton_f")):      # l'encadrement : trois moulures, puis des fers fins
+        tube([(x - e, y0 - 0.06, 0.0), (x - e, y0 - 0.06, 3.4)] + [(cintre(k, e)[0], y0 - 0.06, cintre(k, e)[1]) for k in range(1, 24)] + [(x + w + e, y0 - 0.06, 3.4), (x + w + e, y0 - 0.06, 0.0)], l * 0.62, m, res=3)
+    for dx, e in ((w / 2, 0.050), (w / 4, 0.022), (3 * w / 4, 0.022)):
+        boite(x + dx - e, y0 - 0.09, 0.0, e * 2, 0.06, 3.4, "laiton_f")
+    for z, e in ((0.0, 0.16), (1.16, 0.045), (2.28, 0.045), (3.36, 0.09)):
+        boite(x, y0 - 0.09, z, w, 0.06, e, "laiton_f")
+    for k in (6, 12, 18):                                # l'imposte : un éventail
+        X, z = cintre(k); tube([(cx, y0 - 0.07, 3.4), (X, y0 - 0.07, z)], 0.024, "laiton_f", res=2)
+    tube([(cx + 0.55 * math.cos(math.pi * k / 12), y0 - 0.07, 3.4 + 0.42 * math.sin(math.pi * k / 12)) for k in range(13)], 0.024, "laiton_f", res=2)
+    for q in (-1, 1):                                    # deux longues poignées de laiton
+        tube([(cx + q * 0.20, y0 - 0.20, 0.95), (cx + q * 0.20, y0 - 0.20, 1.95)], 0.035, "or")
+        for z in (1.02, 1.88):
+            tube([(cx + q * 0.20, y0 - 0.20, z), (cx + q * 0.20, y0 - 0.06, z)], 0.022, "or", res=2)
+    lettres("LA SERRE", x + w / 2, y0 - 0.055, 5.05, 0.52, "lettre", 0.05)       # presque contre le mur : à 0,12, leur halo de nuit se voyait un cran au-dessus d'elles
     bx, bz = T["x"], hm - (T["y"] + T["h"]); boite(bx - 0.3, y0 - 0.16, bz - 0.28, T["w"] + 0.6, 0.14, T["h"] + 0.56, "or"); boite(bx, y0 - 0.2, bz, T["w"], 0.1, T["h"], "tableau")
     X, z, r = HO["x"], HO["z"], HO["r"]; cyl(X, y0 - 0.12, z, r + 0.2, 0.12, "or", axe='y', n=48); cyl(X, y0 - 0.2, z, r, 0.12, "horloge", axe='y', n=48)
     for k in range(12):
@@ -297,12 +329,26 @@ def chaise():
         a, b = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n; bm = bmesh.new(); c = (x + 0.6, y + 0.6); s = bm.verts.new((*c, z + 2.35)); p = [bm.verts.new((c[0] + 1.15 * math.cos(t), c[1] + 0.95 * math.sin(t), z + 1.95)) for t in (a, b)]; bm.faces.new((s, p[0], p[1])); objet("ombrelle", bm, "toile_r" if k % 2 else "toile_b")
 
 
+def baisse(dz, f):                                   # ce que `f` pose, descendu de `dz`
+    avant = set(bpy.data.objects); f()
+    for o in bpy.data.objects:
+        if o not in avant:
+            o.location.z -= dz
+
+
+# 2026-12-24 (Guillaume : « le barman et l'hôtesse d'accueil sont trop petits par rapport au comptoir ») : un comptoir de 1,05 case devant quelqu'un d'une case et demie ne laissait
+# voir que ses cheveux. À `COMPTE`, on voit le visage, les bras et le buste ; et qui tient le comptoir est sur un caillebotis (`B.ESTRADE`).
+COMPTE = 0.60
 def comptoir():
-    C = PL["COMPTOIR"]; x, y, w, h = C["x"], C["y"], C["w"], C["h"]; pave(x, y, w, h, 0, 0.95, "creme2", 0.05); pave(x - 0.02, y + h - 0.06, w + 0.04, 0.1, 0.06, 0.3, "mosaique"); pave(x - 0.08, y - 0.05, w + 0.16, h + 0.12, 0.95, 0.1, "bois", 0.02); pave(x + 0.5, y + 0.15, 0.7, 0.5, 1.05, 0.42, "or", 0.05); pave(x + 3.3, y + 0.2, 0.9, 0.55, 1.05, 0.10, "toile_v", 0.02); pave(x + 3.35, y + 0.22, 0.8, 0.5, 1.15, 0.10, "toile_b", 0.02); pave(x + 3.32, y + 0.2, 0.85, 0.52, 1.25, 0.10, "toile_r", 0.02)
+    C = PL["COMPTOIR"]; x, y, w, h = C["x"], C["y"], C["w"], C["h"]; pave(x, y, w, h, 0, COMPTE, "creme2", 0.05); pave(x - 0.02, y + h - 0.06, w + 0.04, 0.1, 0.04, 0.14, "mosaique"); pave(x - 0.08, y - 0.05, w + 0.16, h + 0.12, COMPTE, 0.1, "bois", 0.02); baisse(0.95 - COMPTE, lambda: comptoir_dessus(x, y, w, h))
+    lettres("ACCUEIL", x + w / 2, Y(y + h) - 0.02, 0.20, 0.34, "or", 0.05)
+
+
+def comptoir_dessus(x, y, w, h):
+    pave(x + 0.5, y + 0.15, 0.7, 0.5, 1.05, 0.42, "or", 0.05); pave(x + 3.3, y + 0.2, 0.9, 0.55, 1.05, 0.10, "toile_v", 0.02); pave(x + 3.35, y + 0.22, 0.8, 0.5, 1.15, 0.10, "toile_b", 0.02); pave(x + 3.32, y + 0.2, 0.85, 0.52, 1.25, 0.10, "toile_r", 0.02)
     pave(x + 6.2, y + 0.3, 0.5, 0.5, 1.05, 0.05, "or", 0.02); boule(x + 6.45, Y(y + 0.55), 1.15, 0.2, 0.2, 0.14, "or"); cyl(x + 7.5, Y(y + 0.6), 1.05, 0.13, 0.42, "bandeau", r2=0.2, n=16)   # la sonnette, un vase
     for k, (dx, dz, m) in enumerate(((-0.24, 0.5, "toile_r"), (0.0, 0.66, "jaune"), (0.24, 0.52, "toile_r"), (-0.1, 0.42, "jaune"), (0.13, 0.38, "toile_b"))):
         boule(x + 7.5 + dx, Y(y + 0.6), 1.30 + dz, 0.15, 0.13, 0.13, m); tube([(x + 7.5, Y(y + 0.6), 1.42), (x + 7.5 + dx, Y(y + 0.6), 1.30 + dz)], 0.02, "herbe", res=2)
-    lettres("ACCUEIL", x + w / 2, Y(y + h) - 0.02, 0.42, 0.40, "or", 0.05)
 
 
 def cabines():
@@ -329,7 +375,10 @@ def casiers():           # 2026-12-24 — le vestiaire : une porte par casier, s
 
 
 def boutique():
-    C = PL["BOUTIQUE"]; x, y, w, h = C["x"], C["y"], C["w"], C["h"]; pave(x, y, w, h, 0, 0.92, "creme2", 0.05); pave(x - 0.02, y + h - 0.06, w + 0.04, 0.1, 0.06, 0.28, "mosaique"); pave(x - 0.08, y - 0.05, w + 0.16, h + 0.12, 0.92, 0.1, "bois", 0.02); lettres("MAILLOTS", x + w / 2, Y(y + h) - 0.02, 0.42, 0.38, "or", 0.05)
+    C = PL["BOUTIQUE"]; x, y, w, h = C["x"], C["y"], C["w"], C["h"]; pave(x, y, w, h, 0, COMPTE, "creme2", 0.05); pave(x - 0.02, y + h - 0.06, w + 0.04, 0.1, 0.04, 0.14, "mosaique"); pave(x - 0.08, y - 0.05, w + 0.16, h + 0.12, COMPTE, 0.1, "bois", 0.02); lettres("MAILLOTS", x + w / 2, Y(y + h) - 0.02, 0.20, 0.33, "or", 0.05); baisse(0.92 - COMPTE, lambda: boutique_dessus(x, y))
+
+
+def boutique_dessus(x, y):
     for k, (m, m2) in enumerate((("toile_r", "blanc"), ("jaune", "bandeau"), ("toile_v", "or"))):   # trois bustes en maillot
         X = x + 0.7 + k * 0.85; YY = Y(y + 0.55); cyl(X, YY, 1.02, 0.15, 0.05, "or", n=14); cyl(X, YY, 1.05, 0.03, 0.16, "or", n=8); tour_de([(0.02, 0), (0.17, 0.0), (0.19, 0.12), (0.15, 0.26), (0.20, 0.44), (0.17, 0.56), (0.06, 0.62), (0.05, 0.72), (0.02, 0.73)], X, YY, 1.2, "bois", 18); tour_de([(0.185, 0.0), (0.205, 0.12), (0.168, 0.26), (0.215, 0.42), (0.20, 0.46)], X, YY, 1.2, m, 18); tour_de([(0.176, 0.235), (0.180, 0.29)], X, YY, 1.2, m2, 18)
     for k in range(4):                                   # des lunettes et des bonnets, en rang
@@ -402,15 +451,50 @@ def toboggan():
         X = x0 + (x1 - x0) * k / 5
         for y in (ya - 0.05, yb + 0.05):
             tube([(X, y, z), (X, y, z + 0.85)], 0.03, "or")
-    # le tube : une bouche jaune, il sort par le mur de l'est, revient plus bas et rend au lagon
-    tube(lisse([(88.6, ym, z + 0.86), (90.4, ym, z + 0.78), (94.6, ym, z + 0.45)], 6), 0.86, "tube", res=10); tube([(88.5, ym, z + 0.86), (88.8, ym, z + 0.86)], 0.98, "tube_j", res=10); cyl(88.46, ym, z + 0.86, 0.80, 0.02, "noir", axe='x', n=30)
-    ex, ey = T["sortie"][0], Y(T["sortie"][1]); pts = lisse([(94.6, ey + 1.9, 2.8), (91.4, ey + 1.0, 1.9), (87.6, ey + 0.2, 1.15), (ex + 0.7, ey, 0.82)], 7); tube(pts, 0.86, "tube", res=10)
-    for i in (2, 6, 11, len(pts) - 1):
-        a, b = Vector(pts[max(0, i - 1)]), Vector(pts[i]); d = (b - a).normalized() * 0.09; tube([tuple(b - d), tuple(b + d)], 0.97, "tube_j", res=10)
-    boule(ex + 0.62, ey - 0.02, 0.82, 0.14, 0.72, 0.72, "noir")
-    for x, y, h in ((91.0, ey + 0.95, 1.0), (88.2, ey + 0.35, 0.4)):
-        cyl(x, y, 0, 0.13, h, "acier")
-    prisme_vertical([(82.0, 5.6), (85.0, 5.6), (85.0, 6.5), (82.0, 6.5)], yb - 0.12, 0.08, "toile_r") if False else None
+    # LE DÉPART (refait le 2026-12-24 : « le début doit s'orienter vers le haut, pour évoquer que le parcours sera long, pas direct » ; « pas suffisamment évocatrice du magnifique
+    # parcours extérieur »). Le tube quitte la plateforme, vire, GRIMPE le long du mur de l'est, trois cases plus haut, et sort par la façade. `TOBO.haute` : le jeu y fait courir l'eau.
+    P1 = lisse([(q[0], Y(q[1]), q[2]) for q in T["haute"]], 9); tuyau(P1, 1.3); tube([(88.45, ym, z + 0.86), (88.8, ym, z + 0.86)], 1.0, "tube_j", res=10); cyl(88.40, ym, z + 0.86, 0.80, 0.02, "noir", axe='x', n=30)
+    for q in (14, 24, 34, 44, 54):                       # des consoles le tiennent au mur
+        if q < len(P1):
+            p = P1[q]; tube([(p[0] + 0.5, p[1], p[2] - 0.75), (93.6, p[1], p[2] - 0.95)], 0.07, "acier"); tube([(p[0] + 0.7, p[1], p[2] - 0.85), (93.6, p[1], p[2] - 1.9)], 0.045, "acier")
+    p = P1[-7]; q = P1[-6]; d = (Vector(q) - Vector(p)).normalized() * 0.10; tube([tuple(Vector(p) - d), tuple(Vector(p) + d)], 1.16, "or", res=10); tube([tuple(Vector(p) + d), tuple(Vector(p) + d * 2.2)], 1.30, "bandeau", res=10)      # la bride où il traverse la façade
+
+
+def tuyau(P1, s0=0.0):
+    """Un tuyau du grand toboggan : tronçons de résine où s'enroulent deux filets de couleur, tronçons de verre où l'on voit filer l'eau, une bride à chaque joint."""
+    R, D = 0.86, [0.0]
+    for a, b in zip(P1, P1[1:]):
+        D.append(D[-1] + (Vector(b) - Vector(a)).length)
+    def au(s):
+        s = max(0, min(D[-1], s)); i = max(0, min(len(P1) - 2, sum(1 for v in D if v <= s) - 1)); a, b = Vector(P1[i]), Vector(P1[i + 1]); d = (b - a).normalized(); u = d.cross(Vector((0, 0, 1))).normalized(); return a + (b - a) * ((s - D[i]) / max(1e-6, D[i + 1] - D[i])), d, u, u.cross(d)
+    s, k = 0.0, 0
+    while s < D[-1] - 0.05:
+        verre = k % 2 == 1; e = min(D[-1], s + (1.55 if verre else 2.7)); e = D[-1] if D[-1] - e < 0.9 else e; n = max(3, int((e - s) / 0.22)); L = [tuple(au(s + (e - s) * i / n)[0]) for i in range(n + 1)]
+        if verre:
+            tube(L, R * 0.97, "vitre_tube", res=10); F = []
+            for i in range(n + 1):                       # l'eau, au fond du verre
+                p, d, u, v = au(s + (e - s) * i / n); F.append((p - u * 0.52 - v * 0.62, p - v * 0.80, p + u * 0.52 - v * 0.62))
+            bm = bmesh.new(); V = [[bm.verts.new(q) for q in f] for f in F]
+            for a, b in zip(V, V[1:]):
+                bm.faces.new((a[0], a[1], b[1], b[0])); bm.faces.new((a[1], a[2], b[2], b[1]))
+            objet("eau", bm, "eau_tube")
+        else:
+            tube(L, R, "tube", res=10)
+            for ph, m in ((0.0, "blanc"), (0.42, "tube_c")):      # les filets, en hélice : la vitesse se lit à l'arrêt
+                H_ = []; nn = max(10, int((e - s) / 0.06))
+                for i in range(nn + 1):
+                    q = s + (e - s) * i / nn; p, d, u, v = au(q); an = (q + s0) * 2.1 + ph; H_.append(tuple(p + (u * math.cos(an) + v * math.sin(an)) * (R + 0.005)))
+                tube(H_, 0.075, m, res=3)
+        for q, r in ((s, 1), (e, -1)):                   # vu par le verre, le tronçon voisin est CREUX : son ombre, son fond d'eau (des bouts gris le bouchaient)
+            if verre and 0.1 < q < D[-1] - 0.1:
+                p, d, u, v = au(q); rond_ = lambda R_, h, m: (lambda bm: (bm.faces.new([bm.verts.new(p + d * r * h + (u * math.cos(w) + v * math.sin(w)) * R_) for w in [2 * math.pi * z / 24 for z in range(24)]]), objet("creux", bm, m)))(bmesh.new()); rond_(0.84, 0.09, "tube_i"); rond_(0.62, 0.10, "tube_n")
+        p, d, u, v = au(e); tube([tuple(p - d * 0.07), tuple(p + d * 0.07)], 0.97, "tube_j", res=10); s = e; k += 1
+
+
+def glisse():                                        # L'ARRIVÉE : il revient par le mur, passe AU-DESSUS du bord (on marche dessous) et rend au lagon
+    T = PL["TOBO"]; P1 = lisse([(q[0], Y(q[1]), q[2]) for q in T["basse"]], 9); tuyau(P1, 4.0); a, b = Vector(P1[-2]), Vector(P1[-1]); d = (b - a).normalized(); tube([tuple(b - d * 0.1), tuple(b + d * 0.05)], 1.0, "tube_j", res=10); boule(b.x - 0.04, b.y - 0.02, b.z, 0.10, 0.74, 0.74, "noir")
+    for q in (20, 26):
+        p = P1[q]; cyl(p[0], p[1], 0, 0.11, max(0.1, p[2] - 0.7), "acier"); cyl(p[0], p[1], 0, 0.2, 0.08, "acier")
 
 
 def palme(k):
@@ -428,7 +512,7 @@ def mats():              # les mâts des fanions : le fil et ses fanions se bala
             cyl(x, Y(y), 0, 0.06, h, "acier"); cyl(x, Y(y), 0, 0.22, 0.09, "acier"); boule(x, Y(y), h + 0.06, 0.11, 0.11, 0.11, "or")
 
 
-PIECES = [("cloison", cloison), ("nord0", refend(0, True)), ("nord1", refend(1, True)), ("refend0", refend(0)), ("refend1", refend(1)), ("sud", sud), ("chaise", chaise), ("comptoir", comptoir), ("cabines", cabines), ("casiers", casiers), ("boutique", boutique), ("portant", portant), ("ascenseur", ascenseur(False)), ("scene", scene_gym), ("tobo", toboggan), ("mats", mats)] + [(f"plongeoir{k}", plongeoir(k)) for k in range(len(PL["PLONGEOIRS"]))] + [(f"palmier{k}", palme(k)) for k in range(len(PL["PALMIERS"]))]
+PIECES = [("cloison", cloison), ("nord0", refend(0, True)), ("nord1", refend(1, True)), ("refend0", refend(0)), ("refend1", refend(1)), ("sud", sud), ("chaise", chaise), ("comptoir", comptoir), ("cabines", cabines), ("casiers", casiers), ("boutique", boutique), ("portant", portant), ("ascenseur", ascenseur(False)), ("scene", scene_gym), ("tobo", toboggan), ("glisse", glisse), ("mats", mats)] + [(f"plongeoir{k}", plongeoir(k)) for k in range(len(PL["PLONGEOIRS"]))] + [(f"palmier{k}", palme(k)) for k in range(len(PL["PALMIERS"]))]
 
 
 def devants():          # les murets sud du sauna et du hammam : on entre derrière eux
@@ -564,6 +648,8 @@ def lampes(sc, nuit):
         for q, v in k.items():
             setattr(ld, q, v)
         o = bpy.data.objects.new("l", ld); o.location = (x, Y(y), z); sc.collection.objects.link(o); return o
+    # la lumière de la serre, derrière la porte de verre : le plein jour sous la verrière ; la nuit, ses lanternes
+    s = PL["SERRE"]; k = bpy.data.objects.get("SERRE_L") or L('AREA', (s["x0"] + s["x1"]) / 2, MUR - 1.7, 6.6, 1, (1, 1, 1), shape='RECTANGLE', size=4.4, size_y=3.0); k.name = "SERRE_L"; k.data.energy = 230 if nuit else 330; k.data.color = (1.0, 0.80, 0.48) if nuit else (0.96, 1.0, 0.86)
     if not nuit:
         return
     chaud = (1.0, 0.72, 0.40)

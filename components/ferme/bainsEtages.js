@@ -21,6 +21,10 @@ export const ETOILES = [40.4, Y1 + 17.4, 5.8, 4.2];
 export const CABANE = { x: 2.8, y: Y2 + 6.6, w: 5.2, h: 2.4 }, CHEMINEE = [12.4, Y2 + 10.2, 1.5], BASSIN_T = { x0: 19.5, x1: 32.5, y: Y2 + 17.2, r: 4.4 };
 export const BAR = { x: 38.4, y: Y2 + 9.6, w: 7.0, h: 1.2 }, LONGUEVUE = [26.0, Y2 + 8.3], BARRE = [43.6, Y2 + 24.4];
 export const MATS_T = [[13.6, Y2 + 12.6], [13.6, Y2 + 23.4], [38.0, Y2 + 13.6], [38.0, Y2 + 23.4]], HAUT_T = 4.6, FILS_T = [[0, 2], [1, 3], [0, 1], [2, 3]];   // les guirlandes : d'un mât à l'autre
+/* 2026-12-24 (Guillaume : « ajouter des choses à faire sur le rooftop, une piste de danse ? », puis « très belle, évoquer les danses de salon », puis « selon les soirées, peut être une
+   piste disco ou autre ») — à l'est, un parquet marqueté, un gramophone et un lustre ; LE DISQUE DÉCIDE DU DÉCOR (`bainsBal.js`). Au sud-ouest, les palets des paquebots (`bainsPalets.js`). */
+export const PISTE = { x: 39.0, y: Y2 + 14.9, w: 7.7, h: 6.6, nx: 7, ny: 6 }, GRAMO = { x: 45.3, y: Y2 + 13.3, w: 1.5, h: 0.8 }, CORDON = [39.1, 40.95, 42.8, 44.65].map((x) => [x, Y2 + 14.25]), MATS_B = [[47.05, Y2 + 12.9], [47.05, Y2 + 22.4]], LUSTRE = [42.85, Y2 + 18.2, 3.9];
+export const PALETS = { x: 2.2, y: Y2 + 21.8, w: 11.0, h: 1.9 }, RATELIER = { x: 2.4, y: Y2 + 20.95, w: 2.0, h: 0.35 };
 export const TRANSATS_T = [[4.0, Y2 + 16.4], [4.0, Y2 + 19.2], [15.4, Y2 + 27.2], [19.4, Y2 + 27.2], [23.4, Y2 + 27.2], [27.4, Y2 + 27.2], [31.4, Y2 + 27.2]];
 export const PARASOLS_T = [[17.9, Y2 + 26.5], [25.9, Y2 + 26.5], [3.2, Y2 + 17.7]];
 /* ── LA SERRE : à l'ouest le sentier, l'étang, la cascade et ce qu'il y a derrière ; à l'est la plage, la crique aux vagues, le terrain de volley ── */
@@ -28,8 +32,14 @@ export const PORTE_S = { x0: 32, x1: 36, y: Y3 + 45.1 };
 export const ETANG = [[12.6, Y3 + 14.6, 6.4, 3.7], [20.4, Y3 + 17.6, 4.2, 2.5]], PONT = { x: 16.7, y: Y3 + 9.6, w: 2.3, h: 11.4 };
 export const GROTTE = { x: 7.6, y: Y3 + 7.2, w: 9.2, h: 2.1 }, CASCADE = { x: 9.0, w: 5.0, y: Y3 + 9.4, z: 5.4 };     // on passe DERRIÈRE la cascade, par le pont
 export const SENTIER = [[34, Y3 + 44], [32, Y3 + 39], [26, Y3 + 35.5], [17, Y3 + 37.5], [9, Y3 + 38.5], [4.6, Y3 + 33.5], [6.0, Y3 + 27.5], [12.5, Y3 + 25.5], [17.4, Y3 + 23], [17.9, Y3 + 16], [17.8, Y3 + 9.4], [11.6, Y3 + 8.6]], SENTIER2 = [[32, Y3 + 39], [37.5, Y3 + 35.5], [41, Y3 + 32]], SENTIER3 = [[17.4, Y3 + 23], [25, Y3 + 24.5], [30, Y3 + 28], [32, Y3 + 34], [32, Y3 + 39]];
-export const MASSIFS = [[17.5, Y3 + 31.4, 7.6, 3.1], [27.6, Y3 + 12.6, 4.6, 3.4], [2.8, Y3 + 20.5, 2.2, 4.6], [22.0, Y3 + 41.8, 6.6, 2.0], [31.4, Y3 + 20.4, 3.2, 3.6], [8.2, Y3 + 43.0, 5.4, 1.4]];   // les massifs : on les contourne
-export const PALMES = [[14.2, Y3 + 31.0, 6.0], [21.0, Y3 + 32.4, 5.0], [27.0, Y3 + 13.4, 6.2], [30.6, Y3 + 12.0, 4.6], [2.6, Y3 + 18.6, 5.2], [22.4, Y3 + 42.0, 4.8], [17.6, Y3 + 42.4, 4.0], [31.8, Y3 + 21.6, 5.6], [38.6, Y3 + 10.4, 5.4], [65.4, Y3 + 22.6, 5.8], [40.0, Y3 + 42.4, 5.2], [64.8, Y3 + 42.6, 5.4], [7.4, Y3 + 43.2, 4.4]];
+/* 2026-12-24 (Guillaume : « il faut qu'elle soit dense ») — la forêt touche les sentiers : douze massifs au lieu de six îlots dans une pelouse. Des ellipses, toujours : un massif
+   n'a qu'une ligne de tri, et un contour creux laisserait passer un marcheur du mauvais côté. ⚠️ Vue à 45° : une palme de hauteur h couvre h cases au nord d'elle. Celles-ci
+   sont placées pour que leur houppier tombe sur un massif, jamais sur le sentier. */
+export const MASSIFS = [[14.6, Y3 + 31.2, 6.8, 4.2], [28.2, Y3 + 11.6, 5.6, 3.7], [2.6, Y3 + 19.0, 3.2, 6.6], [21.4, Y3 + 41.3, 7.6, 2.9], [30.4, Y3 + 20.0, 4.2, 4.0], [7.0, Y3 + 43.3, 6.0, 1.7], [22.6, Y3 + 31.8, 5.4, 3.2], [10.6, Y3 + 21.6, 4.4, 2.1], [35.4, Y3 + 28.2, 2.4, 2.6], [38.2, Y3 + 41.4, 2.4, 2.4], [36.0, Y3 + 10.0, 2.4, 2.2], [1.8, Y3 + 32.4, 1.5, 4.9]];
+export const FICUS = [18.4, Y3 + 33.0];                               // le grand figuier, au milieu de la boucle
+export const PALMES = [[11.4, Y3 + 33.6, 5.8], [24.4, Y3 + 33.4, 4.6], [26.2, Y3 + 13.2, 6.2], [30.8, Y3 + 11.8, 4.8], [2.4, Y3 + 18.6, 5.4], [23.6, Y3 + 43.2, 3.6], [30.8, Y3 + 21.4, 5.2], [38.8, Y3 + 9.6, 5.4], [65.4, Y3 + 22.6, 5.8], [38.6, Y3 + 42.0, 4.4], [64.8, Y3 + 42.9, 5.2]];
+export const PAILLOTE = { x: 41.4, y: Y3 + 36.0, w: 4.4, h: 1.9 };     // l'échoppe aux paréos (un décor pour l'instant : porter un pagne est remis à plus tard, `docs/PROJETS.md` §5 bis)
+export const PIROGUE = [43.9, Y3 + 42.3, 2.3, 0.75], SURFS = { x: 63.6, y: Y3 + 31.4, w: 3.0, h: 0.6 }, TORCHES = [[46.3, Y3 + 27.2], [60.9, Y3 + 27.2], [46.3, Y3 + 42.4], [60.9, Y3 + 42.4], [40.9, Y3 + 38.2], [46.3, Y3 + 38.2]];
 export const CRIQUE = [[54.0, Y3 + 14.0, 11.6, 5.6], [44.4, Y3 + 15.4, 5.6, 4.0]], PLAGE_S = { x: 52, y: Y3 + 17.6, l: 13.5 };
 /* Le filet court d'ouest en est, face à nous : dans l'autre sens, cette vue l'aurait montré par la tranche. `filet` : sa rangée. */
 export const VOLLEY = { x0: 47.5, x1: 59.5, y0: Y3 + 27.6, y1: Y3 + 41.6, filet: Y3 + 34.6, haut: 1.9 };
@@ -70,16 +80,16 @@ export const SIEGES2 = [
 /* Les pleins, par niveau. */
 const PLEINS = {
   etage: [{ x: ASC1.x, y: Y1 + 3, w: ASC1.w, h: 3.2 }, TISANERIE, ...TABLES.map(([x, y]) => ({ x, y, w: TABLE.w, h: TABLE.h })), ...PARAVENTS.map(([x, y, h]) => ({ x: x - 0.1, y, w: 0.3, h })), { x: 1.0, y: Y1 + 14.2, w: 0.9, h: 3.4 }, { x: BAMBOU[0] - 1.3, y: BAMBOU[1] - 0.7, w: 2.6, h: 1.5 }, { x: 29.6, y: Y1 + 26.6, w: 1.4, h: 1.2 }, { x: 16.6, y: Y1 + 26.6, w: 1.4, h: 1.2 }],
-  toit: [CABANE, BAR, { x: BAR.x - 0.2, y: BAR.y - 2.6, w: BAR.w + 1.6, h: 0.7 }, ...TRANSATS_T.map(([x, y]) => ({ x, y: y - 0.45, w: 1.9, h: 0.85 }))],
-  serre: [...TRANSATS_S.map(([x, y]) => ({ x, y: y - 0.45, w: 1.9, h: 0.85 })), ...BANCS_S.map(([x, y]) => ({ x, y, w: 2.4, h: 0.7 })), { x: 1, y: Y3 + 7, w: 6.4, h: 2.7 }, { x: 19.2, y: Y3 + 7, w: 3.4, h: 2.0 }],
+  toit: [CABANE, BAR, GRAMO, RATELIER, { x: CORDON[0][0] - 0.1, y: CORDON[0][1] - 0.1, w: CORDON[3][0] - CORDON[0][0] + 0.2, h: 0.2 }, { x: BAR.x - 0.2, y: BAR.y - 2.6, w: BAR.w + 1.6, h: 0.7 }, ...TRANSATS_T.map(([x, y]) => ({ x, y: y - 0.45, w: 1.9, h: 0.85 }))],
+  serre: [...TRANSATS_S.map(([x, y]) => ({ x, y: y - 0.45, w: 1.9, h: 0.85 })), ...BANCS_S.map(([x, y]) => ({ x, y, w: 2.4, h: 0.7 })), { x: 1, y: Y3 + 7, w: 6.4, h: 2.7 }, { x: 19.2, y: Y3 + 7, w: 3.4, h: 2.0 }, PAILLOTE, SURFS],
 };
-const RONDS = { etage: [[17.2, Y1 + 8.0, 0.5], [30.8, Y1 + 8.0, 0.5], [13.6, Y1 + 27.4, 0.5]], toit: [[CHEMINEE[0], CHEMINEE[1], 1.5], ...MATS_T.map(([x, y]) => [x, y, 0.3]), ...PARASOLS_T.map(([x, y]) => [x, y, 0.25]), [LONGUEVUE[0], LONGUEVUE[1], 0.4], [BARRE[0], BARRE[1], 0.6]], serre: [...PALMES.map(([x, y]) => [x, y, 0.5]), ...PARASOLS_S.map(([x, y]) => [x, y, 0.25]), ...PERCHOIRS.map(([x, y]) => [x, y, 0.35]), [CHATEAU[0], CHATEAU[1], 0.9], [VOLLEY.x0 - 0.5, VOLLEY.filet, 0.25], [VOLLEY.x1 + 0.5, VOLLEY.filet, 0.25]] };
+const RONDS = { etage: [[17.2, Y1 + 8.0, 0.5], [30.8, Y1 + 8.0, 0.5], [13.6, Y1 + 27.4, 0.5]], toit: [[CHEMINEE[0], CHEMINEE[1], 1.5], ...MATS_T.map(([x, y]) => [x, y, 0.3]), ...PARASOLS_T.map(([x, y]) => [x, y, 0.25]), [LONGUEVUE[0], LONGUEVUE[1], 0.4], [BARRE[0], BARRE[1], 0.6]], serre: [...PALMES.map(([x, y]) => [x, y, 0.5]), ...PARASOLS_S.map(([x, y]) => [x, y, 0.25]), ...PERCHOIRS.map(([x, y]) => [x, y, 0.35]), ...TORCHES.map(([x, y]) => [x, y, 0.2]), [CHATEAU[0], CHATEAU[1], 0.9], [VOLLEY.x0 - 0.5, VOLLEY.filet, 0.25], [VOLLEY.x1 + 0.5, VOLLEY.filet, 0.25]] };
 export function plein(x, y) {
   const N = y < Y2 ? ETAGE : y < Y3 ? TOIT : JARDIN, v = y - N.y0; if (x < 1.05 || x > N.W - 1.05 || v < N.MUR + (N === TOIT ? 0.9 : 0.35)) return true;
   if (N === JARDIN) { if (v > 44.6 && !(x > PORTE_S.x0 + 0.1 && x < PORTE_S.x1 - 0.1 && v < 45.4)) return true; } else if (v > N.H - 1.4) return true;
   if (N === ETAGE) { for (const r of REFENDS1) if (x > r.x - 0.25 && x < r.x + 0.85 && !(y > r.porte[0] + 0.15 && y < r.porte[1] - 0.1)) return true; const e = Math.hypot((x - ROTONDE[0]) / ROTONDE[2], (y - ROTONDE[1]) / ROTONDE[3]); if (e > 0.62 && e < 1.02 && y < ROTONDE[1] + 1.1 || e < 0.30) return true; }
   if (N === TOIT && y < BAR.y + 0.1 && x > BAR.x - 0.2) return true;     // derrière le bar : le barman seul
-  if (N === JARDIN) { const e = eauA(x, y); if (e && e.id === "etang") return true; if (dansR({ x: PONT.x, y: PONT.y, w: 0.3, h: PONT.h }, x, y) || dansR({ x: PONT.x + PONT.w - 0.3, y: PONT.y, w: 0.3, h: PONT.h }, x, y)) return true; if (MASSIFS.some((E) => dansE(E, x, y))) return true; if (y < Y3 + 9.5 && x < 16.6 && !dansR(GROTTE, x, y)) return true; if (y < Y3 + 10.6 && x > 7 && x < 16.6 && y > GROTTE.y + GROTTE.h) return true; if (y > VOLLEY.filet - 0.22 && y < VOLLEY.filet + 0.16 && x > VOLLEY.x0 - 0.5 && x < VOLLEY.x1 + 0.5) return true; }
+  if (N === JARDIN) { const e = eauA(x, y); if (e && e.id === "etang") return true; if (dansR({ x: PONT.x, y: PONT.y, w: 0.3, h: PONT.h }, x, y) || dansR({ x: PONT.x + PONT.w - 0.3, y: PONT.y, w: 0.3, h: PONT.h }, x, y)) return true; if (MASSIFS.some((E) => dansE(E, x, y)) || dansE(PIROGUE, x, y)) return true; if (y < Y3 + 9.5 && x < 16.6 && !dansR(GROTTE, x, y)) return true; if (y < Y3 + 10.6 && x > 7 && x < 16.6 && y > GROTTE.y + GROTTE.h) return true; if (y > VOLLEY.filet - 0.22 && y < VOLLEY.filet + 0.16 && x > VOLLEY.x0 - 0.5 && x < VOLLEY.x1 + 0.5) return true; }
   for (const R of PLEINS[N.id]) if (dansR(R, x, y, 0.05)) return true;
   for (const [px, py, r] of RONDS[N.id]) if (Math.hypot(x - px, (y - py) * 1.3) < r) return true; return false;
 }
@@ -123,4 +133,4 @@ export const CONSTELLATIONS = [
 ];
 export const cielA = (s) => { const n = Math.floor(s / 12), u = s / 12 - n; return { c: CONSTELLATIONS[((n % CONSTELLATIONS.length) + CONSTELLATIONS.length) % CONSTELLATIONS.length], trace: Math.min(1, u / 0.45), a: Math.min(1, u * 8, (1 - u) * 5), n }; };
 
-export const PASSAGES2 = () => ({ Y1, Y2, Y3, ETAGE, TOIT, JARDIN, ASC1, REFENDS1, TABLES, TABLE, PARAVENTS, BAMBOU, AQUARIUMS, AQUA, ROTONDE, TISANERIE, ETOILES, CABANE, CHEMINEE, BASSIN_T, BAR, LONGUEVUE, BARRE, MATS_T, HAUT_T, TRANSATS_T, PARASOLS_T, PORTE_S, ETANG, PONT, GROTTE, CASCADE, SENTIER, SENTIER2, SENTIER3, MASSIFS, PALMES, CRIQUE, PLAGE_S, VOLLEY, TRANSATS_S, PARASOLS_S, CHATEAU, BANCS_S, PERCHOIRS });
+export const PASSAGES2 = () => ({ Y1, Y2, Y3, ETAGE, TOIT, JARDIN, ASC1, REFENDS1, TABLES, TABLE, PARAVENTS, BAMBOU, AQUARIUMS, AQUA, ROTONDE, TISANERIE, ETOILES, CABANE, CHEMINEE, BASSIN_T, BAR, LONGUEVUE, BARRE, MATS_T, HAUT_T, PISTE, GRAMO, CORDON, MATS_B, LUSTRE, PALETS, RATELIER, TRANSATS_T, PARASOLS_T, PORTE_S, ETANG, PONT, GROTTE, CASCADE, SENTIER, SENTIER2, SENTIER3, MASSIFS, PALMES, FICUS, PAILLOTE, PIROGUE, SURFS, TORCHES, CRIQUE, PLAGE_S, VOLLEY, TRANSATS_S, PARASOLS_S, CHATEAU, BANCS_S, PERCHOIRS });

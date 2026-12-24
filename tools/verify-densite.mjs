@@ -158,7 +158,8 @@ title("1. tout bitmap passe par la table");
     ["bainsArt.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(LUEUR, 0, 0, B.W * T, B.H * T);'],
     /* 2026-12-24 — LE LOT 2 DE LA PISCINE. Le panorama du toit et la paroi de la grotte sont des TABLEAUX peints à 64 px par case, toujours réduits ou posés à
        leur taille ; la vue dans le toboggan est une image de synthèse en plein écran, calculée plus petite sur les machines lentes. Aucun n'est un sprite. */
-    ["bainsLieuxArt.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(v, 0, 0, 3072, 384, 0, y0, 768, 96);'],
+    ["bainsLieuxArt.js", 'ctx.imageSmoothingEnabled = true; ctx.translate(0, y0); ctx.scale(e, e); VU.fondVue('],
+    ["bainsVue.js", 'g.imageSmoothingEnabled = true; g.save(); g.translate(p.x, y);'],   // 2026-12-24 : un passant de la vallée, une feuille de 24 px réduite à 15
     ["bainsLieuxArt.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(GROT, GX * T, GY * T, GW * T, GH * T);'],
     ["bainsTube.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, W, H);'],
   ];

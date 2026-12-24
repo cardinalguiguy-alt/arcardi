@@ -5,6 +5,10 @@
    pixel sur quatre au processeur : c'est ce grain qui faisait cheap. Ici la carte graphique calcule CHAQUE pixel : le tube courbe et sa résine que le
    soleil traverse, l'eau qui file (elle réfracte, elle mousse), le dehors vu par le verre (à l'infini : il ne file pas avec les anneaux), et mes jambes en
    volume, au soleil et mouillées. Aucune image, aucune texture : tout est du calcul, donc net à toute taille d'écran.
+   ⚠️ LE TRAIT EST CELUI DU JEU (Guillaume, 2026-12-24 : « pareil pour le toboggan et les pieds un peu cheap du personnage », à propos d'un décalage de
+   réalisme). Une première version imitait la photo : reflets de Fresnel, bruit, grain. Dedans, des jambes simples paraissaient en plastique ; et la vue
+   entière ne ressemblait plus au jeu d'où l'on venait. Tout est donc DESSINÉ, tube et jambes par la même main : quatre paliers de lumière francs
+   (`teinte`), un contour sombre (`TRAIT`), l'eau en aplats avec ses filets blancs, la brume par anneau. La définition, elle, reste entière.
    ⚠️ LA RÈGLE N'EST PAS ICI : `bains.js` (`courbe`, `filet`, `pasTube`). L'eau dessinée EST celle de la règle : ce qu'on voit devant soi dit où se pencher.
    ⚠️ Sans WebGL, ou contexte perdu : `dansTube` rend `false`, et l'ancien dessin prend la suite.
    ⚠️ La finesse s'adapte (`Q`) : trois images lentes de suite et le tube se calcule plus petit. Un geste au réflexe se joue d'abord fluide.
@@ -28,114 +32,128 @@ float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 float fb(vec2 p){return no(p)*.55+no(p*2.1+7.)*.30+no(p*4.3+3.)*.15;}
 float bande(float d,float l,float a){return 1.-smoothstep(l-a,l+a,abs(d));}   // un trait de demi-largeur l, adouci sur a
 
+float pal(float v,float a,float w){return smoothstep(a-w,a+w,v);}   // un palier franc, adouci sur un pixel ou deux
+/* Quatre tons d'une même couleur : l'ombre tire vers le violet, la lumière vers la paille. C'est toute la lumière du toboggan. */
+vec3 teinte(vec3 b,float L){vec3 c=mix(b*vec3(.62,.46,.54),b*vec3(.86,.75,.76),pal(L,.30,.012));c=mix(c,b,pal(L,.56,.012));return mix(c,mix(b,vec3(1.,.96,.80),.36),pal(L,.98,.012));}
+
 /* ── DEHORS : le ciel, la ville, les arbres. À l'infini : seule la direction compte. ── */
 vec3 dehors(vec3 d){
   float az=atan(d.x,d.z)+uL.w,el=d.y,n=uO.x,t=uS.w,gris=1.-uO.y;
-  vec3 haut=mix(mix(vec3(.16,.50,.86),vec3(.52,.60,.68),gris),vec3(.015,.03,.11),n),bas=mix(mix(vec3(.74,.91,.98),vec3(.78,.81,.84),gris),vec3(.10,.13,.29),n);
-  vec3 c=mix(bas,haut,smoothstep(-.02,.62,el));
+  vec3 haut=mix(mix(vec3(.24,.58,.86),vec3(.56,.64,.70),gris),vec3(.05,.08,.21),n),bas=mix(mix(vec3(.76,.91,.95),vec3(.78,.81,.84),gris),vec3(.16,.21,.42),n);
+  vec3 c=mix(bas,haut,floor(smoothstep(-.02,.62,el)*7.+.5)/7.);
   float s=dot(normalize(d),normalize(vec3(sin(1.1-uL.w),.62,cos(1.1-uL.w))));
-  c+=(1.-gris*.85)*(1.-n)*(vec3(1.,.86,.55)*pow(max(s,0.),7.)*.42+vec3(1.,.96,.84)*smoothstep(.9978,.9986,s)*1.6);
-  float nu=smoothstep(.46,.74,fb(vec2(az*2.2+t*.012,el*6.5/(1.+el*2.))*1.5)+gris*.20)*smoothstep(-.02,.16,el);
-  c=mix(c,mix(mix(vec3(1.),vec3(.70,.73,.77),gris),vec3(.13,.16,.31),n)*(.86+.18*no(vec2(az*9.,el*22.))),nu*.88);
-  if(n>.3&&el>.02){vec2 g=vec2(az*30.,el*34.),i=floor(g),f=fract(g)-.5;float e=h2(i);c+=step(.90,e)*smoothstep(.16,.02,length(f))*(.5+.5*sin(t*3.+e*90.))*n*(1.-nu);float l=length(vec2(az-.35,el-.46));c+=n*(vec3(1.,.97,.86)*smoothstep(.064,.058,l)+vec3(.4,.5,.8)*exp(-l*7.)*.35);}
+  c=mix(c,vec3(1.,.95,.74),(1.-gris*.85)*(1.-n)*(.30*pal(s,.955,.0015)+.30*pal(s,.980,.001)));c=mix(c,vec3(1.,.98,.86),pal(s,.9925,.0006)*(1.-gris)*(1.-n));
+  float q0=fb(vec2(az*2.2+t*.012,el*6.5/(1.+el*2.))*1.5)+gris*.16;vec3 bl=mix(mix(vec3(1.),vec3(.80,.83,.86),gris),vec3(.25,.30,.50),n);float hc=smoothstep(-.02,.10,el);
+  c=mix(c,bl*vec3(.84,.90,.96),pal(q0,.565,.006)*hc);c=mix(c,bl,pal(q0,.615,.006)*hc);
+  if(n>.3&&el>.02){vec2 g=vec2(az*30.,el*34.),i=floor(g),f=fract(g)-.5;float e=h2(i);c=mix(c,vec3(1.,.97,.84),step(.90,e)*pal(-length(f),-.10,.03)*(.55+.45*sin(t*3.+e*90.))*n*(1.-pal(q0,.565,.006)));float l=length(vec2(az-.35,el-.46));c=mix(c,mix(vec3(.32,.38,.62),vec3(1.,.96,.82),pal(-l,-.062,.002)),pal(-l,-.105,.002)*n);}
   // trois plans : les collines, les toits (leurs fenêtres s'allument), les cimes
-  float col=.035+.055*no(vec2(az*2.6,1.))+.02*no(vec2(az*9.,4.));c=mix(c,mix(mix(vec3(.45,.62,.66),vec3(.55,.60,.64),gris),vec3(.05,.07,.17),n),smoothstep(col+.004,col-.004,el));
-  float q=az*15.,k=floor(q),f=fract(q),ht=-.035+.085*h1(k+3.),pi=ht+(h1(k)>.35?.045*(1.-abs(f-.5)*2.):.008);float mu=smoothstep(pi+.003,pi-.003,el);
-  vec3 fa=mix(vec3(.88,.80,.66),vec3(.80,.62,.50),h1(k+9.))*(.78+.3*f),to=mix(vec3(.50,.27,.22),vec3(.30,.36,.44),step(.5,h1(k+5.)));vec3 ma=mix(fa,to,smoothstep(ht-.002,ht+.002,el));ma=mix(ma,mix(ma*vec3(.10,.13,.28),vec3(.03,.04,.10),.4),n);
-  vec2 w=vec2(fract(f*3.)-.5,fract((el-ht)*44.)-.5);float fe=step(abs(w.x),.20)*step(abs(w.y),.30)*step(el,ht-.004)*step(abs(f-.5),.44);ma=mix(ma,mix(vec3(.28,.40,.50),h2(vec2(k*3.+floor(f*3.),floor((el-ht)*44.)))>.45?vec3(1.,.76,.36):vec3(.05,.07,.15),n),fe);
-  if(uO.w>.1)ma=mix(ma,mix(vec3(.96,.98,1.),vec3(.34,.40,.60),n),smoothstep(pi-.014,pi-.010,el)*step(ht,el+.006));
-  c=mix(c,ma,mu);
-  float ar=-.10+.055*no(vec2(az*11.,2.))+.035*no(vec2(az*38.,8.));vec3 ve=mix(vec3(.20,.42,.20),vec3(.36,.55,.24),no(vec2(az*50.,el*70.)))*(.65+1.8*clamp(el-ar+.09,0.,.2)*2.);if(uO.w>.1)ve=mix(ve,vec3(.90,.95,1.),.62);c=mix(c,mix(ve,ve*vec3(.08,.13,.24),n),smoothstep(ar+.005,ar-.005,el));
+  float col=.035+.055*no(vec2(az*2.6,1.))+.02*no(vec2(az*9.,4.));vec3 co=mix(mix(vec3(.50,.70,.66),vec3(.56,.63,.66),gris),vec3(.10,.14,.30),n);c=mix(c,co*1.10,pal(-el,-col,.002));c=mix(c,co*.90,pal(-el,-col+.022+.03*no(vec2(az*7.,9.)),.002));
+  float q=az*15.,k=floor(q),f=fract(q),ht=-.035+.085*h1(k+3.),pi=ht+(h1(k)>.35?.045*(1.-abs(f-.5)*2.):.008);float mu=pal(-el,-pi,.002);
+  vec3 fa=mix(vec3(.95,.88,.72),vec3(.88,.68,.54),h1(k+9.))*(f<.62?1.:.80),to=mix(vec3(.72,.34,.24),vec3(.40,.44,.56),step(.5,h1(k+5.)))*(f<.5?1.10:.84);vec3 ma=mix(fa,to,pal(el,ht,.002));ma=mix(ma,ma*vec3(.24,.27,.48),n);
+  vec2 w=vec2(fract(f*3.)-.5,fract((el-ht)*44.)-.5);float fe=step(abs(w.x),.20)*step(abs(w.y),.30)*step(el,ht-.004)*step(abs(f-.5),.44);ma=mix(ma,mix(vec3(.28,.42,.54),h2(vec2(k*3.+floor(f*3.),floor((el-ht)*44.)))>.45?vec3(1.,.80,.42):vec3(.10,.13,.26),n),fe);
+  if(uO.w>.1)ma=mix(ma,mix(vec3(.96,.98,1.),vec3(.42,.48,.70),n),smoothstep(pi-.014,pi-.010,el)*step(ht,el+.006));
+  c=mix(c,vec3(.24,.15,.14)*mix(1.,.5,n),pal(-el,-pi-.006,.002));c=mix(c,ma,mu);
+  float ar=-.10+.030*abs(sin(az*24.))+.040*no(vec2(az*11.,2.));vec3 ve=mix(vec3(.36,.60,.30),vec3(.24,.46,.27),pal(-el,-ar+.022+.012*sin(az*61.),.002));if(uO.w>.1)ve=mix(ve,vec3(.90,.95,1.),.62);ve=mix(ve,ve*vec3(.22,.28,.48),n);c=mix(c,ve*.52,pal(-el,-ar-.006,.002));c=mix(c,ve,pal(-el,-ar,.002));
   return c;}
 
-/* ── MES JAMBES, en volume. Repère : x à ma droite, y depuis la paroi, z devant. ── */
+/* ── MES JAMBES, en volume. Repère : x à ma droite, y depuis la paroi, z devant.
+   ⚠️ Dessinées pour être LUES : des mollets courts, un pied rond un quart plus grand que nature, cinq orteils séparés par un vrai creux (c'est lui que le
+   trait suit). Aux proportions justes, à un mètre cinquante, un pied fait soixante pixels : cinq bosses, on n'y voit qu'une patte. ── */
 float cone(vec3 p,vec3 a,vec3 b,float r1,float r2){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(r1,r2,h);}
 float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+const vec3 PIED=vec3(.150,.300,1.225);
+vec3 aupied(vec3 p){vec3 q=p-PIED;float an=.24;q.xy=mat2(cos(an),-sin(an),sin(an),cos(an))*q.xy;float b=.20;q.yz=mat2(cos(b),-sin(b),sin(b),cos(b))*q.yz;return q;}   // pointe en l'air, ouvert, un peu couché vers l'avant
+float orteils(vec3 q){
+  float o=cone(q,vec3(-.040,.128,.004),vec3(-.044,.176,-.004),.0275,.0300);o=min(o,cone(q,vec3(.000,.140,.004),vec3(.002,.180,-.004),.0185,.0205));o=min(o,cone(q,vec3(.030,.132,.004),vec3(.035,.166,-.004),.0170,.0190));
+  o=min(o,cone(q,vec3(.056,.116,.004),vec3(.063,.145,-.004),.0155,.0175));return min(o,cone(q,vec3(.077,.094,.004),vec3(.086,.118,-.004),.0145,.0160));}
 float jambe(vec3 p){
-  float s=p.x<0.?-1.:1.;p.x=abs(p.x);float tr=uG.w*(sin(uS.w*13.+s*2.)*.006+sin(uS.w*5.+s)*.008);p.y-=tr*p.z;
-  vec3 ge=vec3(.140,.285,.80),ch=vec3(.095,.150,1.36);
-  float d=cone(p,vec3(.125,.150,.05),ge,.112,.068);d=sm(d,length(p-ge-vec3(0.,.010,.0))-.067,.05);d=sm(d,cone(p,ge,ch,.060,.041),.05);
-  d=sm(d,cone(p,vec3(.155,.220,.92),vec3(.118,.175,1.14),.054,.038),.05);   // le mollet
-  vec3 q=p-vec3(.112,.275,1.425);float an=.16;q.xy=mat2(cos(an),-sin(an),sin(an),cos(an))*q.xy;   // le pied, pointe en l'air, un peu ouvert
-  float pi=cone(q,vec3(0.,-.125,.006),vec3(-.004,-.02,.020),.036,.034);pi=sm(pi,cone(q*vec3(.72,1.,1.15),vec3(0.,.0,.024),vec3(.002,.090,.034),.034,.040),.05);pi=sm(pi,cone(q,vec3(0.,-.125,-.045),vec3(0.,.045,.004),.030,.022),.05);d=sm(d,pi,.040);
-  float o=cone(q,vec3(-.034,.120,.026),vec3(-.036,.160,.018),.019,.0205);o=min(o,cone(q,vec3(-.008,.128,.028),vec3(-.007,.166,.020),.0135,.0140));o=min(o,cone(q,vec3(.014,.124,.028),vec3(.017,.157,.020),.0125,.0128));o=min(o,cone(q,vec3(.033,.114,.028),vec3(.038,.142,.020),.0118,.0118));o=min(o,cone(q,vec3(.049,.098,.028),vec3(.056,.122,.021),.0112,.0110));
-  return sm(d,o,.010);}
+  float s=p.x<0.?-1.:1.;p.x=abs(p.x);float tr=uG.w*(sin(uS.w*13.+s*2.)*.006+sin(uS.w*5.+s)*.010);p.y-=tr*p.z;
+  vec3 ge=vec3(.165,.345,.76),ch=vec3(.140,.175,1.185);
+  float d=cone(p,vec3(.140,.170,.05),ge,.128,.084);d=sm(d,length(p-ge-vec3(0.,.012,.0))-.082,.05);d=sm(d,cone(p,ge,ch,.072,.047),.05);d=sm(d,cone(p,vec3(.176,.262,.87),vec3(.156,.205,1.04),.066,.048),.05);   // le mollet
+  vec3 q=aupied(p);float pi=cone(q*vec3(.80,1.,1.),vec3(.004,-.095,.0),vec3(.010,.066,.004),.047,.062);pi=sm(pi,length((q-vec3(-.012,.095,.004))*vec3(.80,1.,1.05))-.058,.03);d=sm(d,pi,.055);
+  d=sm(d,length(p-ch-vec3(-.044,.012,.012))-.017,.014);                      // la malléole
+  return sm(d,orteils(q),.007);}
 
 vec3 colore(vec2 q0){
   vec2 d=vec2(q0.x*uE.z+q0.y*uE.w,q0.y*uE.z-q0.x*uE.w);float t=uS.w,n=uO.x,jour=1.-n,r0=0.,D0=0.,z=-1.,eau=C[0].w;vec2 p=uE.xy,p0=uE.xy;float e0=C[0].w;
   for(int i=0;i<${N};i++){vec4 c=C[i];p=uE.xy+d*c.z-c.xy;float r=length(p);if(r>=R){float m=clamp((R-r0)/max(r-r0,1e-4),0.,1.);z=mix(D0,c.z,m);p=mix(p0,p,m);eau=mix(e0,c.w,m);break;}r0=r;D0=c.z;p0=p;e0=c.w;}
-  vec3 lueur=mix(cA*1.25+vec3(.10,.08,.04),cA*.16+vec3(.03,.04,.10),n),V=normalize(vec3(d.x,-d.y,1.)),col;
+  vec3 lueur=mix(mix(cA,vec3(1.,.95,.80),.45),mix(cA*.30,vec3(.12,.16,.36),.6),n),col;
   if(uL.z>0.&&(z<0.||z>uL.z)){                                         // LA SORTIE : le hall, son eau, un rideau qui tombe
-    vec2 o=(uE.xy+d*uL.z-uL.xy)/R;float rd=no(vec2(o.x*9.,o.y*1.3-t*5.))*.6+no(vec2(o.x*24.,o.y*2.2-t*9.))*.4;vec3 ha=mix(vec3(.80,.86,.84),vec3(.36,.44,.60),n),ea=mix(vec3(.12,.62,.72),vec3(.05,.30,.48),n);
-    col=mix(ha,ea,smoothstep(.10,.22,o.y+.03*sin(o.x*9.+t*3.)));col+=.25*smoothstep(.62,.9,no(vec2(o.x*7.+t,o.y*16.-t*2.)))*step(.16,o.y);col=mix(col,vec3(1.),smoothstep(.52,.80,rd)*.55);return col*mix(1.12,.95,n);}
+    vec2 o=(uE.xy+d*uL.z-uL.xy)/R;float rd=no(vec2(o.x*9.,o.y*1.3-t*5.))*.6+no(vec2(o.x*24.,o.y*2.2-t*9.))*.4;vec3 ha=mix(vec3(.93,.93,.84),vec3(.36,.44,.60),n),ea=mix(vec3(.20,.72,.82),vec3(.10,.34,.56),n);
+    col=mix(ha,ea,pal(o.y+.03*sin(o.x*9.+t*3.),.16,.01));col=mix(col,vec3(.90,1.,1.),pal(no(vec2(o.x*7.+t,o.y*16.-t*2.)),.74,.02)*step(.18,o.y));return mix(col,mix(vec3(1.),vec3(.66,.78,.94),n),pal(rd,.60,.02)*.72);}
   if(z<0.)return lueur;
-  float S=uS.x+z,up=-p.y/R,co=p.x/R,th=atan(co,up),aS=clamp(z*z/(uT.y*.60*R)*1.2,.004,1.5),aT=z/(uT.y*.60)*1.2,xx=th*R;vec3 nrm=vec3(-co,-up,0.);
+  float S=uS.x+z,up=-p.y/R,co=p.x/R,th=atan(co,up),aS=clamp(z*z/(uT.y*.60*R)*1.2,.004,1.5),aT=z/(uT.y*.60)*1.2,xx=th*R;
   bool gl=false,ver=(S>${T1}.&&S<${T2}.)||(S>${T4}.&&S<${T5}.),tor=S>${T2}.&&S<${T3}.,eto=S>${T3}.&&S<${T4}.;
-  // le soleil de dehors TRAVERSE la résine : le côté éclairé change dans les virages
-  vec3 so=normalize(vec3(sin(1.1-uL.w-z*.03),.85,.4));float tra=max(0.,co*so.x+up*so.y);float lam=exp(-pow((mod(S+4.,8.)-4.)*.62,2.))*n,L=jour*(.56+.60*tra*(.45+.55*uO.y))+n*.13+lam*(.42+.4*max(up,0.));
-  vec3 base=cA;float brill=1.,ecl=0.;vec3 plus=vec3(0.);
-  if(tor){float a=th/${TAU.toFixed(5)},f=fract(a*2.+S/9.+40.),w=clamp(aT*.4+aS/9.,.004,.4);float b=bande(f-.5,.17,w),c=bande(f-.5,.215,w);base=mix(mix(cA,vec3(.98,.93,.80),c),cB,b);}
-  if(eto){                                                             // LA NUIT ÉTOILÉE : fibres optiques, une nébuleuse, un anneau de néon tous les quatre mètres
-    float ne=fb(vec2(th*1.6,S*.35)),nf=fb(vec2(th*2.3+9.,S*.5));base=vec3(.016,.022,.075)+vec3(.20,.05,.30)*smoothstep(.45,.85,ne)*.9+vec3(.02,.20,.32)*smoothstep(.45,.85,nf)*.8;L=.75;
-    for(int k=0;k<2;k++){float e=k==0?1.:1.9;vec2 g=vec2(xx*3.1,S*2.7)*e+float(k)*17.,i=floor(g),f=(fract(g)-.5)/e;float r=h2(i);vec2 ps=(vec2(h2(i+3.),h2(i+8.))-.5)*.5/e;float ray=.030+aT*1.1;vec2 dd=(f-ps)/vec2(3.1,2.7);float al=1.+uS.y*.09;
-      plus+=step(.42,r)*exp(-dot(dd*vec2(1.,1./al),dd*vec2(1.,1./al))/(ray*ray*.30))*(.45+.55*sin(t*(2.+r*3.)+r*80.))*mix(vec3(.72,.86,1.),vec3(1.,.84,.62),h2(i+5.))*(k==0?1.35:.7)*min(1.,.03/ray+.25);}
-    float m=mod(S,4.)-2.,id=mod(floor(S/4.),2.);vec3 ne2=mix(vec3(.15,.95,1.),vec3(1.,.25,.72),id);plus+=ne2*(bande(m,.035,aS*.6+.01)*1.9*min(1.,.05/aS+.3)+exp(-m*m*3.2)*.34+exp(-abs(m)*9.)*.5);}
+  // le soleil de dehors TRAVERSE la résine : le côté éclairé change dans les virages, par bandes franches
+  float zc=max(0.,floor((S+1.5)/3.)*3.-uS.x);vec3 so=normalize(vec3(sin(1.1-uL.w-zc*.03),.85,.4));float tra=max(0.,co*so.x+up*so.y),lam=exp(-pow((mod(S+4.,8.)-4.)*.62,2.))*n,L=.40+jour*.84*tra*(.55+.45*uO.y)+lam*(.42+.4*max(up,0.));
+  vec3 base=cA,plus=vec3(0.);float trait=0.,clair=0.;
+  if(tor){float a=th/${TAU.toFixed(5)},f=fract(a*2.+S/9.+40.),w=clamp(aT*.4+aS/9.,.003,.4);float b=bande(f-.5,.17,w),c=bande(f-.5,.215,w);base=mix(mix(cA,vec3(1.,.95,.80),c),cB,b);trait=max(bande(abs(f-.5)-.17,.006,w),bande(abs(f-.5)-.215,.006,w))*.55;}
   float hub=0.;bool vit=false;
   if(!ver&&!tor&&!eto){                                                // LES HUBLOTS : un cerclage de laiton, le ciel, et la tache de soleil qu'ils jettent en face
-    float cote=co>0.?2.:0.;vec2 o=vec2((abs(th)-1.02)*R,mod(S+cote,4.)-2.);float r=length(o),a=aT+aS*.35;hub=1.-smoothstep(.50-a,.50+a,r);float ce=bande(r-.60,.10,a);
-    base=mix(base,vec3(.86,.62,.26),ce);if(ce>.3){L+=.20*(o.y/.6)+.2*max(0.,-(r-.60)*8.);float bo=atan(o.x,o.y)*8./3.14159;ecl+=.5*bande(fract(bo)-.5,.10,.05)*bande(r-.60,.035,a)*jour;}L*=1.-.20*bande(r-.76,.07,.06);
-    vec2 so2=vec2((abs(th)-1.75)*R,mod(S+2.-cote+.9,4.)-2.);L+=jour*uO.y*.95*(1.-smoothstep(.42,.60,length(so2*vec2(.8,1.))));vit=hub>.01;}
-  // les brides de la résine : tous les trois mètres, l'ombre du cerclage de dehors, le joint et son reflet
-  if(!ver){float j=mod(S+1.5,3.)-1.5;L*=1.-.34*bande(j,.13,aS*.6+.02);L*=1.-.55*bande(j,.018,aS*.5+.004)*min(1.,.03/aS+.1);L+=.22*bande(j-.045,.016,aS*.5+.004)*min(1.,.03/aS+.1);if(!eto)L*=.93+.13*fb(vec2(xx*2.2,S*.8));}
-  col=base*L*1.28+plus;
+    float cote=co>0.?2.:0.;vec2 o=vec2((abs(th)-1.02)*R,mod(S+cote,4.)-2.);float r=length(o),a=aT+aS*.35;hub=1.-smoothstep(.50-a,.50+a,r);float ce=bande(r-.61,.11,a);
+    vec2 so2=vec2((abs(th)-1.75)*R,mod(S+2.-cote+.9,4.)-2.);L+=jour*uO.y*.95*(1.-smoothstep(.50-a,.50+a,length(so2*vec2(.8,1.))));
+    base=mix(base,vec3(.93,.72,.32),ce);if(ce>.3){L=.42+.34*n+jour*.62*pal(o.y/.6-.5*(r-.61)*8.,.05,.04);float bo=atan(o.x,o.y)*8./3.14159;clair=max(clair,bande(fract(bo)-.5,.12,.05)*bande(r-.61,.035,a));}trait=max(trait,max(bande(r-.505,.018,a),bande(r-.725,.018,a)));vit=hub>.01;}
+  // les brides de la résine, tous les trois mètres : un trait, et son liseré de lumière ; puis le long reflet peint, coupé à chaque bride
+  if(!ver&&!eto){float j=mod(S+1.5,3.)-1.5;trait=max(trait,bande(j,.028,aS*.5+.004)*min(1.,.05/aS+.25));L-=.26*bande(j+.13,.10,aS*.4+.004)*min(1.,.12/aS);clair=max(clair,bande(j-.055,.020,aS*.5+.004)*min(1.,.04/aS+.1)*.8);
+    float r1=th-so.x*.95,lo=pal(1.18-abs(j),.06,.03);clair=max(clair,max(bande(r1,.040,aT/R)*lo,bande(r1-.105,.014,aT/R)*pal(.72-abs(j+.2),.05,.03))*(jour*.85*(.35+.65*uO.y)+lam*.8));}
+  base=mix(base,base*vec3(.50,.50,.74),n*(1.-lam*.75));col=teinte(base,L);col=mix(col,mix(base,vec3(1.,.98,.88),.72),clair);
+  vec3 TRAIT=mix(cA*.30,vec3(.10,.07,.16),.35);col=mix(col,TRAIT,trait*.85);
+  if(eto){                                                             // LA NUIT ÉTOILÉE : une nébuleuse en papier découpé, des étoiles, un anneau de néon tous les quatre mètres
+    float ne=fb(vec2(th*1.6,S*.35)),nf=fb(vec2(th*2.3+9.,S*.5));col=vec3(.055,.065,.20);col=mix(col,vec3(.07,.15,.34),pal(nf,.50,.008));col=mix(col,vec3(.08,.25,.44),pal(nf,.60,.008));col=mix(col,vec3(.20,.10,.38),pal(ne,.52,.008));col=mix(col,vec3(.36,.14,.50),pal(ne,.62,.008));
+    for(int k=0;k<2;k++){float e=k==0?1.:1.9;vec2 g=vec2(xx*2.4,S*2.1)*e+float(k)*17.,i=floor(g),f=(fract(g)-.5)/e;float r=h2(i);vec2 ps=(vec2(h2(i+3.),h2(i+8.))-.5)*.5/e,dd=abs((f-ps)/vec2(2.4,2.1));dd.y/=1.+uS.y*.10;
+      float ta=(k==0?.052:.026)*(.6+.8*fract(r*9.))*(.75+.25*sin(t*(2.+r*3.)+r*80.)),br=sqrt(dd.x)+sqrt(dd.y),w=.5*aT/max(ta,.004)+.05;   // une étoile à quatre branches
+      col=mix(col,mix(vec3(.78,.93,1.),vec3(1.,.90,.62),step(.5,h2(i+5.))),step(.45,r)*pal(-br/sqrt(ta),-1.,w)*min(1.,ta/aT*.9+.25));}
+    float m=mod(S,4.)-2.,id=mod(floor(S/4.),2.);vec3 ne2=mix(vec3(.25,.95,1.),vec3(1.,.38,.76),id);col=mix(col,col*.6+ne2*.34,.75*(bande(m,.42,aS*.4+.006)*.45+bande(m,.20,aS*.4+.006)*.55));col=mix(col,ne2,bande(m,.070,aS*.5+.006)*min(1.,.10/aS+.3));col=mix(col,vec3(1.),bande(m,.026,aS*.5+.004)*min(1.,.04/aS+.1));}
   vec3 mon=vec3(d.x,-d.y,1.);
-  gl=ver&&up>-.34;if(gl){                                                    // LE VERRE : le dehors, des arceaux de laiton, deux lisses, le reflet du soleil
-    vec3 dh=dehors(mon);float a=mod(S+1.,2.)-1.,ar=bande(a,.062,aS*.6+.006),li=max(bande(xx-R*1.86,.050,aT),bande(xx+R*1.86,.050,aT));li=max(li,bande(xx,.026,aT));
-    float fre=pow(1.-abs(dot(V,nrm)),4.);col=mix(dh,lueur*.7+.2,fre*.30)*mix(vec3(.93,1.,.99),vec3(1.),.4);col+=jour*uO.y*.20*smoothstep(.42,.5,sin(th*3.+S*.22+1.))*smoothstep(.3,1.,up);
-    if(uO.z>.05){vec2 g=vec2(xx*5.,S*2.+t*(1.+uS.y*.12)*2.);float r=no(vec2(g.x*2.,g.y*.35));col=mix(col,col*1.25+.08,smoothstep(.62,.80,r)*uO.z);}
-    if(uO.w>.1){vec2 g=vec2(atan(mon.x,mon.z)*26.+sin(t+mon.y*9.)*.6,mon.y*26.+t*6.),i=floor(g);col=mix(col,vec3(.98)*mix(1.,.6,n),step(.84,h2(i))*smoothstep(.22,.06,length(fract(g)-.5)));}
-    vec3 la=vec3(.88,.64,.28)*(jour*(.72+.45*max(0.,up)*(1.-.4*clamp(abs(a)/.062,0.,1.)))+n*.24+lam*.8);col=mix(col,la,max(ar,li));brill=1.-max(ar,li);
+  gl=ver&&up>-.34;if(gl){                                                    // LE VERRE : le dehors, des arceaux de laiton, deux lisses, deux éclats obliques
+    vec3 dh=dehors(mon);float a=mod(S+1.,2.)-1.,w1=aS*.5+.004,ar=bande(a,.075,w1),li=max(bande(xx-R*1.86,.055,aT),bande(xx+R*1.86,.055,aT));li=max(li,bande(xx,.030,aT));float tr=max(bande(a,.105,w1)*min(1.,.10/aS+.2),max(max(bande(xx-R*1.86,.080,aT),bande(xx+R*1.86,.080,aT)),bande(xx,.048,aT)));
+    float ec=sin(th*3.+S*.22+1.);col=mix(dh,vec3(1.),(pal(ec,.93,.01)+.6*pal(-abs(ec-.80),-.03,.008))*pal(up,.30,.02)*(jour*.24+.05));
+    if(uO.z>.05){vec2 g=vec2(xx*5.,S*2.+t*(1.+uS.y*.12)*2.);float r=no(vec2(g.x*2.,g.y*.35));col=mix(col,col*1.10+.10,pal(r,.70,.02)*uO.z);}
+    if(uO.w>.1){vec2 g=vec2(atan(mon.x,mon.z)*26.+sin(t+mon.y*9.)*.6,mon.y*26.+t*6.),i=floor(g);col=mix(col,vec3(.98)*mix(1.,.6,n),step(.84,h2(i))*pal(-length(fract(g)-.5),-.16,.04));}
+    col=mix(col,TRAIT,tr);col=mix(col,teinte(vec3(.93,.72,.32)*mix(vec3(1.),vec3(.52,.52,.76),n*(1.-lam)),.30+.5*pal(a,-.02,aS*.4+.004)+.55*jour*pal(up,.45,.02)),max(ar,li));
   }
-  if(vit){vec3 dh=dehors(mon);col=mix(col,dh*(1.02+.1*jour),hub);}
-  vec3 rf=reflect(V,nrm);float fr=pow(1.-clamp(abs(dot(V,nrm)),0.,1.),3.);
-  if(!gl){float lum=smoothstep(.55,.98,rf.y+.25*up)*(jour*.5+lam*1.1);col+=(vec3(1.,.95,.85)*lum*.42+lueur*fr*.34)*(eto?.45:1.);
-    vec2 g=vec2(xx*7.,S*5.),i=floor(g),f=fract(g)-.5;float e=h2(i+31.);vec2 o=(vec2(h2(i+1.),h2(i+2.))-.5)*.5;float go=length((f-o)*vec2(1.,.7)),ra=.07+.13*fract(e*7.);if(e>.74&&z<9.&&!vit){float k=(1.-smoothstep(ra-.03,ra+.03,go))*(1.-z/9.);col=mix(col,col*1.18,k);col+=k*(jour*.55+lam*.6+.12)*smoothstep(ra,.0,length(f-o+vec2(.05,.05)));}}
-  // L'EAU : elle monte à l'extérieur du virage (la règle), elle file plus vite que moi, elle tire la couleur de ce qu'elle couvre
-  float an=atan(p.x,p.y),de=an-eau;de-=floor(de/${TAU.toFixed(5)}+.5)*${TAU.toFixed(5)};float fl=S-t*5.5,la=.56+.09*sin(S*1.7+t*2.6)+.06*sin(S*3.9-t*4.1)+.05*(no(vec2(fl*2.3,3.))-.5),ad=abs(de),w=aT*.7+.012,nap=1.-smoothstep(la-w,la+w,ad);
-  col*=1.-.24*(1.-smoothstep(la,la+.17,ad))*(1.-nap);
-  if(nap>.001){float pf=smoothstep(0.,.42,la-ad),et=clamp(1.-aS*.45,0.,1.);vec2 u=vec2(de*5.5,fl*.75);float a=no(u),b=no(u*vec2(2.1,2.4)+vec2(0.,t*1.3)),c=no(u*vec2(4.6,5.)-vec2(0.,t*2.2)),e=.012;float gx=(no(u+vec2(.12,0.))-a)*3.+(no((u+vec2(.12,0.))*vec2(2.1,2.4)+vec2(0.,t*1.3))-b)*2.2;float gz=(no(u+vec2(0.,.12))-a)*2.2+(no((u+vec2(0.,.12))*vec2(2.1,2.4)+vec2(0.,t*1.3))-b)*1.6;
-    vec3 ne=normalize(nrm+vec3(gx*-nrm.y,gx*nrm.x,gz)*.55*et),r=reflect(V,ne);float f=.04+.75*pow(1.-clamp(dot(-V,ne),0.,1.),3.2);
-    vec3 aig=mix(vec3(.16,.74,.86),vec3(.04,.16,.34),n)*(.55+.45*tra+lam*.8);if(eto)aig=vec3(.04,.14,.34);vec3 fond=mix(col*mix(vec3(.92,1.,1.),vec3(.50,.92,1.),pf),aig,pf*.62);fond+=jour*(.55+.5*tra)*.30*pow(smoothstep(.35,.75,1.-abs(a-b)*2.),3.)*et;   // les moires, au fond
-    vec3 ci=ver||S<${T1}.+0.?mix(vec3(.80,.95,1.),vec3(.16,.22,.44),n):eto?vec3(.05,.10,.26)+plus*.3:lueur*1.05+.10;ci+=smoothstep(.55,.95,r.y)*(jour*.55+lam*1.2);
-    vec3 ea=mix(fond,ci,clamp(f,0.,.85));ea+=vec3(1.,.98,.92)*pow(max(0.,dot(r,normalize(vec3(so.x*.6,.9,.45)))),42.)*(jour*1.3*(.35+uO.y)+lam*1.6+.10)*et;
-    float ec=smoothstep(.10,.0,la-ad)*(.45+.55*c)+smoothstep(.66,.88,b*.55+c*.45)*(.35+.4*smoothstep(8.,17.,uS.y));
-    float mo=an-uS.z;mo-=floor(mo/${TAU.toFixed(5)}+.5)*${TAU.toFixed(5)};float si=smoothstep(3.6,1.4,z)*smoothstep(.10,.0,abs(abs(mo)-.10-.12*max(0.,z-1.2))-.05);ec+=si*(.4+.6*c)*smoothstep(5.,12.,uS.y);   // mon sillage
-    ea=mix(ea,mix(vec3(.96,1.,1.),vec3(.44,.56,.76),n*(1.-lam*.7))*(eto?.55:1.),clamp(ec,0.,1.)*.86);col=mix(col,ea,nap);}
-  float br=1.-exp(-pow(z/30.,2.2));if(ver)br*=.55;if(eto)br*=.35;col=mix(col,lueur,br);
-  if(uL.z>0.)col+=mix(vec3(.75,.95,.96),vec3(.2,.32,.5),n)*exp(-(uL.z-z)*.35)*smoothstep(30.,2.,uL.z)*.8;   // le jour qui arrive du bout
+  if(vit){vec3 dh=dehors(mon);col=mix(col,dh,hub);}
+  if(!gl&&!vit&&!eto&&z<8.){vec2 g=vec2(xx*4.2,S*2.6),i=floor(g),f=fract(g)-.5;float e=h2(i+31.);vec2 o=(vec2(h2(i+1.),h2(i+2.))-.5)*.5;float go=length((f-o)*vec2(1.,.62)),ra=.08+.12*fract(e*7.);if(e>.88){float k=1.-z/8.;col=mix(col,col*.80,k*pal(-go,-ra-.025,.01));col=mix(col,mix(col*1.3,vec3(.92,1.,1.),.30),k*pal(-go,-ra,.01));col=mix(col,vec3(1.),k*pal(-length(f-o+vec2(.05,.06)),-ra*.34,.01));}}   // l'eau qui perle
+  // L'EAU : elle monte à l'extérieur du virage (la règle), elle file plus vite que moi. Des aplats : l'écume du bord, une bande claire, le bleu, le profond.
+  float an=atan(p.x,p.y),de=an-eau;de-=floor(de/${TAU.toFixed(5)}+.5)*${TAU.toFixed(5)};float fl=S-t*5.5,la=.57+.07*sin(S*1.7+t*2.6)+.05*sin(S*3.9-t*4.1)+.022*sin(fl*7.),ad=abs(de),w=aT*.7+.008,nap=1.-smoothstep(la-w,la+w,ad);
+  col=mix(col,col*vec3(.70,.66,.76),(1.-smoothstep(la+.10-w,la+.10+w,ad))*(1.-nap));
+  if(nap>.001){float pf=la-ad,et=clamp(1.-aS*.55,0.,1.),nn=eto?1.:n*(1.-lam*.5);vec3 pr=mix(vec3(.10,.55,.74),vec3(.06,.17,.42),nn),mi=mix(vec3(.18,.70,.84),vec3(.10,.27,.56),nn),cl=mix(vec3(.50,.89,.92),vec3(.22,.48,.76),nn),ecu=mix(vec3(.97,1.,1.),vec3(.62,.78,.96),nn);
+    float on=.035*sin(fl*2.3)+.025*sin(fl*4.1+1.);vec3 ea=mix(mi,pr,pal(pf,.31+on,w+.004));ea=mix(ea,cl,1.-pal(pf,.155+on*.7,w+.004));ea=mix(ea,col,.10);
+    for(int k=0;k<2;k++){float e=k==0?1.:1.8;vec2 u=vec2(de*5.2,fl*.62)*e+float(k)*7.3,i;i.x=floor(u.x);u.y+=h1(i.x+float(k)*31.)*7.;i.y=floor(u.y);vec2 f=fract(u)-.5;float r=h2(i+float(k)*13.),x=f.x-(h2(i+4.)-.5)*.5-.10*sin(f.y*5.+r*9.);float tr=bande(x,.055*(1.-4.*f.y*f.y*1.2),aT*5.2*e/R+.012)*step(abs(f.y),.40);ea=mix(ea,k==0?cl:ecu,step(k==0?.34:.62,r)*tr*et*(k==0?.95:.85));}   // les filets qui courent
+    float a1=no(vec2(de*7.,fl*1.5)),a2=no(vec2(de*7.+5.,fl*1.5+t*1.2));ea=mix(ea,cl,bande(a1-a2,.030,.012+aT*.6)*.55*et*pal(pf,.17,.03));
+    float bo=.060+.022*sin(fl*5.2)+.016*sin(fl*11.+de*9.);ea=mix(ea,ecu,1.-smoothstep(bo-w,bo+w,pf));
+    float mo=an-uS.z;mo-=floor(mo/${TAU.toFixed(5)}+.5)*${TAU.toFixed(5)};float si=abs(abs(mo)-.13-.13*max(0.,z-1.1)-.012*sin(z*9.-t*22.));ea=mix(ea,ecu,pal(-si,-.030*smoothstep(3.4,1.2,z),.008)*step(1.,z)*step(z,3.4)*smoothstep(4.,9.,uS.y));   // mon sillage
+    col=mix(col,ea,nap);}
+  float zb=eto?z:zc,br=1.-exp(-pow(zb/30.,2.));if(ver)br*=.5;if(eto)br*=.35;col=mix(col,lueur,br);
+  if(uL.z>0.)col=mix(col,mix(vec3(.90,1.,.98),vec3(.42,.58,.82),n),exp(-(uL.z-z)*.35)*smoothstep(30.,2.,uL.z)*.6);   // le jour qui arrive du bout
   // MES JAMBES : on ne marche dans leur volume que là où elles peuvent être
   float ca=cos(uS.z),sa=sin(uS.z);vec3 rd=vec3(d.x*ca-d.y*sa,-(d.x*sa+d.y*ca),1.);vec2 pb=vec2(p.x*ca-p.y*sa,R-(p.x*sa+p.y*ca));
-  col*=1.-.55*smoothstep(1.95,1.0,z)*smoothstep(.42,.05,abs(pb.x))*smoothstep(.5,.0,pb.y);   // leur ombre dans l'eau
-  if(rd.y<-.12&&abs(rd.x)<.75){vec3 ro=vec3(0.,${OEIL.toFixed(2)},0.);float l=length(rd);vec3 r=rd/l;float k=.16,m=1.;bool to=false;for(int i=0;i<64;i++){m=jambe(ro+r*k);if(m<.0008+.0012*k){to=true;break;}k+=m*.90;if(k>1.95)break;}
-    if(to){vec3 P=ro+r*k;vec2 e=vec2(.0022,0.);vec3 q=normalize(vec3(jambe(P+e.xyy)-jambe(P-e.xyy),jambe(P+e.yxy)-jambe(P-e.yxy),jambe(P+e.yyx)-jambe(P-e.yyx)));
-      vec3 lm=normalize(vec3(so.x*ca*.7,.80,-.42));float di=dot(q,lm),ao=smoothstep(.02,.22,P.y)*.45+.55;ao*=.72+.28*smoothstep(.0,.05,jambe(P+q*.06));vec3 pe=cP;float ge=length(P-vec3(sign(P.x)*.14,.36,.79));pe=mix(pe,pe*vec3(1.06,.86,.82),smoothstep(.13,.03,ge)*.5);pe=mix(pe,pe*vec3(1.05,.88,.86),smoothstep(1.36,1.48,P.z)*smoothstep(.34,.44,P.y)*.6);
-      float bm=uG.z-.02*sin(P.x*26.),ti=0.;if(P.z<bm){float pl=no(vec2(P.x*34.,P.z*9.));pe=mix(cM,cD,smoothstep(bm-.045,bm-.040,P.z))*(.86+.24*pl);ti=1.;q=normalize(q+vec3((pl-.5)*.35,0.,0.));}
-      vec3 lk=eto?vec3(.34,.44,.74):mix(vec3(.92,.88,.80),lueur,.22),am=eto?vec3(.16,.14,.30):mix(lueur*.16+.20,vec3(.16,.18,.30),n*.7);float lz=mix(1.,.30+lam*.9,n);if(eto)lz=.9;
-      float og=0.;if(P.z>1.42){vec3 f=vec3(abs(P.x)-.112,P.y-.275,P.z-1.425);f.xy=mat2(cos(.16),-sin(.16),sin(.16),cos(.16))*f.xy;og=smoothstep(.0145,.0115,length((f.xy-vec2(-.036,.163))*vec2(1.,.85)));og=max(og,smoothstep(.0095,.007,length(f.xy-vec2(-.007,.169))));og=max(og,smoothstep(.0085,.006,length(f.xy-vec2(.017,.160))));og=max(og,smoothstep(.0078,.0055,length(f.xy-vec2(.038,.145))));og*=step(q.z,-.2);pe=mix(pe,pe*1.10+vec3(.06,.03,.04),og);}
-      vec3 c=pe*(lk*smoothstep(-.35,1.,di)*1.02*lz+am*(.62+.38*q.y)*.95)*ao;c+=pe*vec3(.42,.10,.04)*smoothstep(.5,.0,abs(di))*.22*lz*(1.-ti);
-      vec3 hh=normalize(lm-r);float sp=pow(max(0.,dot(q,hh)),ti>.5?14.:58.)*(ti>.5?.10:.62);float rl=pow(1.-max(0.,dot(q,-r)),3.);c+=sp*lk*lz+rl*(ver?vec3(.75,.90,1.)*jour:lueur)*.30;
-      vec2 gg=vec2(P.x*60.,P.z*34.+P.y*30.),i=floor(gg);float g=h2(i+5.);if(g>.80&&ti<.5){vec2 f=fract(gg)-.5;float s=smoothstep(.26,.16,length(f));c=mix(c,c*1.10,s);c+=s*.55*lz*smoothstep(.16,.0,length(f+vec2(.08,-.08)));}   // elle perle
-      col=mix(c,vec3(.95,1.,1.)*mix(1.,.5,n),smoothstep(.10,.045,P.y+.03*no(vec2(P.x*30.,t*9.)))*.75);}}
+  col=mix(col,col*vec3(.62,.62,.72),pal(-length(vec2(pb.x/.34,(z-1.05)/.62)),-1.,.02)*step(pb.y,.5));   // leur ombre dans l'eau
+  if(rd.y<-.05&&abs(rd.x)<.75){vec3 ro=vec3(0.,${OEIL.toFixed(2)},0.);float l=length(rd);vec3 r=rd/l;float k=.16,m=1.,mp=9.,bord=9.,fin=1./(uT.y*.60);bool to=false;for(int i=0;i<60;i++){m=jambe(ro+r*k);if(m<.0006+.0008*k){to=true;break;}if(m/k>mp)bord=min(bord,mp);mp=m/k;k+=m*.88;if(k>1.75)break;}   // 'bord' : le plus près qu'on soit passé d'une forme qu'on a DÉPASSÉE (le genou devant le pied)
+    vec3 enc=mix(cP*vec3(.34,.22,.24),vec3(.14,.07,.10),.35)*mix(1.,.72,n);float lo=max(.0052,fin*2.2);
+    if(to){vec3 P=ro+r*k;vec2 e=vec2(.0018,0.);vec3 q=normalize(vec3(jambe(P+e.xyy)-jambe(P-e.xyy),jambe(P+e.yxy)-jambe(P-e.yxy),jambe(P+e.yyx)-jambe(P-e.yyx)));vec3 A=vec3(abs(P.x),P.yz),f=aupied(A);
+      vec3 lm=normalize(vec3(.42+so.x*ca*.4,.78,-.46));float di=dot(q,lm),lz=eto?.55:mix(1.,.55+lam*.4,n);vec3 pe=cP;
+      float bm=uG.z-.012*sin(P.x*26.),ti=0.,tr=0.;if(P.z<bm){pe=mix(cM,cD,pal(P.z,bm-.050,.002));ti=1.;}if(uG.z>.01)tr=max(pal(-abs(P.z-bm),-.006,.002),pal(-abs(P.z-bm+.050),-.003,.0015));
+      if(ti<.5){pe=mix(pe,pe*vec3(1.04,.86,.82),pal(-length((A-vec3(.165,.425,.755))*vec3(1.,1.,.8)),-.050,.004)*.32);pe=mix(pe,pe*vec3(1.05,.86,.84),pal(f.y,.118,.004)*.60);}   // le genou et les orteils rosissent
+      vec3 nu=pe*mix(vec3(1.),eto?vec3(.62,.66,1.06):vec3(.58,.60,.92),1.-lz);vec3 c=mix(nu*vec3(.66,.50,.52),nu*vec3(.86,.75,.74),pal(di,-.10,.015));c=mix(c,nu,pal(di,.30,.012));c=mix(c,mix(nu,vec3(1.,.97,.88),.38),pal(di,.86,.010));
+      // les ongles : cinq pastilles claires, face à nous
+      if(ti<.5){float og=pal(-length((f.xy-vec2(-.044,.184))*vec2(1.,.86)),-.0155,.0012);og=max(og,pal(-length(f.xy-vec2(.002,.186)),-.0098,.0010));og=max(og,pal(-length(f.xy-vec2(.035,.171)),-.0090,.0010));og=max(og,pal(-length(f.xy-vec2(.063,.150)),-.0082,.0010));og=max(og,pal(-length(f.xy-vec2(.086,.122)),-.0074,.0010));og*=step(q.z,-.30);c=mix(c,mix(nu,vec3(1.,.93,.88),.62),og);}
+      // l'éclat de la peau mouillée, une virgule franche ; trois gouttes ; puis le trait, dans les creux et sur la tranche
+      vec3 hh=normalize(lm-r);if(ti<.5){c=mix(c,vec3(1.,.99,.94),pal(dot(q,hh),.985,.003)*.80*lz);vec2 gg=vec2(P.x*22.,P.z*13.+P.y*11.),i=floor(gg);float g=h2(i+5.);if(g>.90&&f.y<.06){vec2 h=fract(gg)-.5;h.y*=.75;float s=length(h);c=mix(c,nu*vec3(.80,.72,.74),pal(-s,-.17,.03));c=mix(c,mix(nu,vec3(.90,1.,1.),.60),pal(-s,-.13,.03));c=mix(c,vec3(1.),pal(-length(h+vec2(.05,.05)),-.055,.02));}}
+      float cr=jambe(P+q*.013);tr=max(tr,pal(-cr,-.0072,.0016)*step(.08,f.y));
+      // ⚠️ LA TRANCHE NE SE LIT PAS SUR L'ANGLE ('dot(q,-r)') : un tibia vu en enfilade est rasant sur toute sa longueur, et le trait le remplissait. On fait un pas d'un pixel vers le dehors : s'il n'y a plus de jambe devant, on est au bord.
+      vec3 u=q-r*dot(q,r);u/=max(length(u),1e-3);float av=9.;for(int j=0;j<7;j++)av=min(av,jambe(P+u*fin*k*1.3+r*(float(j)*.026)));tr=max(tr,clamp(av/(fin*k*1.1),0.,1.));c=mix(c,enc,tr);
+      col=mix(c,mix(vec3(.97,1.,1.),vec3(.62,.78,.96),eto?1.:n),pal(-(P.y+.018*sin(P.x*40.+t*11.)+.012*sin(P.z*31.-t*17.)),-.085,.004));}   // l'écume où elles touchent l'eau
+    col=mix(col,enc,1.-smoothstep(lo-fin*1.2,lo+fin*.4,bord));}                                    // le contour
   return col;}
 
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uT.y-gl_FragCoord.y),q=vec2(px.x-.5*uT.x,px.y-uT.y*uG.y)/(uT.y*.60);
   float ve=0.;if(uG.x>.01){                                            // un rideau d'eau passé : elle coule sur les yeux, l'image ondule, puis se nettoie
-    for(int k=0;k<2;k++){vec2 g=vec2(q.x*(4.+3.*float(k)),q.y*(2.6+2.*float(k))-uS.w*.35+float(k)*9.),i=floor(g),f=fract(g)-.5;vec2 o=(vec2(h2(i),h2(i+4.))-.5)*.4;float ra=.38*(.35+.65*uG.x)*(.4+.6*h2(i+7.)),l=length((f-o)*vec2(1.,.8));float m=smoothstep(ra,ra*.55,l)*step(.45,h2(i+13.))*smoothstep(.02,.35,uG.x);q+=(f-o)*m*.40*uG.x;ve=max(ve,m*smoothstep(ra*.45,ra,l));}
+    for(int k=0;k<2;k++){vec2 g=vec2(q.x*(4.+3.*float(k)),q.y*(2.6+2.*float(k))-uS.w*.35+float(k)*9.),i=floor(g),f=fract(g)-.5;vec2 o=(vec2(h2(i),h2(i+4.))-.5)*.4;float ra=.38*(.35+.65*uG.x)*(.4+.6*h2(i+7.)),l=length((f-o)*vec2(1.,.8));float m=smoothstep(ra,ra*.80,l)*step(.45,h2(i+13.))*smoothstep(.02,.35,uG.x);q+=(f-o)*m*.40*uG.x;ve=max(ve,m*smoothstep(ra*.62,ra*.80,l));}
     q+=vec2(sin(q.y*21.+uS.w*9.),cos(q.x*17.-uS.w*7.))*.012*uG.x*uG.x;}
-  vec3 c=colore(q)+ve*.24*uG.x*uG.x;
-  c*=1.-.30*dot(q,q)*.62;c=c*(1.+c*.10)/(1.+c*.24)*1.12;c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.10);
-  c+=(h2(px+fract(uS.w)*91.)-.5)*.010;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
+  vec3 c=colore(q);c=mix(c,vec3(.92,1.,1.),ve*.55*uG.x);
+  c*=1.-.10*dot(q,q);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
 
 /* Les couleurs du bâtiment (`piscineProjet.COULEURS`) : la résine, la rayure de la torsade. */
 const TEINTES = { "": [[0.93, 0.56, 0.15], [0.85, 0.28, 0.20]], corail: [[0.93, 0.45, 0.50], [0.33, 0.70, 0.57]], minuit: [[0.80, 0.20, 0.15], [0.20, 0.33, 0.66]] };

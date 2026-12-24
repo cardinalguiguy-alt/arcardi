@@ -207,6 +207,27 @@ Reste vrai : un M4 est bien plus rapide qu'un iPad ordinaire (A14 ≈ 0,55 × en
 | L'hôtesse à qui l'on demande son chemin ; massages, ascenseur | `BainsHud.js` ; `bainsLieux.js` |
 | Tab n'accélère plus la nage ; pas de course au bord de l'eau | `bainsJeu.js` |
 
+**Ses retours après l'avoir essayée (le même jour)** — faits, récit en tête du README de la ferme :
+
+| Ce qu'il a demandé | Où c'est |
+|---|---|
+| Bouteille, champagne et pieds du toboggan au style du reste ; voir la grue en entier | `champagne.js`, `bainsTube.js`, `piscineArt.js` |
+| Longue-vue et train cohérents avec la ville ; l'église entière | `facades.js`, `bainsVallee.js`, `trainPays.js` |
+| Une visite guidée, seul ou à plusieurs | `bainsVisite.js`, `bainsVisiteJeu.js` |
+| Serre dense et détaillée, eau moins « grosse », carpes soignées | `tools/blender/jungle.py`, `bains_etages.py`, `bainsEau.js`, `bainsLieuxArt.js` |
+| Zoom moins serré, adapté à chaque lieu | `CADRAGE`, `cranA` (`bains.js`) |
+| Se faire défier parfois par des nageurs et des plongeurs | `bainsDefi.js`, `bainsDefiJeu.js` |
+| Records précédents supprimés | `ERE` (`bains.js`) |
+| Onde, écume et projections plus jolies | `bainsArt.js` |
+| Plongeons plus faciles, petits plongeoirs qui rebondissent | `departRebond`, `notePlongeon` (`bains.js`) |
+| Porte de la serre en vrai verre ; transparence ; toboggan plus évocateur, qui part vers le haut | `tools/blender/bains.py`, `bainsPanneau.js`, `porteNuit` (`bainsLieuxArt.js`) |
+| Coach plus taquin, bras proportionnés ; commandes plus basses ; Flexing Pro Max | `bainsGym.js`, `bainsLieuxArt.js`, `fermeStrings.js` |
+| Barman et hôtesse à l'échelle ; que faire sur le toit | `bains_etages.py` ; `bainsBal*.js`, `bainsPalets*.js` |
+
+**Remis à plus tard par lui** (à ne pas faire sans qu'il le redemande) : **le pagne** (les cinq tissus sont déjà pendus à la paillote de la serre ; piste : une lettre de plus au bout de la
+tenue, après le maillot, peinte dans la feuille du personnage, pour qu'il suive toutes les poses et la danse) ; **les aquariums** du premier étage (les poissons) ; **le sofa rond** du
+premier étage, problème de dimensions.
+
 ## 6. Les intérieurs des maisons des joueurs (lots 0 à 2d et 4 FAITS — à juger en jeu ; lot 5, les rares, ensuite)
 
 > Demande de Guillaume, 2026-10-16 : « designer l'intérieur des maisons. accès règlementé : sur invitation pour les maisons des autres,
@@ -363,6 +384,8 @@ Ses notes sur la page d'arbitrage, pour la suite :
   front a seulement été dégagé au-dessus de l'œil (`FRONT_SIDE`, persoHdArt.js) ; la forme des coupes de profil n'a pas changé.
 
 ## 10. La danse (idée du 2026-10-24, rien de codé)
+
+> 2026-12-24 : le BAL de la terrasse de la piscine existe (`bainsBal.js`, danses à deux et disco en suivant les flèches). Cette idée-ci, une danse libre choisie partout, reste entière.
 
 Sur la maquette 2 de la marche réaliste (https://claude.ai/artifact/L4mrNwQSKMBGVnNyVK9tEA, ligne « Maquette 2 », feuilles
 `img/maquette2-m.png` et `-f.png`), trop agitée pour une marche (« on dirait un pigeon ») : « de face, avec des extras mouvements de bras, ça

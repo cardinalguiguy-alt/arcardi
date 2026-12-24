@@ -1,5 +1,34 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-24 (suite) — LA PISCINE APRÈS SON PREMIER ESSAI : LE BAL DE LA TERRASSE, LES DÉFIS, LA VISITE, LA SERRE REFAITE
+
+Guillaume a joué à la grande piscine et envoyé une vingtaine de retours (tableau : `docs/PROJETS.md` §5 bis). Le pagne, demandé puis remis à plus tard par lui, n'est pas codé.
+
+- **La terrasse** : une piste de danse en parquet marqueté (`bainsBal.js` les règles, `bainsBalArt.js`, `bainsBalJeu.js`). « La piste de danse doit être très belle et évoquer les danses
+  de salon », puis « selon les soirées peut être une piste disco ou autre » : valse, tango, cha-cha-cha, java, disco ; à partir de 19 h, quatre soirées se relaient (bal, disco,
+  latino, guinguette), chacune son décor accroché aux mêmes fils. Rosalinde et Firmin y dansent toute la journée, un couple d'habitués arrive le soir par l'ascenseur. On danse avec
+  eux ou avec un ami (E, il accepte), une flèche par pas ; le gramophone change le disque pour tout le monde. **Les pas se déduisent de l'heure et du numéro du disque** : rien
+  ne voyage que « avec qui ». Chaque phrase va puis revient par les pas contraires, donc on ne sort jamais du parquet.
+- **Le jeu de palets** (`bainsPalets.js`, `bainsPaletsJeu.js`) : seul contre son record, ou à deux chacun son tour. Physique au pas fixe, sans sinus ; chaque tir porte la place
+  des palets avant lui : qui a perdu un message retombe exactement sur la même table.
+- **Les défis** (`bainsDefi.js`, `bainsDefiJeu.js`) : trois nageurs et deux plongeurs viennent parfois en proposer un, au plus toutes les quatre minutes ; leur temps se cale sur mon record.
+- **Les tremplins rebondissent** : appuyer quand le cercle touche la planche donne de la hauteur (quatre crans), garder appuyé plonge. Les notes sont plus généreuses.
+- **La gym** : commandes en bas, sous le bassin ; Jean-Mi redessiné et plus taquin ; **Flexing Pro Max**, douze flèches en soliste vers la fin.
+- **La visite guidée** (`bainsVisite.js`, `bainsVisiteJeu.js`) : l'hôtesse la mène, seul ou à plusieurs, en douze étapes, sans traverser un mur ni sauter.
+- **Le regard** : le zoom s'adapte au lieu (`B.CADRAGE`, `cranA`) ; la longue-vue et la terrasse montrent les VRAIS bâtiments de la ville (`facades.js`, `bainsVallee.js`), le
+  train aussi ; l'église n'y est plus coupée.
+- **Dessin** : la serre refaite et dense (`tools/blender/jungle.py`), un étang à la bonne échelle et les carpes de la ville ; la porte de verre laisse voir les plantes, et des lucioles
+  la nuit ; le grand toboggan part vers le haut et a son panneau (`bainsPanneau.js`) ; hôtesse et barman à l'échelle de leurs comptoirs ; sillage, écume et gerbes repeints.
+- **Les records d'avant sont effacés** (`B.ERE`, `bains.js`) : les anciens tableaux restent dans `avant`, que rien n'affiche.
+- **Trouvé en jouant** : une feuille de personnage n'a qu'UN profil (tourné vers la droite) : le danseur de gauche avait disparu ; l'ami invité au bord du parquet ne voyait pas
+  l'invitation ; aux palets, qui finit range sa queue et son geste disparaît : l'autre attendait pour toujours (son compte est maintenant retenu) ; le halo d'une enseigne
+  posée à 12 cm du mur se voit au-dessus de ses lettres.
+- **Mesuré** (Chrome sans fenêtre, M4) : terrasse le jour, disco la nuit, en dansant, grande salle : 16 ms par image en médiane, 21 au pire. Un joueur simulé (80 ms d'erreur, 6 % de
+  fautes) a 9 sur 10 à chaque danse ; au hasard, 2,3.
+- **Vu en jeu** : les cinq danses, les quatre décors, l'arrivée du couple, le bal et les palets à deux, le défi d'un plongeur jusqu'au verdict, les trois couleurs, le jour et la nuit,
+  un téléphone couché simulé. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; la visite en anglais, et quand celui qui la mène s'en va. **Jamais écouté** : la musique du
+  bal et les autres sons.
+
 ## 2026-12-24 — LA GRANDE PISCINE (LOT 2)
 
 Guillaume a joué au premier rendu, dressé sa liste (`docs/PROJETS.md` §5 bis), répondu à cinq questions, puis : « surprends-moi, montre de quoi t'es capable, je te

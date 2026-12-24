@@ -25,7 +25,7 @@ const MOTRICES = [66, 104, 142], RM = 17, MANIV = 9, YM = H - 18;
 export const BAIE = { x: 98, w: 108, y: 34, h: 38 };          // la grande vitre, dans la voiture
 export const SIEGE = (i, n) => BAIE.x + BAIE.w / 2 + (i - (n - 1) / 2) * 34;
 
-function roue(r, n, rayons, coul) {
+export function roue(r, n, rayons, coul) {
   const S = r * 2 + 3, out = []; for (let k = 0; k < n; k++) { const b = image(S, S), c = r + 1, a0 = k / n * Math.PI * 2;
     disque(b, c, c, r, (x, y, d) => ton(d > r - 1.4 ? (r > 12 ? R5("#4c525c", "#79828f", "#aab4c0", "#d5dde4") : R5("#2e323b", "#4a505c", "#6d7583", "#98a2b0")) : NOIR, 0.55 - (x + y) / r * 0.32, x + 40, y + 40), r - 3.6);
     for (let q = 0; q < rayons; q++) { const a = a0 + q / rayons * Math.PI * 2; trait(b, c, c, c + Math.cos(a) * (r - 3), c + Math.sin(a) * (r - 3), coul[2 + (Math.sin(a) < 0 ? 1 : 0)], r > 12 ? 2 : 1); }
@@ -33,7 +33,7 @@ function roue(r, n, rayons, coul) {
     disque(b, c, c, r > 12 ? 4 : 2, (x, y) => ton(coul, 0.75 - (x + y) / 14, x + 9, y + 9)); out.push(b); } return out;
 }
 
-function loco() {
+export function loco() {
   const b = image(206, H);
   boite(b, 26, H - 40, 146, 7, NOIR, 0.5, 0.2);                                   // le châssis
   for (const x of MOTRICES) disque(b, x, YM, RM + 2, NOIR[0], RM - 5);             // l'ombre des garde-boue
@@ -60,7 +60,7 @@ function loco() {
   boite(b, 184, 84, 6, 16, ROUGE, 0.8, 0.5); for (let j = 0; j < 22; j++) for (let i = 0; i < 15 * (j / 22) + 3; i++) if ((i * 2 + j) % 5 < 3) pt(b, 186 + i, 102 + j, ton(ROUGE, 0.75 - i / 40, i, j));   // le chasse-pierres
   return b;
 }
-function tender(neige) {
+export function tender(neige) {
   const b = image(96, H); boite(b, 2, H - 38, 92, 6, NOIR, 0.5, 0.2); boite(b, 4, 52, 88, 40, NOIR, 0.62, 0.36); rect(b, 4, 52, 88, 2, LAITON[2]); rect(b, 4, 90, 88, 2, ROUGE[2]);
   for (const [x, y, w, h] of [[9, 58, 78, 1], [9, 86, 78, 1], [9, 58, 1, 29], [86, 58, 1, 29]]) rect(b, x, y, w, h, LAITON[2]); for (let x = 8; x < 90; x += 8) { pt(b, x, 55, NOIR[4]); pt(b, x, 89, NOIR[4]); }
   disque(b, 48, 72, 9, LAITON[2], 7.6); for (let a = 0; a < 5; a++) trait(b, 48, 72, 48 + Math.sin(a * 1.2566) * 5, 72 - Math.cos(a * 1.2566) * 5, LAITON[3], 2);     // l'étoile de la compagnie
@@ -68,7 +68,7 @@ function tender(neige) {
   for (const x of [22, 74]) boite(b, x - 18, 100, 36, 5, NOIR, 0.55, 0.25); return b;
 }
 /* La voiture en deux images : le fond (le salon et ses vitres d'en face, PERCÉES : le pays défile derrière les voyageurs), puis la caisse. */
-function voitureFond() {
+export function voitureFond() {
   const b = image(304, H); for (const [x0, w] of [[40, 46], [BAIE.x - 2, BAIE.w + 4], [218, 46]]) for (let y = 26; y < 74; y++) for (let x = x0; x < x0 + w; x++) {
     const trous = w > 60 ? [[BAIE.x + 4, 46], [BAIE.x + 58, 46]] : [[x0 + 7, 32]]; if (y > 35 && y < 54 && trous.some(([a, l]) => x >= a && x < a + l)) continue;
     const cadre = y > 33 && y < 56 && trous.some(([a, l]) => x >= a - 2 && x < a + l + 2), dossier = y > 58; pt(b, x, y, dossier ? ton(VELOURS, 0.80 - (y - 58) / 24 - ((x % 9) < 1 ? 0.35 : 0) + ((x % 9) === 4 && y % 7 === 3 ? -0.4 : 0), x, y) : ton(ACAJOU, (cadre ? 0.86 : 0.52) + (grain(x, y, 22, 3, 13) - 0.5) * 0.3, x, y)); }
@@ -78,7 +78,7 @@ function voitureFond() {
   for (const x of [151]) { rect(b, x, 26, 2, 5, LAITON[1]); rect(b, x - 4, 31, 10, 2, LAITON[3]); rect(b, x - 3, 33, 8, 5, "#ffe9a8"); rect(b, x - 2, 38, 6, 1, LAITON[2]); }
   return b;
 }
-function voiture(neige) {
+export function voiture(neige) {
   const b = image(304, H), W = 304;
   boite(b, 4, H - 32, W - 8, 7, NOIR, 0.55, 0.25); boite(b, 118, H - 25, 68, 9, NOIR, 0.5, 0.22); rect(b, 122, H - 23, 28, 5, NOIR[1]); for (const x of [110, 190]) trait(b, x, H - 26, x + (x < 150 ? 12 : -12), H - 14, NOIR[2], 1); rect(b, 122, H - 14, 60, 1, NOIR[2]);
   const vitres = [[44, 40], [BAIE.x, BAIE.w], [220, 40]];
@@ -95,7 +95,7 @@ function voiture(neige) {
   for (const x of [46, 256]) boite(b, x - 26, 102, 52, 5, NOIR, 0.55, 0.25); return b;
 }
 /* La plate-forme de queue : ce que la ferme envoie à la ville (ou l'inverse), selon la saison ; une poule qui n'a pas de billet. */
-function wagon(saison, versVille, neige) {
+export function wagon(saison, versVille, neige) {
   const b = image(156, H); boite(b, 2, H - 34, 152, 7, NOIR, 0.55, 0.25); for (let y = 76; y < 95; y++) for (let x = 4; x < 152; x++) pt(b, x, y, ton(BOIS, 0.70 - (y - 76) / 60 - ((y - 76) % 6 === 5 ? 0.4 : 0) + (grain(x, y, 26, 2, 15) - 0.5) * 0.25, x, y)); for (const x of [4, 40, 76, 112, 148]) rect(b, x, 72, 4, 24, NOIR[2]);
   const caisse = (x, y, w, h) => { boite(b, x, y - h, w, h, R5("#6a4a28", "#8a6436", "#ad8248", "#c9a062"), 0.75, 0.4); rect(b, x, y - h, w, 2, "#d8b478"); rect(b, x, y - 2, w, 2, "#5a3c20"); trait(b, x, y - h + 2, x + w - 1, y - 3, "#7a5630", 2); };
   const boule = (x, y, r, R) => disque(b, x, y, r, (i, j) => ton(R, 0.62 - (i + j * 1.4) / r * 0.26 - (Math.round(i / r * 3) % 2 ? 0.14 : 0), x + i, y + j));
@@ -116,10 +116,10 @@ const POULE = { w: "#f6f0e2", s: "#d6cbb4", r: "#d8382e", j: "#eab042", n: "#2a2
 /* ⚠️ 2026-12-24 — UNE FONCTION, PAS UNE CONSTANTE : à la descente, `trainJeu` vide les canevas de la scène, et `eclaire` peint sur place. Constante, la
    poule revenait vide au deuxième aller (`drawImage` lève, la locomotive n'était plus dessinée) et plus sombre à chaque voyage. */
 const poule = () => [["......rr..", ".....rww..", "ww...wwnj.", "www..www..", "wwwwwwww..", ".wwwswww..", ".swwssww..", "..ssssw...", "...j.j....", "...j.j...."], ["..........", ".......rr.", "ww....rww.", "www..wwwnj", "wwwwwwww..", ".wwwswww..", ".swwssww..", "..ssssw...", "...j.j....", "...j.j...."]].map((l) => plaque(l, POULE));
-function vache(tete) { const b = image(44, 30), c = (x, y) => (grain(x + 5, y, 7, 6, 31) > 0.55 ? [126, 78, 50] : [240, 234, 222]); for (let y = 0; y < 14; y++) for (let x = 0; x < 28; x++) { const e = x < 2 || x > 25 ? 2 : 0; if (y >= e && y < 14 - e) { const k = c(x, y), v = y > 9 ? 0.82 : 1; pt(b, 4 + x, 7 + y, [k[0] * v, k[1] * v, k[2] * v]); } } for (const x of [6, 11, 25, 29]) { rect(b, x, 20, 3, 8, x % 2 ? "#d8d0c0" : "#c4baa8"); rect(b, x, 27, 3, 2, "#3a2c26"); } rect(b, 18, 20, 5, 3, "#e8a8a0"); trait(b, 4, 9, 2, 19, "#c4baa8"); rect(b, 1, 18, 2, 3, "#5a3a2a"); const hx = 31, hy = tete ? 2 : 14; if (tete) rect(b, 29, 6, 6, 7, "#efe8da"); else rect(b, 30, 10, 5, 8, "#efe8da"); rect(b, hx, hy, 9, 8, "#7e4e32"); rect(b, hx + 3, hy + 1, 3, 6, "#f0eade"); rect(b, hx + 6, hy + 5, 4, 4, "#e8a8a0"); rect(b, hx + 5, hy + 3, 1, 2, "#1c1412"); rect(b, hx - 2, hy + 1, 3, 2, "#6a3e28"); rect(b, hx + 1, hy - 2, 2, 2, "#e0d4b0"); return b; }
+export function vache(tete) { const b = image(44, 30), c = (x, y) => (grain(x + 5, y, 7, 6, 31) > 0.55 ? [126, 78, 50] : [240, 234, 222]); for (let y = 0; y < 14; y++) for (let x = 0; x < 28; x++) { const e = x < 2 || x > 25 ? 2 : 0; if (y >= e && y < 14 - e) { const k = c(x, y), v = y > 9 ? 0.82 : 1; pt(b, 4 + x, 7 + y, [k[0] * v, k[1] * v, k[2] * v]); } } for (const x of [6, 11, 25, 29]) { rect(b, x, 20, 3, 8, x % 2 ? "#d8d0c0" : "#c4baa8"); rect(b, x, 27, 3, 2, "#3a2c26"); } rect(b, 18, 20, 5, 3, "#e8a8a0"); trait(b, 4, 9, 2, 19, "#c4baa8"); rect(b, 1, 18, 2, 3, "#5a3a2a"); const hx = 31, hy = tete ? 2 : 14; if (tete) rect(b, 29, 6, 6, 7, "#efe8da"); else rect(b, 30, 10, 5, 8, "#efe8da"); rect(b, hx, hy, 9, 8, "#7e4e32"); rect(b, hx + 3, hy + 1, 3, 6, "#f0eade"); rect(b, hx + 6, hy + 5, 4, 4, "#e8a8a0"); rect(b, hx + 5, hy + 3, 1, 2, "#1c1412"); rect(b, hx - 2, hy + 1, 3, 2, "#6a3e28"); rect(b, hx + 1, hy - 2, 2, 2, "#e0d4b0"); return b; }
 function biche(leve_) { const b = image(34, 40), c = R5("#6a3e22", "#8c5830", "#ad7544", "#cc9862"); for (let y = 0; y < 11; y++) for (let x = 0; x < 20; x++) { if ((y < 2 || y > 8) && (x < 2 || x > 17)) continue; pt(b, 3 + x, 17 + y, y > 8 ? [226, 206, 172] : hach(x >> 1, y >> 1, 32) > 0.84 ? [236, 214, 176] : ton(c, 0.76 - y / 18, x, y)); } for (const x of [5, 9, 18, 21]) rect(b, x, 27, 2, 12, c[x % 2 ? 1 : 0]); rect(b, 1, 17, 3, 5, "#f4ece0"); if (leve_) { trait(b, 20, 19, 24, 8, c[2], 4); rect(b, 22, 4, 7, 6, c[2]); rect(b, 28, 7, 4, 3, c[1]); rect(b, 25, 5, 2, 2, "#1c1210"); rect(b, 20, 0, 2, 5, c[1]); rect(b, 24, 0, 2, 5, c[1]); } else { trait(b, 21, 21, 27, 31, c[2], 4); rect(b, 25, 31, 6, 5, c[2]); rect(b, 29, 35, 4, 3, c[1]); rect(b, 27, 32, 1, 1, "#1c1210"); rect(b, 23, 29, 3, 2, c[1]); } return b; }
-function ballon() { const b = image(46, 66), C = [hex("#d8483c"), hex("#f4e6c4"), hex("#e8a83c"), hex("#f4e6c4")]; for (let y = 0; y < 46; y++) { const w = y < 30 ? Math.sqrt(1 - ((y - 21) / 22) ** 2) * 22 : 19.8 - (y - 30) * 0.92; for (let x = -w; x <= w; x++) { const q = C[((Math.round(Math.asin(borne(x / w, -1, 1)) * 3.2) % 4) + 4) % 4], v = 1.04 - (x / w) * 0.20 - y / 180; pt(b, 23 + x, y, [q[0] * v, q[1] * v, q[2] * v]); } } trait(b, 18, 46, 20, 56, "#5a4a3a"); trait(b, 28, 46, 26, 56, "#5a4a3a"); boite(b, 19, 56, 9, 8, BOIS, 0.8, 0.5); rect(b, 18, 55, 11, 2, BOIS[4]); return b; }
-function ailes(n) { return Array.from({ length: n }, (_, k) => { const b = image(65, 65), a0 = k / n * Math.PI / 2; for (let q = 0; q < 4; q++) { const a = a0 + q * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (let r = 6; r < 31; r++) for (let e = 0; e < 7; e++) { const x = 32 + c * r - s * e, y = 32 + s * r + c * e; pt(b, x, y, e === 0 ? BOIS[1] : r % 5 === 0 || e === 6 ? BOIS[2] : [238, 230, 208]); } trait(b, 32, 32, 32 + c * 31, 32 + s * 31, BOIS[0]); } disque(b, 32, 32, 2, BOIS[0]); return b; }); }
+export function ballon() { const b = image(46, 66), C = [hex("#d8483c"), hex("#f4e6c4"), hex("#e8a83c"), hex("#f4e6c4")]; for (let y = 0; y < 46; y++) { const w = y < 30 ? Math.sqrt(1 - ((y - 21) / 22) ** 2) * 22 : 19.8 - (y - 30) * 0.92; for (let x = -w; x <= w; x++) { const q = C[((Math.round(Math.asin(borne(x / w, -1, 1)) * 3.2) % 4) + 4) % 4], v = 1.04 - (x / w) * 0.20 - y / 180; pt(b, 23 + x, y, [q[0] * v, q[1] * v, q[2] * v]); } } trait(b, 18, 46, 20, 56, "#5a4a3a"); trait(b, 28, 46, 26, 56, "#5a4a3a"); boite(b, 19, 56, 9, 8, BOIS, 0.8, 0.5); rect(b, 18, 55, 11, 2, BOIS[4]); return b; }
+export function ailes(n) { return Array.from({ length: n }, (_, k) => { const b = image(65, 65), a0 = k / n * Math.PI / 2; for (let q = 0; q < 4; q++) { const a = a0 + q * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (let r = 6; r < 31; r++) for (let e = 0; e < 7; e++) { const x = 32 + c * r - s * e, y = 32 + s * r + c * e; pt(b, x, y, e === 0 ? BOIS[1] : r % 5 === 0 || e === 6 ? BOIS[2] : [238, 230, 208]); } trait(b, 32, 32, 32 + c * 31, 32 + s * 31, BOIS[0]); } disque(b, 32, 32, 2, BOIS[0]); return b; }); }
 /* La fumée : huit tailles, deux matières (0 le charbon, 1 la vapeur). Des bouffées pleines, qui s'effacent par `globalAlpha`. */
 function bouffee(r, vapeur, L) { const S = Math.ceil(r * 2.6) + 2, b = image(S, S), c = S / 2, bl = [[0, 0, r * 0.74]]; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + r, d = r * 0.62; bl.push([Math.cos(a) * d, Math.sin(a) * d * 0.9, r * (0.40 + 0.22 * hach(i, r * 9 | 0, 41))]); }
   const cl = vapeur ? [252, 253, 255] : [206, 204, 206], om = vapeur ? [186, 196, 212] : [104, 102, 112], nuit = L.nuit * 0.62; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let m = -1; for (const [X, Y, R] of bl) { const u = x - c - X, v = y - c - Y, d = Math.hypot(u, v) / R; if (d < 1) m = Math.max(m, 0.62 - (u * 0.36 + v * 0.74) / R * 0.5 - (Y + v) / r * 0.16); } if (m < 0) continue; const k = borne(Math.round(m * 5) / 5), q = mele(om, cl, k), w = mele(q, L.or > 0.2 ? mele(q, [255, 196, 140], 0.5) : q, L.or); pt(b, x, y, mele([w[0] * (0.35 + 0.65 * L.c[0]), w[1] * (0.35 + 0.65 * L.c[1]), w[2] * (0.35 + 0.65 * L.c[2])], [38, 46, 78], nuit)); } return b; }

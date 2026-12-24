@@ -12,7 +12,10 @@
 - **La taille** : bassins doublés, plages non. La marche d'un bout à l'autre de la salle est-elle trop longue ?
 - **Un ami qui ne signe pas bloque tout** tant qu'il est en ligne : c'est la règle demandée. À l'usage, trop dure ?
 - **Les plongeoirs à droite, vus de profil** ; **le toboggan** vu de l'intérieur : la bonne vue ?
-- **Les sons** (`sonBains.js`) : jamais écoutés par une oreille.
+- **Les sons** (`sonBains.js`) : jamais écoutés par une oreille, la musique du bal (cinq airs de gramophone) non plus.
+- **Le bal** (`DANSES`, `SOIREES`, `bainsBal.js`) : le tempo de chaque danse, la durée d'un disque (environ une minute), l'ordre des soirées.
+- **Les défis** (`DEFI`, `bainsDefi.js`) : assez rares, trop rares ? **Les tremplins** : quatre crans en huit rebonds pour un joueur ordinaire.
+- **Jean-Mi** : le ton est-il le bon, pour des enfants aussi ?
 
 ### 2026-12-24 — LE VOYAGE EN TRAIN (à voir en jouant)
 

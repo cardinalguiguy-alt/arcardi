@@ -39,9 +39,14 @@ function Rayon({ vm, B, act, genre, peindre }) {
   );
 }
 /* L'hôtesse : on lui demande son chemin (des gouttes d'or s'allument au sol), ou comment marche la maison. */
-const Hotesse = ({ B, act }) => (
+/* 2026-12-24 — et une VISITE GUIDÉE, seul ou à plusieurs (`bainsVisiteJeu.js`). `gardee` : la photo de la dernière visite, si l'on en a une. */
+const gardee = () => { try { return !!localStorage.getItem("arcardi_bains_photo"); } catch { return false; } };
+const Hotesse = ({ B, act, vis }) => (
   <div className="bains-cabine hotesse" role="dialog" aria-label={B.hotesseTitre}>
-    <h3>{B.hotesseTitre}</h3><p className="note">{B.ouAller}</p>
+    <h3>{B.hotesseTitre}</h3>
+    {vis && <div className="visite"><strong>{B.visite.demande}</strong><p>{vis.peut ? B.visite.sous : B.visite.occupee}</p>
+      <div className="choix">{vis.peut === "demande" && <><button type="button" onClick={() => act("visite", "seul")}>{B.visite.seul}</button><button type="button" onClick={() => act("visite", "groupe")}>{B.visite.groupe}</button></>}{vis.peut === "joindre" && <button type="button" onClick={() => act("visiteJoindre")}>{B.visite.joindre}</button>}{gardee() && <button type="button" className="revoir" onClick={() => act("photoVoir")}>{B.visite.revoir}</button>}</div></div>}
+    <p className="note">{B.ouAller}</p>
     <div className="choix">{Object.keys(B.lieux).map((k) => <button key={k} type="button" onClick={() => act("aller", k)}>{B.lieux[k]}</button>)}</div>
     <p className="note">{B.comment}</p>
     <div className="choix">{Object.keys(B.questions).map((k) => <button key={k} type="button" onClick={() => act("demander", k)}>{B.questions[k]}</button>)}</div>
@@ -49,6 +54,15 @@ const Hotesse = ({ B, act }) => (
   </div>
 );
 
+const doigt = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+/* 2026-12-24 — LE GRAMOPHONE : cinq pochettes, dessinées ici (un disque qui dépasse, un motif par danse). */
+const Disques = ({ vm, B, act }) => (
+  <div className="bains-cabine disques" role="dialog" aria-label={B.bal.titreDisque}>
+    <h3>{B.bal.titreDisque}</h3><p>{B.bal.sousDisque}</p>
+    <div>{B.bal.danses.map(([nom, mot], i) => <button key={i} type="button" className={"d" + i + (vm.disque.d === i ? " ici" : "")} onClick={() => act("disque", i)}><i><u /><em /></i><b>{nom}</b><small>{vm.disque.d === i ? B.bal.tourne : mot}</small></button>)}</div>
+    <button type="button" className="ok" onClick={() => act("fermer")}>{B.merci}</button>
+  </div>
+);
 /* 2026-12-24 (lot 2) — L'ASCENSEUR : trois boutons de laiton, de haut en bas comme dans la cabine ; celui de l'étage où l'on est reste allumé. */
 const Ascenseur = ({ vm, B, act }) => (
   <div className="bains-cabine asc" role="dialog" aria-label={B.ascTitre}>
@@ -58,21 +72,37 @@ const Ascenseur = ({ vm, B, act }) => (
   </div>
 );
 
+/* Le bandeau de la visite : l'appel, l'invitation de quelqu'un d'autre, puis l'étape où l'on en est. */
+const Visite = ({ v, V, act }) => (
+  <div className={"bains-visite " + v.k}>
+    {v.k === "tour" ? <><strong>{V.titre(v.i + 1, v.sur)}</strong><span>{V.noms[v.id]}</span><i className="pas" aria-hidden="true">{Array.from({ length: v.sur }, (_, i) => <b key={i} className={i < v.i ? "fait" : i === v.i ? "ici" : ""} />)}</i>{v.flane && <small>{V.flane}</small>}</>
+      : v.k === "appel" ? <><strong>{V.appelTitre}</strong><span>{V.dans(v.dans)}</span><small>{V.avec(v.noms)}</small></> : <><strong>{V.inviteTitre(v.qui)}</strong><span>{V.dans(v.dans)}</span></>}
+    <div>{v.k === "invite" && <button type="button" className="oui" onClick={() => act("visiteJoindre")}>{V.inviter}</button>}{v.k === "appel" && v.chef && <button type="button" className="oui" onClick={() => act("visiteSuite")}>{V.partir}</button>}{v.k === "tour" && v.chef && <button type="button" className="oui" onClick={() => act("visiteSuite")}>{V.suite}</button>}{v.k !== "invite" && <button type="button" onClick={() => act("visiteQuitter")}>{V.quitter}</button>}</div>
+  </div>
+);
+/* La photo souvenir : elle sort de l'appareil toute blanche et se révèle. */
+const Photo = ({ p, V, act }) => (
+  <div className="bains-photo" role="dialog" aria-label={V.noms.photo}>
+    <figure><div><img src={p.url} alt={V.noms.photo} /></div><figcaption>{p.noms}<small>{p.leg}</small></figcaption></figure>
+    <p><a href={p.url} download={V.fichier}>{V.garder}</a><button type="button" onClick={() => act("photoFin")}>{V.fermer}</button></p>
+  </div>
+);
+
 export default function BainsHud({ getVM, L, act, genre, peindre }) {
   const [vm, setVm] = useState(null), raf = useRef(0), last = useRef(0), cle = useRef(null);
   useEffect(() => {
     const tick = (t) => { raf.current = requestAnimationFrame(tick); if (t - last.current < 50) return; last.current = t; let v = null; try { v = getVM(); } catch {}
       // 2026-12-24 — à se promener, rien ne change : on ne redessine que si la vue a bougé (elle se redessinait vingt fois par seconde)
-      const k = !v ? "" : v.act && v.act !== "assis" ? null : v.fin ? "f" + v.fin.t + (v.act || "") : [v.dehors, v.act, v.choix, v.code, v.plus, v.linge, v.or, v.avoir && v.avoir.codes + v.avoir.plus, v.salle, v.corps && v.corps.f + "/" + v.corps.p, v.bat, v.longueurs, v.guide, v.titre, v.niveau, v.objet, v.vol && [v.vol.a, v.vol.b, v.vol.phase, v.vol.sert, v.vol.note, v.vol.noms.join()].join(), v.act === "assis" && v.souffle ? [v.souffle.ins, v.souffle.tenu, v.souffle.fait].join() : "", v.ciel, v.risque && v.risque.toFixed(1), v.th && Object.values(v.th).map((q) => q.toFixed(1))].join("|"); if (k !== null && k === cle.current) return; cle.current = k; setVm(v); };
+      const k = !v ? "" : v.act && v.act !== "assis" && !v.bal && !v.palets ? null : v.fin ? "f" + v.fin.t + (v.act || "") + (v.fin.defi ? "d" : "") + (v.defi ? Object.values(v.defi).join() : "") : [v.defi && Object.values(v.defi).join(), v.dehors, v.act, v.choix, v.bal && Object.values(v.bal).join(), v.palets && Object.values(v.palets).join(), v.disque && v.disque.d, v.code, v.plus, v.linge, v.or, v.avoir && v.avoir.codes + v.avoir.plus, v.salle, v.corps && v.corps.f + "/" + v.corps.p, v.bat, v.longueurs, v.visitable && v.visitable.peut, v.visite && Object.values(v.visite).join(), v.photo && v.photo.t, v.titre, v.niveau, v.objet, v.vol && [v.vol.a, v.vol.b, v.vol.phase, v.vol.sert, v.vol.note, v.vol.noms.join()].join(), v.act === "assis" && v.souffle ? [v.souffle.ins, v.souffle.tenu, v.souffle.fait].join() : "", v.ciel, v.risque && v.risque.toFixed(1), v.th && Object.values(v.th).map((q) => q.toFixed(1))].join("|"); if (k !== null && k === cle.current) return; cle.current = k; setVm(v); };
     raf.current = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf.current);
   }, [getVM]);
   /* Pendant un geste, la barre d'outils et la liste « À faire » s'effacent (`html[data-bains]`, globals.css) : la place est à l'eau. */
-  const enGeste = !!(vm && (vm.act === "course" || vm.act === "haut" || vm.act === "vol" || vm.act === "tube" || vm.act === "gym" || vm.act === "lunette"));
+  const enGeste = !!(vm && (vm.act === "course" || vm.act === "haut" || vm.act === "rebond" || vm.act === "vol" || vm.act === "tube" || vm.act === "gym" || vm.act === "lunette" || vm.act === "bal" || vm.act === "palets"));
   useEffect(() => { const e = document.documentElement; if (enGeste) e.dataset.bains = "geste"; else delete e.dataset.bains; return () => { delete e.dataset.bains; }; }, [enGeste]);
   if (!vm) return null;
   /* 2026-12-24 — DEHORS EN MAILLOT : le message rouge et le compte à rebours (sa demande, mot pour mot). */
   if (vm.dehors != null) return <div className="bains-dehors" role="alert"><strong>{vm.dehors}</strong><span>{L.bains.tenue}</span></div>;
-  const B = L.bains, a = vm.act, geste = a === "course" || a === "haut" || a === "vol" || a === "tube", plein = geste || a === "gym" || a === "lunette", f = vm.fin;
+  const B = L.bains, a = vm.act, geste = a === "course" || a === "haut" || a === "rebond" || a === "vol" || a === "tube", plein = geste || a === "gym" || a === "lunette" || a === "bal" || a === "palets", f = vm.fin;
   const bas = (e) => { e.preventDefault(); if (a === "tube") act("pencher", e.clientX < window.innerWidth / 2 ? -1 : 1); else act("bas"); }, haut = (e) => { e.preventDefault(); act("pencher", 0); act("haut"); };
   return (
     <div className="bains-hud">
@@ -82,13 +112,14 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
       {a === "course" && (
         <div className="bains-barre">
           <div className="bains-chrono">{chrono(Math.max(0, vm.t))}</div>
-          <div className="bains-ligne"><i style={{ width: vm.d + "%" }} /><b style={{ left: "50%" }} /></div>
+          <div className={"bains-ligne" + (vm.defi && vm.defi.course != null ? " duel" : "")}><i style={{ width: vm.d + "%" }} /><b style={{ left: "50%" }} />{vm.defi && vm.defi.course != null && <u style={{ left: vm.defi.course + "%" }}><span>{vm.defi.nom}</span></u>}</div>
           <div className="bains-force"><span>{B.force}</span><div><i style={{ width: Math.round(vm.force * 100) + "%" }} /></div></div>
           <small className={vm.vire ? "vire" : vm.note || ""}>{vm.vire ? B.vire : vm.note ? B.notes[vm.note] : B.aideCourse}</small>
           {vm.rec != null && <small className="rec">{B.record(chrono(vm.rec))}</small>}
         </div>
       )}
-      {(a === "haut" || a === "monte") && <div className="bains-barre"><div className="bains-titre">{B.hauteur(vm.h)}</div><small>{B.aidePlongeon}</small></div>}
+      {(a === "haut" || a === "monte") && <div className="bains-barre"><div className="bains-titre">{B.hauteur(vm.h)}</div><small>{vm.h === "1" || vm.h === "3" ? B.aidePlanche : B.aidePlongeon}</small></div>}
+      {a === "rebond" && <div className="bains-barre"><div className="bains-titre">{vm.cran ? B.rebond(vm.cran) : B.hauteur(vm.h)}</div><small className={vm.eu === "juste" ? "juste" : vm.eu === "bond" ? "bon" : vm.eu === "rate" ? "rate" : ""}>{vm.eu && B.rebonds[vm.eu] ? B.rebonds[vm.eu] : B.aideRebond}</small></div>}
       {a === "vol" && vm.tours > 0.2 && <div className="bains-tours">{B.demi(Math.floor(vm.tours * 2 + 0.25))}</div>}
       {a === "tube" && (
         <div className="bains-barre tube">
@@ -97,16 +128,24 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
         </div>
       )}
       {a === "tube" && Math.abs(vm.vire) > 0.4 && <div className={"bains-fleche " + (vm.vire > 0 ? "d" : "g") + (vm.juste ? " juste" : "")} aria-hidden="true">{vm.vire > 0 ? "❯❯❯" : "❮❮❮"}</div>}
+      {vm.defi && !geste && !vm.choix && vm.defi.peut && !f && (
+        <div className="bains-defi"><strong>{B.defi.titre(vm.defi.nom)}</strong><span>{vm.defi.k === "course" ? B.defi.monte : vm.defi.ph === "atoi" ? B.defi.bats(vm.defi.note.toFixed(1)) : B.defi.regarde}</span>{vm.defi.reste > 0 && <i>{vm.defi.reste}</i>}<button type="button" onClick={() => act("defiNon")}>{B.defi.non}</button></div>
+      )}
       {f && !plein && (
-        <button type="button" className="bains-fin" onClick={() => act("fermer")}>
+        <button type="button" className={"bains-fin" + (f.qui ? " qui" : "")} onClick={() => act("fermer")}>
           {f.k === "note" ? (
             <>
               <div className="bains-juges">{f.note.juges.map((n, i) => <span key={i} style={{ animationDelay: 0.5 + i * 0.35 + "s" }}>{n.toFixed(1)}</span>)}</div>
               <strong style={{ animationDelay: "1.7s" }}>{f.note.total.toFixed(1)}</strong>
-              <small>{B.entree(f.note)}</small>
+              <small>{f.qui ? B.defi.deQui(f.qui) : B.entree(f.note)}</small>
+              {f.defi && <small className={f.defi.gagne ? "gagne" : "perdu"}>{f.defi.gagne ? B.defi.gagne(f.defi.nom, f.defi.v.toFixed(1)) : B.defi.perdu(f.defi.nom, f.defi.v.toFixed(1))}</small>}
             </>
           ) : f.k === "gym" ? (
             <><strong className="mots">{B.gym.fini(f.juste, f.sur)}</strong><small>{f.compte ? B.gym.bien : B.gym.moyen}</small>{f.max > 3 && <small>{B.gym.serie(f.max)}</small>}</>
+          ) : f.k === "bal" ? (
+            <><strong>{f.note.toFixed(1)}</strong><small>{(f.avec ? B.bal.mentions : B.bal.mentionsSeul)[f.note >= 9.2 ? 0 : f.note >= 7.5 ? 1 : f.note >= 5 ? 2 : 3]}</small><small>{B.bal.danses[f.d][0]}{f.avec ? " · " + B.bal.avec(f.avec) : ""} · {B.bal.fini(f.juste, f.sur)}</small></>
+          ) : f.k === "palets" ? (
+            <><strong className={f.lui == null ? "" : "mots"}>{f.lui == null ? f.v : `${f.v} - ${f.lui}`}</strong><small className={f.lui == null ? "" : f.v > f.lui ? "gagne" : "perdu"}>{f.lui == null ? (f.neuf ? B.palets.neuf : B.palets.record(Math.max(f.rec, f.v))) : f.v > f.lui ? B.palets.gagne(f.nom) : f.v < f.lui ? B.palets.perdu(f.nom) : B.palets.egal}</small>{f.lui == null && f.v < 20 && <small>{B.palets.bien}</small>}</>
           ) : f.k === "volley" ? (
             <><strong>{f.pts[0]} - {f.pts[1]}</strong><small>{f.gagne ? B.volley.gagne : B.volley.perdu}</small></>
           ) : (
@@ -114,14 +153,15 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
               <strong>{chrono(f.v)}</strong>
               <small>{f.rec == null ? B.premier : f.v < f.rec ? B.battu((f.rec - f.v).toFixed(2)) : B.manque((f.v - f.rec).toFixed(2))}</small>
               {f.k === "course" && f.coups > 0 && <small>{B.justesse(f.juste, f.coups)}</small>}
+              {f.defi && <small className={f.defi.gagne ? "gagne" : "perdu"}>{f.defi.gagne ? B.defi.gagne(f.defi.nom, chrono(f.defi.v)) : B.defi.perdu(f.defi.nom, chrono(f.defi.v))}</small>}
             </>
           )}
         </button>
       )}
-      {vm.salle && ["thermes", "sauna", "hammam"].includes(vm.salle) && !geste && !vm.choix && (
+      {!vm.visite && vm.salle && ["thermes", "sauna", "hammam"].includes(vm.salle) && !geste && !vm.choix && (
         <div className={"bains-thermes" + (vm.risque > 0.55 ? " danger" : "")}>{["sauna", "hammam", "froid"].map((k) => <span key={k} className={(vm.th && vm.th[k] >= THERMES[k] ? "fait" : "") + (vm.lieu === k ? " ici" : "")}><i style={{ width: Math.min(100, ((vm.th && vm.th[k]) || 0) / THERMES[k] * 100) + "%" }} />{B.salles[k]}</span>)}{vm.risque > 0.02 && TROP[vm.lieu] && <em>{vm.risque >= 1 ? B.sors : B.bientot}</em>}</div>
       )}
-      {!plein && !vm.choix && !vm.vol && vm.corps && (
+      {!plein && !vm.choix && !vm.vol && vm.corps && !vm.visite && (
         <div className="bains-corps" key={vm.bat}>
           {[["forme", vm.corps.f], ["perf", vm.corps.p]].map(([k, v]) => <div key={k} className={k} title={B.corpsAide[k]}><span>{B.corps[k]}</span><b><i style={{ width: v + "%" }} /></b><u>{v}</u></div>)}
           {vm.linge !== "habille" && <small>{vm.linge === "bras" ? B.lingeBras : B.lingeCasier(vm.casier)}</small>}
@@ -133,13 +173,29 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
       {vm.souffle && <button type="button" className={"bains-souffle" + (vm.souffle.tenu ? " tenu" : "")} onPointerDown={(e) => { e.preventDefault(); act("souffle", true); }} onPointerUp={() => act("souffle", false)} onPointerLeave={() => act("souffle", false)}>{vm.souffle.fait ? B.souffle.fait : vm.souffle.ins ? B.souffle.ins : B.souffle.exp}</button>}
       {vm.ciel != null && <div className="bains-ciel">{vm.ciel ? B.ciel[vm.ciel] : B.cielAide}</div>}
       {a === "lunette" && vm.lunette && (
-        <div className="bains-lunette"><strong>{B.lunette.titre(vm.lunette.n, vm.lunette.sur)}</strong><span className={vm.lunette.neuf ? "neuf" : ""}>{vm.lunette.neuf ? `${B.lunette.noms[vm.lunette.neuf]}. ${vm.lunette.n === vm.lunette.sur ? B.lunette.tout : B.lunette.vu}` : vm.lunette.vise ? B.lunette.noms[vm.lunette.vise] : B.lunette.rien}</span><small>{B.lunette.aide}</small><button type="button" onClick={() => act("lunetteFin")}>{B.merci}</button></div>
+        <div className="bains-lunette"><strong>{B.lunette.titre(vm.lunette.n, vm.lunette.sur)}</strong><span className={vm.lunette.neuf ? "neuf" : ""}>{vm.lunette.neuf ? `${B.lunette.noms[vm.lunette.neuf]}. ${vm.lunette.n === vm.lunette.sur ? B.lunette.tout : B.lunette.vu}` : vm.lunette.ami ? B.lunette.ami(vm.lunette.ami) : vm.lunette.vise ? B.lunette.noms[vm.lunette.vise] : B.lunette.rien}</span><small>{B.lunette.aide}</small><button type="button" onClick={() => act("lunetteFin")}>{B.merci}</button></div>
+      )}
+      {vm.disque && <Disques vm={vm} B={B} act={act} />}
+      {vm.bal && !f && (
+        <>
+          <div className={"bains-bal d" + vm.bal.d}><strong>{B.bal.danses[vm.bal.d][0]}</strong><span>{vm.bal.attend ? B.bal.attend(vm.bal.avec) : vm.bal.pause ? B.bal.pause(vm.bal.pause) : vm.bal.suite > 3 ? B.bal.suite(vm.bal.suite) : vm.bal.vu < 3 ? B.bal.aide : vm.bal.avec ? B.bal.avec(vm.bal.avec) : B.bal.seul}</span></div>
+          <div className="bains-fleches">{[["◀", 0], ["▲", 2], ["▼", 3], ["▶", 1]].map(([s, g]) => <button key={g} type="button" className={"g" + g} onPointerDown={(e) => { e.preventDefault(); act("bal", g); }}>{s}</button>)}</div>
+          <button type="button" className="bains-quitte gym bal" onClick={() => act("balFin")}>{B.bal.quitter}</button>
+        </>
+      )}
+      {vm.palets && !f && (
+        <>
+          <div className="bains-palets"><span className={"c" + vm.palets.role}><b>{vm.palets.moi}</b>{B.palets.toi}</span>{vm.palets.lui != null && <span className={"c" + (1 - vm.palets.role)}><b>{vm.palets.lui}</b>{vm.palets.nom}</span>}<small>{vm.palets.tour ? (vm.palets.reste === 4 ? (doigt() ? B.palets.aideDoigt : B.palets.aide) : vm.palets.reste ? B.palets.reste(vm.palets.reste) : "") : B.palets.attends(vm.palets.nom)}{vm.palets.lui == null && vm.palets.rec > 0 && vm.palets.reste < 4 ? " · " + B.palets.record(vm.palets.rec) : ""}</small></div>
+          <div className="bains-fleches palets">{[["▲", -1], ["▼", 1]].map(([s, g]) => <button key={g} type="button" className="g0" onPointerDown={(e) => { e.preventDefault(); act("paletY", g); }} onPointerUp={() => act("paletY", 0)} onPointerLeave={() => act("paletY", 0)}>{s}</button>)}<button type="button" className="g1 large" onPointerDown={(e) => { e.preventDefault(); act("palet", 1); }} onPointerUp={() => act("palet", 0)} onPointerLeave={() => act("palet", 0)}>{B.palets.pousser}</button></div>
+          <button type="button" className="bains-quitte gym bal" onClick={() => act("paletsFin")}>{B.palets.quitter}</button>
+        </>
       )}
       {a === "gym" && vm.gym && (
         <>
-          <div className="bains-gym"><strong>{B.gym.titre}</strong><span>{vm.gym.phase === "appel" ? B.gym.attend(vm.gym.dans) : B.gym.aide}</span></div>
+          <div className={"bains-gym" + (vm.gym.solo ? " solo" : "")} style={{ bottom: vm.gym.bande + 8 + "px" }}><strong key={vm.gym.solo || "t"}>{vm.gym.solo ? B.gym.figures[vm.gym.solo] : B.gym.titre}</strong><span>{vm.gym.phase === "appel" ? B.gym.attend(vm.gym.dans) : vm.gym.solo ? B.gym.aideSolo : B.gym.aide}</span></div>
+          {vm.gym.offre > 0 && <button type="button" className="bains-flex" style={{ bottom: vm.gym.bande + 66 + "px" }} onPointerDown={(e) => { e.preventDefault(); act("solo"); }}><b>FLEXING PRO MAX</b><small>{B.gym.offre(vm.gym.offre)}</small></button>}
           <div className="bains-fleches">{[["◀", 0], ["▲", 2], ["▼", 3], ["▶", 1]].map(([s, g]) => <button key={g} type="button" className={"g" + g} onPointerDown={(e) => { e.preventDefault(); act("gym", g); }}>{s}</button>)}</div>
-          <button type="button" className="bains-quitte" onClick={() => act("gymFin")}>{B.gym.quitter}</button>
+          <button type="button" className="bains-quitte gym" onClick={() => act("gymFin")}>{B.gym.quitter}</button>
         </>
       )}
       {vm.vol && !vm.choix && (
@@ -150,7 +206,9 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
       )}
       {vm.vol && vm.vol.joue && <><button type="button" className="bains-frappe" onPointerDown={(e) => { e.preventDefault(); act("frappe"); }}>{B.volley.frappe}</button><button type="button" className="bains-quitte" onClick={() => act("volleyFin")}>{B.volley.quitter}</button></>}
       {vm.choix === "ascenseur" && <Ascenseur vm={vm} B={B} act={act} />}
-      {vm.choix === "hotesse" && <Hotesse B={B} act={act} />}
+      {vm.choix === "hotesse" && <Hotesse B={B} act={act} vis={vm.visitable} />}
+      {vm.visite && !(vm.visite.k === "appel" && vm.visite.seul) && !plein && !vm.choix && !vm.vol && !vm.photo && <Visite v={vm.visite} V={B.visite} act={act} />}
+      {vm.photo && !vm.choix && <Photo p={vm.photo} V={B.visite} act={act} />}
     </div>
   );
 }

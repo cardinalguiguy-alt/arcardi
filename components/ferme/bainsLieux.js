@@ -16,6 +16,10 @@ import * as BE from "./bainsEau";
 import * as G from "./bainsGym";
 import * as V from "./bainsVolley";
 import * as VU from "./bainsVue";
+import * as VA from "./bainsVallee";
+import { creerVisite } from "./bainsVisiteJeu";
+import { creerBal } from "./bainsBalJeu";
+import { creerPalets } from "./bainsPaletsJeu";
 import { CADRES } from "./bainsCadres";
 import { bainsSon, bainsLieu, gymMusique } from "./sonBains";
 const T = 16, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lire = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }, garder = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -24,8 +28,7 @@ export const ETAGES = ["etage", "rdc", "toit"];                         // les b
    d'une boîte close ne reçoit pas de lumière) et sautaient d'un état à l'autre. `l` : ce que prennent les montants ; `h` : la hauteur des battants. */
 const ASC = { rdc: { R: B.ASCENSEUR, im: "ascenseur", l: 0.16, h: 2.7, verre: 0.72 }, etage: { R: ET.ASC1, im: "e_asc", l: 0.16, h: 2.7, verre: 0.72 }, toit: { R: ET.CABANE, im: "t_cabane", l: 1.3, h: 2.36, verre: 1 } };
 /* Le trajet, en secondes : les portes s'ouvrent, on entre, elles se ferment, noir, on change d'étage, elles s'ouvrent, on sort. */
-const TR = { entre: 0.45, dedans: 1.0, clos: 1.45, noir: 1.55, bascule: 2.25, ouvre: 2.6, sort: 3.0, dehors: 3.6, fin: 3.7 }, TP = { entre: 0, bascule: 0.75, fin: 1.35 };
-export const PORTES = { rdc: { avant: [60.2, 8.2], fond: [60.2, 7.55] }, serre: { avant: [34, ET.Y3 + 43.0], fond: [34, ET.Y3 + 44.5] } };
+const { TR, TP, PORTES } = B;                                           // dans `bains.js` : la guide de la visite prend les mêmes portes, au même pas
 /* Les remplaçants du volley, les élèves de la gym, et Jean-Mi. */
 export const EQUIPIERS = { brice: { g: "m", o: 3, m: "6" }, solene: { g: "f", o: 2, m: "c" }, momo: { g: "m", o: 5, m: "2" }, ines: { g: "f", o: 7, m: "f" } };
 const JEANMI = { id: "jeanmi", g: "m", o: 4, m: "6", x: B.SCENE.x + B.SCENE.w / 2, y: B.SCENE.y + 1.0 };
@@ -36,13 +39,25 @@ const ZEN = 13;                                                         // secon
 
 export function creerLieux(J) {
   const { h, ctx, canvas, S, EAUX, F, moi, pied, place, nu, son, fait, autres, corpsDe, feuille, poupee } = J, ajout = (k) => !h.ajout || h.ajout(k) !== false;
-  const Z = S.lieux || (S.lieux = { bulles: {}, dit: {}, portes: { rdc: 0, etage: 0, toit: 0 }, corneT: -1e9, corneN: 0, roue: 0, ciel: 0, carnet: lire("arcardi_bains_lunette", []), mot: 0, chateau: 0, titre: null, vu: {}, tchin: -1e9, houle: 0, sirene: 0, toc: 0, voix: -1e9, vus: {} });
+  const Z = S.lieux || (S.lieux = { bulles: {}, dit: {}, portes: { rdc: 0, etage: 0, toit: 0 }, corneT: -1e9, corneN: 0, roue: 0, ciel: 0, carnet: lire("arcardi_bains_lunette", []).map((q) => (q === "beffroi" ? "cloches" : q)), amis: {}, mot: 0, chateau: 0, titre: null, vu: {}, tchin: -1e9, houle: 0, sirene: 0, toc: 0, voix: -1e9, vus: {} });
   const L = () => h.L().lieu, dansSalle = (...N) => { const [x, y] = pied(moi()); return N.includes(B.salleA(x, y)); }, s0 = () => Date.now() / 1000;
   /* Une phrase d'une liste (jamais deux fois la même de suite), dans une bulle au-dessus de qui parle. */
   function dit(qui, txt) { let v = txt; if (Array.isArray(txt)) { do v = txt[Math.floor(Math.random() * txt.length)]; while (txt.length > 1 && v === Z.dit[qui]); } Z.dit[qui] = v; Z.bulles[qui] = { t: performance.now(), txt: v }; }
 
+  /* 2026-12-24 — QUI PASSE DANS LA RUE DU BAS, vu du toit : quelques habitants (leur marche se déduit de l'heure), et LES AMIS QUI SONT VRAIMENT EN VILLE, à la
+     place où on les verrait d'ici (`versTableau` : le cap). Leur position nous arrive déjà : rien de plus ne voyage. ⚠️ `dt` nul : on relit, on n'avance pas. */
+  const PASSANTS = [["f", 1, 5.2, 60], ["m", 3, -6.1, 420], ["f", 6, 7.4, 760], ["m", 0, 4.6, 1010], ["m", 5, -5.0, 1180], ["f", 2, -7.8, 250]], RUE_L = 1300;
+  function gensVille(now, dt, amb) {
+    const s = Date.now() / 1000, o = [], A = amb || Z.amb || {}; if (amb) Z.amb = amb; const n = Math.round(PASSANTS.length * (1 - 0.6 * (A.nuit || 0)) * (1 - 0.6 * (A.pluie || 0)));
+    PASSANTS.slice(0, n).forEach(([g, t, v, d], i) => { const p = { gender: g, outfit: t, moving: true, animT: s * Math.abs(v) * 0.75 + i }, f = feuille(p, ""); o.push({ x: ((((d + v * s) % RUE_L) + RUE_L) % RUE_L) - 24, dir: v > 0 ? 3 : 2, f, im: J.imMarche(f, p) }); });
+    if (ajout("poolFriendsSeen")) for (const p of h.players().values()) { if (p.zone !== "town" || p.x == null) continue; const x = VA.versTableau(p.tx == null ? p.x : p.tx, p.ty == null ? p.y : p.ty), q = Z.amis[p.id] || (Z.amis[p.id] = { x, dir: 0, pas: 0, b: 0 }), av = q.x; q.x += (x - q.x) * Math.min(1, dt * 2.5); if (Math.abs(x - q.x) > 400) q.x = x; if (dt) { q.b += ((Math.abs(q.x - av) / dt > 1.2 ? 1 : 0) - q.b) * Math.min(1, dt * 6); if (q.b > 0.4) { q.dir = x > q.x ? 3 : 2; q.pas += dt * 7; } else { q.dir = 0; q.pas = 0; } } const c = { gender: p.gender, outfit: p.outfit, moving: q.b > 0.4, animT: q.pas }, f = feuille(c, h.look(p.id) || ""); o.push({ x: q.x, dir: q.dir, f, im: J.imMarche(f, c), nom: p.name || "?" }); }
+    return o;
+  }
+
   /* ── PASSER D'UN NIVEAU À L'AUTRE ── */
   const niveau = () => B.niveauA(pied(moi())[1]).id;
+  /* 2026-12-24 — la terrasse a ses deux jeux à elle : le bal et les palets. Même contrat : `undefined` veut dire « pas pour moi ». */
+  const JT = { ...J, dit, niveau, lookDe: (p) => (p === moi() ? J.monLook() : p.look || "") }, BL = creerBal(JT), PT = creerPalets(JT), TER = [BL, PT], premier = (f) => { for (const q of TER) { const r = f(q); if (r !== undefined) return r; } return undefined; };
   function partir(vers) {
     const m = moi(), n = niveau(); if (vers === n) return; const asc = vers !== "serre" && n !== "serre"; S.objet = null; S.guide = null; S.act = { k: "passe", asc, de: n, vers, t: 0, a: pied(m) }; m.vx = m.vy = 0; if (asc) bainsSon("ascenseur"); else son("pied"); h.poste();
   }
@@ -63,6 +78,7 @@ export function creerLieux(J) {
 
   /* ── LA TOUCHE E ── */
   function pres(x, y, eau) {
+    { const r = premier((q) => q.pres(x, y)); if (r !== undefined) return r; }
     const a = S.act; if (a) return a.k === "assis" && B.SIEGES[a.i] && B.SIEGES[a.i].t === "massage" ? { k: "bainsSouffle" } : a.k === "gym" ? { k: "bainsGymFin" } : null;
     if (S.vol && S.vol.moi >= 0) { const M = S.vol.M; return M.phase === "service" && V.serveur(M) === S.vol.moi ? { k: "bainsSert" } : M.phase === "jeu" && M.but === S.vol.moi ? { k: "bainsFrappe" } : null; }
     if (y < 90) { if (B.ascenseurPres(x, y)) return { k: "bainsAscenseur" }; if (!eau && B.serrePres(x, y)) return { k: "bainsSerre" }; if (eau && eau.id === "lagon" && ajout("poolGym") && Math.hypot(x - JEANMI.x, y - 46.5) < 8.5 && ["appel", "cours"].includes(G.coursA(s0()).phase)) return { k: "bainsGym" }; return null; }
@@ -72,8 +88,8 @@ export function creerLieux(J) {
     return ici ? { k: { ascenseur: "bainsAscenseur", tisane: "bainsTisane", longuevue: "bainsLunette", corne: "bainsCorne", bar: S.objet && S.objet.q[0] === "v" ? "bainsTchin" : "bainsBar", porte: "bainsSerreSort", perroquet: "bainsPerroquet", chateau: "bainsChateau" }[ici] } : null;
   }
   function E(q) {
-    const m = moi(), now = performance.now();
-    if (q.k === "bainsAscenseur") { if (!nu()) { J.refuser(now); return true; } S.choix = "ascenseur"; return true; }
+    const m = moi(), now = performance.now(); if (TER.some((z) => z.E(q))) return true;
+    if (q.k === "bainsAscenseur") { if (!nu() && !S.prete) { J.refuser(now); return true; } S.choix = "ascenseur"; return true; }
     if (q.k === "bainsSerre") { partir("serre"); return true; } if (q.k === "bainsSerreSort") { partir("rdc"); return true; }
     if (q.k === "bainsMassage" || q.k === "bainsFlotte") { S.act = { k: "assis", i: q.i, depuis: [m.x, m.y], t: 0, zen: 0 }; const s = B.SIEGES[q.i]; place(s.x, s.y); m.dir = s.dir; m.moving = false; m.vx = m.vy = 0; S.objet = null; h.poste(); if (q.k === "bainsMassage") dit("masseur" + (q.i - B.siege("massage", 0)), L().masseur); else son("main"); return true; }
     if (q.k === "bainsSouffle") return true;
@@ -94,16 +110,29 @@ export function creerLieux(J) {
   function touche(code, bas, rep) {
     const a = S.act, act = code === "KeyE" || code === "Space";
     if (S.vol && S.vol.moi >= 0 && !a) { if (bas && code === "Escape") { quitterVolley(); return true; } if (act && bas) { if (!rep) frapper(); return true; } return false; }
-    if (!a) return false; if (a.k === "assis") { const s = B.SIEGES[a.i]; if (s && s.t === "massage" && act) { S.tenu = bas; return true; } return false; }
+    if (!a) return false; { const r = premier((q) => q.touche(code, bas, rep)); if (r !== undefined) return r; } if (a.k === "assis") { const s = B.SIEGES[a.i]; if (s && s.t === "massage" && act) { S.tenu = bas; return true; } return false; }
     if (a.k === "lunette") { if (bas && !rep && (act || code === "Escape") && a.t > 0.3) { S.act = null; h.poste(); } return act || code === "Escape"; }
-    if (a.k === "gym") { if (!bas) return false; if (act || code === "Escape") { if (!rep) finGym(true); return true; } const g = { ArrowLeft: 0, KeyA: 0, KeyQ: 0, ArrowRight: 1, KeyD: 1, ArrowUp: 2, KeyW: 2, KeyZ: 2, ArrowDown: 3, KeyS: 3 }[code]; if (g == null) return false; if (!rep) geste(g); return true; }
+    if (a.k === "gym") { if (!bas) return false; if (act && soloOffert(a)) { if (!rep) prendreSolo(); return true; } if (act || code === "Escape") { if (!rep) finGym(true); return true; } const g = { ArrowLeft: 0, KeyA: 0, KeyQ: 0, ArrowRight: 1, KeyD: 1, ArrowUp: 2, KeyW: 2, KeyZ: 2, ArrowDown: 3, KeyS: 3 }[code]; if (g == null) return false; if (!rep) geste(g); return true; }
     return ["passe", "barre", "chateau"].includes(a.k) && (act || code === "Escape");
   }
   /* « Le même mot, deux fois » : le perroquet répète la fin de ce qu'on vient d'écrire dans le chat ; à défaut, son répertoire. */
   function parler(force) { const [x] = pied(moi()), k = Math.abs(x - ET.PERCHOIRS[0][0]) < Math.abs(x - ET.PERCHOIRS[1][0]) ? 0 : 1, c = h.dernierMot && h.dernierMot(), now = performance.now(); let v = null; if (c && c.txt && now - c.t < 90000) { const M = String(c.txt).replace(/[^\p{L}\p{N}'’ -]/gu, "").trim().split(/\s+/).filter(Boolean), q = M.slice(-Math.min(3, M.length)).join(" ").slice(0, 26); if (q) v = L().repete(q); } dit("perroquet" + k, v || (force ? L().perroquet : null) || L().perroquet); Z.voix = now; bainsSon("perroquet"); }
 
   /* ── LA GYM ── */
-  function geste(g) { const a = S.act, c = G.coursA(s0()), r = G.appuyer(a.q, c, g); if (!r) return; a.flash = { t: performance.now(), ok: r === "juste" }; son(r === "juste" ? "juste" : "rate", 0.6); const m = moi(), [x, y] = pied(m); if (r === "juste") { J.onde(x, y, 1.5); BA.ecume(F, x, y, 0.8); if (a.q.serie === 8 || a.q.serie === 20) dit("jeanmi", L().jeanmi.bravo); } else if (Math.random() < 0.4) dit("jeanmi", L().jeanmi.rate); }
+  const foule = (c, now) => (now - (Z.vedette || -1e9) < 400 ? { phase: "salut", u: c.temps * 0.5085 * 0.88 } : c);   // quelqu'un fait son solo : bras en l'air, tout le monde, en mesure
+  /* Le Flexing Pro Max (`bainsGym.js`). `a.solo` : ma partie ; chacun fait le sien, les autres le voient (`["z", 1]`) et l'applaudissent. */
+  const soloOffert = (a) => { const w = G.soloA(G.coursA(s0())); return !!(w && w.i < 0 && a.k === "gym" && !a.solo && ajout("poolFlex")); };
+  function prendreSolo() { const a = S.act; if (!a || !soloOffert(a)) return; a.solo = G.departSolo(); son("juste", 1); dit("jeanmi", L().jeanmi.solo); h.poste(); }
+  function gerbeSolo(k) { const m = moi(), [x, y] = pied(m), an = Math.random() * Math.PI * 2; BA.gerbe(F, x + Math.cos(an) * 1.3, y + Math.sin(an) * 0.8, k, performance.now()); J.onde(x, y, 0.7); }
+  function pasSolo(a, dt) {
+    const c = G.coursA(s0()), w = G.soloA(c), z = a.solo, now = performance.now(), ev = G.pasSolo(z, c), m = moi(), [x, y] = pied(m);
+    if (w && w.fig >= 0 && !z.fin) { if (w.fig !== z.fig) { z.fig = w.fig; if (w.fig === 3) { BA.gerbe(F, x, y, 1.15, now); J.onde(x, y, 3); } else for (const q of [-1, 1]) BA.gerbe(F, x + q * 1.1, y + 0.1, 0.4, now); son("plouf", [0.5, 0.6, 0.6, 1][w.fig], x, y); if (w.fig === 3) son("bravo"); } giclee(x, y, w.fig, dt); }
+    if (ev === "tombe") { J.eclab(x, y, 1.3, now); son("plouf", 1); dit("jeanmi", L().jeanmi.tasse); h.poste(); } else if (ev) { dit("jeanmi", ev === "max" ? L().jeanmi.flex : L().jeanmi.bravo); if (ev === "max") { h.toast(h.L().gym.flexMax); BA.confettis(F, x, y - 0.4, 0.8, now); } h.poste(); }
+  }
+  /* L'eau que le soliste envoie en tournant : en couronne pour la vrille, plus serrée pour la toupie. Chez lui comme chez ceux qui le regardent. */
+  function giclee(x, y, fig, dt) { if (fig === 1 || fig === 2) { const R = fig === 1 ? 0.75 : 0.45, t = performance.now() / 1000 * (fig === 1 ? 9.5 : 13); for (const q of [0, Math.PI]) { const an = t + q; F.mousse(x + Math.cos(an) * R, y + Math.sin(an) * R * 0.62, 1.5 * dt, 0.22); if (Math.random() < dt * 26) BA.goutte(F, x + Math.cos(an) * R, y + Math.sin(an) * R * 0.6, 0.12, -Math.sin(an) * 1.9, Math.cos(an) * 1.1, 1 + Math.random() * 1.4); } } else if (fig === 0 && Math.random() < dt * 10) { F.mousse(x + (Math.random() - 0.5) * 0.7, y + (Math.random() - 0.5) * 0.4, 0.12, 0.24); } }
+  function geste(g) { const a = S.act, c = G.coursA(s0()); if (a.solo && !a.solo.fin) { const v = G.appuyerSolo(a.solo, c, g); if (!v) return; a.flash = { t: performance.now(), ok: v === "juste" }; son(v === "juste" ? "juste" : "rate", 0.7); if (v === "juste") { gerbeSolo(0.24 + 0.02 * a.solo.suite); const w = G.soloA(c); if (w && w.i >= 0) a.q.fait[c.m] = 1; } return; }
+    const r = G.appuyer(a.q, c, g); if (!r) return; a.flash = { t: performance.now(), ok: r === "juste" }; son(r === "juste" ? "juste" : "rate", 0.6); const m = moi(), [x, y] = pied(m); if (r === "juste") { J.onde(x, y, 1.5); BA.ecume(F, x, y, 0.8); if (a.q.serie === 8 || a.q.serie === 20) dit("jeanmi", L().jeanmi.bravo); } else if (Math.random() < 0.4) dit("jeanmi", L().jeanmi.rate); }
   function finGym(part) { const a = S.act; if (!a || a.k !== "gym") return; S.act = null; const b = G.bulletin(a.q, a.depuis); if (!part || a.q.vu > 6) { S.fin = { k: "gym", t: performance.now(), juste: b.juste, sur: b.sur, max: a.q.max, compte: b.compte && !part }; if (b.compte && !part) { fait("gym"); son("bravo"); } } h.poste(); }
 
   /* ── LE VOLLEY ── */
@@ -114,6 +143,7 @@ export function creerLieux(J) {
   function quitterVolley() { const v = S.vol; if (!v) return; if (v.arb) { envoyer({ k: "stop" }); S.vol = null; } else { envoyer({ k: "sort" }); v.moi = -1; } h.toast(L().volleyStop); }
   /* Ce que l'hôte a relayé : l'état d'un match (de l'arbitre), une touche, une entrée, une sortie. */
   function volleyRecu(q) {
+    if (BL.recu(q)) return;
     if (!q || !q.m || String(q.de) === String(moi().id) || moi().zone !== "bains") return; const m = q.m, v = S.vol, de = String(q.de);
     if (m.k === "stop") { if (v && v.chef === de) { if (v.moi >= 0) h.toast(L().volleyStop); S.vol = null; } return; }
     /* 2026-12-24 (à deux) — DEUX MATCHS LANCÉS EN MÊME TEMPS, chacun arbitre du sien : le plus petit numéro garde le sien, l'autre y entre. La même règle chez les
@@ -142,11 +172,11 @@ export function creerLieux(J) {
 
   /* ── UN PAS DE TEMPS ── `a` : mon geste ; rend vrai si le geste est d'ici (on ne marche pas). */
   function geste_(a, dt, dx, dy, now, fixe) {
-    if (a.k === "passe") { passer(a, dt); return true; }
-    if (a.k === "lunette") { a.t += dt; fixe(); const n = VU.pasLunette(a.q, dt, dx || (S.tx || 0), dy || (S.ty || 0), now, Z.carnet); if (n) { Z.carnet = [...Z.carnet, n]; garder("arcardi_bains_lunette", Z.carnet); a.trouve = { t: now, id: n }; son(Z.carnet.length >= VU.TRESORS.length ? "bravo" : "juste"); } return true; }
+    { const r = premier((q) => q.geste(a, dt, dx, dy, now, fixe)); if (r !== undefined) return r; } if (a.k === "passe") { passer(a, dt); return true; }
+    if (a.k === "lunette") { a.t += dt; fixe(); const n = VU.pasLunette(a.q, dt, dx || (S.tx || 0), dy || (S.ty || 0), now, Z.carnet, gensVille(now, dt)); if (n) { Z.carnet = [...Z.carnet, n]; garder("arcardi_bains_lunette", Z.carnet); a.trouve = { t: now, id: n }; son(Z.carnet.length >= VU.TRESORS.length ? "bravo" : "juste"); } return true; }
     if (a.k === "barre") { const av = a.t; a.t += dt; fixe(); Z.roue = 5.5 * ease(a.t / 1.2) + 0.12 * Math.sin(a.t * 14) * Math.exp(-3 * Math.max(0, a.t - 1.2)); if (av < 0.75 && a.t >= 0.75) { Z.corneT = now;   /* la date exacte : celle posée au départ n'était qu'une prévision, pour que la caméra parte avant le son */ bainsSon("corne"); h.toast(L().corne[Z.corneN++ % L().corne.length]); } if (a.t > 3.6) { S.act = null; Z.corneMoi = 0; Z.roue = 0; h.poste(); } return true; }
     if (a.k === "chateau") { const av = a.t; a.t += dt; fixe(); if (Math.floor(av * 3) !== Math.floor(a.t * 3)) { son("sable", 0.4); const [x, y] = pied(moi()); BA.trace(F, x + Math.random() * 0.4, y - 0.3, 0); } if (a.t > 2.2) { S.act = null; Z.chateau = Math.min(6, Z.chateau + 1); h.toast(L().chateau[Math.min(L().chateau.length, Z.chateau) - 1]); h.poste(); } return true; }
-    if (a.k === "gym") { fixe(); moi().dir = 1; if (["salut", "repos"].includes(G.coursA(s0()).phase)) finGym(false); return true; }
+    if (a.k === "gym") { fixe(); moi().dir = 1; if (a.solo && !a.solo.fin) pasSolo(a, dt); { const c = G.coursA(s0()), o = soloOffert(a); if (o && !a.dit) { a.dit = 1; dit("jeanmi", L().jeanmi.offre); son("bip"); } if (a.solo && !a.solo.fin && c.phase === "cours" && c.m >= G.SOLO.de) { a.q.fait[c.m] = 1; if (a.solo.mes !== c.m) { a.solo.mes = c.m; if (!a.solo.rates) { a.q.juste++; a.q.vu++; } } } } if (["salut", "repos"].includes(G.coursA(s0()).phase)) finGym(false); return true; }
     if (a.k === "assis" && B.SIEGES[a.i]) {
       const t = B.SIEGES[a.i].t; if (t !== "massage" && t !== "flotte") return false; fixe(); a.t = (a.t || 0) + dt; if ((dx || dy) && a.t > 0.5) { J.lever(); return true; }
       if (t === "massage") { const [, ins] = souffleA(a.t), ok = ins === !!S.tenu; a.juste = ok; if (!a.fait) { a.zen = clamp((a.zen || 0) + (ok ? dt / ZEN : -dt / 22), 0, 1); if (a.zen >= 1) { a.fait = true; fait("massage"); son("bravo"); dit("masseur" + (a.i - B.siege("massage", 0)), L().masseurFin); } } }
@@ -155,13 +185,13 @@ export function creerLieux(J) {
     return false;
   }
   function pas(dt, now) {
-    const m = moi(), [x, y] = pied(m), sal = B.salleA(x, y), N = niveau(), s = s0();
+    VI.pas(dt, now); for (const q of TER) q.pas(dt, now); const m = moi(), [x, y] = pied(m), sal = B.salleA(x, y), N = niveau(), s = s0();
     if (S.objet && (now - S.objet.t > (S.objet.q[0] === "t" ? 80000 : 130000) || (B.eauA(x, y) && B.PROFOND[B.eauA(x, y).id]))) { S.objet = null; h.poste(); }
     // trinquer : deux verres qui se rapprochent, et chacun l'entend chez soi
     if (S.objet && S.objet.q[0] === "v" && now - Z.tchin > 9000 && ajout("poolToast")) for (const p of autres()) { const o = objetDe(p.ba); if (o && o[0] === "v" && Math.hypot(pied(p)[0] - x, pied(p)[1] - y) < 1.55) { Z.tchin = now; Z.eclat = [(pied(p)[0] + x) / 2, (pied(p)[1] + y) / 2 - 0.7, now]; bainsSon("tchin"); h.toast(L().tchin(p.name)); break; } }
     // les vagues : la sirène, puis des crêtes qui descendent vers le sable et poussent l'eau
     const hou = ET.houleA(s); Z.houle = ajout("poolWaves") ? hou.k : 0; if (hou.vient > 0 && !Z.sirene && N === "serre" && Z.houle != null && ajout("poolWaves")) { Z.sirene = 1; son("sirene", 1, ET.CRIQUE[0][0], ET.CRIQUE[0][1]); } if (!hou.vient && hou.k <= 0) Z.sirene = 0;
-    Z.cretes = Z.houle > 0.02 ? [0, 1, 2, 3].map((k) => ET.Y3 + 8.4 + ((s * 1.9 + k * 3.1) % 12.4)) : []; if (N === "serre") for (const c of Z.cretes) for (let q = ET.CRIQUE[1][0] - 5; q < ET.CRIQUE[0][0] + 11.4; q += 1.1) if ((B.eauA(q, c) || {}).id === "crique") BE.pousser(EAUX, q, c, 0.055 * Z.houle * dt * 60, 0.9);
+    Z.cretes = Z.houle > 0.02 ? [0, 1, 2, 3].map((k) => ET.Y3 + 8.4 + ((s * 1.9 + k * 3.1) % 12.4)) : []; if (N === "serre") for (const c of Z.cretes) for (let q = ET.CRIQUE[1][0] - 5; q < ET.CRIQUE[0][0] + 11.4; q += 1.1) if ((B.eauA(q, c) || {}).id === "crique") BE.pousser(EAUX, q, c, 0.026 * Z.houle * dt * 60, 0.62);
     // le bambou qui claque ; les perroquets, qui n'ont pas besoin qu'on leur demande
     if (N === "etage") { const u = ET.bambouA(s); if (Z.toc < 0.9 && u >= 0.9) son("toc", 1, ET.BAMBOU[0], ET.BAMBOU[1]); Z.toc = u; }
     if (N === "serre" && ajout("poolParrots")) { const c = h.dernierMot && h.dernierMot(); if (c && c.t > Z.mot && now - c.t > 1100) { Z.mot = c.t; if (now - c.t < 6000) parler(false); } else if (now - Z.voix > 26000 && ET.PERCHOIRS.some((p) => Math.hypot(p[0] - x, p[1] - y) < 7)) parler(false); }
@@ -178,32 +208,40 @@ export function creerLieux(J) {
   /* ── L'IMAGE ── */
   /* Sous l'eau et sous les corps : le ciel du toit, ce qui est au mur. */
   function fond(now, dt, vue, amb, N) {
-    const nk = amb.nuit; if (N === "toit") { if (vue.y0 < ET.Y2 + ET.TOIT.MUR) LA.vueToit(ctx, now, amb, h.saison(), vue); LA.pontNeige(ctx, amb); LA.pontMouille(ctx, vue, amb, now); }
+    const nk = amb.nuit; if (N === "toit") { if (vue.y0 < ET.Y2 + ET.TOIT.MUR) LA.vueToit(ctx, now, amb, h.saison(), vue, gensVille(now, dt, amb)); LA.pontNeige(ctx, amb); LA.pontMouille(ctx, vue, amb, now); }
     if (N === "etage" && ajout("poolFish")) { let p = null; for (const q of [moi(), ...autres()]) { const [x, y] = pied(q); if (y > ET.Y1 && y < ET.Y1 + 9.6 && x > 15 && x < 33) { p = [x, 1]; break; } } LA.aquariums(ctx, now, nk, p, dt); }
     if (N === "serre") { vitres(now, vue, amb); if (vue.x0 < 19 && vue.y0 < ET.Y3 + 11) LA.grotte(ctx, now, nk, Z.der || 0); }
   }
   /* La pluie, la neige et le couchant derrière le verre de la serre. */
   const roche = (image) => LA.coupe(ctx, Z.der || 0, image);          // la falaise, ouverte en coupe quand on passe dessous
   function vitres(now, vue, amb) { const y0 = ET.Y3 * T + 4, y1 = (ET.Y3 + ET.JARDIN.MUR - 0.95) * T, dore = clamp(1 - Math.abs(amb.min - 1140) / 90, 0, 1); if (vue.y0 * T > y1) return; ctx.save(); ctx.beginPath(); ctx.rect(vue.x0 * T, y0, (vue.x1 - vue.x0) * T, y1 - y0); ctx.clip(); if (dore > 0.02) { ctx.globalAlpha = 0.24 * dore; ctx.fillStyle = "#ff9a4a"; ctx.fillRect(vue.x0 * T, y0, 2000, y1 - y0); } const h2 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; if (amb.pluie > 0.05) { ctx.fillStyle = amb.nuit > 0.5 ? "#8fa8d8" : "#eefaff"; for (let i = 0; i < 300 * amb.pluie; i++) { const u = (now / (900 + 900 * h2(i, 1)) + h2(i, 9)) % 1; ctx.globalAlpha = 0.5 * (1 - u * 0.6); ctx.fillRect(h2(i, 3) * ET.JARDIN.W * T, y0 + u * (y1 - y0), 0.5, 4); } } if (amb.neige > 0.14) { ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.85; for (let i = 0; i < 260 * amb.neige; i++) { const u = (now / (4200 + 2600 * h2(i, 1)) + h2(i, 9)) % 1; ctx.fillRect(h2(i, 3) * ET.JARDIN.W * T + Math.sin(now / 1500 + i) * 3, y0 + u * (y1 - y0), 1, 1); } } ctx.restore(); }
+  /* Qui attend au bord de l'étang sans bouger depuis deux secondes : les carpes viennent le voir. Le point d'eau le plus proche de ses pieds (ses pieds, ou un pas devant). */
+  function appat(now) {
+    for (const q of [moi(), ...autres()]) { const [x, y] = pied(q), c = Math.round(x * 5) + ":" + Math.round(y * 5), M = Z.pose || (Z.pose = new Map()), m = M.get(q.id); if (!m || m.c !== c) { M.set(q.id, { c, t: now }); continue; } if (now - m.t < 2000 || y < ET.Y3) continue;
+      for (const r of [0, 0.7, 1.2, 1.7]) for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) { const X = x + dx * r, Y = y + dy * r * 0.9; if (ET.ETANG.some((E) => ET.dansE(E, X, Y, 0.86)) && !(X > ET.PONT.x - 0.1 && X < ET.PONT.x + ET.PONT.w + 0.1 && Y > ET.PONT.y && Y < ET.PONT.y + ET.PONT.h)) return [X, Y]; } }
+    return null;
+  }
   /* Sur l'eau, sous les corps. */
   function sol(now, dt, vue, amb, N) {
-    if (N !== "rdc") LA.lueurs(ctx, now, amb.nuit, N); if (N === "etage") LA.scintille(ctx, now); if (N !== "serre") return; const [x, y] = pied(moi()); LA.carpes(ctx, now, x > ET.PONT.x && x < ET.PONT.x + ET.PONT.w && y > ET.PONT.y && y < ET.PONT.y + ET.PONT.h);
+    if (N === "rdc" && amb.nuit > 0.05 && vue.x0 < 63 && vue.x1 > 57 && vue.y0 < 8) LA.porteNuit(ctx, now, amb.nuit);
+    if (N !== "rdc") LA.lueurs(ctx, now, amb.nuit, N); if (N === "etage") LA.scintille(ctx, now); if (N === "toit") for (const q of TER) q.sol(now, amb, h.zoom(), vue); if (N !== "serre") return; const [x, y] = pied(moi()); if (vue.x0 < 27) LA.carpes(ctx, now, dt, appat(now), amb.nuit);
     if (vue.x1 > 38) LA.vagues(ctx, now, Z.houle || 0, Z.cretes || [], amb.nuit); const v = S.vol; if (v && v.M.arc && (v.M.phase === "jeu" || v.M.phase === "point")) { const M = v.M, b = V.ballon(M.arc, Math.min(M.t, M.arc.d * 1.06)); LA.ombreBallon(ctx, b, M.phase === "jeu" ? { x: M.arc.x1, y: M.arc.y1, u: M.t / M.arc.d, juste: M.arc.d - M.t < 0.2 } : null, M.but === v.moi && v.moi >= 0); }
   }
   /* Une pièce ouverte au milieu : la bande centrale de l'image ouverte, de la largeur des battants écartés. */
   function pieces(D, now, dt, vue, amb, N, zm) {
-    const nk = amb.nuit, s = s0(), add = (y, fn) => D.push({ y, fn }), A = ASC[N];
-    if (A) { let u = 0, dedans = false; const a = S.act; if (a && a.k === "passe" && a.asc) { u = ouvre(a.t, !!a.la); dedans = true; } for (const p of autres()) if (p.ba && p.ba[0] === "v" && +p.ba[1] === 1 && B.niveauA(pied(p)[1]).id === N) { const q = Z.vus[p.id] || (Z.vus[p.id] = { g: null }); if (q.g !== p.ba[2]) { q.g = p.ba[2]; q.t = now; } u = Math.max(u, ouvre((now - q.t) / 1000 + (p.ba[2] === "b" ? TR.bascule : 0), p.ba[2] === "b")); dedans = true; } const c = CADRES[A.im]; if (c && (u > 0.005 || dedans)) { const im = () => BA.piece(ctx, A.im, zm, nk); add(c.tri + 0.006, () => LA.cabine(ctx, A)); add(c.tri + 0.03, () => LA.battants(ctx, A, ease(u), im)); }
+    const nk = amb.nuit, s = s0(), add = (y, fn) => D.push({ y, fn }), A = ASC[N]; VI.pieces(D, now, dt, vue, amb, N);
+    if (A) { let u = 0, dedans = false; const a = S.act; if (a && a.k === "passe" && a.asc) { u = ouvre(a.t, !!a.la); dedans = true; } for (const p of autres()) if (p.ba && p.ba[0] === "v" && +p.ba[1] === 1 && B.niveauA(pied(p)[1]).id === N) { const q = Z.vus[p.id] || (Z.vus[p.id] = { g: null }); if (q.g !== p.ba[2]) { q.g = p.ba[2]; q.t = now; } u = Math.max(u, ouvre((now - q.t) / 1000 + (p.ba[2] === "b" ? TR.bascule : 0), p.ba[2] === "b")); dedans = true; } { const g = VI.porte(N) || BL.porte(N); if (g) { u = Math.max(u, ouvre(g.t, g.la)); dedans = true; } } const c = CADRES[A.im]; if (c && (u > 0.005 || dedans)) { const im = () => BA.piece(ctx, A.im, zm, nk); add(c.tri + 0.006, () => LA.cabine(ctx, A)); add(c.tri + 0.03, () => LA.battants(ctx, A, ease(u), im)); }
       // l'aiguille du cadran : l'étage où l'on est ; pendant le trajet elle glisse vers l'autre
       if (c && N !== "toit") { const Q = { rdc: 0, etage: 1, toit: 2 }, v = a && a.k === "passe" && a.asc ? Q[a.de] + (Q[a.vers] - Q[a.de]) * ease((a.t - TR.dedans) / (TR.ouvre - TR.dedans)) : Q[N]; add(c.tri + 0.031, () => LA.aiguille(ctx, A, v)); } }
     if (N === "rdc" && ajout("poolGym") && vue.x1 > 50 && vue.y1 > 36) {
       const c = G.coursA(s), pj = poupee(JEANMI, JEANMI, ""), Fj = feuille(pj, B.avecMaillot("", JEANMI.m), c.phase === "cours" ? "joie" : null); add(B.SCENE.y + B.SCENE.h + 0.02, () => { LA.jeanMi(ctx, Fj, JEANMI.x, JEANMI.y, B.SCENE.z, c, now, c.phase === "appel"); LA.notes(ctx, now, c); });
-      const u = s - c.n * G.GYM.T; if (u < G.GYM.fin + 16) ELEVES.forEach((e, i) => { const en = ease((u - i * 0.5) / 7), so = ease((u - G.GYM.fin - 5 - i * 0.6) / 7), x = e.x + (72 - e.x) * (1 - en) + (73 - e.x) * so, y = e.y + 1.6 * (1 - en); if (en <= 0.02 || so >= 0.98) return; const l = B.avecMaillot("", e.m), bouge = en < 1 || so > 0; const p = poupee(e, { x, y, dir: en < 1 ? 2 : so > 0 ? 3 : 1, moving: bouge }, l); if (bouge) D.push(corpsDe(p, { l, ba: null, soi: false, nom: false }, dt, now)); else { const Fe = feuille(p, l, "joie"); if (c.phase === "cours" && Math.random() < dt * 2) J.onde(x, y, 0.8); add(y, () => LA.danseur(ctx, Fe, x, y, c, BA.dansEau, now, 9.5, 0.10 + 0.16 * ((i * 7) % 5) / 5)); } });
+      const u = s - c.n * G.GYM.T; if (u < G.GYM.fin + 16) ELEVES.forEach((e, i) => { const en = ease((u - i * 0.5) / 7), so = ease((u - G.GYM.fin - 5 - i * 0.6) / 7), x = e.x + (72 - e.x) * (1 - en) + (73 - e.x) * so, y = e.y + 1.6 * (1 - en); if (en <= 0.02 || so >= 0.98) return; const l = B.avecMaillot("", e.m), bouge = en < 1 || so > 0; const p = poupee(e, { x, y, dir: en < 1 ? 2 : so > 0 ? 3 : 1, moving: bouge }, l); if (bouge) D.push(corpsDe(p, { l, ba: null, soi: false, nom: false }, dt, now)); else { const Fe = feuille(p, l, "joie"); if (c.phase === "cours" && Math.random() < dt * 2) J.onde(x, y, 0.8); add(y, () => LA.danseur(ctx, Fe, x, y, foule(c, now), BA.dansEau, now, 9.5, 0.10 + 0.16 * ((i * 7) % 5) / 5)); } });
     }
     if (N === "etage") { const u = ET.bambouA(s); add(ET.BAMBOU[1] + 0.76, () => LA.bambou(ctx, now, u, nk)); }
+    if (N === "toit") for (const q of TER) q.pieces(D, now, dt, vue, amb, zm);
     if (N === "toit") { const v = clamp(amb.pluie * 0.8 + (amb.neige > 0.14 ? amb.neige * 0.5 : 0), 0, 1); ET.FILS_T.forEach((f, k) => add(Math.max(ET.MATS_T[f[0]][1], ET.MATS_T[f[1]][1]) + 0.02, () => LA.guirlande(ctx, k, now, nk, v))); add(ET.CHEMINEE[1] + 1.02, () => LA.cheminee(ctx, now, nk, (now - Z.corneT) / 1000)); if (Z.roue) add(ET.BARRE[1] + 0.12, () => LA.roue(ctx, Z.roue, nk)); }
     if (N === "serre") { const [x, y] = pied(moi()), la = B.salleA(x, y) === "grotte"; Z.der = clamp((Z.der || 0) + (la ? dt : -dt) * 2, 0, 1); add(ET.CASCADE.y + 0.02, () => LA.cascade(ctx, now, nk, 0.88 - 0.5 * Z.der)); if (ajout("poolParrots")) ET.PERCHOIRS.forEach((p, k) => add(p[1] + 0.03, () => { const b = Z.bulles["perroquet" + k]; LA.perroquet(ctx, k, now, b && now - b.t < 1700 ? 1 : 0, Math.hypot(p[0] - x, p[1] - y) < 5 ? x : null); })); volley(D, now, dt); }
-    for (const e of ET.PERSONNEL2) { if (B.niveauA(e.y).id !== N) continue; const p = poupee(e, e, ""), k = e.masse; if (k != null) { const i = B.siege("massage", k), qui = [moi(), ...autres()].find((q) => (q === moi() ? S.act && S.act.k === "assis" && S.act.i === i : q.ba && q.ba[0] === "a" && +q.ba[1] === i)) || (J.pris().has(i) ? { npc: 1 } : null), pr = qui ? { ...e, x: e.x - 0.35, y: e.y + Math.sin(now / 520) * 0.05 } : e, q = poupee(e, pr, ""); add(e.y + 0.9, () => { h.perso(q, false); if (qui) { const t = ET.TABLES[k]; LA.mains(ctx, feuille(q, ""), pr.x, pr.y, t[0] + 0.6, t[1] + 1.0, ET.TABLE.z, now, true); } }); } else add(e.y, () => h.perso(p, false)); }
+    for (const e of ET.PERSONNEL2) { if (B.niveauA(e.y).id !== N) continue; const p = poupee(e, e, ""), k = e.masse; if (k != null) { const i = B.siege("massage", k), qui = [moi(), ...autres()].find((q) => (q === moi() ? S.act && S.act.k === "assis" && S.act.i === i : q.ba && q.ba[0] === "a" && +q.ba[1] === i)) || (J.pris().has(i) ? { npc: 1 } : null), pr = qui ? { ...e, x: e.x - 0.35, y: e.y + Math.sin(now / 520) * 0.05 } : e, q = poupee(e, pr, ""); add(e.y + 0.9, () => { h.perso(q, false); if (qui) { const t = ET.TABLES[k]; LA.mains(ctx, feuille(q, ""), pr.x, pr.y, t[0] + 0.6, t[1] + 1.0, ET.TABLE.z, now, true); } }); } else add(e.y, () => { ctx.save(); ctx.translate(0, -B.ESTRADE * T); h.perso(p, false); ctx.restore(); }); }
   }
   /* Les remplaçants, et le ballon à sa hauteur. */
   function volley(D, now, dt) {
@@ -212,44 +250,46 @@ export function creerLieux(J) {
   }
   /* Un corps dans une posture d'ici : rend { y, fn }, ou undefined si ce n'en est pas une. */
   function corps(p, o, k, ba, x, y, eau, dt, now, Fx, nom, depuis) {
+    if (k) { const r = premier((q) => q.corps(p, o, k, ba, x, y, now, Fx, nom, depuis)); if (r !== undefined) return r; }
     if (k === "v") { const A = +ba[1] === 1 ? ASC[B.niveauA(y).id] : null, c = A && CADRES[A.im]; return { y: c && y < c.tri + 0.12 ? c.tri + 0.012 : y, fn: () => h.perso(p, o.soi) }; }
     if (k === "u" || k === "b") return { y, fn: () => { h.perso(p, o.soi); if (k === "b" && !o.soi) { const t = depuis("b"); Z.roue = 5.5 * ease(t / 1.2); if (t > 0.75 && now - Z.corneT > 4000) { Z.corneT = now; son("corne", 1, ET.BARRE[0], ET.BARRE[1]); } if (t > 1.8) Z.roue = 0; } } };
     if (k === "m") { const b = Math.sin(now / 110) * 0.8; return { y, fn: () => { ctx.save(); ctx.translate(0, 3); h.perso(p, o.soi); const [P0] = BA.peau(Fx()); for (const q of [-1, 1]) BA.bras(ctx, x * T + q * 4, y * T - 12, x * T + q * 5 + (p.dir === 2 ? -4 : p.dir === 3 ? 4 : 0), y * T - 4 + q * b, P0); ctx.restore(); } }; }
-    if (k === "z") { const c = G.coursA(s0()); return { y, fn: () => { LA.danseur(ctx, Fx(), x, y, c, BA.dansEau, now, B.enfonce(x, y), 0.03); nom(y * T - 26); } }; }
+    if (k === "z") { const c = G.coursA(s0()), w = G.soloA(c); if (+ba[1] === 1 && w && w.fig >= 0) { Z.vedette = now; if (!o.soi) giclee(x, y, w.fig, dt); return { y, fn: () => { LA.soliste(ctx, Fx(), x, y, w, now / 1000, BA.dansEau, now, B.enfonce(x, y)); nom(y * T - (w.fig === 3 ? 30 : 22)); } }; } return { y, fn: () => { LA.danseur(ctx, Fx(), x, y, c, BA.dansEau, now, B.enfonce(x, y), 0.03); nom(y * T - 26); } }; }
     if (k === "a") { const s = B.SIEGES[ba[1]]; if (!s) return undefined; if (s.t === "massage") { const r = o.soi && S.act ? souffleA(S.act.t || 0)[0] : 0.5 + 0.5 * Math.sin(now / 1300); return { y: s.y + 1.2, fn: () => { LA.surTable(ctx, Fx(), s.x, s.y, s.z, now, r); if (o.soi && S.act && !S.act.fait) LA.fleur(ctx, s.x, s.y - 4.0, r, S.act.zen || 0, S.act.juste, now); else nom((s.y - s.z) * T - 24); } }; }
       if (s.t === "flotte") { const b = Math.sin(now / 1100 + s.x) * 0.10, X = s.x + Math.sin(now / 3900 + s.x) * 0.22; return { y: s.y, fn: () => { ctx.fillStyle = "rgba(4,14,50,0.35)"; ctx.beginPath(); ctx.ellipse(X * T, (s.y + 0.35) * T, 14, 4.5, 0, 0, Math.PI * 2); ctx.fill(); BA.couche(ctx, Fx(), X, s.y + b, s.x > ET.ETOILES[0]); ctx.fillStyle = "rgba(190,214,255,0.5)"; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ctx.fillRect(Math.round((X * T + Math.cos(a) * (14 + Math.sin(now / 700 + i))) * 2) / 2, Math.round(((s.y + b) * T + Math.sin(a) * 6.5) * 2) / 2, 2, 0.5); } nom(s.y * T - 14); } }; } return undefined; }
-    if (eau && eau.id === "lagon" && !k && !o.soi && o.nom === false && !p.moving && !o.bouee && ajout("poolGym") && Math.hypot(x - JEANMI.x, y - 47) < 9) { const c = G.coursA(s0()); if (c.phase === "cours") return { y, fn: () => LA.danseur(ctx, Fx(), x, y, c, BA.dansEau, now, B.enfonce(x, y), 0.2) }; }
+    if (eau && eau.id === "lagon" && !k && !o.soi && o.nom === false && !p.moving && !o.bouee && ajout("poolGym") && Math.hypot(x - JEANMI.x, y - 47) < 9) { const c = G.coursA(s0()); if (c.phase === "cours") return { y, fn: () => LA.danseur(ctx, Fx(), x, y, foule(c, now), BA.dansEau, now, B.enfonce(x, y), 0.2) }; }
     return undefined;
   }
   /* Par-dessus les corps, dans le monde. */
   function haut(now, dt, vue, amb, N) {
-    const nk = amb.nuit; if (N === "toit") { LA.cielOuvert(ctx, now, vue, amb); const f = clamp(0.25 + (amb.neige > 0.1 ? 0.7 : 0) + 0.35 * nk, 0, 1), P2 = ET.BASSIN_T; BA.vapeur(ctx, now, P2.x0 - 3, P2.y - 4, P2.x1 + 3, P2.y + 3.4, f, nk); }
+    const nk = amb.nuit; if (N === "toit") { LA.cielOuvert(ctx, now, vue, amb); const f = clamp(0.25 + (amb.neige > 0.1 ? 0.7 : 0) + 0.35 * nk, 0, 1), P2 = ET.BASSIN_T; for (const q of TER) q.haut(now, dt); BA.vapeur(ctx, now, P2.x0 - 3, P2.y - 4, P2.x1 + 3, P2.y + 3.4, f, nk); }
     if (N === "serre") { LA.papillons(ctx, now, nk, vue); BA.vapeur(ctx, now, ET.CASCADE.x - 0.6, ET.CASCADE.y + 0.6, ET.CASCADE.x + ET.CASCADE.w + 0.6, ET.CASCADE.y + 2.6, 0.9, nk); }
     if (N === "etage") { BA.vapeur(ctx, now, ET.TISANERIE.x + 0.9, ET.TISANERIE.y - 0.8, ET.TISANERIE.x + 1.6, ET.TISANERIE.y - 0.6, 0.5, nk); if (Z.ciel > 0) { LA.constellation(ctx, now, Z.ciel, ET.cielA(s0()), vue); const a = S.act; if (a && a.k === "assis") { const p = corpsDe({ ...moi(), look: "" }, { l: J.monLook(), ba: ["a", a.i], soi: true }, 0, now); if (p) { ctx.globalAlpha = 0.9 * Z.ciel; p.fn(); ctx.globalAlpha = 1; } } } }
     if (Z.eclat) { const u = (now - Z.eclat[2]) / 700; if (u < 1) LA.etincelle(ctx, Z.eclat[0], Z.eclat[1], u); else Z.eclat = null; }
-    const gens = { jeanmi: [JEANMI.x, JEANMI.y - B.SCENE.z - 1.95, "rdc"], tisane: [24.0, ET.PERSONNEL2[3].y - 1.95, "etage"], barman: [ET.PERSONNEL2[4].x, ET.PERSONNEL2[4].y - 1.95, "toit"] }; ET.TABLES.forEach((t, k) => { gens["masseur" + k] = [t[0] + 1.75, t[1] - 0.5, "etage"]; }); ET.PERCHOIRS.forEach((p, k) => { gens["perroquet" + k] = [p[0], p[1] - p[2] - 1.0, "serre"]; });
+    const gens = { jeanmi: [JEANMI.x, JEANMI.y - B.SCENE.z - 1.95, "rdc"], tisane: [24.0, ET.PERSONNEL2[3].y - 1.95, "etage"], barman: [ET.PERSONNEL2[4].x, ET.PERSONNEL2[4].y - 1.95, "toit"] }; ET.TABLES.forEach((t, k) => { gens["masseur" + k] = [t[0] + 1.75, t[1] - 0.5, "etage"]; }); ET.PERCHOIRS.forEach((p, k) => { gens["perroquet" + k] = [p[0], p[1] - p[2] - 1.0, "serre"]; }); if (N === "toit") Object.assign(gens, BL.bulles());
     for (const [k, b] of Object.entries(Z.bulles)) { const g = gens[k]; if (g && g[2] === N && now - b.t < 2600 + b.txt.length * 45) h.bulle(b.txt, g[0] * T, g[1] * T, Math.ceil((now - b.t) / 22)); }
   }
   /* L'écran entier : la longue-vue (rend vrai : le reste ne se dessine pas) ; la bande de la gym, par-dessus tout. */
-  function plein(now, amb) { const a = S.act; if (!a || a.k !== "lunette") return false; VU.peindreLunette(ctx, canvas.width, canvas.height, a.q, now, amb, h.saison()); return true; }
-  function ecran(now) { const a = S.act; if (a && a.k === "gym") { const c = G.coursA(s0()); if (c.phase === "cours" || c.phase === "appel") LA.bandeGym(ctx, canvas.width, canvas.height, c, a.q, a.flash, now, G.gesteDe, G.GYM, canvas.width / (canvas.clientWidth || canvas.width)); } }
-  /* La caméra : au volley, elle prend le terrain ; à la gym, elle remonte pour que Jean-Mi soit sous la bande des gestes, jamais derrière. */
+  function plein(now, amb) { const a = S.act; if (!a || a.k !== "lunette") return false; VU.peindreLunette(ctx, canvas.width, canvas.height, a.q, now, amb, h.saison(), gensVille(now, 0, amb)); return true; }
+  function ecran(now) { VI.ecran(now); const a = S.act; if (a && a.k === "gym") { const c = G.coursA(s0()); if (c.phase === "cours" || c.phase === "appel") { if (Z.doigt == null) Z.doigt = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); Z.bande = LA.bandeGym(ctx, canvas.width, canvas.height, c, a.q, a.flash, now, G.GYM, { cours: G.gesteDe, solo: G.gesteSolo, nSolo: G.SOLO.n }, canvas.width / (canvas.clientWidth || canvas.width), Z.doigt ? 100 : 16, G.soloA(c), a.solo); } } }
+  /* La caméra : au volley, elle prend le terrain ; à la gym, elle met Jean-Mi en haut et le groupe au milieu, la bande des gestes passe dessous. */
   /* La corne : la caméra monte jusqu'à la cheminée le temps du jet de vapeur, puis revient. Celui qui tient la barre seulement : les autres font ce qu'ils faisaient. */
   const versCorne = (bx, by) => { const v = (performance.now() - Z.corneT) / 1000, k = Z.corneMoi ? ease((v + 0.55) / 0.7) * (1 - ease((v - 1.9) / 0.9)) : 0; return k > 0.001 ? [bx + ((ET.CHEMINEE[0] + 5) * T - bx) * k, by + ((ET.CHEMINEE[1] - 1.5) * T - by) * k] : [bx, by]; };
   const surTable = () => S.act && S.act.k === "assis" && (B.SIEGES[S.act.i] || {}).t === "massage";
-  const vise = (bx, by) => (Z.corneMoi ? versCorne(bx, by) : S.vol && S.vol.moi >= 0 ? [(bx + ((ET.VOLLEY.x0 + ET.VOLLEY.x1) / 2) * T * 1.4) / 2.4, (by + (ET.VOLLEY.filet - 1.4) * T * 3) / 4] : S.act && S.act.k === "gym" ? [(bx + JEANMI.x * T) / 2, (B.SCENE.y + 1.9) * T] : surTable() ? [bx, by - 3 * T] : [bx, by]);   // sur la table : on regarde plus haut, la fleur du souffle passait sous les cadres
+  const vise = (bx, by) => VI.vise(bx, by) || BL.vise(bx, by) || PT.vise(bx, by) || (Z.corneMoi ? versCorne(bx, by) : S.vol && S.vol.moi >= 0 ? [(bx + ((ET.VOLLEY.x0 + ET.VOLLEY.x1) / 2) * T * 1.4) / 2.4, (by + (ET.VOLLEY.filet - 1.4) * T * 3) / 4] : S.act && S.act.k === "gym" ? [(bx + JEANMI.x * T) / 2, (B.SCENE.y + 3.7) * T] : surTable() ? [bx, by - 3 * T] : [bx, by]);   // sur la table : on regarde plus haut, la fleur du souffle passait sous les cadres
 
   /* ── CE QUI VOYAGE, ET L'ÉCRAN ── */
-  function pub(a) { return a.k === "passe" ? ["v", a.asc ? 1 : 0, a.la ? "b" : "a"] : a.k === "lunette" ? ["u"] : a.k === "barre" ? ["b"] : a.k === "chateau" ? ["m"] : a.k === "gym" ? ["z"] : null; }
+  function pub(a) { const z = BL.pub(a) || PT.pub(a); if (z) return z; return a.k === "passe" ? ["v", a.asc ? 1 : 0, a.la ? "b" : "a"] : a.k === "lunette" ? ["u"] : a.k === "barre" ? ["b"] : a.k === "chateau" ? ["m"] : a.k === "gym" ? (a.solo && !a.solo.fin ? ["z", 1] : ["z"]) : null; }
   function vm(o, now) {
     const a = S.act, v = S.vol; if (S.choix === "ascenseur") o.niveau = niveau(); if (Z.titre && now - Z.titre.t < 4200) o.titre = Z.titre.k; o.objet = S.objet ? S.objet.q : null;
-    if (a && a.k === "lunette") o.lunette = { n: Z.carnet.length, sur: VU.TRESORS.length, vise: a.q.vise && Z.carnet.includes(a.q.vise) ? a.q.vise : null, neuf: a.trouve && now - a.trouve.t < 3600 ? a.trouve.id : null };
+    if (a && a.k === "lunette") o.lunette = { n: Z.carnet.length, sur: VU.TRESORS.length, vise: a.q.vise && Z.carnet.includes(a.q.vise) ? a.q.vise : null, neuf: a.trouve && now - a.trouve.t < 3600 ? a.trouve.id : null, ami: a.q.ami || null };
     if (a && a.k === "assis" && B.SIEGES[a.i]) { const t = B.SIEGES[a.i].t; if (t === "massage") o.souffle = { ins: souffleA(a.t || 0)[1], zen: a.zen || 0, fait: !!a.fait, tenu: !!S.tenu }; if (t === "flotte") o.ciel = a.nom && now - a.nom.t < 5000 ? a.nom.id : ""; }
-    if (a && a.k === "gym") { const c = G.coursA(s0()); o.gym = { phase: c.phase, dans: Math.ceil(c.dans || 0), reste: c.reste || 0, juste: a.q.juste, vu: a.q.vu }; }
+    if (a && a.k === "gym") { const c = G.coursA(s0()); const w = G.soloA(c), z = a.solo; o.gym = { bande: Math.round(Z.bande || 110), offre: soloOffert(a) ? Math.ceil(w.avant) : 0, solo: z && !z.fin ? (w && w.fig >= 0 ? G.SOLO.figures[w.fig] : "pret") : null, suite: z ? z.suite : 0, phase: c.phase, dans: Math.ceil(c.dans || 0), reste: c.reste || 0, juste: a.q.juste, vu: a.q.vu }; }
     if (v && (v.moi >= 0 || dansSalle("plage"))) { const M = v.M, e = v.moi >= 0 ? M.J[v.moi].eq : 0; o.vol = { a: M.pts[e], b: M.pts[1 - e], phase: M.phase, joue: v.moi >= 0, sert: M.phase === "service" && V.serveur(M) === v.moi, note: v.note && now - v.note.t < 700 ? v.note.k : null, noms: [e, 1 - e].map((q) => M.J.filter((j) => j.eq === q).map((j) => (j.id ? ((j.id === String(moi().id) ? moi() : h.players().get(j.id)) || {}).name || "?" : L().equipiers[j.bot] || "?"))) }; }
-    return o;
+    for (const q of TER) q.vm(o); Object.assign(o, VI.vm()); return o;
   }
-  function act(k, v) { if (k === "etage") { S.choix = null; if (v !== niveau()) partir(v); return true; } if (k === "gym") { if (S.act && S.act.k === "gym") geste(v); return true; } if (k === "souffle") { S.tenu = !!v; return true; } if (k === "lunetteFin") { if (S.act && S.act.k === "lunette") { S.act = null; h.poste(); } return true; } if (k === "leve") { J.lever(); return true; } if (k === "frappe") { if (S.vol && S.vol.moi >= 0) frapper(); return true; } if (k === "gymFin") { finGym(true); return true; } if (k === "volleyFin") { quitterVolley(); return true; } return false; }
+  const VI = creerVisite({ ...J, X: { dit, partir } });
+  function act(k, v) { if (VI.act(k, v) || TER.some((q) => q.act(k, v))) return true; if (k === "etage") { S.choix = null; if (v !== niveau()) partir(v); return true; } if (k === "gym") { if (S.act && S.act.k === "gym") geste(v); return true; } if (k === "souffle") { S.tenu = !!v; return true; } if (k === "lunetteFin") { if (S.act && S.act.k === "lunette") { S.act = null; h.poste(); } return true; } if (k === "leve") { J.lever(); return true; } if (k === "frappe") { if (S.vol && S.vol.moi >= 0) frapper(); return true; } if (k === "gymFin") { finGym(true); return true; } if (k === "solo") { prendreSolo(); return true; } if (k === "volleyFin") { quitterVolley(); return true; } return false; }
   const enSaut = () => { const v = S.vol; return v && v.saut && performance.now() - v.saut < 380 ? Math.sin(((performance.now() - v.saut) / 380) * Math.PI) * 9 : 0; };
-  return { pres, E, touche, geste: geste_, pas, courant, fond, sol, roche, pieces, corps, haut, plein, ecran, vise, pub, vm, act, objetDe, volleyRecu, arrive, enSaut, niveau, Z };
+  return { VI, BL, PT, pres, E, touche, geste: geste_, pas, courant, fond, sol, roche, pieces, corps, haut, plein, ecran, vise, pub, vm, act, objetDe, volleyRecu, arrive, enSaut, niveau, Z };
 }

@@ -19,7 +19,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /* ── LA SURFACE ───────────────────────────────────────────────────────────── */
 function Bassin(id, x, y, w, h, dedans) {
-  const nx = Math.round(w * N) + 2, ny = Math.round(h * N) + 2, S = { id, x, y, w, h, nx, ny, a: new Float32Array(nx * ny), v: new Float32Array(nx * ny), m: new Uint8Array(nx * ny), px: new Uint8Array(nx * ny * 4), reste: 0, vif: 0 };
+  const nx = Math.round(w * N) + 2, ny = Math.round(h * N) + 2, S = { id, x, y, w, h, nx, ny, a: new Float32Array(nx * ny), v: new Float32Array(nx * ny), f: new Float32Array(nx * ny), m: new Uint8Array(nx * ny), px: new Uint8Array(nx * ny * 4), reste: 0, vif: 0 };
   for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) S.m[j * nx + i] = dedans(x + (i - 0.5) / N, y + (j - 0.5) / N) ? 1 : 0;
   // les lignes d'eau : une rangée qui freine (l'onde y perd le quart de son élan à chaque pas)
   if (id === "bassin") for (const c of B.CORDES) { const j = Math.round((c - y) * N + 0.5); for (let i = 1; i < nx - 1; i++) S.m[j * nx + i] = 2; }
@@ -35,14 +35,21 @@ export function pousser(L, x, y, k, r = 0.5) {
   for (const S of L) { if (x < S.x - 0.5 || x > S.x + S.w + 0.5 || y < S.y - 0.5 || y > S.y + S.h + 0.5) continue; const ci = (x - S.x) * N + 0.5, cj = (y - S.y) * N + 0.5, q = r * N; S.vif = 6;
     for (let j = Math.max(1, Math.floor(cj - q)); j <= Math.min(S.ny - 2, Math.ceil(cj + q)); j++) for (let i = Math.max(1, Math.floor(ci - q)); i <= Math.min(S.nx - 2, Math.ceil(ci + q)); i++) { const o = j * S.nx + i, d = Math.hypot(i - ci, j - cj) / q; if (S.m[o] && d < 1) S.v[o] += k * (1 - d * d) * (1 - d * d); } }
 }
+/* 2026-12-24 (Guillaume : « l'onde autour des nageurs est trop cheap, l'écume et les projections doivent être plus jolies ») — L'ÉCUME EST DANS LA SURFACE. Chaque case porte une
+   densité (0 à 2) que les mains, les pieds et les gerbes chargent, et qui s'étale et retombe en une seconde et demie. Le dessin (la carte graphique) en fait de la mousse : pleine
+   d'abord, puis trouée de bulles, puis une dentelle, puis rien. Avant : six petits carrés blancs au hasard. */
+export function mousser(L, x, y, k, r = 0.4) {
+  for (const S of L) { if (x < S.x || x > S.x + S.w || y < S.y || y > S.y + S.h) continue; const ci = (x - S.x) * N + 0.5, cj = (y - S.y) * N + 0.5, q = Math.max(1.15, r * N); S.vif = 6;
+    for (let j = Math.max(1, Math.floor(cj - q)); j <= Math.min(S.ny - 2, Math.ceil(cj + q)); j++) for (let i = Math.max(1, Math.floor(ci - q)); i <= Math.min(S.nx - 2, Math.ceil(ci + q)); i++) { const o = j * S.nx + i, d = Math.hypot(i - ci, j - cj) / q; if (S.m[o] && d < 1) S.f[o] = Math.min(2, S.f[o] + k * (1 - d * d)); } }
+}
 /* Un pas de temps, au pas fixe : 1/60 s. L'onde avance d'environ 3,4 cases par seconde : l'allure d'une vraie vague de bassin vue de haut. */
 const PAS = 1 / 60, C2 = 0.052, PERTE = 0.9925;
 export function avancer(L, dt, vue) {
   for (const S of L) {
     const loin = vue && (S.x + S.w < vue.x0 - 6 || S.x > vue.x1 + 6 || S.y + S.h < vue.y0 - 6 || S.y > vue.y1 + 6); if (loin || S.vif <= 0) { S.reste = 0; continue; }   // un bassin qu'on ne voit pas, ou que rien n'a touché depuis six secondes, dort
-    S.vif -= dt; S.reste = Math.min(S.reste + dt, 3 * PAS); const { nx, ny, a, v, m } = S;
+    S.vif -= dt; S.reste = Math.min(S.reste + dt, 3 * PAS); const { nx, ny, a, v, f, m } = S;
     while (S.reste >= PAS) { S.reste -= PAS;
-      for (let j = 1; j < ny - 1; j++) for (let i = 1, o = j * nx + 1; i < nx - 1; i++, o++) { if (!m[o]) continue; const h = a[o], g = m[o - 1] ? a[o - 1] : h, d = m[o + 1] ? a[o + 1] : h, u = m[o - nx] ? a[o - nx] : h, b = m[o + nx] ? a[o + nx] : h; v[o] += (g + d + u + b - 4 * h) * C2 * 4; v[o] *= m[o] === 2 ? 0.80 : PERTE; }
+      for (let j = 1; j < ny - 1; j++) for (let i = 1, o = j * nx + 1; i < nx - 1; i++, o++) { if (!m[o]) continue; const h = a[o], g = m[o - 1] ? a[o - 1] : h, d = m[o + 1] ? a[o + 1] : h, u = m[o - nx] ? a[o - nx] : h, b = m[o + nx] ? a[o + nx] : h; v[o] += (g + d + u + b - 4 * h) * C2 * 4; v[o] *= m[o] === 2 ? 0.80 : PERTE; if (f[o] > 0.004) { const q = (f[o - 1] + f[o + 1] + f[o - nx] + f[o + nx]) * 0.25; f[o] = (f[o] + (q - f[o]) * 0.035) * 0.9865; } else if (f[o]) f[o] = 0; }
       /* 2026-12-24 — L'EAU GARDE SON VOLUME : une poussée est toujours du même signe, et rien ne ramenait le niveau ; après une arrivée de toboggan, le lagon entier
          montait et blanchissait pour vingt secondes. On retire à chaque pas ce que le bassin a pris ou perdu en moyenne. */
       let sa = 0, sv = 0, n = 0; for (let o = 0; o < a.length; o++) if (m[o]) { a[o] = (a[o] + v[o]) * 0.9992; sa += a[o]; sv += v[o]; n++; }
@@ -61,18 +68,23 @@ export function hauteur(L, x, y, now) {
    dans les images de Blender. */
 const VS = "attribute vec2 p;varying vec2 q;void main(){q=p*.5+.5;gl_Position=vec4(p.x,-p.y,0.,1.);}";
 const FS = `precision highp float;
-varying vec2 q;uniform vec2 org,dim,boite0,boite1,grille;uniform float t,nuit,soleil,prof,genre,mur,pluie;uniform sampler2D jour,noir,onde;
+varying vec2 q;uniform vec2 org,dim,boite0,boite1,grille;uniform float t,nuit,soleil,prof,genre,mur,pluie,ech,amp;uniform sampler2D jour,noir,onde;
 float H(vec2 u){vec4 c=texture2D(onde,u);return (c.r-0.50196)*2.+(c.g)*2./255.;}
 float houle(vec2 w){return .10*sin(t*.59+w.x*.55+w.y*.31)+.07*sin(t*.80-w.x*.34+w.y*.72)+.035*sin(t*1.15+w.x*1.7-w.y*1.1)+.022*sin(t*1.6-w.x*2.6-w.y*2.1);}
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // les caustiques : la somme de trois plis lents ; là où ils se resserrent, la lumière se concentre
 float caus(vec2 w){vec2 p=mod(w*1.55,6.28318)-250.;vec2 i=p;float c=1.;float T=t*.36;for(int n=0;n<4;n++){float u=T*(1.-(3.1/float(n+1)));i=p+vec2(cos(u-i.x)+sin(u+i.y),sin(u-i.y)+cos(u+i.x));c+=1./length(vec2(p.x/(sin(i.x+u)/.0052),p.y/(cos(i.y+u)/.0052)));}c/=4.;c=1.17-pow(c,1.4);return clamp(pow(abs(c),6.)*1.15,0.,1.);}
+// la mousse : la distance aux bords de cellules qui bougent. 0 sur un bord (la dernière dentelle), grand au coeur d'une bulle (le premier trou).
+float bulle(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),z=mod(i+o,vec2(71.,89.));vec2 c=o+.5+.40*sin(t*.8+6.2831*vec2(h2(z),h2(z.yx+17.)))-f;float d=dot(c,c);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}
+float mousse(vec2 w,float fo){return fo-(.07+.62*smoothstep(.04,.55,bulle(w*vec2(3.1,4.1)))+.34*smoothstep(.05,.6,bulle(w*vec2(7.3,9.1)+3.7)));}
 void main(){
   vec2 w=org+floor(q*dim*32.)/32.+1./64.;                       // la case du monde, au demi-pixel d'art
   if(w.x<boite0.x||w.y<boite0.y||w.x>boite1.x||w.y>boite1.y)discard;
   vec2 d=boite1-boite0,g=((w-boite0)*${N}.+1.)/grille,e=1./grille;
   float c=H(g),gx=H(g+vec2(e.x,0.))-H(g-vec2(e.x,0.)),gy=H(g+vec2(0.,e.y))-H(g-vec2(0.,e.y));
-  float s0=houle(w);vec2 n=vec2(gx,gy)*1.5+vec2(houle(w+vec2(.12,0.))-s0,houle(w+vec2(0.,.12))-s0)*5.;
+  // ech : la finesse du dessin, amp : sa force. Un étang et une crique vus de haut ont des rides, pas les grands plis d'un bassin de 50 m.
+  vec2 W=w*ech;float s0=houle(W);vec2 n=vec2(gx,gy)*1.5*mix(1.,amp,.6)+vec2(houle(W+vec2(.12,0.))-s0,houle(W+vec2(0.,.12))-s0)*5.*amp;
+  if(genre>3.5)n+=vec2(sin(w.x*7.+w.y*3.+t*.9)+sin(w.x*4.3-w.y*8.-t*.7),cos(w.y*9.-w.x*2.+t*.8))*.012;
   if(genre>.5&&genre<1.5){float b=t*3.;n+=vec2(sin(w.x*9.+b)+sin(w.y*13.-b*1.3),cos(w.y*11.+b*1.1))*.10;}          // le bain bouillonnant
   if(pluie>0.){vec2 z=floor(w*1.6);float r=h2(z+floor(t*1.3+h2(z)*9.));float a=fract(t*1.3+h2(z)*9.);vec2 o=fract(w*1.6)-vec2(.3+.4*r,.3+.4*h2(z+3.));float l=length(o*vec2(1.,1.7));n+=normalize(o+1e-4)*sin((l-a*.45)*42.)*exp(-l*5.)*(1.-a)*.35*pluie*step(r,.55);}
   // le fond, vu à travers : la pente de la surface dévie le regard, d'autant plus que c'est profond
@@ -83,9 +95,9 @@ void main(){
   vec3 k=mix(A.rgb,Z.rgb,nuit);
   // l'eau absorbe le rouge : plus c'est profond, plus c'est bleu ; et le fond gagne du contraste
   vec3 abs0=genre>3.5?vec3(.58,.88,.74):genre>2.5?vec3(.44,.58,.98):genre>1.5?vec3(.62,.97,.96):genre>.5?vec3(.80,.99,.98):vec3(.52,.87,.94);k=pow(k,vec3(1.18,1.10,1.06))*mix(vec3(1.),abs0,clamp(.45+prof*.5,0.,1.));
-  float pf=clamp(prof,0.,2.4),lum=mix(.62+.38*soleil,.55,nuit),ca=caus(f+n*.8)+.45*caus(f*.63+7.3);
-  ca=floor(clamp(ca,0.,1.)*4.+.35)/4.;                             // quatre paliers francs : la peinture du reste du jeu
-  k+=mix(vec3(.80,1.,.90),vec3(.35,1.,.92),nuit)*ca*(genre>2.5?.12:pf>2.?.16:.34)*lum;
+  float pf=clamp(prof,0.,2.4),lum=mix(.62+.38*soleil,.55,nuit),ca=caus((f+n*.8)*ech)+.45*caus(f*ech*.63+7.3);
+  float pal=ech>1.2?7.:4.;ca=floor(clamp(ca,0.,1.)*pal+.35)/pal;                             // quatre paliers francs : la peinture du reste du jeu
+  k+=mix(vec3(.80,1.,.90),vec3(.35,1.,.92),nuit)*ca*(genre>2.5?.10:ech>1.2?.26:pf>2.?.16:.34)*lum;
   k*=1.-.10*clamp(-c*1.6,0.,1.);
   // le reflet des baies (le jour) et des globes (la nuit), étiré vers nous, défait par les vagues
   if(mur>.5){float y=w.y-boite0.y;vec2 m=w+vec2(n.x*(1.2+y*.42)+sin(w.y*5.5+t*.85)*.05*y*.35,0.);float col=fract((m.x-1.7)/4.8)*4.8;
@@ -93,13 +105,22 @@ void main(){
     float glb=smoothstep(.34,.05,abs(fract((m.x-1.25+2.4)/4.8)*4.8-2.4));
     float casse=step(.16,h2(vec2(floor(w.x*.8),floor(w.y*16.+n.y*9.)))+.55*smoothstep(4.,0.,y));
     k=mix(k,mix(vec3(.90,1.,.99),vec3(1.,.78,.44),nuit),mix(vitre*v*(.30*(.35+.65*soleil)),glb*.62,nuit)*casse*exp(-y*mix(.34,.30,nuit)));}
+  // l'étang : les palmes et la verrière s'y reflètent, défaites par les rides ; et de tout petits éclats
+  if(genre>3.5){vec2 m=w+n*2.2;float fe=sin(m.x*1.7+sin(m.y*1.1)*1.9)*sin(m.y*1.5+m.x*.5+1.)+.35*sin(m.x*6.1+m.y*4.7)*sin(m.y*5.3-m.x*2.);
+    k=mix(k,mix(vec3(.09,.25,.17),vec3(.03,.10,.13),nuit),.42*smoothstep(.12,.62,fe));k+=mix(vec3(.62,.80,.78),vec3(.16,.30,.42),nuit)*.16*smoothstep(.40,.78,-fe);
+    float gr=h2(mod(floor(w*16.),vec2(71.,89.))/7.+floor(mod(t*1.6,23.)));k+=vec3(.85,1.,.92)*step(.9975,gr)*.38*mix(1.,.4,nuit);}
   // l'éclat du soleil et le blanc des crêtes
   float cr=n.x*.55-n.y*.85;k+=vec3(1.,.99,.92)*step(.46,cr)*(.30+.35*soleil)*(1.-.45*nuit);k+=vec3(.55,.95,1.)*step(.24,cr)*.10;k-=vec3(.05,.03,.01)*step(.26,-cr);
-  k=mix(k,vec3(.93,1.,.99),smoothstep(.62,1.25,c)*.55);
+  k=mix(k,vec3(.93,1.,.99),smoothstep(.62,1.25,c)*.55*amp);
+  // l'écume : son ombre sur l'eau, son bord bleuté, son blanc
+  float fo=texture2D(onde,g).b*2.;if(fo>.05){vec2 z=w+n*.9;float m0=mousse(z,fo),m1=mousse(z-vec2(0.,.085),texture2D(onde,g-vec2(0.,.085*${N}.)*e).b*2.);
+    if(m0>0.)k=mix(mix(k,vec3(.80,.97,.97),.72),vec3(.97,1.,.99),step(.13,m0))*mix(vec3(1.),vec3(.62,.80,.90),nuit*.8);else if(m1>.05)k*=.86;}
   // l'ourlet clair le long des murs
   k+=vec3(.55,.85,.85)*step(bord+.05*sin(w.x*3.+w.y*4.+t*1.2),.09)*.30;
   gl_FragColor=vec4(clamp(k,0.,1.),1.);}`;
 
+/* 2026-12-24 (Guillaume : « l'eau de la greenhouse est trop grosse ») — [finesse, force] : tous les bassins partageaient l'échelle du grand. */
+const FIN = { crique: [1.8, 0.55], etang: [2.6, 0.22] };
 const MURS = { bassin: 1, fosse: 1 }, GENRE = { jacuzzi: 1, lagon: 2, etoiles: 3, crique: 2, etang: 4 }, PROF = { bassin: 1.1, fosse: 2.4, froid: 1.0, lagon: 0.8, jacuzzi: 0.6, etoiles: 1.0, pont: 1.1, crique: 0.9, etang: 0.7 }, RECTS = { bassin: 1, fosse: 1, froid: 1 };
 let G = null;                                                          // un seul contexte par page : il survit à la sortie des bains
 function ouvrir() {
@@ -108,7 +129,7 @@ function ouvrir() {
     const c = document.createElement("canvas"), gl = c.getContext("webgl", { alpha: true, antialias: false, depth: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" }); if (!gl) return G;
     const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; for (const n of ["org", "dim", "boite0", "boite1", "grille", "t", "nuit", "soleil", "prof", "genre", "mur", "pluie", "jour", "noir", "onde"]) U[n] = gl.getUniformLocation(p, n); gl.useProgram(p); gl.uniform1i(U.jour, 0); gl.uniform1i(U.noir, 1); gl.uniform1i(U.onde, 2);
+    const U = {}; for (const n of ["org", "dim", "boite0", "boite1", "grille", "t", "nuit", "soleil", "prof", "genre", "mur", "pluie", "ech", "amp", "jour", "noir", "onde"]) U[n] = gl.getUniformLocation(p, n); gl.useProgram(p); gl.uniform1i(U.jour, 0); gl.uniform1i(U.noir, 1); gl.uniform1i(U.onde, 2);
     c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); G = false; });   // l'eau d'avant prend la suite, sans un mot
     G = { c, gl, U, tex: new Map() };
   } catch (e) { console.warn("[BAINS] eau sans WebGL :", e && e.message); G = false; }
@@ -131,9 +152,9 @@ export function peindre(ctx, L, now, vue, o) {
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
   gl.uniform2f(U.org, x0, y0); gl.uniform2f(U.dim, w / 32, h / 32); gl.uniform1f(U.t, (now / 1000) % 3600); gl.uniform1f(U.nuit, o.nuit); gl.uniform1f(U.soleil, o.soleil); gl.uniform1f(U.pluie, o.pluie || 0);
   for (const [S, X] of T0) {
-    const a = S.a, p = S.px; for (let i = 0, k = 0; i < a.length; i++, k += 4) { const v = clamp((a[i] * 0.5 + 0.50196) * 255, 0, 254.999), e = v | 0; p[k] = e; p[k + 1] = (v - e) * 255; p[k + 3] = 255; }
+    const a = S.a, p = S.px; for (let i = 0, k = 0; i < a.length; i++, k += 4) { const v = clamp((a[i] * 0.5 + 0.50196) * 255, 0, 254.999), e = v | 0; p[k] = e; p[k + 1] = (v - e) * 255; p[k + 2] = Math.min(255, S.f[i] * 127.5); p[k + 3] = 255; }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, X[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, X[1]); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, X.onde); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S.nx, S.ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, p);
-    gl.uniform2f(U.boite0, S.x, S.y); gl.uniform2f(U.boite1, S.x + S.w, S.y + S.h); gl.uniform2f(U.grille, S.nx, S.ny); gl.uniform1f(U.prof, PROF[S.id]); gl.uniform1f(U.genre, GENRE[S.id] || 0); gl.uniform1f(U.mur, MURS[S.id] || 0);
+    gl.uniform2f(U.boite0, S.x, S.y); gl.uniform2f(U.boite1, S.x + S.w, S.y + S.h); gl.uniform2f(U.grille, S.nx, S.ny); gl.uniform1f(U.prof, PROF[S.id]); gl.uniform1f(U.genre, GENRE[S.id] || 0); gl.uniform1f(U.mur, MURS[S.id] || 0); gl.uniform1f(U.ech, FIN[S.id] ? FIN[S.id][0] : 1); gl.uniform1f(U.amp, FIN[S.id] ? FIN[S.id][1] : 1);
     const sx = clamp(Math.floor((S.x - x0) * 32), 0, w), sy = clamp(Math.floor((S.y - y0) * 32), 0, h), ex = clamp(Math.ceil((S.x + S.w - x0) * 32), 0, w), ey = clamp(Math.ceil((S.y + S.h - y0) * 32), 0, h); gl.scissor(sx, h - ey, Math.max(0, ex - sx), Math.max(0, ey - sy)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   gl.disable(gl.SCISSOR_TEST); const s = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(c, x0 * T, y0 * T, w / 2, h / 2); ctx.imageSmoothingEnabled = s; return true;

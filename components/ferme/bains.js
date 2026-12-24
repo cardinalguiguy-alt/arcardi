@@ -33,12 +33,17 @@ export const CHAISE = { x: 59.4, y: 20.0, w: 1.2, h: 1.0, z: 2.2 };             
 /* Les plongeoirs, vers l'ouest : `y` leur rangée, `ech` l'échelle (au pied de laquelle on appuie, face au nord), `base` où l'on arrive en haut, `bout`
    d'où l'on part, `z` la hauteur, `d` ce que la hauteur vaut aux juges. `large` : la profondeur de la planche. */
 export const PLONGEOIRS = [
-  { id: 0, nom: "1", y: 28.2, ech: 84.4, base: 83.6, bout: 78.6, z: 0.9, d: 0.35, large: 0.8 },
-  { id: 1, nom: "3", y: 24.6, ech: 84.8, base: 84.0, bout: 78.4, z: 2.6, d: 1.0, large: 1.0 },
-  { id: 2, nom: "5", y: 20.6, ech: 85.4, base: 84.6, bout: 78.1, z: 4.4, d: 1.8, large: 2.0 },
-  { id: 3, nom: "10", y: 15.4, ech: 86.0, base: 85.2, bout: 77.7, z: 7.6, d: 2.6, large: 2.4 },
+  { id: 0, nom: "1", y: 28.2, ech: 84.4, base: 83.6, bout: 78.6, z: 0.9, d: 0.2, large: 0.8, souple: 1 },
+  { id: 1, nom: "3", y: 24.6, ech: 84.8, base: 84.0, bout: 78.4, z: 2.6, d: 0.6, large: 1.0, souple: 1 },
+  { id: 2, nom: "5", y: 20.6, ech: 85.4, base: 84.6, bout: 78.1, z: 4.4, d: 1.0, large: 2.0 },
+  { id: 3, nom: "10", y: 15.4, ech: 86.0, base: 85.2, bout: 77.7, z: 7.6, d: 1.2, large: 2.4 },
 ];
-export const TOBO = { x: 80.6, y: 41.3, haut: [87.4, 40.2], z: 5.0, sortie: [84.0, 45.2] };    // le pied des marches, le départ, l'arrivée dans le lagon
+/* Le pied des marches, le départ, l'arrivée dans le lagon. 2026-12-24 (Guillaume : « le début doit s'orienter vers le haut, pour évoquer que le parcours sera long ») — `haute` : le tube quitte
+   la plateforme, vire et grimpe le long du mur de l'est avant de sortir par la façade ; `basse` : il en revient et rend au lagon. [x, y, hauteur] ; Blender (`tuyau`, tools/blender/bains.py)
+   les modèle, le jeu y fait courir l'eau. */
+export const TOBO = { x: 80.6, y: 41.3, haut: [87.4, 40.2], z: 5.0, sortie: [84.0, 45.2], haute: [[88.6, 40.2, 5.86], [90.2, 40.1, 5.92], [91.5, 38.9, 6.15], [91.9, 36.2, 6.75], [91.3, 32.4, 7.6], [91.7, 28.6, 8.5], [92.6, 26.6, 8.95], [95.6, 25.4, 9.3]], basse: [[95.4, 43.0, 4.5], [91.8, 43.8, 3.5], [88.2, 44.9, 1.45], [84.7, 45.2, 0.82]] };
+export const PANNEAU = { x: 85.62, y: 41.9, w: 5.2, h: 2.75, z: 1.55 };   // sous la plateforme : le plan du parcours (`BA.panneau`)
+export const ESTRADE = 0.25;                                            // le caillebotis derrière chaque comptoir : on voit le buste de qui le tient, pas seulement ses cheveux
 export const PLOTS = Array.from({ length: LIGNES }, (_, k) => ({ x: BASSIN.x - 0.6, y: BASSIN.y + (k + 0.5) * BASSIN.h / LIGNES, z: 0.55 }));
 export const PALMIERS = [[49.0, 53.4, 4.4], [92.0, 53.2, 5.2], [77.2, 45.9, 4.6], [70.0, 38.6, 4.8], [18.6, 53.4, 3.4], [46.0, 53.4, 3.4], [3.0, 9.0, 4.4], [64.6, 9.0, 4.2], [91.6, 9.2, 4.6], [3.0, 34.4, 3.6], [57.6, 34.2, 3.6], [27.2, 38.0, 3.4], [91.8, 48.6, 4.4], [2.2, 53.2, 3.2]];
 export const TRANSATS = [[9, 32.9], [12.6, 32.9], [16.2, 32.9], [19.8, 32.9], [23.4, 32.9], [38.4, 32.9], [42, 32.9], [45.6, 32.9], [49.2, 32.9], [66, 32.9], [69.6, 32.9], [73.2, 32.9], [76.8, 32.9], [6.6, 52.4], [10.2, 52.4], [87.6, 51.4], [87.6, 49.4]];
@@ -113,6 +118,12 @@ export function enfonce(x, y) {
 }
 export const pediluve = (x, y) => dansR(PEDILUVE, x, y);
 export const PROFOND = { bassin: true, fosse: true, pont: true };
+/* 2026-12-24 — LE RECUL DE LA CAMÉRA, PAR LIEU (Guillaume : « le niveau de zoom est trop resserré, peut-être l'adapter selon les zones du complexe, pour le rendre plus
+   impressionnant »). En cases à voir d'un bord à l'autre : la grande salle se découvre en entier, le sauna reste une petite pièce. On en tire un cran ENTIER, le plus grand
+   qui montre au moins ça : à un cran fractionnaire, les pixels du dessin seraient inégaux. Jamais sous 2 (sur un téléphone, on ne se verrait plus). */
+export const CADRAGE = { nef: 46, lagon: 44, hall: 34, thermes: 26, sauna: 20, hammam: 20, massages: 26, salon: 34, etoiles: 30, toit: 46, serre: 46, plage: 46, grotte: 24 };
+// `lignes` (la gym) : on s'approche tant que ces lignes-là tiennent en hauteur, pour lire les gestes.
+export function cranA(w, h, x, y, lignes = 0) { if (lignes) return Math.max(2, Math.min(w >= 2400 ? 5 : 4, Math.floor(Math.min(w / (16 * 24), h / (16 * lignes))))); const c = CADRAGE[salleA(x, y)] || 34; return Math.max(2, Math.min(w >= 2400 ? 4 : 3, Math.floor(Math.min(w / (16 * c), h / (16 * c * 0.50))))); }
 export function salleA(x, y) { return y > 90 ? ET.salleA(x, y) : y < CLOISON.y ? "nef" : x < REFENDS[0].x + EP / 2 ? (dansR(SAUNA, x, y) ? "sauna" : dansR(HAMMAM, x, y) ? "hammam" : "thermes") : x < REFENDS[1].x + EP / 2 ? "hall" : "lagon"; }
 
 /* ── LE HALL, SEUL ENDROIT OÙ L'ON EST HABILLÉ (lot 2) ────────────────────
@@ -160,7 +171,13 @@ export function plein(x, y, V = TOUT, nu = true) {
   }
   for (const R of PLEINS) if (dansR(R, x, y, 0.05)) return true;
   for (const [px, py, r] of RONDS) if (Math.hypot(x - px, (y - py) * 1.3) < r) return true;
-  return dansE(ILE, x, y, 0.7);
+  return dansE(ILE, x, y, 0.7) || tuyauA(x, y);
+}
+/* 2026-12-24 — LE BAS DU TOBOGGAN EST PLEIN (capture de Guillaume : on s'y promenait, debout sur le tube). Là où il touche presque le sol, on le contourne ; à l'est, il est assez haut
+   pour qu'on passe dessous. Le dessous de la plateforme est fermé par son panneau. */
+export function tuyauA(x, y) {
+  if (x > 85.2 && x < 91.6 && y > 37.7 && y < 42.0) return true; const P = TOBO.basse; if (x < TOBO.sortie[0] - 0.2 || x > 95) return false;
+  for (let i = P.length - 1; i > 0; i--) { const a = P[i], b = P[i - 1]; if (x > b[0]) continue; const u = Math.max(0, (x - a[0]) / (b[0] - a[0])), z = a[2] + (b[2] - a[2]) * u; return z < 2.45 && Math.abs(y - a[1] - (b[1] - a[1]) * u) < 0.95; } return false;
 }
 /* La hauteur du sol : les plots de départ. */
 export const plotPres = (x, y) => PLOTS.findIndex((p) => Math.abs(p.x - x) < 1.1 && Math.abs(p.y - y) < BASSIN.h / LIGNES / 2);
@@ -175,16 +192,21 @@ export const caissePres = (x, y) => x > COMPTOIR.x - 0.4 && x < COMPTOIR.x + COM
 /* Où aller, quand on demande son chemin à l'hôtesse : le point qu'une flèche au sol vous montre. */
 export const LIEUX = { bassin: [32, 31.4], plongeoirs: [85.4, 23.0], tobo: [80.6, 41.6], lagon: [63.5, 41.0], thermes: [8.6, 44.0], cabines: [42, 39.6], casiers: [42, 43.9], boutique: [42, 50.3], sortie: [32.5, 53.0], ascenseur: [21.3, 38.8], serre: [60.2, 8.9], massages: [21.3, 38.8], etoiles: [21.3, 38.8], toit: [21.3, 38.8] };
 /* Par où passer : un parcours en largeur sur les cases, puis on tend le fil (les coudes inutiles tombent). `nu` : en maillot. Rend une liste de points, ou []. */
+const PAS_C = [0.25, 0.5, 0.75];
 export function cheminVers(x, y, bx, by, nu = true) {
   const n0 = niveauA(y), Y0 = n0.y0, w = n0.W, h = n0.H, lib = new Uint8Array(w * h), prev = new Int32Array(w * h).fill(-1), k = (i, j) => j * w + i; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lib[k(i, j)] = plein(i + 0.5, Y0 + j + 0.5, TOUT, nu) ? 0 : eauA(i + 0.5, Y0 + j + 0.5) ? 2 : 1;
   const pres = (px, py) => { let m = -1, d = 9; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (lib[k(i, j)]) { const q = Math.hypot(i + 0.5 - px, Y0 + j + 0.5 - py); if (q < d) { d = q; m = k(i, j); } } return m; }, a = pres(x, y), b = pres(bx, by); if (a < 0 || b < 0) return [];
-  const F = [a]; prev[a] = a; for (let q = 0; q < F.length && prev[b] < 0; q++) { const c = F[q], i = c % w, j = (c - i) / w; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const e = k(i + di, j + dj); if (i + di < 0 || i + di >= w || j + dj < 0 || j + dj >= h || prev[e] >= 0 || lib[e] !== 1 && e !== b && lib[c] !== 2) continue; if (!lib[e] || plein(i + 0.5 + di / 2, Y0 + j + 0.5 + dj / 2, TOUT, nu)) continue; prev[e] = c; F.push(e);   /* ⚠️ le milieu aussi : la cloison est plus mince qu'une case */ } }
+  const F = [a]; prev[a] = a; for (let q = 0; q < F.length && prev[b] < 0; q++) { const c = F[q], i = c % w, j = (c - i) / w; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const e = k(i + di, j + dj); if (i + di < 0 || i + di >= w || j + dj < 0 || j + dj >= h || prev[e] >= 0 || lib[e] !== 1 && e !== b && lib[c] !== 2) continue; if (!lib[e] || PAS_C.some((u) => plein(i + 0.5 + di * u, Y0 + j + 0.5 + dj * u, TOUT, nu))) continue; prev[e] = c; F.push(e);   /* ⚠️ entre les deux cases aussi, et pas qu'au milieu : la rambarde du pont (0,3 case) passait à côté, le chemin la traversait et l'on restait collé (2026-12-24) */ } }
   if (prev[b] < 0) return []; const P = []; for (let c = b; ; c = prev[c]) { P.push([c % w + 0.5, Y0 + Math.floor(c / w) + 0.5]); if (c === a) break; } P.reverse(); P[0] = [x, y]; P[P.length - 1] = [bx, by];
   const droit = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(d / 0.15); for (let i = 1; i < m; i++) { const u = i / m, X = p[0] + (q[0] - p[0]) * u, Yy = p[1] + (q[1] - p[1]) * u; if (plein(X, Yy, TOUT, nu) || eauA(X, Yy)) return false; } return true; };
   const R = [P[0]]; for (let i = 0; i < P.length - 1;) { let j = Math.min(P.length - 1, i + 40); while (j > i + 1 && !droit(P[i], P[j])) j--; R.push(P[j]); i = j; } return R;
 }
 /* Les portes vers les autres niveaux. */
 export const serrePres = (x, y) => x > SERRE.x0 + 0.1 && x < SERRE.x1 - 0.1 && y < MUR + 1.9;
+/* Le trajet d'un niveau à l'autre, en secondes : `TR` l'ascenseur (les portes s'ouvrent, on entre, elles se ferment, noir, on change d'étage, elles s'ouvrent, on
+   sort), `TP` la porte de verre de la serre ; et de part et d'autre de cette porte. */
+export const TR = { entre: 0.45, dedans: 1.0, clos: 1.45, noir: 1.55, bascule: 2.25, ouvre: 2.6, sort: 3.0, dehors: 3.6, fin: 3.7 }, TP = { entre: 0, bascule: 0.75, fin: 1.35 };
+export const PORTES = { rdc: { avant: [60.2, 8.2], fond: [60.2, 7.55] }, serre: { avant: [34, ET.Y3 + 43.0], fond: [34, ET.Y3 + 44.5] } };
 export const ARRETS = { rdc: { seuil: [21.3, 37.95], devant: [21.3, 39.3] }, ...ET.ARRETS };
 export const PASSAGES = () => ({ ...ET.PASSAGES2(), W, H, MUR, BASSIN, LIGNES, FOSSE, LAGON, ILE, JACUZZI, FROID, PEDILUVE, CLOISON, REFENDS, EP, SAUNA, HAMMAM, PORTE, COMPTOIR, CABINES, CASIERS, BOUTIQUE, ASCENSEUR, CHAISE, PLONGEOIRS, TOBO, PLOTS, PALMIERS, TRANSATS, BANCS, FANIONS, TABLEAU, HORLOGE, SERRE, BAIE, BAIES, SCENE, PODIUM, PORTIQUE, PIERRES, SEAU });
 
@@ -234,21 +256,41 @@ export const chrono = (s) => { const m = Math.floor(s / 60), r = s - m * 60; ret
 export const dureeEchelle = (p) => 0.5 + p.z * 0.62;
 /* Le chemin du toboggan : au pied, l'escalier, la plateforme. `t` en secondes ; rend { x, y, z, fin }. */
 export function escalierTobo(t) { const [hx, hy] = TOBO.haut, k = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), u = k(0, 0.35), v = k(0.35, 2.75), w = k(2.75, 3.35); return { x: TOBO.x + 0.3 * u + 4.3 * v + (hx + 0.7 - 85.2) * w, y: TOBO.y + (hy - TOBO.y) * u, z: TOBO.z * v, fin: t >= 3.35 }; }
-export const PLONGEON = { g: 10.5, saut: 3.6, vite: 2.55, lent: 0.22, elan: 0.18 };
-export function departPlongeon(p) { return { p, t: 0, a: 0, z: p.z, vz: PLONGEON.saut, x: p.bout, y: p.y, tenu: false, tours: 0, fin: 0, note: null }; }
+export const PLONGEON = { g: 10.5, saut: 3.6, vite: 2.55, lent: 0.22, elan: 0.18, droit: 0.32, marge: 0.15 };
+/* 2026-12-24 (Guillaume : « rendre les plongeons plus faciles et permettre aux petits plongeoirs de rebondir. Sauter en rythme permettrait donc de prendre de la hauteur. + arcade »)
+   · PLUS FACILE : dès qu'on lâche, le corps s'ouvre et va de lui-même vers le demi-tour le plus proche (`droit`, en tours par seconde), et l'eau pardonne un petit écart (`marge`). Le jeu
+     n'est plus de viser le centième, c'est d'oser un demi-tour de plus. Mesuré avec un joueur qui rate son geste d'un dixième de seconde : aux 3 mètres, un plongeon sur deux était
+     sous 5 sur 10 ; un sur sept maintenant. La note demande en échange plus de demi-tours.
+   · LE REBOND (planches de 1 et 3 mètres, `souple`) : la planche plie, renvoie ; un appui au moment où elle plie fait gagner un cran, quatre au plus ; à côté, on en perd un. Garder appuyé
+     pendant qu'elle plie : on part. Un seul bouton, donc le même geste au doigt. ⚠️ Un appui trop tôt compte comme raté : marteler ne monte pas. */
+export const REBOND = { plie: 0.20, juste: 0.085, bon: 0.19, max: 4, tenir: 0.17, cran: 0.8, note: 0.3, v: [2.5, 3.4, 4.3, 5.1, 5.8] };
+/* `c` : où en est la planche qui plie (0 à 1), ou −1 en l'air ; `z` : la hauteur au-dessus d'elle, négative quand elle plie ; `appui` : l'instant du dernier appui. */
+export function departRebond(p, n = 0) { return { p, n, t: 0, c: 0, z: 0, vz: 0, t0: 0, appui: -9, tenuT: -1, tomb: 0, tot: false, sans: 0, bonds: 0, eu: null }; }
+export const appuiRebond = (s) => { if (s.c < 0 && s.t < s.tomb + 0.05 - REBOND.bon) s.tot = true; s.appui = s.t; };   // `tomb` : quand on retombera sur la planche
+/* Rend « bond » (reparti plus haut), « juste » (pile), « rate », « mou » (sans appui), « plonge », « repos » (la planche s'est tue), ou null. */
+export function pasRebond(s, dt, tenu) {
+  s.t += dt; s.tenuT = tenu ? (s.tenuT < 0 ? s.t : s.tenuT) : -1;
+  if (s.c < 0) { s.vz -= PLONGEON.g * dt; s.z += s.vz * dt; if (s.z <= 0 && s.vz < 0) { s.c = 0; s.z = 0; s.t0 = s.t; } return null; }
+  s.c = Math.min(1, s.c + dt / REBOND.plie); s.z = -(0.10 + 0.075 * s.n) * Math.sin(s.c * Math.PI); if (s.c < 1) return null;
+  if (s.tenuT >= 0 && s.t - s.tenuT >= REBOND.tenir) return "plonge";
+  const e = Math.abs(s.appui - s.t0 - 0.05), v = s.tot ? "rate" : e <= REBOND.juste ? "juste" : e <= REBOND.bon ? "bond" : s.appui > s.t0 - 0.5 ? "rate" : "mou";
+  if (v === "juste" || v === "bond") { s.n = Math.min(REBOND.max, s.n + 1); s.sans = 0; } else { s.n = Math.max(0, s.n - 1); s.sans++; if (s.sans > 3 || (s.sans > 1 && !s.n)) return "repos"; }
+  s.bonds++; s.tot = false; s.c = -1; s.z = 0; s.vz = REBOND.v[s.n]; s.tomb = s.t + 2 * s.vz / PLONGEON.g; s.eu = v; return v;
+}
+export function departPlongeon(p, n = 0) { return { p, n, t: 0, a: 0, z: p.z, vz: PLONGEON.saut + n * REBOND.cran, x: p.bout, y: p.y, tenu: false, tours: 0, fin: 0, note: null }; }
 export function pasPlongeon(s, dt, tenu) {
   if (s.fin) return null;
   s.t += dt; s.tenu = tenu && s.t > 0.10; s.vz -= PLONGEON.g * dt; s.z += s.vz * dt; s.x -= dt * 1.25;
-  s.a += dt * (s.tenu ? PLONGEON.vite : s.a > 0.05 ? PLONGEON.lent : 0);   // sans grouper, on tombe droit, les pieds devant
+  if (s.tenu) s.a += dt * PLONGEON.vite; else if (s.a > 0.05) { const d = Math.max(1, Math.round(s.a * 2)) / 2 - s.a; s.a += Math.sign(d) * Math.min(Math.abs(d), PLONGEON.droit * dt); }   // sans grouper, on tombe droit, les pieds devant
   if (s.z <= -0.15) { s.fin = s.t; s.note = notePlongeon(s); return "eau"; }
   return null;
 }
 /* La note : la hauteur, les demi-tours, et surtout l'entrée. `ecart` : à quelle fraction de demi-tour on est d'être droit (0 droit, 1 à plat). */
 export function notePlongeon(s) {
-  const demi = Math.round(s.a * 2), ecart = Math.min(1, Math.abs(s.a * 2 - demi) * 2), propre = 1 - ecart;
-  const base = 1.6 + Math.min(5.4, demi * 1.35) + s.p.d, total = Math.max(0.5, Math.min(10, base * (0.35 + 0.65 * propre) + (propre > 0.80 ? 1.2 : 0)));
+  const demi = Math.round(s.a * 2), ecart = Math.max(0, Math.min(1, Math.abs(s.a * 2 - demi) * 2) - PLONGEON.marge) / (1 - PLONGEON.marge), propre = 1 - ecart;
+  const base = 1.6 + Math.min(6.6, demi * 1.15) + s.p.d + (s.n || 0) * REBOND.note, total = Math.max(0.5, Math.min(10, base * (0.35 + 0.65 * propre) + (propre > 0.80 ? 1.2 : 0)));
   const j = [-0.5, 0, 0.5].map((d, i) => Math.max(0, Math.min(10, Math.round((total + d * (0.4 + ((demi + i) % 2) * 0.6)) * 2) / 2)));
-  return { demi, ecart, tete: demi % 2 === 1, plat: ecart > 0.62, juges: j, total: Math.round((j[0] + j[1] + j[2]) / 3 * 10) / 10, gerbe: 0.35 + ecart * 1.1 + Math.min(0.7, s.p.z * 0.10) };
+  return { demi, ecart, bonds: s.n || 0, tete: demi % 2 === 1, plat: ecart > 0.62, juges: j, total: Math.round((j[0] + j[1] + j[2]) / 3 * 10) / 10, gerbe: 0.35 + ecart * 1.1 + Math.min(0.7, s.p.z * 0.10) };
 }
 
 /* ── LE TOBOGGAN ──────────────────────────────────────────────────────────
@@ -292,7 +334,7 @@ export function pasThermes(t, dt, salle, eau) {
    récoltes ou aux temps de course : on vient se faire du bien, pas s'enrichir.
    Les deux retombent chaque jour de jeu, et un jour n'en donne qu'une part : une raison de revenir, jamais une corvée d'un soir. */
 /* Ce qu'un joueur peut demander, et ce que l'hôte accorde (le reste est refusé). `pause` : secondes RÉELLES entre deux fois. */
-export const FAITS = { etape: { f: 3, pause: 5 }, tour: { f: 14, pause: 20 }, trop: { f: -4, pause: 2 }, plat: { f: -3, pause: 2 }, longueur: { p: 2, pause: 7 }, course: { p: 6, pause: 15 }, gym: { p: 8, f: 2, pause: 25 }, massage: { f: 12, pause: 15 }, etoiles: { f: 10, pause: 20 }, volley: { p: 5, pause: 20 } };
+export const FAITS = { etape: { f: 3, pause: 5 }, tour: { f: 14, pause: 20 }, trop: { f: -4, pause: 2 }, plat: { f: -3, pause: 2 }, longueur: { p: 2, pause: 7 }, course: { p: 6, pause: 15 }, gym: { p: 8, f: 2, pause: 25 }, massage: { f: 12, pause: 15 }, etoiles: { f: 10, pause: 20 }, volley: { p: 5, pause: 20 }, defi: { p: 5, f: 1, pause: 60 }, danse: { p: 5, f: 3, pause: 40 }, palets: { p: 2, f: 2, pause: 30 } };
 export const CORPS = { max: 100, parJour: 45, baisse: 7, epargne: 0.25, course: 0.12, nage: 0.40 };
 export function corpsDe(b, id, jour) {
   const q = (b && b.corps && b.corps[String(id)]) || null; if (!q) return { f: 0, p: 0, gf: 0, gp: 0, j: jour | 0 };
@@ -382,8 +424,12 @@ export const DEHORS = 20;
 export const casierDe = (id) => { let h = 7; for (const c of String(id)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return h % CASIERS.n; };
 /* Les records, dans l'état partagé (`shared.bains`) : trois tableaux de cinq, un seul résultat par joueur, le meilleur. */
 export const EPREUVES = ["course", "plongeon", "tube"], mieux = (e, a, b) => (e === "plongeon" ? a > b : a < b);
+/* 2026-12-24 — L'ÈRE DES RECORDS (Guillaume : « supprimer les records précédents aussi »). Un tableau d'une ère passée repart de zéro ; les anciens temps ne sont pas détruits, ils
+   attendent dans `avant`, que rien n'affiche : pour revenir en arrière, il suffit de les relire. Changer `ERE` vide les tableaux une fois de plus, partout, sans migration. */
+export const ERE = 2;
 export function migrerBains(b) {
-  const r = {}; for (const e of EPREUVES) r[e] = (Array.isArray(b && b[e]) ? b[e] : []).filter((q) => q && q.id != null && Number.isFinite(q.v)).map((q) => ({ id: String(q.id), n: String(q.n || "?").slice(0, 16), v: +q.v })).slice(0, 5);
+  const r = { ere: ERE }, vieux = !!b && (b.ere | 0) !== ERE, propre = (e) => (Array.isArray(b && b[e]) ? b[e] : []).filter((q) => q && q.id != null && Number.isFinite(q.v)).map((q) => ({ id: String(q.id), n: String(q.n || "?").slice(0, 16), v: +q.v })).slice(0, 5); for (const e of EPREUVES) r[e] = vieux ? [] : propre(e);
+  if (vieux && EPREUVES.some((e) => propre(e).length)) r.avant = Object.fromEntries(EPREUVES.map((e) => [e, propre(e)])); else if (b && b.avant && typeof b.avant === "object") r.avant = b.avant;
   /* Lot 2 : le corps et le vestiaire passent par ici aussi — un champ oublié dans la migration s'effacerait au premier record inscrit. */
   for (const k of ["corps", "vestiaire"]) { const o = b && b[k]; if (o && typeof o === "object") { const v = {}; for (const [id, q] of Object.entries(o).slice(0, 24)) { if (k === "vestiaire" ? typeof q === "string" : q && typeof q === "object") v[id] = k === "vestiaire" ? q.slice(0, 40) : { f: Math.max(0, Math.min(100, +q.f || 0)), p: Math.max(0, Math.min(100, +q.p || 0)), gf: Math.max(0, +q.gf || 0), gp: Math.max(0, +q.gp || 0), j: q.j | 0 }; } if (Object.keys(v).length) r[k] = v; } }
   const f = b && b.fant; if (f && r.course[0] && r.course[0].id === String(f.id) && Array.isArray(f.d)) r.fant = { id: String(f.id), g: f.g === "f" ? "f" : "m", o: f.o | 0, d: tracePropre(f.d) };   // 2026-12-24 — la nage du recordman, pour nager à côté

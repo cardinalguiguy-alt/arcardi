@@ -21,7 +21,7 @@ const toile = (w, h) => { const c = document.createElement("canvas"); c.width = 
    Une image par pièce, par cran de zoom, de jour et de nuit ; la nuit ne se charge qu'à la tombée du jour. */
 const IMG = new Map(); let PAL = "";
 /* 2026-12-24 — la couleur signée chez le maire : un dossier d'images par couleur, aucun pour celle d'origine. */
-export const couleur = (pal) => { PAL = pal || ""; };
+export const couleur = (pal) => { PAL = pal || ""; }, pal = () => PAL;
 const COMMUN = /^[ets]_/;   // l'étage, le toit, la serre : les mêmes images pour les trois couleurs
 const cleDe = (nom, nuit, z) => `${PAL && !COMMUN.test(nom) ? PAL + "/" : ""}${nom}-${nuit ? "nuit" : "jour"}-z${z}`;
 function image(nom, nuit, z) {
@@ -48,6 +48,13 @@ export function piece(ctx, nom, zoom, nk) {
   const c = CADRES[nom], z = cranDe(zoom), net = Math.abs(z - zoom) < 0.01, S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !net;
   const pose = (nuit, a) => { let i = image(nom, nuit, z); if (!pret(i)) { const q = CRANS.map((v) => IMG.get(cleDe(nom, nuit, v))).find((v) => v && pret(v)); if (!q) return; i = q; } const g = ctx.globalAlpha; ctx.globalAlpha = g * a; ctx.drawImage(i, c.x * T, c.y * T, c.w * T, c.h * T); ctx.globalAlpha = g; };
   if (nk < 0.99) pose(false, 1); if (nk > 0.01) pose(true, nk);
+  ctx.imageSmoothingEnabled = S;
+}
+
+/* 2026-12-24 — LA PLANCHE PLIE. Son image est une photo : on la peint par colonnes d'un pixel d'art, d'autant plus bas qu'on est près du bout (`fl` : la flèche au bout, en cases, vers le bas). */
+export function planche(ctx, nom, zoom, nk, pl, fl) {
+  if (Math.abs(fl) < 0.012) return piece(ctx, nom, zoom, nk); const c = CADRES[nom], z = cranDe(zoom), xa = pl.bout + 3.6, n = Math.round((xa - c.x) * T), S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  for (const [nuit, k] of nk < 0.01 ? [[false, 1]] : nk > 0.99 ? [[true, 1]] : [[false, 1], [true, nk]]) { const i = image(nom, nuit, z); if (!pret(i)) continue; const e = i.width / (c.w * T), g = ctx.globalAlpha; ctx.globalAlpha = g * k; for (let q = 0; q < n; q++) { const u = 1 - (q + 0.5) / n; ctx.drawImage(i, q * e, 0, e, i.height, c.x * T + q, c.y * T + Math.round(fl * u * u * T * z) / z, 1, c.h * T); } ctx.drawImage(i, n * e, 0, i.width - n * e, i.height, c.x * T + n, c.y * T, c.w * T - n, c.h * T); ctx.globalAlpha = g; }
   ctx.imageSmoothingEnabled = S;
 }
 
@@ -112,14 +119,18 @@ export function lueur(ctx, now, nk) {
 }
 
 /* ── LES EFFETS : RONDS, GOUTTES, ÉCUME, TRACES DE PAS, VAPEUR ─────────────── */
-export function creerEffets() { return { ronds: [], gouttes: [], ecume: [], pas: [], vap: [] }; }
+export function creerEffets() { return { ronds: [], gouttes: [], ecume: [], pas: [], vap: [], couronnes: [], impacts: [] }; }
 const pousse = (L, o, max) => { L.push(o); if (L.length > max) L.splice(0, L.length - max); };
 export const rond = (F, x, y, k = 1, now = performance.now()) => pousse(F.ronds, { x, y, k, t: now }, 60);
-export const ecume = (F, x, y, k = 1, now = performance.now()) => pousse(F.ecume, { x, y, k, t: now, g: Math.random() * 99 | 0 }, 140);
-/* Une gerbe : `k` de 0,3 (une main) à 2 (un plat du plongeoir). */
+/* `F.mousse(x, y, k, r)` : l'écume de l'eau simulée (`BE.mousser`) ; sans carte graphique, les petits carrés d'avant. */
+export const ecume = (F, x, y, k = 1, now = performance.now()) => (F.vraie && F.mousse ? F.mousse(x, y, 0.5 * k, 0.30 + 0.12 * k) : pousse(F.ecume, { x, y, k, t: now, g: Math.random() * 99 | 0 }, 140));
+export const goutte = (F, x, y, z, vx, vy, vz) => pousse(F.gouttes, { x, y, z, vx, vy, vz, g: Math.random() }, 520);
+/* Une gerbe : `k` de 0,3 (une main) à 2 (un plat du plongeoir). 2026-12-24 — refaite : une COURONNE d'eau qui s'ouvre et retombe (`F.couronnes`), les gouttes que ses pointes lâchent,
+   puis le jet qui remonte du trou, comme dans l'eau. */
 export function gerbe(F, x, y, k, now = performance.now()) {
-  const n = Math.round(10 + 34 * k); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = (0.4 + Math.random()) * (0.7 + 0.8 * k); pousse(F.gouttes, { x: x + Math.cos(a) * 0.25 * k, y: y + Math.sin(a) * 0.16 * k, z: 0, vx: Math.cos(a) * v * 1.1, vy: Math.sin(a) * v * 0.5, vz: (1.6 + Math.random() * 2.6) * Math.sqrt(k) * 1.5, t: now, g: Math.random() }, 420); }
-  for (let i = 0; i < 3; i++) rond(F, x, y, (0.7 + i * 0.5) * k, now + i * 130); for (let i = 0; i < 5 * k; i++) ecume(F, x + (Math.random() - 0.5) * k, y + (Math.random() - 0.5) * 0.6 * k, 1 + k, now);
+  pousse(F.couronnes, { x, y, k, t: now, g: Math.random() * 97 | 0, jet: 0 }, 14);
+  const n = Math.round(8 + 26 * k); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = (0.5 + 0.8 * Math.random()) * (0.6 + 0.8 * k); goutte(F, x + Math.cos(a) * 0.32 * k, y + Math.sin(a) * 0.20 * k, 0.1, Math.cos(a) * v, Math.sin(a) * v * 0.55, (1.9 + Math.random() * 2.3) * Math.sqrt(k) * 1.45); }
+  for (let i = 0; i < 3; i++) rond(F, x, y, (0.7 + i * 0.5) * k, now + i * 130); if (F.vraie && F.mousse) F.mousse(x, y, 1.1, 0.35 + 0.35 * k); else for (let i = 0; i < 5 * k; i++) ecume(F, x + (Math.random() - 0.5) * k, y + (Math.random() - 0.5) * 0.6 * k, 1 + k, now);
 }
 export function trace(F, x, y, dir, now = performance.now()) { pousse(F.pas, { x, y, dir, t: now }, 160); }
 /* Ce qui est à plat, sous les corps : les pas mouillés sur le carrelage, les ronds et l'écume sur l'eau. */
@@ -133,8 +144,39 @@ export function effetsBas(ctx, F, now, vraie) {   // `vraie` : l'eau simulée fa
 }
 /* Une poignée de papiers (le podium) : ils montent, ralentissent, puis volettent jusqu'au sol. */
 export function confettis(F, x, y, z, now = performance.now()) { const C = ["#d9483b", "#f3c04a", "#2f9190", "#f7efd8", "#23508a", "#ef8fa6"]; for (let i = 0; i < 90; i++) { const a = Math.random() * TAU, v = 0.5 + Math.random() * 2.2; pousse(F.gouttes, { x, y: y + 0.3, z: z + 1.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.35, vz: 3 + Math.random() * 4.5, t: now, g: Math.random(), c: C[i % C.length] }, 420); } }
-export function gouttesPas(F, dt) { for (const g of F.gouttes) { g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; if (g.c) { g.vz = Math.max(g.vz - 7 * dt, -0.95); g.vx *= Math.exp(-dt * 1.6); g.x += Math.sin(g.z * 5 + g.g * 40) * dt * 0.5; } else g.vz -= 9.5 * dt; } F.gouttes = F.gouttes.filter((g) => g.z > -0.05); }
-export function effetsHaut(ctx, F) { for (const g of F.gouttes) { if (g.c) { ctx.fillStyle = g.c; const e = Math.abs(Math.sin(g.z * 7 + g.g * 30)); ctx.fillRect(Math.round(g.x * T * 2) / 2, Math.round((g.y - g.z) * T * 2) / 2, 0.5 + 1.5 * e, 1); continue; } const s = g.g > 0.75 ? 1.5 : 1; ctx.fillStyle = g.g > 0.4 ? "#f3fffd" : "#8fe3e6"; ctx.fillRect(Math.round(g.x * T * 2) / 2, Math.round((g.y - g.z) * T * 2) / 2, s, s); } }
+export function gouttesPas(F, dt) { for (const g of F.gouttes) { g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; if (g.c) { g.vz = Math.max(g.vz - 7 * dt, -0.95); g.vx *= Math.exp(-dt * 1.6); g.x += Math.sin(g.z * 5 + g.g * 40) * dt * 0.5; } else g.vz -= 9.5 * dt; }
+  const now = performance.now(); F.gouttes = F.gouttes.filter((g) => { if (g.z > -0.05) return true; if (!g.c && B.eauA(g.x, g.y)) { pousse(F.impacts, { x: g.x, y: g.y, t: now, k: 0.6 + g.g * 0.8 }, 90); if (F.vraie && F.mousse && g.g > 0.55) F.mousse(g.x, g.y, 0.16, 0.2); } return false; });
+  // la couronne nourrit l'écume là où elle retombe ; un peu plus tard, le jet du milieu lâche ses gouttes
+  F.couronnes = F.couronnes.filter((c) => { const u = (now - c.t) / (420 + 160 * c.k); if (u > 0.45 && !c.jet && c.k > 0.35) { c.jet = 1; for (let i = 0; i < 4 + 9 * c.k; i++) goutte(F, c.x + (Math.random() - 0.5) * 0.12, c.y, 0.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.4, (2.2 + 2.4 * Math.random()) * Math.sqrt(c.k)); }
+    if (u > 0.55 && u < 1 && F.vraie && F.mousse) { const R = rayonC(c, u); for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; F.mousse(c.x + Math.cos(a) * R, c.y + Math.sin(a) * R * 0.72, 0.9 * dt * 9, 0.26); } } return u < 1.9; }); }
+const rayonC = (c, u) => (0.16 + 0.62 * Math.sqrt(c.k)) * (0.35 + 0.65 * Math.min(1, u * 1.15));
+/* La couronne : des langues d'eau en rond, chacune sa hauteur, penchées vers le dehors ; celles du fond d'abord. Puis le jet. Peintes en rangées d'un demi-pixel d'art, comme l'eau. */
+function couronne(ctx, c, now) {
+  const D = 420 + 160 * c.k, u = (now - c.t) / D; if (u < 0) return; const px = (x, y, w, h = 0.5) => ctx.fillRect(Math.round((x - w / 2) * 2) / 2, Math.round(y * 2) / 2, Math.max(0.5, Math.round(w * 2) / 2), h);
+  if (u < 1) { const n = Math.round(9 + 7 * c.k), R = rayonC(c, u) * T, H = (5 + 15 * Math.sqrt(c.k)) * 4 * u * (1 - u); for (let q = 0; q < n; q++) { const a = -Math.PI / 2 + (q % 2 ? 1 : -1) * Math.ceil(q / 2) * (TAU / n) + (h2(q, c.g) - 0.5) * 0.3, X = c.x * T + Math.cos(a) * R, Y = c.y * T + Math.sin(a) * R * 0.62, h = H * (0.45 + 0.75 * h2(q + 3, c.g)), w = (1.6 + 2.2 * c.k) * (0.7 + 0.6 * h2(q, c.g + 5)), fond = Math.sin(a) < -0.2;
+      for (let j = 0; j < h; j += 0.5) { const v = j / h, L = w * Math.pow(1 - v, 0.75), dx = Math.cos(a) * v * v * (2 + 3.5 * c.k) + Math.sin(j * 0.9 + q * 2) * 0.35; ctx.globalAlpha = (fond ? 0.42 : 0.62) * (1 - 0.35 * v) * Math.min(1, (1 - u) * 3); ctx.fillStyle = fond ? "#b9e9ee" : "#d3f5f5"; px(X + dx, Y - j, L); ctx.globalAlpha *= 1.3; ctx.fillStyle = "#ffffff"; px(X + dx - L * 0.32, Y - j, L * 0.30); } } }
+  const v = (u - 0.45) / 1.15; if (v > 0 && v < 1 && c.k > 0.35) { const h = (7 + 13 * Math.sqrt(c.k)) * 4 * v * (1 - v), X = c.x * T, Y = c.y * T; for (let j = 0; j < h; j += 0.5) { const z = j / h, L = (1.3 + 1.7 * c.k) * (1 - 0.72 * z) * (0.85 + 0.25 * Math.sin(j * 1.4 + now / 45)); ctx.globalAlpha = 0.72 * (1 - 0.4 * z); ctx.fillStyle = "#c6f0f2"; px(X + Math.sin(j * 0.5 + c.g) * 0.4, Y - j, L); ctx.fillStyle = "#ffffff"; px(X - L * 0.25 + Math.sin(j * 0.5 + c.g) * 0.4, Y - j, L * 0.38); } }
+  ctx.globalAlpha = 1;
+}
+/* LE SILLAGE : `L`, les points par où le corps est passé ({ x, y, c : le cap, v : l'allure, t }). Deux lames en V, qui s'écartent d'autant qu'on est passé il y a longtemps, claires dessus et
+   sombres derrière, rompues ; entre elles, deux ou trois rides en travers, presque rien. ⚠️ L'eau simulée ne sait pas le faire : ses ondes vont plus vite que le nageur, elle n'en tirait que des ronds. */
+const VIE_S = 2000;
+export function sillage(ctx, L, now, nk) {
+  while (L.length && now - L[0].t > VIE_S) L.shift(); if (L.length < 2) return; const clair = nk > 0.5 ? "#a9dcea" : "#f2fffd", sombre = nk > 0.5 ? "#06304a" : "#1c6f86", a0 = ctx.globalAlpha;
+  const pt = (q, s) => { const e = (now - q.t) / 1000, l = q.l + q.v * 0.36 * e / (1 + 0.28 * e); return [(q.x - Math.sin(q.c) * l * s) * T, (q.y + Math.cos(q.c) * l * s) * T]; };
+  for (const s of [-1, 1]) for (let i = L.length - 1; i > 0; i--) { const p = L[i], q = L[i - 1]; if (p.saut) continue; const [x0, y0] = pt(p, s), [x1, y1] = pt(q, s), d = Math.hypot(x1 - x0, y1 - y0); if (d > 24) continue; const u = (now - q.t) / VIE_S, k = Math.pow(1 - u, 1.4) * Math.min(1, p.v / 1.5), n = Math.max(1, Math.ceil(d / 0.75)); if (k < 0.03) continue;
+    for (let j = 0; j < n; j++) { const f = j / n, X = x0 + (x1 - x0) * f, Y = y0 + (y1 - y0) * f, g = h2(p.n * 7 + j, s + 2); if (g < 0.12 + 0.62 * u) continue; const w = 1.5 - 0.8 * u; ctx.globalAlpha = a0 * k * 0.34; ctx.fillStyle = sombre; ctx.fillRect(Math.round((X + Math.sin(p.c) * s * 1.2) * 2) / 2 - 0.5, Math.round((Y - Math.cos(p.c) * s * 1.2) * 2) / 2, 1, 0.75); ctx.globalAlpha = a0 * k * (0.45 + 0.45 * g); ctx.fillStyle = clair; ctx.fillRect(Math.round((X - w / 2) * 2) / 2, Math.round((Y - w / 4) * 2) / 2, w, 0.5 + 0.25 * (1 - u)); } }
+  ctx.fillStyle = clair; for (let i = L.length - 5; i > 0; i--) { const p = L[i]; if (p.n % 5 || p.v < 0.9) continue; const u = (now - p.t) / VIE_S, [xa, ya] = pt(p, -1), [xb, yb] = pt(p, 1), cr = 3.2; ctx.globalAlpha = a0 * 0.26 * Math.pow(1 - u, 1.2); for (let j = 1; j < 14; j++) { const f = j / 14, m = 4 * f * (1 - f); if (h2(p.n, j) < 0.25 + 0.5 * u) continue; ctx.fillRect(Math.round((xa + (xb - xa) * f - Math.cos(p.c) * m * cr) * 2) / 2, Math.round((ya + (yb - ya) * f - Math.sin(p.c) * m * cr) * 2) / 2, 1.5, 0.5); } }
+  ctx.globalAlpha = a0;
+}
+/* Une goutte est un trait : sa tête, et la traîne de sa vitesse ; dessous, son ombre sur l'eau. Où elle tombe, un rond d'un pixel s'ouvre et s'éteint. */
+export function effetsHaut(ctx, F, now = performance.now()) {
+  F.impacts = F.impacts.filter((i) => now - i.t < 380); for (const i of F.impacts) { const u = (now - i.t) / 380, r = (0.8 + 2.6 * u) * i.k; ctx.globalAlpha = 0.8 * (1 - u); ctx.fillStyle = "#f2fffd"; const X = i.x * T, Y = i.y * T; ctx.fillRect(Math.round((X - r) * 2) / 2 - 0.5, Math.round(Y * 2) / 2, 1, 0.5); ctx.fillRect(Math.round((X + r) * 2) / 2 - 0.5, Math.round(Y * 2) / 2, 1, 0.5); ctx.fillRect(Math.round((X - r * 0.6) * 2) / 2, Math.round((Y + r * 0.5) * 2) / 2, r * 1.2, 0.5); if (u < 0.35) ctx.fillRect(Math.round(X * 2) / 2 - 0.25, Math.round((Y - 1.5) * 2) / 2, 0.5, 1.5); } ctx.globalAlpha = 1;
+  for (const c of F.couronnes) couronne(ctx, c, now);
+  for (const g of F.gouttes) { if (g.c) { ctx.fillStyle = g.c; const e = Math.abs(Math.sin(g.z * 7 + g.g * 30)); ctx.fillRect(Math.round(g.x * T * 2) / 2, Math.round((g.y - g.z) * T * 2) / 2, 0.5 + 1.5 * e, 1); continue; }
+    const s = g.g > 0.8 ? 1.5 : g.g > 0.35 ? 1 : 0.5, X = g.x * T, Y = (g.y - g.z) * T; if (g.z > 0.25 && s > 0.5) { ctx.fillStyle = "rgba(6,52,80,0.16)"; ctx.fillRect(Math.round(X * 2) / 2, Math.round(g.y * T * 2) / 2, s, 0.5); }
+    ctx.fillStyle = "rgba(150,228,234,0.60)"; for (let j = 1; j <= 3; j++) ctx.fillRect(Math.round((X - g.vx * j * 0.16) * 2) / 2, Math.round((Y - (g.vy - g.vz) * j * 0.16) * 2) / 2, Math.max(0.5, s - 0.5), Math.max(0.5, s - 0.5)); ctx.fillStyle = "#f6fffe"; ctx.fillRect(Math.round(X * 2) / 2, Math.round(Y * 2) / 2, s, s); }
+}
 /* La vapeur : de grosses bouffées au pochoir qui montent et se défont ; `k` : leur force. Peinte par-dessus les corps. */
 export function vapeur(ctx, now, x0, y0, x1, y1, k, nk) {
   ctx.fillStyle = nk > 0.5 ? "#cfd6f4" : "#ffffff"; const N = Math.round((x1 - x0) * 3.2);
@@ -177,9 +219,8 @@ export function nageur(ctx, F, x, y, cap, ph, now, o = {}) {
   ctx.globalAlpha = a0 * 0.92; bout(ctx, F, 1, 0, 4.5, 10, 7, 7, -3.5, -6.5); ctx.globalAlpha = a0; ctx.fillStyle = "rgba(47,175,190,0.30)"; ctx.fillRect(-3.5, -1.5, 7, 2.5);
   bout(ctx, F, 1, 0, 2, 0, 12, 10.5, -6 + roulis * 4, -15.5);
   for (const b of B1) if (b.hors) { const mx = (b.x0 + b.x1) / 2 + Math.sign(b.x0) * 1.4, my = (b.y0 + b.y1) / 2; bras(ctx, b.x0, b.y0, mx, my, P0); bras(ctx, mx, my, b.x1, b.y1, P0); ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(b.x1 - 0.5, b.y1 - 0.5, 1, 1); }
-  // l'eau s'ouvre devant la tête et bout derrière les pieds
-  ctx.fillStyle = "rgba(244,255,253,0.85)"; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) ctx.fillRect(s * (5 + i * 1.6) - 0.5, -13 + i * 2.6 + Math.sin(now / 90 + i) * 0.5, 1.5, 0.75);
-  for (let i = 0; i < 9; i++) if (h2(i, Math.floor(now / 70)) > 0.35) ctx.fillRect((h2(i, Math.floor(now / 70) + 5) - 0.5) * 8, 9.5 + h2(i + 9, Math.floor(now / 70)) * 5, 1.25, 1);
+  // l'eau se bombe devant le crâne : une lame courte, brillante, collée à la tête (le reste du sillage et l'écume des pieds : `sillage`, `F.mousse`)
+  for (let i = -5; i <= 5; i++) { const f = i / 5, w = Math.sin(now / 130 + i * 1.7) * 0.4; ctx.globalAlpha = a0 * (0.85 - 0.55 * Math.abs(f)); ctx.fillStyle = "#f6fffe"; ctx.fillRect(i * 1.15 - 0.6, -16.4 + f * f * 5.2 + w, 1.25, 0.75); if (Math.abs(i) < 5) { ctx.globalAlpha = a0 * 0.30; ctx.fillStyle = "#125a74"; ctx.fillRect(i * 1.15 - 0.6, -17.3 + f * f * 5.2 + w, 1.25, 0.5); } }
   ctx.restore(); ctx.imageSmoothingEnabled = S; ctx.globalAlpha = a0; void o;
 }
 /* DEBOUT DANS L'EAU : le corps s'enfonce de `sink` px d'art ; sous la ligne d'eau, il pâlit et ondule. */
@@ -190,8 +231,9 @@ export function dansEau(ctx, F, x, y, dir, im, sink, now, o = {}) {
   ctx.globalAlpha = a0; bout(ctx, F, rang, im, 0, 0, 16, vis, -8, haut, 16, vis);
   ctx.restore(); ctx.imageSmoothingEnabled = S;
   if (o.bouee) return;
-  // la ligne d'eau : un anneau clair qui respire autour du corps
-  const r = 6.5 + Math.sin(now / 420 + y) * 0.8; ctx.fillStyle = "rgba(246,255,253,0.85)"; for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; if (Math.sin(a) < -0.35) continue; ctx.fillRect(Math.round((X + Math.cos(a) * r) * 2) / 2 - 0.75, Math.round((Yl + Math.sin(a) * r * 0.36) * 2) / 2 - 0.25, 1.5, 0.75); }
+  // la ligne d'eau : l'ourlet que l'eau fait en montant contre le corps, vu de face, rompu ; et une ride lente qui s'en écarte. Avant : un anneau de quatorze points tout autour, un cerceau.
+  for (let i = -6; i <= 6; i++) { const f = i / 6, g = Math.sin(now / 260 + i * 2.1 + x * 9); if (g < -0.72) continue; ctx.fillStyle = `rgba(246,255,253,${(0.88 - 0.45 * Math.abs(f)).toFixed(2)})`; ctx.fillRect(Math.round((X + i * 0.92) * 2) / 2 - 0.5, Math.round((Yl + 1.4 - f * f * 2.0) * 2) / 2, 1, 0.5); }
+  { const u = ((now / 2300 + x * 0.37 + y * 0.61) % 1 + 1) % 1, r = 6.5 + 7 * u; ctx.fillStyle = `rgba(236,255,252,${(0.34 * (1 - u) * Math.min(1, u * 6)).toFixed(3)})`; for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; if (h2(i, Math.floor(now / 2300 + x * 0.37 + y * 0.61)) < 0.34 + 0.4 * u || Math.sin(a) < -0.75) continue; ctx.fillRect(Math.round((X + Math.cos(a) * r) * 2) / 2 - 0.75, Math.round((Yl + 0.5 + Math.sin(a) * r * 0.42) * 2) / 2, 1.5, 0.5); } }
   ctx.fillStyle = "rgba(12,84,104,0.22)"; ctx.fillRect(X - 5, Yl + 0.75, 10, 0.75);
 }
 /* La bouée : l'arrière avant le corps, l'avant après. */
@@ -259,6 +301,21 @@ export function rythme(ctx, x, y, dir, c, now) {
   ctx.lineWidth = 1.5; ctx.strokeStyle = or ? "#ffd25a" : "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.arc(X, Y, 5, 0, TAU); ctx.stroke();
   ctx.globalAlpha = 0.25 + 0.75 * u; ctx.strokeStyle = or ? "#ffd25a" : "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X, Y, 5 + 13 * reste, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
   const v = c.t - c.noteT; if (c.note && v < 0.55) { const col = { juste: "#ffd25a", bon: "#bff5e6", rate: "#ff9a84", virage: "#8ff0dc" }[c.note]; ctx.strokeStyle = col; ctx.globalAlpha = 1 - v / 0.55; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, 5 + v * 26, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+}
+
+/* LE REBOND : un cercle se referme sur le bout de la planche ; il la touche quand il faut appuyer. Quatre lattes au bout comptent les crans, le mot du dernier appui s'envole. */
+export function cible(ctx, s, now, eu, euT) {
+  const p = s.p, X = (p.bout + 0.1) * T, Y = (p.y - p.z) * T, d = s.c < 0 ? s.tomb + 0.05 - s.t : s.t0 + 0.05 - s.t, pres = Math.abs(d) < B.REBOND.bon, or = Math.abs(d) < B.REBOND.juste;
+  const el = (r, c, w, a) => { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(X, Y, r, r * 0.5, 0, 0, TAU); ctx.stroke(); };
+  el(9, or ? "#ffd25a" : pres ? "#bff5e6" : "rgba(255,255,255,0.75)", 1.25, 0.95); if (d > 0) el(9 + 34 * d, or ? "#ffd25a" : "#ffffff", 1, 0.25 + 0.7 * Math.max(0, 1 - d)); const v = (now - (euT || -1e9)) / 520; if (v < 1) el(9 + 20 * v, { juste: "#ffd25a", bond: "#bff5e6", rate: "#ff9a84", mou: "#ffffff" }[eu] || "#fff", 1.5, (1 - v) * (eu === "mou" ? 0.3 : 1));
+  for (let i = 0; i < B.REBOND.max; i++) { const x = X - 17, y = Y + 4 - i * 4.5, plein = i < s.n; ctx.globalAlpha = plein ? 1 : 0.55; ctx.fillStyle = "#0c2c34"; ctx.fillRect(x - 4.5, y - 0.5, 9, 3.5); ctx.fillStyle = plein ? ["#8ff0dc", "#bff5a0", "#ffd25a", "#ff9a5a"][i] : "#3f6570"; ctx.fillRect(x - 4, y, 8, 2.5); }
+  ctx.globalAlpha = 1;
+}
+/* EN L'AIR : une couronne autour du corps, ses deux portes (la tête en bas, la tête en haut), et l'aiguille du corps. Dans une porte et déplié : on entrera droit. */
+export function cadran(ctx, s, now) {
+  if (s.a < 0.05 || s.fin) return; const X = s.x * T, Y = (s.y - s.z) * T - 9, r = 17, e = Math.abs(((s.a * 2 + 0.5) % 1) - 0.5), bon = e < 0.16; ctx.lineCap = "butt"; const arc = (a0, a1, c, w, k) => { ctx.globalAlpha = k; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(X, Y, r, a0, a1); ctx.stroke(); };
+  arc(0, TAU, "#ffffff", 0.75, 0.30); for (const q of [-Math.PI / 2, Math.PI / 2]) arc(q - 0.38, q + 0.38, bon && !s.tenu ? "#ffd25a" : "#8ff0dc", 2.25, 0.95);
+  const an = s.a * TAU * -1 - Math.PI / 2; ctx.globalAlpha = 1; for (const q of [0, Math.PI]) { ctx.fillStyle = q ? "#ffffff" : bon ? "#ffd25a" : "#ff9a84"; ctx.beginPath(); ctx.arc(X + Math.cos(an + q) * r, Y + Math.sin(an + q) * r, q ? 1.25 : 2.25, 0, TAU); ctx.fill(); } void now;
 }
 
 /* ── DANS LE TOBOGGAN ─────────────────────────────────────────────────────

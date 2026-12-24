@@ -9,7 +9,8 @@
    ⚠️ LE TEMPS DU VOYAGE EST LOCAL (`performance.now`), et son âge part dans le paquet de position (`pub`) : jamais une heure sur le réseau.
    ========================================================================== */
 import { DUREE, TRAIN, embarque, force, lieu, lire, marche, places, pub as paquet } from "./train";
-import { cuire, pose } from "./trainPays";
+import { cuire } from "./trainPays";
+import { arrivees, habillee, photo } from "./facades";
 import { BAIE, SIEGE, assembler, cuireTrain, porter, scene, souffler } from "./trainArt";
 import { trainRoule, trainSilence, trainSon } from "./sonTrain";
 
@@ -23,18 +24,12 @@ export function vue(W, H) {
 }
 
 export function creerTrain(h) {
-  const S = { actif: false, sens: 1, t0: 0, parti: false, fini: false, av: { t: 0, d: 0 }, fumee: [], gens: new Map(), sc: null, chantier: null, images: new Map(), noms: [], reprise: 0, descendu: -1e9 }, { ctx, canvas } = h;
+  const S = { actif: false, sens: 1, t0: 0, parti: false, fini: false, av: { t: 0, d: 0 }, fumee: [], gens: new Map(), sc: null, chantier: null, noms: [], reprise: 0, descendu: -1e9 }, { ctx, canvas } = h;
   const toile = (b) => { if (b.cv) return b.cv; const c = document.createElement("canvas"); c.width = b.w; c.height = b.h; const g = c.getContext("2d"); g.putImageData(new ImageData(b.d, b.w, b.h), 0, 0); b.cv = c; return c; };
 
   /* ── Les bâtiments peints de Valley Town, lus une fois ── */
-  function photo(nom) {
-    let p = S.images.get(nom); if (p) return p; p = { b: null, fait: false }; S.images.set(nom, p); const im = new Image();
-    im.onload = () => { try { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0); p.b = { w: im.width, h: im.height, d: g.getImageData(0, 0, im.width, im.height).data }; } catch (e) { /* illisible : la ville se passe de ce bâtiment */ } p.fait = true; };
-    im.onerror = () => { p.fait = true; }; im.src = "/town/" + nom + "-z1.png"; return p;
-  }
   function photos(amb) {
-    const voulu = [...MONUMENTS, ...MAISONS], hiver = amb.sol > 0.3, noms = [...voulu.map((n) => n + "-day"), ...(hiver ? voulu.map((n) => n + "-snowh") : []), ...MAISONS.map((n) => n + "-glow")], ps = noms.map(photo);
-    if (ps.some((p) => !p.fait)) return null; const un = (n) => { const j = photo(n + "-day").b; if (!j) return null; const s = hiver && photo(n + "-snowh").b; if (!s || s.w !== j.w) return j; const r = { w: j.w, h: j.h, d: new Uint8ClampedArray(j.d) }; pose(r, s, 0, 0); return r; };
+    const voulu = [...MONUMENTS, ...MAISONS], hiver = amb.sol > 0.3; if (!arrivees([...voulu.map((n) => n + "-day"), ...(hiver ? voulu.map((n) => n + "-snowh") : []), ...MAISONS.map((n) => n + "-glow")])) return null; const un = (n) => habillee(n, hiver);
     const M = MAISONS.map((n) => [un(n), photo(n + "-glow").b]).filter((q) => q[0]); return { tribunal: un("courthouse"), eglise: un("eglise"), mairie: un("townhall"), maisons: M.map((q) => q[0]), lueurs: M.map((q) => q[1]) };
   }
 

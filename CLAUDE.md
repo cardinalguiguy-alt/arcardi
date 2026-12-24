@@ -10,21 +10,21 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### 2026-12-24 — LA GRANDE PISCINE (LOT 2 ; écrite et essayée, PAS COMMITÉE au moment d'écrire : `git status`)
+### 2026-12-24 — LA PISCINE APRÈS SES RETOURS (écrite et essayée, PAS COMMITÉE au moment d'écrire : `git status`)
 
-1. **Sa liste entière et ses cinq réponses sont faites** (`docs/PROJETS.md` §5 bis dit où est chaque chose) : une seule piscine, deux jours de travaux, quatre
-   niveaux (salle ×2, étage, terrasse, serre), eau simulée, volley, gym, forme et performance. Récit : `components/ferme/README.md` (en tête).
-2. **Ses surprises** ont chacune leur interrupteur (`pool…` dans `AJOUTS`). Pour tout voir sans attendre : menu dev, « La piscine », dernier cran.
-3. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; sons du train et de la piscine JAMAIS écoutés. ⚠️ Crochet React neuf : APRÈS `sharedRef`.
-### ⏭️ ACTION SUIVANTE — PRIORITÉ : « LES BÂTIMENTS NE CHARGENT PLUS À VALLEY TOWN » (Guillaume, 2026-12-24, vers midi)
+1. **Ses vingt retours sont faits**, sauf le pagne, qu'il a remis à plus tard (`docs/PROJETS.md` §5 bis dit où est chaque chose). Neuf : le bal de la terrasse et ses
+   soirées, les palets, les défis, la visite guidée, la serre refaite, Flexing Pro Max. Récit : `components/ferme/README.md` (en tête). Interrupteurs : `pool…` dans `AJOUTS`.
+⏰ **À LUI RAPPELER À LA PROCHAINE SÉANCE** (« améliorations ultérieures », 2026-12-24) : les poissons du premier étage (aquariums) ; le sofa rond, problème de dimensions ; le pagne.
+2. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; sons du train, de la piscine et du bal JAMAIS écoutés. ⚠️ Crochet React neuf : APRÈS `sharedRef`.
+### ⏭️ ACTION SUIVANTE — CHANTIER URGENT : LES SACCADES (Guillaume, 2026-12-24 : « urgent mais pas pour aujourd'hui »)
 
-Cause NON établie. Relevé le jour même : (a) les 960 images demandables existent, sur le disque et dans git ; (b) commit `f01a8d0` joué en local, partie
-neuve : 79 images, aucun échec, les maisons s'affichent ; (c) en ligne (encore l'ANCIENNE version), deux images sont restées 15 s sans réponse, puis tout a
-répondu en 0,5 s. **Suspect n° 1** : `loadBitmap` (`components/ferme/bitmapAssets.js`) ne redemande JAMAIS une image qui a échoué : une coupure brève efface un
-bâtiment jusqu'au rechargement. À faire : lui demander où il l'a vu (en ligne, en local, appareil, recharger suffit ?) ; reproduire réseau coupé ; réessais espacés.
+**Mesuré, rien de codé** (`docs/AUDIT-2026-12.md` §1, « Les saccades ») : l'image n'est pas trop lourde (4 ms sur 16 en ville), ce sont des travaux faits d'un coup. Dans l'ordre :
+(1) l'arrivée en ville, 0,4 s de gel : les arbres et leurs ombres se fabriquent tous à la première image → les préparer par tranches sous le fondu ; (2) le sol cuit par blocs
+(`townGroundFrame`) pendant la marche et le zoom → un bloc par image, en avance dans le sens de la marche ; (3) les déchets de mémoire du chargement. Dessin inchangé au pixel. Lui demander
+ce que `?perf=1` affiche chez lui, et où. (« Les bâtiments ne chargent plus » était une FAUSSE ALERTE, dit-il.)
 
 Ensuite, l'ouverture du salon plus rapide (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
-devant. Puis : ses retours sur la grande piscine ; le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
+devant. Puis : le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
 AUTRES jeux. Le jeu d'horreur « type From » (§17) : quand IL en reparle. En attente de lui : un essai sur iPad, la séance à deux
 (https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE), jouer les services (§15, lot 3 ensuite), trancher `docs/A-JUGER.md`.
 
@@ -90,7 +90,7 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | **Intérieurs des maisons** (zone « home » : plan, carte à ×2 du personnage — `HOME_K`, collision, escalier, murs coupés, lumière, mode déco, équipements — `homeFixes` ; meubles rendus par Blender à 64 px par case ; cotes d'usage ÷ K : `ECHELLE_USAGE`, `ECHELLE_Z` ; catalogue et cartons : `HOME_CATALOGUE` ; appliques : `homeAppliques` ; ombres portées : `components/ferme/ombresMaison.js` ; interrupteurs, lampes, feu, objets de mur, revente : section « LOT 2c » de `maison.js`, `homeUseTarget` ; rideaux et teinture de Colette : section « LOT 2d », passes `tools/blender/rendre_teintes.py`, `maisonArt.teindrePx` ; sonnette, doubles, s'asseoir : « LOT 4 », `homeVisitReq` ; à venir : rares, dressing) | `docs/PROJETS.md` §6 ; `components/ferme/maison.js`, `components/ferme/maisonArt.js` ; `drawHomeFrame`, `updateMeHome`, `getCamHome`, `homeFrameNow` dans FermeGame.js ; `tools/blender/studio.py`, `tools/blender/meubles.py`, `tools/blender/rendre_meubles.py` ; README ferme (journaux du 2026-10-16) | `verify-maison`, `render-maison` ; les sprites : Blender `-b -P tools/blender/rendre_meubles.py` |
 | **Piscine : le dossier chez le maire** (qui signe, couleurs, nom, horaires, rénovations, champagne, maquette 3D) | `components/ferme/piscineProjet.js` (règles, en-tête), `MairePiscine.js`, `champagne.js`, `maquettePiscine.js`, `maireBureau.js` ; `docs/PROJETS.md` §5 | `verify-piscine-projet`, `verify-maire`, `verify-strings` |
 | **Piscine : le chantier et le bâtiment** (calendrier, équipe, engins, affiche, palissade ; images de Blender) | `components/ferme/piscine.js`, `piscineArt.js`, `enginsArt.js`, `petit3d.js`, `PiscineAnnonce.js` ; `tools/blender/piscine.py`, `tools/build-piscine-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-piscine`, `verify-densite`, `verify-vallee` |
-| **Piscine : l'intérieur** (zone `bains`, quatre niveaux sur l'axe y : nage, course, plongeon, toboggan, thermes, boutique, casiers, forme, étage, terrasse, serre, volley, gym) | `components/ferme/bains.js`, `bainsEtages.js` (règles et plans), `bainsJeu.js`, `bainsLieux.js` (jeu), `bainsArt.js`, `bainsLieuxArt.js`, `bainsEau.js`, `bainsTube.js`, `bainsVue.js` (dessin), `bainsGym.js`, `bainsVolley.js`, `BainsHud.js`, `sonBains.js` ; `tools/blender/bains.py`, `bains_etages.py`, `tools/build-bains-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-bains`, `verify-densite` |
+| **Piscine : l'intérieur** (zone `bains`, quatre niveaux sur l'axe y : nage, course, plongeon, toboggan, thermes, boutique, casiers, forme, étage, terrasse, serre, volley, gym, bal, palets, défis, visite) | `components/ferme/bains.js`, `bainsEtages.js` (règles et plans), `bainsJeu.js`, `bainsLieux.js` (jeu), `bainsArt.js`, `bainsLieuxArt.js`, `bainsEau.js`, `bainsTube.js`, `bainsVue.js`, `bainsVallee.js`, `bainsPanneau.js` (dessin), `bainsGym.js`, `bainsVolley.js`, `BainsHud.js`, `sonBains.js` ; bal : `bainsBal.js`, `bainsBalJeu.js`, `bainsBalArt.js` ; palets : `bainsPalets.js`, `bainsPaletsJeu.js` ; défis : `bainsDefi.js`, `bainsDefiJeu.js` ; visite : `bainsVisite.js`, `bainsVisiteJeu.js` ; `tools/blender/bains.py`, `bains_etages.py`, `jungle.py`, `tools/build-bains-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-bains`, `verify-densite` |
 | **Voyage en train** (marche et lieux, pays peint, convoi, voyageurs, sons) | `components/ferme/train.js` (règles), `trainJeu.js` (jeu), `trainPays.js`, `trainArt.js` (dessin), `sonTrain.js` ; README ferme (journal 2026-12-24) | `verify-train`, `render-train` |
 | **Garde-robe** (cabine Garfield, vêtements : `components/ferme/garderobeArt.js`, `render-garderobe` ; coupes du salon : `components/ferme/coiffureArt.js`, `render-coiffure`), création du personnage (coiffure), tests iPad, **usages de la place hors printemps et hiver (miroir d'eau l'été, Halloween l'automne)** | `docs/PROJETS.md` (§1 à §5) puis `components/ferme/README.md` (garde-robe, §12) | `render-garderobe`, `render-coiffure` ; en 32 × 48 : `render-garderobe-hd` |
 <!-- routeur:fin -->

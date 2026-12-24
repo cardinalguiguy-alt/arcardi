@@ -1955,7 +1955,7 @@ export function buildOffice(THREE, opts) {
     maquette = buildMaquette(THREE, junk, o.maquette || {}); maquette.root.position.set(-0.42, ROOM.deskTop, ROOM.deskC + 0.27); maquette.root.rotation.y = 0.16; maquette.root.scale.setScalar(1.12); desk.plate.children[1].material.color.setScalar(0.62); desk.desk.add(maquette.root);
     for (const c of desk.chaises) c.visible = false;                              // devant la maquette, un dossier de chaise en cachait la moitié
     desk.lamp.position.set(-1.02, ROOM.deskTop, ROOM.deskC - 0.30); desk.phone.position.set(0.98, ROOM.deskTop, ROOM.deskC + 0.30); desk.phone.rotation.y = -0.4;
-    champagne = buildChampagne(THREE, junk, ROOM); desk.desk.add(champagne.root);
+    champagne = buildChampagne(THREE, K, junk, ROOM); desk.desk.add(champagne.root);
   }
   /* ⚠️ HORS-ZIP 2026-09-02 — LE CORPS DÉPEND DU MAIRE ÉLU. `o.mayorKey` vient de
      la vue (`MaireScene`), qui le tient de `E.mayorOf(day)` : c'est la MÊME clé
