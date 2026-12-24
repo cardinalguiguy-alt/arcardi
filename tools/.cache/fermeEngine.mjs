@@ -1334,11 +1334,14 @@ const canReach = (f, x, y) =>
   Math.abs(f.x + 0.5 - (x + 0.5)) <= C.ACT_RANGE && Math.abs(f.y + 0.5 - (y + 0.5)) <= C.ACT_RANGE;
 const nearT = (f, t) => Math.abs(f.x - t.x) <= 2.5 && Math.abs(f.y - t.y) <= 2.5;
 
+/* 2026-12-24 — LA FORME, gagnée aux bains (`bains.js`, CORPS) : la chance qu'un geste ne coûte rien. L'hôte seul la branche (FermeGame.js) ; sans elle, rien ne change. */
+export const EPARGNE = { de: null };
 // Consomme l'énergie du fermier ; renvoie true si l'action peut se faire.
 function useEnergy(f, action, toolKey) {
   let cost = C.ENERGY_COST[action] || 0;
   if (toolKey) cost = Math.max(0.5, cost - (f.tools[toolKey] - 1));
   if (f.energy < cost) return false;
+  if (EPARGNE.de && Math.random() < EPARGNE.de(f.id)) return true;   // en forme : ce geste-là n'a rien coûté
   f.energy = Math.round((f.energy - cost) * 10) / 10;
   return true;
 }

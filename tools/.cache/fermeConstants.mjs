@@ -8733,15 +8733,15 @@ Object.assign(TOWN_BITMAPS, townShopBitmaps());
    les travaux. Des rendus de `tools/blender/piscine.py`, mis au cran par `tools/build-piscine-sprites.mjs`.
    `cadre` : [x du bord ouest, hauteur du bord nord] en cases du modèle (l'origine au coin sud-ouest du mur ; un point haut de z se lit à
    y + z). `pied` : ce qui dépasse sous la ligne du pied, en cases. L'image se pose donc à x0 = lieu + cadre[0], bas = sud + pied. */
-export const TOWN_POOL_VERRIERE = [13.5, 25.9, 4.9, 11.2];             // les pans de verre du toit : la neige y fond (x0, x1, bas, haut)
-export const TOWN_POOL_BAIES = [13.45, 26.05, 1.16, 4.06];              // 2026-12-24 — les baies vitrées de la halle : derrière, c'est DEDANS (étapes 4 à 6)
+export const TOWN_POOL_VERRIERE = [13.5, 25.9, 6.6, 17.4];             // les pans de verre du toit : la neige y fond (x0, x1, bas, haut)
+export const TOWN_POOL_BAIES = [13.45, 26.05, 1.16, 5.76];              // 2026-12-24 — les baies vitrées de la halle : derrière, c'est DEDANS (étapes 4 à 6)
 const poolBitmap = (pool, x0, haut, w, h, calques) => ({
   grid: "screen", day: `/town/piscine-${pool}-day`, glow: calques.includes("n") ? `/town/piscine-${pool}-glow` : null,
   snowL: calques.includes("b") ? `/town/piscine-${pool}-snowl` : null, snowH: calques.includes("b") ? `/town/piscine-${pool}-snowh` : null,
   wet: calques.includes("b") ? `/town/piscine-${pool}-wet` : null, zooms: [1, 2, 3, 4, 5],
   disp: w * TILE, dispH: h * TILE, grow: 1, smooth: false, pool, cadre: [x0, haut], pied: h - haut, build: "tools/build-piscine-sprites.mjs",
 });
-for (let e = 1; e <= 6; e++) TOWN_BITMAPS["piscine" + e] = poolBitmap(e, -1.5, 14.5, 31, 17, e >= 5 ? "bn" : "b");
+for (let e = 1; e <= 6; e++) TOWN_BITMAPS["piscine" + e] = poolBitmap(e, -1.5, 19.5, 31, 22, e >= 5 ? "bn" : "b");
 /* 2026-12-24 — LES COULEURS CHOISIES CHEZ LE MAIRE (`piscineProjet.js`, COULEURS) : dès que la façade se pose (étape 4), le jour et la nuit ont leurs
    images ; la neige et la pluie sont celles d'origine (mêmes murs, même toit), une palette ne pèse que sa peinture. */
 export const poolBitmapKey = (e, pal) => "piscine" + e + (pal && e >= 4 ? "-" + pal : "");

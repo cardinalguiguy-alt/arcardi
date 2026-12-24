@@ -399,11 +399,11 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   autre carte, pas de va-et-vient. 18/18 ; `FALSIFY=manuel|presse`.
 - **`tools/verify-train.mjs` (2026-12-24)** : le voyage en train : la marche (ni recul, ni secousse), les pays dans les deux sens, monter dans le train d'un ami,
   le paquet réseau, et deux cuissons de suite sans image partagée. Les planches : `render-train.mjs [cas] [secondes] [sens]` (été, soir, nuit, pluie, hiver…).
-- **`tools/verify-piscine-projet.mjs` (2026-12-24)** : le dossier de la piscine (`components/ferme/piscineProjet.js`) : qui doit signer, ce que chaque formule
-  ouvre et quand, les rénovations, la prairie d'avant, une vieille sauvegarde.
-- **`tools/verify-bains.mjs` (2026-12-22)** : l'intérieur de la piscine (`components/ferme/bains.js`) — tout s'atteint à pied depuis la porte (corps
-  entier, au quart de case), les trois épreuves jouées par des joueurs simulés (rien, parfait, humain à 0,22 s de retard, à l'envers), les habitués
-  (jamais dans un mur, jamais de saut), les thermes, le maillot, les records et leur migration. 61/61. Il a trouvé le promeneur dans la chaise.
+- **`tools/verify-piscine-projet.mjs` (2026-12-24)** : le dossier de la piscine (`components/ferme/piscineProjet.js`) : qui doit signer, les deux jours, les
+  rénovations, la prairie d'avant, une vieille sauvegarde. 30/30.
+- **`tools/verify-bains.mjs` (2026-12-24)** : l'intérieur de la piscine (`components/ferme/bains.js`, `bainsEtages.js`) — sur les quatre niveaux, tout s'atteint à pied, et les
+  flèches de l'hôtesse ne traversent rien ; les trois épreuves jouées par des joueurs simulés ; le règlement (maillot, casier, vingt secondes) ; forme et performance ; la
+  boutique ; la gym ; douze matchs de volley entre équipiers simulés ; les habitués ; les records et leur migration. 115/115.
 - **`tools/verify-piscine.mjs` (2026-12-22)** : son chantier (`components/ferme/piscine.js`) — calendrier à l'heure de Paris, équipe sans saut ni
   doublon, grue, pelleteuse, palissade, terrain libre d'arbres, une image par étape, par temps et par cran. 24/24.
 - **`tools/verify-liaison.mjs` (2026-12-22)** : le délai entre joueurs aux horloges décalées, le meilleur hôte, les nouvelles groupées (ordre gardé,

@@ -177,76 +177,35 @@ Reste vrai : un M4 est bien plus rapide qu'un iPad ordinaire (A14 ≈ 0,55 × en
 
 ---
 
-## 5. La piscine municipale — un centre aquatique permanent (CONSTRUIT le 2026-12-22 ; depuis le 2026-12-24, elle se décide et se signe chez le maire)
+## 5. La piscine municipale (CONSTRUITE le 2026-12-22, agrandie le 2026-12-24)
 
-> Demandé le 2026-10-06, inspiré des **Antilles de Jonzac** ; « tu peux être inventif, annonce la construction » le 2026-12-22. Le récit, les
-> mesures et les pièges : README ferme (journaux 2026-12-22 et 24). Règles : `components/ferme/piscineProjet.js` (le dossier, qui signe),
-> `components/ferme/piscine.js` (chantier), `components/ferme/bains.js` (dedans).
+> Demandée le 2026-10-06, inspirée des **Antilles de Jonzac**. Récits, mesures et pièges : README ferme (journaux des 2026-12-22 et 24).
+> Règles : `components/ferme/piscineProjet.js` (qui signe), `piscine.js` (chantier), `bains.js` et `bainsEtages.js` (dedans).
 
-- **Fait, dehors** : un paquebot de céramique des années 30, rendu par Blender (gratuit, aucun générateur d'images) ; cinq étapes de chantier en
-  2, 5 ou 10 jours réels selon la formule signée, l'équipe de la place, une pelleteuse, une grue, une palissade à hublots, l'affiche, la gazette, le plan ; pluie, neige, nuit.
-- **Fait, dedans** (zone `bains`, un seul grand plan de 50 × 35 cases) : grand bassin (100 m au rythme, à plusieurs), trois plongeoirs et trois
-  juges, toboggan vu de l'intérieur, lagon, sauna, hammam, bain froid, bain bouillonnant, transats, six maillots, habitués, maître-nageur, caisse,
-  tableau des records partagé (`shared.bains`, aucun SQL).
-- **Ses décisions du 2026-12-24** : tous les joueurs en ligne signent à la mairie ; on choisit le temps des travaux, la vocation, les couleurs, le nom, les
-  horaires et l'entrée ; tout se révise ; le maire ne refuse pas, la mairie paie.
-- **Décidé seul, à juger en jouant** : un maillot prêté à qui entre dans l'eau habillé ; la vocation « thermes » du grand chantier donne 45 d'énergie
-  une fois par jour, après le tour complet ; l'entrée payante rapporte un peu d'or par jour, payé par les gens de la ville.
-- **Pas fait** : le parvis de mosaïque reste turquoise dans les trois couleurs ; la fumée de la cheminée ; les silhouettes qui passent dans le toboggan vu de la rue.
+- **Ses décisions** : tous les joueurs en ligne signent à la mairie ; on choisit le nom, les couleurs, les horaires et l'entrée ; deux jours de travaux ; le maire ne refuse
+  pas, la mairie paie ; les maillots s'achètent ; pas de vêtements au-delà du hall, pas de maillot en ville (vingt secondes).
+- **Décidé seul, à juger en jouant** : l'effet de la forme (jusqu'à un geste sur quatre gratuit) et de la performance (course, nage) ; les prix (25 à 160 or) ; les
+  plongeoirs à droite, vus de profil ; les plages qui n'ont pas doublé ; les surprises, chacune avec son interrupteur (`pool…` dans `AJOUTS`).
+- **Pas fait** : le parvis de mosaïque reste turquoise dans les trois couleurs ; les étages, le toit et la serre aussi ; les silhouettes qui passent dans le toboggan vu de la rue.
 
----
+## 5 bis. La piscine, lot 2 — sa liste, et ce qui en a été fait (2026-12-24)
 
-## 5 bis. La piscine, LOT 2 — ses retours après y avoir joué (Guillaume, 2026-12-24 ; « nous y travaillerons plus tard » : rien de codé)
-
-> « Très satisfait du premier rendu », « l'hôtesse qui explique c'est génial », « super idée le slide ». Ce qui suit est sa liste, rangée ; l'existant a été lu
-> dans le code le jour même. Questions d'abord (en bas), et ses mots font foi.
-
-**A. Corrections de règles (petites, à faire en premier)**
-- **Tab ne doit pas accélérer la nage** ; **la course à pied est bloquée aux abords des bassins**. Cause de Tab non cherchée (`update` dans `bainsJeu.js`).
-- **Impossible d'entrer dans l'espace sans maillot.** Aujourd'hui, on en prête un à qui entre dans l'eau habillé : cette règle disparaît.
-- **Maillots VENDUS sur place, plus prêtés ; lunettes et bonnet vendus aussi, facultatifs. Plus de choix, homme et femme** (six maillots communs aujourd'hui).
-- **Chantier de 2 jours** (aujourd'hui 2, 5 ou 10 selon la formule, `FORMULES` dans `piscineProjet.js`).
-
-**B. Autour de la piscine**
-- **Le maire : une discussion plus simple, pas de longue négociation** (six écrans la première fois : `ETAPES`, `MairePiscine.js`).
-- **Une annonce plus belle et soignée** (`PiscineAnnonce.js`, `drawAffiche`). **Des PNJ qui en parlent** (quelques potins existent, `potins…` dans `fermeStrings.js`).
-- **L'hôtesse** : on revient vers elle pour poser une question ou demander son chemin (aujourd'hui, E au comptoir fait défiler des phrases).
-
-**C. Mouvement et eau**
-- **Grimper aux plongeoirs, animé** (la montée existe mais dure environ 0,6 à 1,4 s) ; peut-être les mettre à droite, ou changer de vue.
-- **Sortir de l'eau : une vraie animation, un peu plus lente.**
-- **Les boudins des couloirs bougent, et ralentissent qui veut les traverser** (aujourd'hui peints dans le fond, sans effet).
-- **Les guirlandes oscillent naturellement** (les fanions sont une image fixe de Blender, pièce `fanions`).
-- **Reflets plus lents et réalistes, travail sur la qualité de l'eau** : `eau` et `filet` dans `bainsArt.js` (une image de caustique toutes les 95 ms, boucle de 2,3 s).
-- **Le toboggan : bien meilleure définition**, « c'est trop cheap » (`dansTube`, `bainsArt.js`).
-
-**D. Ce qu'on y gagne**
-- **Des points de forme avec les cycles de relaxation, des points de performance avec les longueurs.** Aucun des deux n'existe : seul le grand chantier des
-  thermes rend 45 d'énergie, une fois par jour (`PP.reposer`).
-
-**E. Agrandir**
-- **×2 sur tout ce qui existe, sauf sauna, hammam et bain froid** : mêmes choses, mêmes mécaniques, recalibrées (le plan fait 50 × 35 cases).
-- **Dehors, le bâtiment doit annoncer plus grand** : un étage éventuellement, et un toit-terrasse (emprise actuelle : 26 × 6 cases).
-- **Pistes, avec ses points d'interrogation** : agents de ménage ; zumba dans l'eau avec un animateur beauf ; bassin extérieur, beach-volley et activités de
-  plein air ; massages ; ascenseur vers autre chose. **Sans point d'interrogation** : du sable à l'arrière ; une balade tropicale à l'arrière.
-
-**Ordre proposé** : A, puis C et B, puis E (le plan ×2 seul, avant toute activité neuve), puis D et les activités une par une. Refaire l'eau et le toboggan AVANT le ×2 sert
-aux deux ; poser des activités avant oblige à les replacer.
-
-**Pièges déjà repérés**
-- Le numéro du maillot est UN chiffre au bout de `look` (`!(\d)$`) : dix au plus. Bonnet et lunettes doivent voyager aussi, et les achats se sauvegarder (un champ
-  de plus dans le JSON, avec sa migration ; aucun SQL a priori).
-- ×2 casse la course : la trace du recordman est bornée à 52 cases (`tracePropre`), un temps de plus de 120 s est refusé (`plausible`), et les records actuels ne se
-  comparent plus. Soit on garde le temps de course, soit on repart d'un tableau vide.
-- Les sièges voyagent par numéro : on ajoute à la suite. Les images se refont depuis `tools/blender/bains.py`, qui lit le plan de `bains.js`.
-- Agrandir l'emprise dehors touche la carte de la ville : aucun tirage de plus dans le générateur (`docs/PIEGES.md`).
-
-**À lui demander avant de coder**
-1. Deux jours pour TOUT, donc plus de formules (rapide, normale, grande) ? Et que devient une piscine déjà signée ?
-2. Que garde-t-on chez le maire : signer seulement, ou signer plus deux ou trois choix sur un seul écran ?
-3. Sans maillot, où s'arrête-t-on : au hall (boutique et cabines), ou au bord de l'eau ? Quel prix, et un maillot acheté l'est-il pour toujours ?
-4. Forme et performance : à quoi servent-elles (énergie, vitesse, nage, simple tableau) ? Valables sur la ferme aussi ?
-5. L'étage et le toit-terrasse : on y va vraiment (l'ascenseur, les massages), ou ils se voient seulement de dehors ?
+| Ce qu'il a demandé | Où c'est |
+|---|---|
+| Discussion simple avec le maire, champagne, signature | `MairePiscine.js`, `champagne.js` |
+| Annonce plus soignée ; des habitants qui en parlent | `drawAffiche` (`piscineArt.js`) ; `potins`, `potinsOuverts` (`fermeStrings.js`) |
+| Maillots, lunettes, bonnet vendus ; plus de choix femme et homme | `MAILLOTS_H`, `MAILLOTS_F`, `PLUS` (`bains.js`) |
+| Casiers près des cabines ; refus au hall ; message rouge et vingt secondes | `bainsJeu.js`, `BainsHud.js` |
+| Chantier de deux jours | `JOURS` (`piscineProjet.js`) |
+| Grimper aux plongeoirs, à droite ; sortie de l'eau plus lente | `PLONGEOIRS` (`bains.js`), `bainsJeu.js` |
+| Boudins qui bougent et ralentissent ; reflets et eau ; guirlandes qui oscillent | `bainsEau.js`, `bainsArt.js`, `bainsLieuxArt.js` |
+| Forme et performance ; perdre en restant trop au chaud ou au froid | `CORPS` (`bains.js`) |
+| Agents de ménage ; gym dans l'eau et son animateur | `bainsArt.js` ; `bainsGym.js` |
+| Bassin extérieur, volley, sable, balade tropicale | la terrasse et la serre : `bainsEtages.js`, `bainsVolley.js` |
+| Toboggan en meilleure définition | `bainsTube.js` |
+| ×2, sauf les thermes ; bâtiment plus grand, étage, toit | `bains.js` ; `tools/blender/piscine.py` |
+| L'hôtesse à qui l'on demande son chemin ; massages, ascenseur | `BainsHud.js` ; `bainsLieux.js` |
+| Tab n'accélère plus la nage ; pas de course au bord de l'eau | `bainsJeu.js` |
 
 ## 6. Les intérieurs des maisons des joueurs (lots 0 à 2d et 4 FAITS — à juger en jeu ; lot 5, les rares, ensuite)
 

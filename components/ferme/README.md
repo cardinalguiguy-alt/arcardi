@@ -1,5 +1,34 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-24 — LA GRANDE PISCINE (LOT 2)
+
+Guillaume a joué au premier rendu, dressé sa liste (`docs/PROJETS.md` §5 bis), répondu à cinq questions, puis : « surprends-moi, montre de quoi t'es capable, je te
+laisse en autonomie ». Les formules, la vocation et le maillot prêté ont disparu : **une seule piscine, complète, en deux jours**.
+
+- **Quatre niveaux** : des morceaux de l'axe `y` d'une même zone `bains` (0, 100, 200, 300 ; `bainsEtages.js`), donc aucun champ réseau de plus. En bas, 94 × 55 cases :
+  bassins et équipements ×2, plages gardées à leur largeur (à cinq cases par seconde, des allées doublées auraient fait vingt secondes de marche). Les thermes ne changent pas.
+- **Le règlement** : cabine, casier, boutique (dix maillots par genre, lunettes, bonnet ; achetés pour toujours) ; en vêtements on ne passe pas le hall ; en maillot en ville,
+  vingt secondes pour rentrer. On ne court pas au bord de l'eau, Tab n'accélère plus la nage.
+- **Forme et performance** (0 à 100, 45 au plus par jour, 7 de moins par jour d'absence) : la forme rend jusqu'à un geste sur quatre gratuit, à la ferme aussi ; la performance
+  donne jusqu'à 12 % de course et 40 % de nage. Les cycles des thermes et les longueurs les gagnent ; rester trop au chaud ou au froid en fait perdre. Jamais d'or.
+- **L'eau est une simulation** (`bainsEau.js`, WebGL : une hauteur d'eau, ses normales, ses caustiques ; les corps et les lignes de flotteurs y font des ondes). **Le toboggan**
+  est un lancer de rayons dans le tube (`bainsTube.js`). Sans carte graphique, un repli dessiné prend le relais.
+- **Les surprises**, chacune son interrupteur dans `AJOUTS` (FermeGame.js), réglables dans le menu dev : `poolFish` les poissons de l'étage suivent qui passe ; `poolStars`
+  des constellations à relier en flottant ; `poolSpyglass` la longue-vue et ses sept trouvailles ; `poolHorn` la barre et la corne ; `poolToast` trinquer au bar ;
+  `poolParrots` les perroquets répètent le chat ; `poolWaves` les vagues ; `poolGym` la gym de Jean-Mi, toutes les quatre minutes ; `poolVolley` le volley.
+- **Le volley à plusieurs** (`bainsVolley.js`) : qui lance arbitre ; les habitués complètent ; un message par touche, un rappel toutes les six secondes si rien ne bouge.
+  Deux matchs lancés en même temps : le plus petit numéro garde le sien, l'autre y entre.
+- **Le maire** : on discute, on rit, il débouche le champagne (`champagne.js`), une feuille, on signe. Si un ami signe pendant qu'on lit la sienne, sa feuille vient se poser devant.
+- **Dehors** : même emprise, un étage de plus, la terrasse et son bassin, la serre derrière la halle ; dix-neuf cases de haut. L'affiche est redessinée. Les guirlandes de la
+  terrasse sont peintes par le jeu, parce qu'elles oscillent.
+- **Trouvé en jouant** : la grotte était un rectangle noir (aucune lumière n'entre sous la falaise : le jeu la peint, et ouvre la falaise en coupe) ; des trous noirs dans les
+  massifs (`rallume`, `piscine_image.py`) ; l'anneau de chute du ballon invisible, blanc sur le sable ; la neige qui couvrait un bassin chauffé, et pas
+  le pont ; le lagon entier blanchi vingt secondes après un toboggan (chaque poussée ajoutait de l'eau : le volume est maintenant conservé) ; la tisanerie à l'envers.
+- **Mesuré** : terrasse de nuit sous la pluie, 16,1 ms par image en médiane (Chrome sans fenêtre, M4). `public/town` passe de 122 à 200 Mo (trois couleurs) ; un joueur ne
+  télécharge que ce qu'il voit, à son cran.
+- **Vu en jeu** : seul et à deux (signature, volley), les quatre niveaux de jour et de nuit, pluie et neige, les trois couleurs, les étapes du chantier, la gym en format
+  téléphone. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils. **Jamais écouté** : les sons.
+
 ## 2026-12-24 — LA PISCINE SE DÉCIDE CHEZ LE MAIRE ; SON AUDIT
 
 Guillaume : « ouvre la piscine sur commande spécifique et unanime des habitants, pas de passage à la mairie = pas de chantier », « discussion avec le

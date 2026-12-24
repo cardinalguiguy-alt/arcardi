@@ -1,36 +1,78 @@
 "use client";
 /* =============================================================================
    BainsHud.js — L'ÉCRAN DES BAINS MUNICIPAUX (2026-12-22)
-   Le chronomètre et la force de la course, les trois cartons des juges, la vitesse du toboggan, le tour des thermes, la cabine aux six
-   maillots. Ce qui se lit DANS LA SALLE (le cercle du rythme, le tableau, la gerbe) est peint par le jeu.
+   Le chronomètre et la force de la course, les trois cartons des juges, la vitesse du toboggan, le tour des thermes, la forme et la performance,
+   la boutique de maillots, la cabine, l'hôtesse, et le compte à rebours de qui sort en maillot. Ce qui se lit DANS LA SALLE (le cercle du rythme, le tableau, la gerbe) est peint par le jeu.
    ⚠️ Comme `BouloHud` : il se redessine seul (20 fois par seconde) depuis une VUE (`getVM`) ; le jeu ne re-rend pas pour lui.
    ⚠️ AU DOIGT : pendant un geste, tout l'écran est le bouton (une moitié par côté dans le toboggan) ; le clavier garde E et espace.
    ========================================================================== */
 import { useEffect, useRef, useState } from "react";
-import { MAILLOTS, THERMES, chrono } from "./bains";
+import { PLUS, THERMES, TROP, chrono, maillotsDe, parCode } from "./bains";
 
-const Maillot = ({ m, g }) => (
-  <svg viewBox="0 0 40 44" aria-hidden="true">
-    {g === "f" ? <path d="M12 3v7q0 5-3 8 2 6 0 13l7 10h8l7-10q-2-7 0-13-3-3-3-8V3h-3v6q-5 5-10 0V3z" fill={m.c} /> : <path d="M5 9h30l3 26H23l-3-12-3 12H2z" fill={m.c} />}
-    {m.raye && [15, 20, 25, 30].map((y) => <path key={y} d={`M${g === "f" ? 10 : 5} ${y}h${g === "f" ? 20 : 30}`} stroke={m.d} strokeWidth="2" />)}
-    {m.pois && [[14, 16], [20, 20], [26, 16], [14, 25], [26, 25], [20, 30]].map(([x, y]) => <circle key={x + "-" + y} cx={x} cy={y} r="1.6" fill={m.d} />)}
-    {!m.raye && !m.pois && <path d={g === "f" ? "M10 22h20" : "M5 11h30"} stroke={m.d} strokeWidth="2.4" />}
-  </svg>
+/* 2026-12-24 (lot 2) — UN MAILLOT SE MONTRE PORTÉ : la vignette est mon personnage, peint par le jeu avec ce modèle-là (`peindre`), jamais un dessin à
+   côté qui finirait par ne plus lui ressembler. `tourne` : la grande vue, qui pivote pour qu'on voie le dos. */
+function Modele({ peindre, code, plus, tourne }) {
+  const ref = useRef(null);
+  useEffect(() => { let k = 0, id = 0; const f = () => { try { peindre(ref.current, code, plus, tourne ? [0, 2, 1, 3][k++ % 4] : 0); } catch {} }; f(); if (tourne) id = setInterval(f, 900); return () => clearInterval(id); }, [peindre, code, plus, tourne]);
+  return <canvas ref={ref} width={64} height={96} aria-hidden="true" />;
+}
+/* La boutique (tout, avec les prix) et la cabine (ce qui est à moi) : le même rayon, deux usages. */
+function Rayon({ vm, B, act, genre, peindre }) {
+  const achat = vm.choix === "boutique", [g, setG] = useState(genre), a = vm.avoir || { codes: "", plus: 0 }, aMoi = (m) => !m.prix || a.codes.includes(m.code), L = maillotsDe(g).filter((m) => achat || aMoi(m)), [vu, setVu] = useState(vm.code), m = parCode(vu) || parCode(vm.code), or = vm.or | 0;
+  useEffect(() => { setVu(vm.code); }, [vm.code]);
+  return (
+    <div className="bains-cabine rayon" role="dialog" aria-label={achat ? B.boutiqueTitre : B.cabineTitre}>
+      <h3>{achat ? B.boutiqueTitre : B.cabineTitre}</h3>
+      <div className="vitrine">
+        <figure><Modele peindre={peindre} code={m.code} plus={vm.plus & a.plus} tourne /><figcaption>{B.maillots[m.id]}</figcaption>
+          {aMoi(m) ? <button type="button" className="ok" disabled={m.code === vm.code} onClick={() => act("maillot", m.code)}>{m.code === vm.code ? B.porte : B.mettre}</button> : <button type="button" className="ok achat" disabled={or < m.prix} onClick={() => act("acheter", m.code)}>{or < m.prix ? B.tropCher(m.prix) : B.acheter(m.prix)}</button>}
+        </figure>
+        <div>
+          <div className="onglets">{["f", "m"].map((k) => <button key={k} type="button" className={g === k ? "choisi" : ""} onClick={() => setG(k)}>{B.rayons[k]}</button>)}</div>
+          <div className="grille">{L.map((q) => <button key={q.id} type="button" className={(q.code === m.code ? "vu " : "") + (q.code === vm.code ? "choisi" : "")} onClick={() => { setVu(q.code); if (!achat) act("maillot", q.code); }} aria-pressed={q.code === vm.code}><Modele peindre={peindre} code={q.code} plus={0} /><span>{B.maillots[q.id]}</span>{achat && <small>{aMoi(q) ? B.aToi : `${q.prix} ${B.or}`}</small>}</button>)}</div>
+          <div className="plus">{Object.entries(PLUS).map(([k, p]) => { const ai = !!(a.plus & p.bit), met = !!(vm.plus & p.bit); return ai ? <button key={k} type="button" className={met ? "choisi" : ""} aria-pressed={met} onClick={() => act("plus", p.bit)}>{B.plus[k]} : {met ? B.oui : B.non}</button> : achat ? <button key={k} type="button" disabled={or < p.prix} onClick={() => act("acheter", k)}>{B.plus[k]} · {p.prix} {B.or}</button> : null; })}</div>
+          {!achat && L.length < 2 && <p className="note">{B.versBoutique}</p>}
+        </div>
+      </div>
+      <button type="button" className="ok" onClick={() => act("fermer")}>{achat ? B.boutiqueOk : B.cabineOk}</button>
+    </div>
+  );
+}
+/* L'hôtesse : on lui demande son chemin (des gouttes d'or s'allument au sol), ou comment marche la maison. */
+const Hotesse = ({ B, act }) => (
+  <div className="bains-cabine hotesse" role="dialog" aria-label={B.hotesseTitre}>
+    <h3>{B.hotesseTitre}</h3><p className="note">{B.ouAller}</p>
+    <div className="choix">{Object.keys(B.lieux).map((k) => <button key={k} type="button" onClick={() => act("aller", k)}>{B.lieux[k]}</button>)}</div>
+    <p className="note">{B.comment}</p>
+    <div className="choix">{Object.keys(B.questions).map((k) => <button key={k} type="button" onClick={() => act("demander", k)}>{B.questions[k]}</button>)}</div>
+    <button type="button" className="ok" onClick={() => act("fermer")}>{B.merci}</button>
+  </div>
 );
 
-export default function BainsHud({ getVM, L, act, genre }) {
+/* 2026-12-24 (lot 2) — L'ASCENSEUR : trois boutons de laiton, de haut en bas comme dans la cabine ; celui de l'étage où l'on est reste allumé. */
+const Ascenseur = ({ vm, B, act }) => (
+  <div className="bains-cabine asc" role="dialog" aria-label={B.ascTitre}>
+    <h3>{B.ascTitre}</h3>
+    {["toit", "etage", "rdc"].map((k) => <button key={k} type="button" className={"etage" + (vm.niveau === k ? " ici" : "")} disabled={vm.niveau === k} onClick={() => act("etage", k)}><b>{B.etages[k][0]}</b><span>{B.titres[k][0]}</span><small>{vm.niveau === k ? B.ici : B.etages[k][1]}</small></button>)}
+    <button type="button" className="ok" onClick={() => act("fermer")}>{B.merci}</button>
+  </div>
+);
+
+export default function BainsHud({ getVM, L, act, genre, peindre }) {
   const [vm, setVm] = useState(null), raf = useRef(0), last = useRef(0), cle = useRef(null);
   useEffect(() => {
     const tick = (t) => { raf.current = requestAnimationFrame(tick); if (t - last.current < 50) return; last.current = t; let v = null; try { v = getVM(); } catch {}
       // 2026-12-24 — à se promener, rien ne change : on ne redessine que si la vue a bougé (elle se redessinait vingt fois par seconde)
-      const k = !v ? "" : v.act && v.act !== "assis" ? null : v.fin ? "f" + v.fin.t + (v.act || "") : [v.act, v.choix, v.maillot, v.salle, v.th && Object.values(v.th).map((q) => q.toFixed(1))].join("|"); if (k !== null && k === cle.current) return; cle.current = k; setVm(v); };
+      const k = !v ? "" : v.act && v.act !== "assis" ? null : v.fin ? "f" + v.fin.t + (v.act || "") : [v.dehors, v.act, v.choix, v.code, v.plus, v.linge, v.or, v.avoir && v.avoir.codes + v.avoir.plus, v.salle, v.corps && v.corps.f + "/" + v.corps.p, v.bat, v.longueurs, v.guide, v.titre, v.niveau, v.objet, v.vol && [v.vol.a, v.vol.b, v.vol.phase, v.vol.sert, v.vol.note, v.vol.noms.join()].join(), v.act === "assis" && v.souffle ? [v.souffle.ins, v.souffle.tenu, v.souffle.fait].join() : "", v.ciel, v.risque && v.risque.toFixed(1), v.th && Object.values(v.th).map((q) => q.toFixed(1))].join("|"); if (k !== null && k === cle.current) return; cle.current = k; setVm(v); };
     raf.current = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf.current);
   }, [getVM]);
   /* Pendant un geste, la barre d'outils et la liste « À faire » s'effacent (`html[data-bains]`, globals.css) : la place est à l'eau. */
-  const enGeste = !!(vm && (vm.act === "course" || vm.act === "haut" || vm.act === "vol" || vm.act === "tube"));
+  const enGeste = !!(vm && (vm.act === "course" || vm.act === "haut" || vm.act === "vol" || vm.act === "tube" || vm.act === "gym" || vm.act === "lunette"));
   useEffect(() => { const e = document.documentElement; if (enGeste) e.dataset.bains = "geste"; else delete e.dataset.bains; return () => { delete e.dataset.bains; }; }, [enGeste]);
   if (!vm) return null;
-  const B = L.bains, a = vm.act, geste = a === "course" || a === "haut" || a === "vol" || a === "tube", f = vm.fin;
+  /* 2026-12-24 — DEHORS EN MAILLOT : le message rouge et le compte à rebours (sa demande, mot pour mot). */
+  if (vm.dehors != null) return <div className="bains-dehors" role="alert"><strong>{vm.dehors}</strong><span>{L.bains.tenue}</span></div>;
+  const B = L.bains, a = vm.act, geste = a === "course" || a === "haut" || a === "vol" || a === "tube", plein = geste || a === "gym" || a === "lunette", f = vm.fin;
   const bas = (e) => { e.preventDefault(); if (a === "tube") act("pencher", e.clientX < window.innerWidth / 2 ? -1 : 1); else act("bas"); }, haut = (e) => { e.preventDefault(); act("pencher", 0); act("haut"); };
   return (
     <div className="bains-hud">
@@ -55,7 +97,7 @@ export default function BainsHud({ getVM, L, act, genre }) {
         </div>
       )}
       {a === "tube" && Math.abs(vm.vire) > 0.4 && <div className={"bains-fleche " + (vm.vire > 0 ? "d" : "g") + (vm.juste ? " juste" : "")} aria-hidden="true">{vm.vire > 0 ? "❯❯❯" : "❮❮❮"}</div>}
-      {f && !geste && (
+      {f && !plein && (
         <button type="button" className="bains-fin" onClick={() => act("fermer")}>
           {f.k === "note" ? (
             <>
@@ -63,6 +105,10 @@ export default function BainsHud({ getVM, L, act, genre }) {
               <strong style={{ animationDelay: "1.7s" }}>{f.note.total.toFixed(1)}</strong>
               <small>{B.entree(f.note)}</small>
             </>
+          ) : f.k === "gym" ? (
+            <><strong className="mots">{B.gym.fini(f.juste, f.sur)}</strong><small>{f.compte ? B.gym.bien : B.gym.moyen}</small>{f.max > 3 && <small>{B.gym.serie(f.max)}</small>}</>
+          ) : f.k === "volley" ? (
+            <><strong>{f.pts[0]} - {f.pts[1]}</strong><small>{f.gagne ? B.volley.gagne : B.volley.perdu}</small></>
           ) : (
             <>
               <strong>{chrono(f.v)}</strong>
@@ -72,16 +118,39 @@ export default function BainsHud({ getVM, L, act, genre }) {
           )}
         </button>
       )}
-      {vm.salle && ["thermes", "sauna", "hammam"].includes(vm.salle) && !geste && (
-        <div className="bains-thermes">{["sauna", "hammam", "froid"].map((k) => <span key={k} className={(vm.th && vm.th[k] >= THERMES[k] ? "fait" : "") + (vm.salle === k ? " ici" : "")}><i style={{ width: Math.min(100, ((vm.th && vm.th[k]) || 0) / THERMES[k] * 100) + "%" }} />{B.salles[k]}</span>)}</div>
+      {vm.salle && ["thermes", "sauna", "hammam"].includes(vm.salle) && !geste && !vm.choix && (
+        <div className={"bains-thermes" + (vm.risque > 0.55 ? " danger" : "")}>{["sauna", "hammam", "froid"].map((k) => <span key={k} className={(vm.th && vm.th[k] >= THERMES[k] ? "fait" : "") + (vm.lieu === k ? " ici" : "")}><i style={{ width: Math.min(100, ((vm.th && vm.th[k]) || 0) / THERMES[k] * 100) + "%" }} />{B.salles[k]}</span>)}{vm.risque > 0.02 && TROP[vm.lieu] && <em>{vm.risque >= 1 ? B.sors : B.bientot}</em>}</div>
       )}
-      {vm.choix && (
-        <div className="bains-cabine" role="dialog" aria-label={B.cabineTitre}>
-          <h3>{B.cabineTitre}</h3>
-          <div>{MAILLOTS.map((m, i) => <button key={m.id} type="button" className={i === vm.maillot ? "choisi" : ""} onClick={() => act("maillot", i)} aria-pressed={i === vm.maillot}><Maillot m={m} g={genre} /><span>{B.maillots[m.id]}</span></button>)}</div>
-          <button type="button" className="ok" onClick={() => act("fermer")}>{B.cabineOk}</button>
+      {!plein && !vm.choix && !vm.vol && vm.corps && (
+        <div className="bains-corps" key={vm.bat}>
+          {[["forme", vm.corps.f], ["perf", vm.corps.p]].map(([k, v]) => <div key={k} className={k} title={B.corpsAide[k]}><span>{B.corps[k]}</span><b><i style={{ width: v + "%" }} /></b><u>{v}</u></div>)}
+          {vm.linge !== "habille" && <small>{vm.linge === "bras" ? B.lingeBras : B.lingeCasier(vm.casier)}</small>}
+          {vm.longueurs > 0 && <small>{B.nLongueurs(vm.longueurs)}</small>}
         </div>
       )}
+      {(vm.choix === "cabine" || vm.choix === "boutique") && <Rayon vm={vm} B={B} act={act} genre={genre} peindre={peindre} />}
+      {vm.titre && !vm.choix && <div className="bains-lieu" key={vm.titre}><strong>{B.titres[vm.titre][0]}</strong><span>{B.titres[vm.titre][1]}</span></div>}
+      {vm.souffle && <button type="button" className={"bains-souffle" + (vm.souffle.tenu ? " tenu" : "")} onPointerDown={(e) => { e.preventDefault(); act("souffle", true); }} onPointerUp={() => act("souffle", false)} onPointerLeave={() => act("souffle", false)}>{vm.souffle.fait ? B.souffle.fait : vm.souffle.ins ? B.souffle.ins : B.souffle.exp}</button>}
+      {vm.ciel != null && <div className="bains-ciel">{vm.ciel ? B.ciel[vm.ciel] : B.cielAide}</div>}
+      {a === "lunette" && vm.lunette && (
+        <div className="bains-lunette"><strong>{B.lunette.titre(vm.lunette.n, vm.lunette.sur)}</strong><span className={vm.lunette.neuf ? "neuf" : ""}>{vm.lunette.neuf ? `${B.lunette.noms[vm.lunette.neuf]}. ${vm.lunette.n === vm.lunette.sur ? B.lunette.tout : B.lunette.vu}` : vm.lunette.vise ? B.lunette.noms[vm.lunette.vise] : B.lunette.rien}</span><small>{B.lunette.aide}</small><button type="button" onClick={() => act("lunetteFin")}>{B.merci}</button></div>
+      )}
+      {a === "gym" && vm.gym && (
+        <>
+          <div className="bains-gym"><strong>{B.gym.titre}</strong><span>{vm.gym.phase === "appel" ? B.gym.attend(vm.gym.dans) : B.gym.aide}</span></div>
+          <div className="bains-fleches">{[["◀", 0], ["▲", 2], ["▼", 3], ["▶", 1]].map(([s, g]) => <button key={g} type="button" className={"g" + g} onPointerDown={(e) => { e.preventDefault(); act("gym", g); }}>{s}</button>)}</div>
+          <button type="button" className="bains-quitte" onClick={() => act("gymFin")}>{B.gym.quitter}</button>
+        </>
+      )}
+      {vm.vol && !vm.choix && (
+        <div className={"bains-volley" + (vm.vol.joue ? "" : " vu")}>
+          <div className="score"><span>{vm.vol.noms[0].join(" + ")}</span><b key={"a" + vm.vol.a}>{vm.vol.a}</b><i>-</i><b key={"b" + vm.vol.b}>{vm.vol.b}</b><span>{vm.vol.noms[1].join(" + ")}</span></div>
+          {vm.vol.sert ? <small>{B.volley.sert}</small> : vm.vol.note ? <small className={vm.vol.note}>{B.volley.notes[vm.vol.note]}</small> : null}
+        </div>
+      )}
+      {vm.vol && vm.vol.joue && <><button type="button" className="bains-frappe" onPointerDown={(e) => { e.preventDefault(); act("frappe"); }}>{B.volley.frappe}</button><button type="button" className="bains-quitte" onClick={() => act("volleyFin")}>{B.volley.quitter}</button></>}
+      {vm.choix === "ascenseur" && <Ascenseur vm={vm} B={B} act={act} />}
+      {vm.choix === "hotesse" && <Hotesse B={B} act={act} />}
     </div>
   );
 }

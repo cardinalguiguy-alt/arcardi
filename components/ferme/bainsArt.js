@@ -8,6 +8,7 @@
    ⚠️ AUCUNE RÈGLE DE JEU ICI (`bains.js`), aucun message : ce fichier peint ce qu'on lui donne.
    ⚠️ LES CORPS SONT LA FEUILLE DU PERSONNAGE, découpée et tournée : la coupe, la peau et le maillot de chacun restent les siens.
    ========================================================================== */
+import { dansTube as tubeHD } from "./bainsTube";
 import * as B from "./bains";
 import { CADRES, CRANS } from "./bainsCadres";
 
@@ -21,7 +22,8 @@ const toile = (w, h) => { const c = document.createElement("canvas"); c.width = 
 const IMG = new Map(); let PAL = "";
 /* 2026-12-24 — la couleur signée chez le maire : un dossier d'images par couleur, aucun pour celle d'origine. */
 export const couleur = (pal) => { PAL = pal || ""; };
-const cleDe = (nom, nuit, z) => `${PAL ? PAL + "/" : ""}${nom}-${nuit ? "nuit" : "jour"}-z${z}`;
+const COMMUN = /^[ets]_/;   // l'étage, le toit, la serre : les mêmes images pour les trois couleurs
+const cleDe = (nom, nuit, z) => `${PAL && !COMMUN.test(nom) ? PAL + "/" : ""}${nom}-${nuit ? "nuit" : "jour"}-z${z}`;
 function image(nom, nuit, z) {
   const k = cleDe(nom, nuit, z); let i = IMG.get(k);
   if (!i) { i = new Image(); i.decoding = "async"; i.src = `/town/bains/${k}.png`; IMG.set(k, i); }
@@ -29,10 +31,19 @@ function image(nom, nuit, z) {
 }
 const pret = (i) => i.complete && i.naturalWidth > 0;
 export const cranDe = (zoom) => CRANS.find((z) => z >= zoom - 0.01) || CRANS[CRANS.length - 1];
-/* Tout est-il là pour ce cran ? (appeler déclenche le chargement) */
-const DE_V = { travPorte: (V) => V.thermes, travRefend: (V) => V.thermes, travThermes: (V) => V.thermes, travTour: (V) => V.tour, travTobo: (V) => V.tobo, podium: (V) => V.equip === "sport", portique: (V) => V.equip === "famille", pierres: (V) => V.equip === "thermes" && !V.thermes };
-export const estLa = (nom, V) => { const f = nom.startsWith("seau") ? DE_V.portique : DE_V[nom]; return !f || !!f(V); };   // cette pièce est-elle posée chez eux ?
-export function charger(zoom, nk, V = B.TOUT) { const z = cranDe(zoom); let ok = true; for (const n of Object.keys(CADRES)) { if (!estLa(n, V)) continue; if (nk < 0.99 && !pret(image(n, false, z))) ok = false; if (nk > 0.01 && !pret(image(n, true, z))) ok = false; } return ok; }
+/* Ce qu'on voit est-il là pour ce cran ? (appeler déclenche le chargement). ⚠️ Lot 2 : la salle a triplé ; on ne charge que la vue, et on PRÉPARE ce qui est à
+   quatorze cases autour : décodées toutes ensemble, ses images pesaient quatre cents mégaoctets, plus qu'un iPad n'en donne à une page. */
+export const estLa = (nom) => !nom.startsWith("seau");
+const touche = (c, v, m) => c.x < v.x1 + m && c.x + c.w > v.x0 - m && c.y < v.y1 + m && c.y + c.h > v.y0 - m;
+export function charger(zoom, nk, vue) {
+  const z = cranDe(zoom); let ok = true;
+  for (const [n, c] of Object.entries(CADRES)) { const vu = touche(c, vue, 0.5); if (!vu && !touche(c, vue, 14)) continue; for (const nuit of nk < 0.01 ? [false] : nk > 0.99 ? [true] : [false, true]) if (!pret(image(n, nuit, z)) && vu && !n.startsWith("seau")) ok = false; } return ok;
+}
+/* Un rectangle du fond (en cases), à deux pixels par pixel d'art : la matière que l'eau regarde (`bainsEau.js`). */
+export function morceau(nuit, x, y, w, h) {
+  const L = Object.entries(CADRES).filter(([n, c]) => c.tri == null && touche(c, { x0: x, y0: y, x1: x + w, y1: y + h }, 0)), I = L.map(([n]) => image(n, nuit, 2)); if (!I.every(pret)) return null;
+  const c = toile(w * 32, h * 32), g = c.getContext("2d", { willReadFrequently: true }); L.forEach(([, q], i) => g.drawImage(I[i], (q.x - x) * 32, (q.y - y) * 32)); return c;
+}
 export function piece(ctx, nom, zoom, nk) {
   const c = CADRES[nom], z = cranDe(zoom), net = Math.abs(z - zoom) < 0.01, S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !net;
   const pose = (nuit, a) => { let i = image(nom, nuit, z); if (!pret(i)) { const q = CRANS.map((v) => IMG.get(cleDe(nom, nuit, v))).find((v) => v && pret(v)); if (!q) return; i = q; } const g = ctx.globalAlpha; ctx.globalAlpha = g * a; ctx.drawImage(i, c.x * T, c.y * T, c.w * T, c.h * T); ctx.globalAlpha = g; };
@@ -75,32 +86,21 @@ function contour(ctx, id) {
   const el = (E, k = 1) => { ctx.moveTo((E[0] + E[2] * k) * T, E[1] * T); ctx.ellipse(E[0] * T, E[1] * T, E[2] * k * T, E[3] * k * T, 0, 0, TAU); };
   if (id === "jacuzzi") el(B.JACUZZI); else for (const E of B.LAGON) el(E);
 }
-const BOITES = { bassin: [6, 9, 31, 18], fosse: [35, 9, 45, 18], lagon: [33, 26.3, 47.4, 33], froid: [2.6, 30.2, 8, 32.9], jacuzzi: [32.5, 24.6, 36.1, 27.2] };
-/* L'eau de tous les bassins visibles : à peindre juste après le fond. `vue` : { x0, y0, x1, y1 } en cases ; `soleil` 0-1 ; `nk` la nuit. */
+const BOITES = { bassin: [B.BASSIN.x, B.BASSIN.y, B.BASSIN.x + B.BASSIN.w, B.BASSIN.y + B.BASSIN.h], fosse: [B.FOSSE.x, B.FOSSE.y, B.FOSSE.x + B.FOSSE.w, B.FOSSE.y + B.FOSSE.h], froid: [B.FROID.x, B.FROID.y, B.FROID.x + B.FROID.w, B.FROID.y + B.FROID.h],
+  lagon: [Math.min(...B.LAGON.map((e) => e[0] - e[2])), Math.min(...B.LAGON.map((e) => e[1] - e[3])), Math.max(...B.LAGON.map((e) => e[0] + e[2])), Math.max(...B.LAGON.map((e) => e[1] + e[3]))], jacuzzi: [B.JACUZZI[0] - B.JACUZZI[2], B.JACUZZI[1] - B.JACUZZI[3], B.JACUZZI[0] + B.JACUZZI[2], B.JACUZZI[1] + B.JACUZZI[3]] };
+/* L'EAU DE SECOURS (l'appareil n'a pas WebGL) : l'ancienne, deux fois plus lente. L'eau de tous les jours est dans `bainsEau.js`. */
 export function eau(ctx, now, vue, nk, soleil) {
-  const k = Math.floor(now / 95), jour = 1 - nk;
+  const k = Math.floor(now / 190), jour = 1 - nk; preparerEau(1);
   for (const id of Object.keys(BOITES)) {
     const [x0, y0, x1, y1] = BOITES[id]; if (x1 < vue.x0 || x0 > vue.x1 || y1 < vue.y0 || y0 > vue.y1) continue;
-    ctx.save(); contour(ctx, id); ctx.clip();
-    // la lumière au fond : franche au soleil, douce sous les projecteurs de la nuit
-    const f = id === "fosse" ? 0.55 : id === "froid" ? 0.7 : 1, a = (0.13 + 0.23 * soleil * jour + 0.15 * nk) * f;
-    const vu = [Math.max(x0, vue.x0), Math.max(y0, vue.y0), Math.min(x1, vue.x1), Math.min(y1, vue.y1)];
-    filet(ctx, k, 5, 9, id === "fosse" ? 1.5 : 1, a, vu); if (id === "bassin" || id === "lagon") filet(ctx, k * 2 + 7, -11 + now * 0.0012, 3, 1.75, a * 0.35, vu);
-    // les baies du nord se couchent sur l'eau : des colonnes claires, rongées par les vagues ; la nuit, les globes y pendent leur or
-    if (id === "bassin" || id === "fosse") for (let n = 0; n < 15; n++) {
-      const cx = (nk > 0.5 ? 0.9 : 2.75) + 3.3 * n; if (cx < x0 - 1 || cx > x1 + 1 || (nk <= 0.5 && cx > 10.5 && cx < 26.5)) continue;
-      const lar = nk > 0.5 ? 0.34 : 2.3, lon = nk > 0.5 ? 5.2 : 4.6; ctx.fillStyle = nk > 0.5 ? "#ffcf86" : "#f2fffb";
-      for (let y = 0; y < lon * T; y += 1.5) { const u = y / (lon * T), w = lar * T * (0.55 + 0.45 * Math.sin(y * 1.9 + n)) * (1 - u * 0.5), dx = Math.sin(now / 420 + y * 0.42 + n * 2) * (1 + u * 3.2);
-        ctx.globalAlpha = (1 - u) * (nk > 0.5 ? 0.42 : 0.17 * (0.35 + 0.65 * soleil)) * (h2(y * 2, Math.floor(now / 260) + n) > 0.22 ? 1 : 0.25); ctx.fillRect(cx * T - w / 2 + dx, y0 * T + 3 + y, w, 0.75); }
-    }
-    // les éclats : de petits tirets qui naissent et meurent, au demi-pixel
-    ctx.fillStyle = nk > 0.5 ? "#a9f7ee" : "#ffffff"; const N = Math.round((x1 - x0) * (y1 - y0) * 0.42), vif = id === "jacuzzi" ? 3 : 1;
-    for (let i = 0; i < N; i++) { const per = 1700 / vif + h2(i, 3) * 1500, u = ((now + h2(i, 9) * per) % per) / per, g = Math.floor((now + h2(i, 9) * per) / per), x = x0 + h2(i, g) * (x1 - x0), y = y0 + h2(g, i + 40) * (y1 - y0), s = Math.sin(u * Math.PI);
-      ctx.globalAlpha = s * (0.34 + 0.4 * h2(i, 5)) * (id === "fosse" ? 0.6 : 1); const w = (1.5 + 4.5 * h2(i, 7)) * s; ctx.fillRect(Math.round((x * T - w / 2 + Math.sin(now / 600 + i) * 1.5) * 2) / 2, Math.round(y * T * 2) / 2, w, 0.5); }
-    if (id === "jacuzzi") { ctx.fillStyle = "#f4fffd"; for (let i = 0; i < 60; i++) { const u = (now / 620 + h2(i, 1)) % 1, a2 = h2(i, 2) * TAU, r = Math.sqrt(h2(i, Math.floor(now / 620 + h2(i, 1)))) * 0.85; ctx.globalAlpha = (1 - u) * 0.8; const s = 0.6 + u * 1.7; ctx.fillRect((B.JACUZZI[0] + Math.cos(a2) * r * B.JACUZZI[2]) * T, (B.JACUZZI[1] + Math.sin(a2) * r * B.JACUZZI[3]) * T, s, s * 0.7); } }
+    ctx.save(); contour(ctx, id); ctx.clip(); const f = id === "fosse" ? 0.55 : 1, a = (0.13 + 0.23 * soleil * jour + 0.15 * nk) * f, vu = [Math.max(x0, vue.x0), Math.max(y0, vue.y0), Math.min(x1, vue.x1), Math.min(y1, vue.y1)];
+    filet(ctx, k, 5, 9, id === "fosse" ? 1.9 : 1.5, a, vu); ctx.fillStyle = nk > 0.5 ? "#a9f7ee" : "#ffffff"; const N = Math.round((x1 - x0) * (y1 - y0) * 0.25);
+    for (let i = 0; i < N; i++) { const per = 3600 + h2(i, 3) * 2600, u = ((now + h2(i, 9) * per) % per) / per, g = Math.floor((now + h2(i, 9) * per) / per), x = x0 + h2(i, g) * (x1 - x0), y = y0 + h2(g, i + 40) * (y1 - y0), s = Math.sin(u * Math.PI); if (x < vue.x0 || x > vue.x1 || y < vue.y0 || y > vue.y1) continue; ctx.globalAlpha = s * (0.3 + 0.3 * h2(i, 5)); const w = (1.5 + 4.5 * h2(i, 7)) * s; ctx.fillRect(Math.round((x * T - w / 2) * 2) / 2, Math.round(y * T * 2) / 2, w, 0.5); }
     ctx.globalAlpha = 1; ctx.restore();
   }
 }
+/* Les bulles du bain bouillonnant : par-dessus l'eau, quelle qu'elle soit. */
+export function bulles(ctx, now) { const [x, y, a, b] = B.JACUZZI; ctx.fillStyle = "#f4fffd"; for (let i = 0; i < 150; i++) { const v = now / 900 + h2(i, 1), u = v % 1, a2 = h2(i, 2) * TAU, r = Math.sqrt(h2(i, Math.floor(v))) * 0.80; ctx.globalAlpha = (1 - u) * 0.7; const s = 0.6 + u * 1.9; ctx.fillRect(Math.round((x + Math.cos(a2) * r * a) * T * 2) / 2, Math.round((y + Math.sin(a2) * r * b) * T * 2) / 2, s, s * 0.7); } ctx.globalAlpha = 1; }
 
 /* La nuit, les bassins éclairent la salle : une lueur d'eau qui déborde sur le carrelage et respire avec les vagues. Peinte une fois, petite (4 px par
    case), floue, puis étirée ; ajoutée au sol avant les corps. `nk` : la nuit, 0 à 1. */
@@ -123,11 +123,11 @@ export function gerbe(F, x, y, k, now = performance.now()) {
 }
 export function trace(F, x, y, dir, now = performance.now()) { pousse(F.pas, { x, y, dir, t: now }, 160); }
 /* Ce qui est à plat, sous les corps : les pas mouillés sur le carrelage, les ronds et l'écume sur l'eau. */
-export function effetsBas(ctx, F, now) {
+export function effetsBas(ctx, F, now, vraie) {   // `vraie` : l'eau simulée fait elle-même ses ronds
   F.pas = F.pas.filter((p) => now - p.t < 14000);
   for (const p of F.pas) { const u = (now - p.t) / 14000; ctx.fillStyle = `rgba(52,72,84,${(0.30 * (1 - u)).toFixed(3)})`; const X = p.x * T, Y = p.y * T, v = p.dir < 2; ctx.fillRect(X - (v ? 0.75 : 1.25), Y - (v ? 1.25 : 0.75), v ? 1.5 : 2.5, v ? 2.5 : 1.5); ctx.fillRect(X - 1.5, Y - 0.5 - (v ? 2 : 0), 1, 0.5); }
   F.ronds = F.ronds.filter((r) => now - r.t < 1500);
-  for (const r of F.ronds) { const u = (now - r.t) / 1500; if (u < 0 || !B.eauA(r.x, r.y)) continue; const R = (2 + 15 * u) * r.k; for (const [d, c, a] of [[0, "255,255,255", 0.62], [-1.4, "20,86,110", 0.20]]) { if (R + d < 1) continue; ctx.strokeStyle = `rgba(${c},${(a * (1 - u)).toFixed(3)})`; ctx.lineWidth = 0.75; ctx.beginPath(); ctx.ellipse(r.x * T, r.y * T, R + d, (R + d) * 0.52, 0, 0, TAU); ctx.stroke(); } }
+  if (!vraie) for (const r of F.ronds) { const u = (now - r.t) / 1500; if (u < 0 || !B.eauA(r.x, r.y)) continue; const R = (2 + 15 * u) * r.k; for (const [d, c, a] of [[0, "255,255,255", 0.62], [-1.4, "20,86,110", 0.20]]) { if (R + d < 1) continue; ctx.strokeStyle = `rgba(${c},${(a * (1 - u)).toFixed(3)})`; ctx.lineWidth = 0.75; ctx.beginPath(); ctx.ellipse(r.x * T, r.y * T, R + d, (R + d) * 0.52, 0, 0, TAU); ctx.stroke(); } }
   F.ecume = F.ecume.filter((e) => now - e.t < 1100);
   for (const e of F.ecume) { const u = (now - e.t) / 1100; if (!B.eauA(e.x, e.y)) continue; ctx.fillStyle = `rgba(240,255,252,${(0.72 * (1 - u)).toFixed(3)})`; for (let i = 0; i < 6; i++) if (h2(i, e.g) > u) ctx.fillRect(Math.round((e.x * T + (h2(i, e.g + 1) - 0.5) * 9 * e.k * (0.5 + u)) * 2) / 2, Math.round((e.y * T + (h2(i, e.g + 2) - 0.5) * 5 * e.k * (0.5 + u)) * 2) / 2, 1 + (1 - u), 0.75); }
 }
@@ -145,8 +145,8 @@ export function vapeur(ctx, now, x0, y0, x1, y1, k, nk) {
 /* Les rais du soleil sous la charpente : de larges bandes en biais, et la poussière qui y danse. */
 export function rais(ctx, now, vue, k) {
   if (k < 0.03) return; ctx.save(); ctx.globalCompositeOperation = "lighter";
-  for (let n = -2; n < 13; n++) { const x = n * 4.4 + 1.2, w = 1.5 + 0.5 * Math.sin(n * 2.3); if (x > vue.x1 + 2 || x + w + 9 < vue.x0) continue; ctx.globalAlpha = k * (0.045 + 0.02 * Math.sin(now / 3100 + n * 1.7)); ctx.fillStyle = "#ffe9b0"; ctx.beginPath(); ctx.moveTo(x * T, 0.2 * T); ctx.lineTo((x + w) * T, 0.2 * T); ctx.lineTo((x + w + 9) * T, 21.5 * T); ctx.lineTo((x + 9 - 0.8) * T, 21.5 * T); ctx.fill(); }
-  ctx.fillStyle = "#fff4cf"; for (let i = 0; i < 70; i++) { const x = (h2(i, 1) * B.W + now / 9000 * (0.4 + h2(i, 4))) % B.W, y = (h2(i, 2) * 20 + Math.sin(now / 2600 + i) * 0.6 + 20) % 20; ctx.globalAlpha = k * 0.4 * (0.5 + 0.5 * Math.sin(now / 900 + i * 3)); ctx.fillRect(x * T, y * T, 0.5, 0.5); }
+  for (let n = -2; n < B.W / 4.8; n++) { const x = n * 4.8 + 1.7, w = 1.5 + 0.5 * Math.sin(n * 2.3); if (x > vue.x1 + 2 || x + w + 14 < vue.x0) continue; ctx.globalAlpha = k * (0.045 + 0.02 * Math.sin(now / 3100 + n * 1.7)); ctx.fillStyle = "#ffe9b0"; ctx.beginPath(); ctx.moveTo(x * T, 0.2 * T); ctx.lineTo((x + w) * T, 0.2 * T); ctx.lineTo((x + w + 14) * T, 35.4 * T); ctx.lineTo((x + 14 - 1.2) * T, 35.4 * T); ctx.fill(); }
+  ctx.fillStyle = "#fff4cf"; for (let i = 0; i < 150; i++) { const x = (h2(i, 1) * B.W + now / 9000 * (0.4 + h2(i, 4))) % B.W, y = (h2(i, 2) * 34 + Math.sin(now / 2600 + i) * 0.6 + 34) % 34; ctx.globalAlpha = k * 0.4 * (0.5 + 0.5 * Math.sin(now / 900 + i * 3)); ctx.fillRect(x * T, y * T, 0.5, 0.5); }
   ctx.restore();
 }
 
@@ -154,14 +154,14 @@ export function rais(ctx, now, vue, k) {
    `F` : { f (la feuille), k (1 ou 2 px par pixel d'art), nf } ; la rangée 1 est le DOS : couchée, tournée vers le cap, c'est un nageur vu d'en
    haut. La peau se lit une fois sur la feuille, pour peindre des bras qui bougent. */
 const PEAU = new WeakMap();
-function peau(F) {
+export function peau(F) {
   let p = PEAU.get(F.f); if (p) return p; p = ["#eec39a", "#c9966e"];
   try { const d = F.f.getContext("2d").getImageData(8 * F.k, 7 * F.k, 1, 1).data; if (d[3] > 200) { const q = (m) => `rgb(${d[0] * m | 0},${d[1] * m | 0},${d[2] * m | 0})`; p = [q(1), q(0.80)]; } } catch {}
   PEAU.set(F.f, p); return p;
 }
-const bout = (ctx, F, rang, im, sx, sy, sw, sh, dx, dy, dw = sw, dh = sh) => ctx.drawImage(F.f, (im * 16 + sx) * F.k, (rang * 24 + sy) * F.k, sw * F.k, sh * F.k, dx, dy, dw, dh);
+export const bout = (ctx, F, rang, im, sx, sy, sw, sh, dx, dy, dw = sw, dh = sh) => ctx.drawImage(F.f, (im * 16 + sx) * F.k, (rang * 24 + sy) * F.k, sw * F.k, sh * F.k, dx, dy, dw, dh);
 /* Un membre : un trait de deux pixels, l'épaule à la main, sans lissage visible. */
-function bras(ctx, x0, y0, x1, y1, coul, w = 2) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5)); ctx.fillStyle = coul; for (let i = 0; i <= n; i++) { const u = i / n; ctx.fillRect(Math.round((x0 + (x1 - x0) * u - w / 2) * 2) / 2, Math.round((y0 + (y1 - y0) * u - w / 2) * 2) / 2, w, w); } }
+export function bras(ctx, x0, y0, x1, y1, coul, w = 2) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5)); ctx.fillStyle = coul; for (let i = 0; i <= n; i++) { const u = i / n; ctx.fillRect(Math.round((x0 + (x1 - x0) * u - w / 2) * 2) / 2, Math.round((y0 + (y1 - y0) * u - w / 2) * 2) / 2, w, w); } }
 
 /* AU CRAWL. `ph` compte les mains qui entrent dans l'eau (une par unité) ; `cap` : 0 vers l'est, π/2 vers le sud. */
 export function nageur(ctx, F, x, y, cap, ph, now, o = {}) {
@@ -208,33 +208,47 @@ export function plongeur(ctx, F, x, y, z, a, tenu, cote = 1) {
 }
 export function ombreEau(ctx, x, y, z) { const r = 7 / (1 + z * 0.35); ctx.fillStyle = `rgba(5,44,70,${(0.30 / (1 + z * 0.3)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x * T, y * T, r, r * 0.45, 0, 0, TAU); ctx.fill(); }
 /* Une silhouette sous l'eau : après l'entrée, avant de remonter (`u` de 0 à 1). */
+/* AU BORD (2026-12-24 : « animation de sortie de piscine, un peu plus lente ») : les mains sur la margelle, on s'enfonce pour prendre l'élan, on pousse, un genou, on se
+   redresse en ruisselant. `u` de 0 à 1 ; `sink` : la profondeur d'où l'on part. */
+export function sortie(ctx, F, x, y, dir, u, sink, now) {
+  const e = (a, b) => { const v = clamp((u - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, s = Math.max(0, (sink + 2.2 * Math.sin(Math.PI * clamp(u / 0.30, 0, 1))) * (1 - e(0.28, 0.72))), genou = Math.sin(Math.PI * clamp((u - 0.55) / 0.4, 0, 1)) * 2.4, [P0] = peau(F);
+  if (s > 1) { dansEau(ctx, F, x, y, dir, 0, s, now); const X = x * T, Y = y * T - 24 + s; ctx.save(); const q = dir === 0 ? 5 : dir === 1 ? -4 : 0, c = dir === 2 ? -1 : dir === 3 ? 1 : 0, bord = 1 - e(0.30, 0.66); if (bord > 0.05) for (const k of [-1, 1]) bras(ctx, X + (c ? c * 3 : k * 4.5), Y + 12.5 + (c ? k : 0), X + (c ? c * (5 + 4 * bord) : k * 5.5), Y + 13 + (c ? k * 2 + 1 : q * bord + 2), P0); ctx.restore(); }
+  else { const S = ctx.imageSmoothingEnabled, rang = dir === 0 ? 0 : dir === 1 ? 1 : 2; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x * T), Math.round(y * T)); if (dir === 2) ctx.scale(-1, 1); bout(ctx, F, rang, 1, 0, 16, 16, 8, -8, -8); bout(ctx, F, rang, 1, 0, 0, 16, 17, -8, -24 + genou, 16, 17); ctx.restore(); ctx.imageSmoothingEnabled = S; }
+  ctx.fillStyle = "#dffcfb"; for (let i = 0; i < 12; i++) { const v = (now / 380 + h2(i, 3)) % 1; ctx.globalAlpha = (1 - v) * 0.85 * e(0.2, 0.4); ctx.fillRect(Math.round((x * T - 5 + h2(i, 5) * 10) * 2) / 2, Math.round((y * T - 15 + v * v * 15) * 2) / 2, 0.75, 1.5); } ctx.globalAlpha = 1;
+}
+/* À L'ÉCHELLE d'un plongeoir, de dos : la main gauche avec le pied droit, un barreau à la fois. `ph` compte les barreaux. */
+export function grimpeur(ctx, F, x, y, z, ph) {
+  const S = ctx.imageSmoothingEnabled, [P0, P1] = peau(F), v = ph - Math.floor(ph), pair = Math.floor(ph) & 1, k = v * v * (3 - 2 * v), a = pair ? k : 1 - k, b = 1 - a; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x * T * 2) / 2 + (a - 0.5) * 1.1, Math.round((y - z) * T * 2) / 2);
+  bout(ctx, F, 1, 0, 4, 17, 4, 7, -4.5, -7.5 - a * 3.2, 4, 7 - a * 1.2); bout(ctx, F, 1, 0, 8, 17, 4, 7, 0.5, -7.5 - b * 3.2, 4, 7 - b * 1.2);
+  bout(ctx, F, 1, 0, 3, 9, 10, 9, -5, -15.5); bras(ctx, -4.6, -13, -5.4, -17.5 - b * 5, P0); bras(ctx, 4.6, -13, 5.4, -17.5 - a * 5, P1); bout(ctx, F, 1, 0, 1, 0, 14, 11, -7, -24.5); ctx.restore(); ctx.imageSmoothingEnabled = S;
+}
 export function sousEau(ctx, F, x, y, u, cap) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.42 * Math.min(1, u * 5) * (0.55 + 0.45 * u); ctx.translate(x * T, y * T + 9 * (1 - u)); ctx.rotate(cap + Math.PI / 2); ctx.scale(0.82 + 0.18 * u, 0.82 + 0.18 * u); bout(ctx, F, 1, 0, 0, 0, 16, 24, -8, -12); ctx.restore(); }
 /* Allongé sur un transat : la feuille couchée, la tête au dossier. */
 export function couche(ctx, F, x, y, gauche = false) { const S = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x * T, y * T); ctx.rotate(gauche ? -Math.PI / 2 : Math.PI / 2);   // `gauche` : la tête de ce côté (l'oreiller des pierres chaudes)
   bout(ctx, F, 0, 0, 2, 0, 12, 10, -6, -13); bout(ctx, F, 0, 0, 2, 10, 12, 14, -6, -3, 12, 15); ctx.restore(); ctx.imageSmoothingEnabled = S; }
 
 /* ── LE MUR DU NORD : le ciel derrière les baies, l'horloge, le tableau ────── */
-const BAIES = Array.from({ length: 15 }, (_, k) => 1.4 + 3.3 * k).filter((x) => x < B.W - 3 && !(x > B.TABLEAU.x - 2.9 && x < B.TABLEAU.x + B.TABLEAU.w + 0.2) && !(x > 24 && x < 26));
+const BAIES = B.BAIES;   // la même liste que le rendu
 export function mur(ctx, now, min, nk, meteo) {
   // la pluie coule sur les carreaux, la neige y passe ; le couchant les dore
-  const y0 = 0.85, y1 = 3.65, dore = clamp(1 - Math.abs(min - 1140) / 90, 0, 1);
+  const y0 = B.MUR - B.BAIE.haut - B.BAIE.arc, y1 = B.MUR - B.BAIE.bas, dore = clamp(1 - Math.abs(min - 1140) / 90, 0, 1);
   for (const x of BAIES) {
-    if (dore > 0.02) { ctx.globalAlpha = 0.34 * dore; ctx.fillStyle = "#ff9a4a"; ctx.fillRect(x * T, y0 * T + 8, 2.7 * T, (y1 - y0) * T - 8); ctx.globalAlpha = 1; }
-    if (meteo.pluie > 0.05) { ctx.fillStyle = nk > 0.5 ? "#8fa8d8" : "#eefaff"; for (let i = 0; i < 16 * meteo.pluie; i++) { const u = (now / (900 + 900 * h2(i, x)) + h2(i, x * 9)) % 1; ctx.globalAlpha = 0.55 * (1 - u * 0.6); ctx.fillRect(Math.round((x + 0.1 + h2(i, x * 3) * 2.45) * T * 2) / 2, (y0 + 0.4 + u * (y1 - y0 - 0.6)) * T, 0.5, 3 + 3 * h2(i, 8)); } }
-    if (meteo.neige > 0.05) { ctx.fillStyle = "#ffffff"; for (let i = 0; i < 18 * meteo.neige; i++) { const u = (now / (4200 + 2600 * h2(i, x)) + h2(i, x * 9)) % 1; ctx.globalAlpha = 0.85; ctx.fillRect((x + 0.15 + ((h2(i, x * 3) + Math.sin(now / 1500 + i) * 0.05 + 1) % 1) * 2.4) * T, (y0 + 0.4 + u * (y1 - y0 - 0.5)) * T, 1, 1); } }
+    if (dore > 0.02) { ctx.globalAlpha = 0.34 * dore; ctx.fillStyle = "#ff9a4a"; ctx.fillRect(x * T, y0 * T + 12, B.BAIE.w * T, (y1 - y0) * T - 12); ctx.globalAlpha = 1; }
+    if (meteo.pluie > 0.05) { ctx.fillStyle = nk > 0.5 ? "#8fa8d8" : "#eefaff"; for (let i = 0; i < 34 * meteo.pluie; i++) { const u = (now / (900 + 900 * h2(i, x)) + h2(i, x * 9)) % 1; ctx.globalAlpha = 0.55 * (1 - u * 0.6); ctx.fillRect(Math.round((x + 0.1 + h2(i, x * 3) * (B.BAIE.w - 0.25)) * T * 2) / 2, (y0 + 0.4 + u * (y1 - y0 - 0.6)) * T, 0.5, 3 + 3 * h2(i, 8)); } }
+    if (meteo.neige > 0.05) { ctx.fillStyle = "#ffffff"; for (let i = 0; i < 36 * meteo.neige; i++) { const u = (now / (4200 + 2600 * h2(i, x)) + h2(i, x * 9)) % 1; ctx.globalAlpha = 0.85; ctx.fillRect((x + 0.15 + ((h2(i, x * 3) + Math.sin(now / 1500 + i) * 0.05 + 1) % 1) * (B.BAIE.w - 0.3)) * T, (y0 + 0.4 + u * (y1 - y0 - 0.5)) * T, 1, 1); } }
     ctx.globalAlpha = 1;
   }
   // l'horloge : l'heure du jeu
-  const cx = 25.65 * T, cy = (5 - 2.7) * T + 0.5; for (const [u, l, w, c] of [[min / 720, 6.5, 1.5, "#2b2622"], [min / 60, 10, 1, "#2b2622"], [now / 60000, 10.5, 0.5, "#c23b2c"]]) { const a = u * TAU; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx - Math.sin(a) * 2, cy + Math.cos(a) * 2); ctx.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l); ctx.stroke(); }
-  ctx.fillStyle = "#e0a63c"; ctx.fillRect(cx - 1, cy - 1, 2, 2);
+  const cx = B.HORLOGE.x * T, cy = (B.MUR - B.HORLOGE.z) * T + 0.5; for (const [u, l, w, c] of [[min / 720, 13, 2.5, "#2b2622"], [min / 60, 20, 1.5, "#2b2622"], [now / 60000, 21, 0.75, "#c23b2c"]]) { const a = u * TAU; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx - Math.sin(a) * 2, cy + Math.cos(a) * 2); ctx.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l); ctx.stroke(); }
+  ctx.fillStyle = "#e0a63c"; ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
 }
 export function tableau(ctx, rec, L, moi) {
   const R = B.TABLEAU, x0 = R.x * T, y0 = R.y * T, w = (R.w * T) / 3; ctx.textBaseline = "alphabetic";
   B.EPREUVES.forEach((e, i) => {
-    const x = x0 + i * w; if (i) { ctx.fillStyle = "rgba(224,166,60,0.45)"; ctx.fillRect(x, y0 + 4, 0.5, R.h * T - 8); }
-    ctx.textAlign = "center"; ctx.font = "bold 5px monospace"; ctx.fillStyle = "#f0c35c"; ctx.fillText(L.epreuve[e], x + w / 2, y0 + 7.5);
-    const t = (rec && rec[e]) || []; ctx.font = "4.5px monospace";
-    for (let k = 0; k < 4; k++) { const q = t[k], y = y0 + 15 + k * 7; ctx.fillStyle = !q ? "rgba(240,234,214,0.30)" : q.id === moi ? "#8ff0dc" : "#f4eedc"; ctx.textAlign = "left"; ctx.fillText(q ? `${k + 1} ${q.n.slice(0, 8)}` : `${k + 1} ······`, x + 3, y); if (q) { ctx.textAlign = "right"; ctx.fillText(e === "plongeon" ? q.v.toFixed(1) : B.chrono(q.v), x + w - 3, y); } }
+    const x = x0 + i * w; if (i) { ctx.fillStyle = "rgba(224,166,60,0.45)"; ctx.fillRect(x, y0 + 6, 0.75, R.h * T - 12); }
+    ctx.textAlign = "center"; ctx.font = "bold 9px monospace"; ctx.fillStyle = "#f0c35c"; ctx.fillText(L.epreuve[e], x + w / 2, y0 + 12.5);
+    const t = (rec && rec[e]) || []; ctx.font = "8px monospace";
+    for (let k = 0; k < 5; k++) { const q = t[k], y = y0 + 24.5 + k * 10.5; ctx.fillStyle = !q ? "rgba(240,234,214,0.30)" : q.id === moi ? "#8ff0dc" : "#f4eedc"; ctx.textAlign = "left"; ctx.fillText(q ? `${k + 1} ${q.n.slice(0, 9)}` : `${k + 1} ······`, x + 5, y); if (q) { ctx.textAlign = "right"; ctx.fillText(e === "plongeon" ? q.v.toFixed(1) : B.chrono(q.v), x + w - 5, y); } }
   });
   ctx.textAlign = "left";
 }
@@ -263,6 +277,7 @@ const TRONCONS = [[16, "hublots"], [29, "verre"], [45, "torsade"], [61, "etoiles
    (l'angle, les mètres parcourus). Le premier essai, en facettes, avait l'air d'un entonnoir de papier. Se regarde en jeu ; mesuré le 2026-12-22 sur M4 à ×2 : 6,7 ms par image.
    ⚠️ L'EAU MONTE À L'EXTÉRIEUR DU VIRAGE (`B.filet`), et c'est là que l'on va le plus vite : ce qu'on voit devant soi EST la règle. */
 export function dansTube(ctx, W, H, q, now, nk, F, mail, amb = {}) {
+  if (tubeHD(ctx, W, H, q, now, nk, { peau: peau(F)[0], mail, coul: PAL, amb })) return;   // 2026-12-24 — la carte graphique, à chaque pixel (`bainsTube.js`) ; la suite ne sert plus que sans WebGL
   const K = Math.max(2, Math.round(Math.max(W / 400, H / 230))), w = Math.ceil(W / K), h = Math.ceil(H / K); if (!TB || TB.width !== w || TB.height !== h) { TB = toile(w, h); TB.d = null; }
   const g = TB.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; if (!TB.d) { TB.d = g.createImageData(w, h); TB.p = new Uint32Array(TB.d.data.buffer); }
   const R = 1.55, s0 = q.s, D = [0.35]; while (D[D.length - 1] < 42) D.push(D[D.length - 1] * 1.17 + 0.05); const n = D.length, CX = new Float32Array(n), CY = new Float32Array(n), EAU = new Float32Array(n);
@@ -321,9 +336,7 @@ export function dansTube(ctx, W, H, q, now, nk, F, mail, amb = {}) {
 }
 
 /* ── 2026-12-24 — L'ÉQUIPEMENT DE LA VOCATION ─────────────────────────────
-   Au sol, sous les pièces posées après coup : le fond a été rendu sans elles, elles flottaient. */
-const OMBRES = { podium: [[17.57, 6.98, 2.15, 0.22], [15.0, 6.35, 0.42, 0.2], [20.15, 6.35, 0.42, 0.2]], pierres: [[10.55, 31.18, 1.35, 0.2], [13.75, 31.18, 1.35, 0.2], [8.95, 29.6, 0.3, 0.14], [12.15, 29.55, 0.3, 0.14], [15.3, 29.85, 0.3, 0.14], [12.15, 31.7, 0.3, 0.14]] };
-export function ombresPieces(ctx, V) { for (const [n, L] of Object.entries(OMBRES)) if (estLa(n, V)) for (const [x, y, a, b] of L) for (const [k, o] of [[1, 0.16], [0.72, 0.16]]) { ctx.fillStyle = `rgba(16,30,42,${o})`; ctx.beginPath(); ctx.ellipse(x * T, y * T, a * k * T, b * k * T, 0, 0, TAU); ctx.fill(); } }
+   Le seau du lagon, les pierres chaudes des thermes : ce qui bouge par-dessus leurs images. */
 /* Les braises sous les pierres et la lumière des lanternes, la nuit. */
 export function braises(ctx, now, nk) {
   ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const [i, [x, y]] of B.PIERRES.lanternes.entries()) { const f = 0.75 + 0.25 * Math.sin(now / 170 + i * 2.1) * Math.sin(now / 71 + i), g = ctx.createRadialGradient(x * T, (y - 0.7) * T, 0, x * T, (y - 0.7) * T, 26); g.addColorStop(0, `rgba(255,190,96,${((0.10 + 0.30 * nk) * f).toFixed(3)})`); g.addColorStop(1, "rgba(255,150,60,0)"); ctx.fillStyle = g; ctx.fillRect((x - 1.8) * T, (y - 2.5) * T, 3.6 * T, 3.6 * T); }
@@ -331,15 +344,47 @@ export function braises(ctx, now, nk) {
 }
 /* Le seau : le filet qui le remplit, le bois qui tremble, la nappe d'eau qui tombe d'un bloc et s'écrase. `q` : `B.seauA`. */
 export function seau(ctx, q, zoom, nk, now) {
-  if (q.remplit) { const y0 = 24.32 * T, y1 = 25.35 * T; ctx.fillStyle = nk > 0.5 ? "#7fdbe0" : "#a9f1ee"; ctx.fillRect(39.68 * T, y0, 1.5, y1 - y0); ctx.fillStyle = "#ffffff"; for (let i = 0; i < 4; i++) ctx.fillRect(39.68 * T + (i & 1), y0 + ((now / 26 + i * 4.3) % (y1 - y0)), 0.5, 2); }
+  if (q.remplit) { const ax = (B.SEAU.x - 0.12) * T, y0 = (B.SEAU.axe - B.PORTIQUE.z - 2.19) * T, y1 = (B.SEAU.axe - B.PORTIQUE.z - 0.36) * T; ctx.fillStyle = nk > 0.5 ? "#7fdbe0" : "#a9f1ee"; ctx.fillRect(ax, y0, 2.5, y1 - y0); ctx.fillStyle = "#ffffff"; for (let i = 0; i < 4; i++) ctx.fillRect(ax + (i & 1) * 1.5, y0 + ((now / 26 + i * 7.3) % (y1 - y0)), 0.75, 3); }
   ctx.save(); if (q.tremble > 0) ctx.translate(Math.sin(now / 23) * 0.9 * q.tremble, Math.abs(Math.sin(now / 31)) * 0.5 * q.tremble); piece(ctx, "seau" + q.im, zoom, nk); ctx.restore();
-  if (q.tremble > 0.15) { ctx.fillStyle = "#c9fbf6"; for (let i = 0; i < 6; i++) { const u = (now / 420 + h2(i, 4)) % 1; ctx.globalAlpha = (1 - u) * q.tremble; ctx.fillRect((39.2 + h2(i, 5) * 1.1) * T, (25.0 + u * 3.2 * u) * T, 1, 1.5); } ctx.globalAlpha = 1; }
+  if (q.tremble > 0.15) { ctx.fillStyle = "#c9fbf6"; for (let i = 0; i < 6; i++) { const u = (now / 420 + h2(i, 4)) % 1; ctx.globalAlpha = (1 - u) * q.tremble; ctx.fillRect((B.SEAU.x - 1 + h2(i, 5) * 2) * T, (B.SEAU.axe - B.PORTIQUE.z - 0.9 + u * 6 * u) * T, 1, 1.5); } ctx.globalAlpha = 1; }
 }
 export function nappe(ctx, q, now, nk) {
-  if (!(q.verse > 0)) return; const x = B.SEAU.x * T, y0 = 26.35 * T, y1 = (B.SEAU.y + 0.1) * T, tete = clamp((q.u - B.SEAU.bascule - 0.65) / 0.28, 0, 1), bas = y0 + (y1 - y0) * tete * tete, l = (0.55 + 0.45 * q.verse), TON = nk > 0.5 ? ["#2c8fa4", "#5cc4ce", "#c4f4f2"] : ["#4fbcc8", "#8fe6e6", "#ffffff"];
+  if (!(q.verse > 0)) return; const x = B.SEAU.x * T, y0 = (B.SEAU.axe - B.PORTIQUE.z + 1.42) * T, y1 = (B.SEAU.y + 0.1) * T, tete = clamp((q.u - B.SEAU.bascule - 0.65) / 0.28, 0, 1), bas = y0 + (y1 - y0) * tete * tete, l = (0.55 + 0.45 * q.verse) * 1.78, TON = nk > 0.5 ? ["#2c8fa4", "#5cc4ce", "#c4f4f2"] : ["#4fbcc8", "#8fe6e6", "#ffffff"];
   for (let k = 0; k < 3; k++) { ctx.fillStyle = TON[k]; ctx.globalAlpha = [0.80, 0.85, 0.92][k] * Math.min(1, q.verse * 1.6);
     if (k === 0) { ctx.beginPath(); ctx.moveTo(x - 9 * l, y0); for (let i = 0; i <= 10; i++) { const u = i / 10; ctx.lineTo(x - (9 + 7 * u * u) * l + Math.sin(now / 40 + i * 1.3) * 1.1, y0 + (bas - y0) * u); } for (let i = 10; i >= 0; i--) { const u = i / 10; ctx.lineTo(x + (9 + 7 * u * u) * l + Math.sin(now / 37 + i * 1.7) * 1.1, y0 + (bas - y0) * u); } ctx.fill(); }
     else for (let i = 0; i < (k === 1 ? 22 : 13); i++) { const u = (now / (150 + 90 * h2(i, k)) + h2(i, 11 + k)) % 1, X = x + (h2(i, 20 + k) * 2 - 1) * (8.5 + 6.5 * u * u) * l, Y = y0 + (bas - y0) * u, L = 4 + 9 * h2(i, 30 + k); if (Y > bas) continue; ctx.fillRect(Math.round(X * 2) / 2, Math.round(Y * 2) / 2, k === 1 ? 2 : 1, Math.min(L, bas - Y)); } }
-  if (tete >= 1) { ctx.fillStyle = "#f4fffd"; for (let i = 0; i < 90; i++) { const a = h2(i, 41) * TAU, u = (now / 260 + h2(i, 42)) % 1, r = (0.30 + 1.05 * u) * T * 1.5; ctx.globalAlpha = (1 - u) * Math.min(1, 1.6 * q.verse); ctx.fillRect(Math.round((x + Math.cos(a) * r) * 2) / 2, Math.round((y1 + Math.sin(a) * r * 0.5 - Math.sin(u * Math.PI) * 7 * h2(i, 43)) * 2) / 2, 1.5 + (1 - u) * 1.5, 1.25); } }
+  if (tete >= 1) { ctx.fillStyle = "#f4fffd"; for (let i = 0; i < 90; i++) { const a = h2(i, 41) * TAU, u = (now / 260 + h2(i, 42)) % 1, r = (0.30 + 1.05 * u) * T * 2.6; ctx.globalAlpha = (1 - u) * Math.min(1, 1.6 * q.verse); ctx.fillRect(Math.round((x + Math.cos(a) * r) * 2) / 2, Math.round((y1 + Math.sin(a) * r * 0.5 - Math.sin(u * Math.PI) * 7 * h2(i, 43)) * 2) / 2, 1.5 + (1 - u) * 1.5, 1.25); } }
   ctx.globalAlpha = 1;
 }
+
+/* ── 2026-12-24 (lot 2) — LA CABINE, LES CASIERS, LE CORDON, LE CHEMIN ─────
+   La cabine ouverte et le rideau fermé viennent de l'image de Blender : la deuxième est ouverte, les autres fermées. On recopie donc l'une ou l'autre dans
+   celle qu'on veut, et le rideau glisse. `u` : 0 ouvert, 1 tiré ; `bouge` : quelqu'un se change derrière. */
+export function cabine(ctx, k, u, bouge, zoom, nk, now, part) {   // `part` 0 : l'intérieur, 1 : le rideau (qui se change est peint entre les deux)
+  const c = CADRES.cabines; if (!c) return; const C = B.CABINES, l = C.w / C.n, z = cranDe(zoom), im = image("cabines", nk > 0.5, z); if (!pret(im)) return; const e = im.naturalWidth / c.w, y0 = C.y + C.h - 2.30, h = 2.06, bout = (src, x, w, W) => ctx.drawImage(im, (C.x + src * l + 0.06 - c.x) * e, (y0 - c.y) * e, w * e, h * e, x * T, y0 * T, W * T, h * T);
+  const X = C.x + k * l + 0.06, L = l - 0.12, S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; if (part === 0) { bout(1, X, L, L); ctx.imageSmoothingEnabled = S; return; } const v = 0.24 + 0.76 * u, o = bouge ? Math.sin(now / 90) * 0.02 + Math.sin(now / 37) * 0.012 : 0; bout(k === 1 ? 3 : k, X, L, L * Math.min(1, v + o)); ctx.imageSmoothingEnabled = S;
+}
+/* Le linge plié, sur les bras de qui le rapporte (de face et de profil ; de dos, on ne le voit pas). */
+export function linge(ctx, x, y, dir, coul) { if (dir === 1) return; const X = Math.round(x * T) + (dir === 3 ? 3 : dir === 2 ? -9 : -4), Y = Math.round(y * T) - 12, w = dir === 0 ? 8 : 6; for (const [c, dy, h] of [[coul[1], 2, 2], [coul[0], 0, 2], ["#f3ead2", -1, 1]]) { ctx.fillStyle = c; ctx.fillRect(X, Y + dy, w, h); } ctx.fillStyle = "rgba(20,30,40,0.25)"; ctx.fillRect(X, Y + 3.5, w, 0.5); }
+/* La porte du casier qui s'ouvre : `u` de 0 à 1. */
+export function casier(ctx, n, u, nk) { const C = B.CASIERS, l = C.w / C.n, x = (C.x + n * l + 0.035) * T, y = (C.y + C.h - C.haut + 0.1) * T, w = (l - 0.07) * T, h = (C.haut - 0.3) * T, k = nk > 0.5 ? 0.62 : 1; if (u <= 0.02) return; ctx.fillStyle = `rgb(${Math.round(24 * k)},${Math.round(36 * k)},${Math.round(44 * k)})`; ctx.fillRect(x, y, w, h); ctx.fillStyle = nk > 0.5 ? "#8a7a55" : "#d9c79a"; ctx.fillRect(x + 1, y + h * 0.42, w - 2, 1); ctx.fillStyle = nk > 0.5 ? "#a5453a" : "#e0705c"; ctx.fillRect(x + 2, y + h * 0.42 - 3, w - 4, 3);
+  const W = w * (1 - 0.72 * u); ctx.fillStyle = nk > 0.5 ? "#1c5b60" : "#2f9a98"; ctx.fillRect(x - w * 0.10 * u, y, W, h); ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(x - w * 0.10 * u, y, 0.5, h); }
+/* LE CORDON : un velours rouge entre deux poteaux d'or, en travers des passages du hall, pour qui n'est pas en maillot. `u` : 1 tendu, 0 décroché (il pend au
+   premier poteau). `choc` : quelqu'un vient de s'y heurter. */
+export function cordon(ctx, x0, y0, x1, y1, u, now, choc = 0) {
+  const P = (x, y) => { ctx.fillStyle = "rgba(16,30,42,0.28)"; ctx.beginPath(); ctx.ellipse(x * T, y * T, 3.4, 1.5, 0, 0, TAU); ctx.fill(); ctx.fillStyle = "#8a6420"; ctx.fillRect(x * T - 2.5, y * T - 1.5, 5, 2); ctx.fillStyle = "#c9962e"; ctx.fillRect(x * T - 1, y * T - 15, 2, 14); ctx.fillStyle = "#f4d98a"; ctx.fillRect(x * T - 1, y * T - 15, 0.5, 14); ctx.fillStyle = "#e8bc55"; ctx.fillRect(x * T - 2, y * T - 17, 4, 2.5); };
+  P(x0, y0); P(x1, y1); const e = u * u * (3 - 2 * u), ax = x0 * T, ay = y0 * T - 13.5, bx = ax + 2.2 + (x1 * T - ax - 2.2) * e, by = y0 * T - 2 + (y1 * T - 13.5 - y0 * T + 2) * e, bas = 4 + 10 * (e * (1 - e)) + Math.sin(now / 900) * 0.4 + choc * Math.sin(now / 45) * 2.2, n = 16;
+  ctx.lineCap = "round"; for (const [c, w, d] of [["#5c1420", 2.6, 0.6], ["#b3283a", 1.8, 0], ["#e0596a", 0.6, -0.6]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i <= n; i++) { const v = i / n, X = ax + (bx - ax) * v, Y = ay + (by - ay) * v + bas * (0.25 + 0.75 * e) * 4 * v * (1 - v) + d; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); } ctx.lineCap = "butt";
+}
+/* LE CHEMIN que l'hôtesse vous montre : des gouttes d'or au sol, qui avancent vers le but. `P` : les cases à suivre. */
+export function chemin(ctx, P, now) {
+  if (!P || P.length < 2) return; const t = now / 1000, k = 1.35; let s = 0; for (let i = 1; i < P.length; i++) { const [xa, ya] = P[i - 1], [xb, yb] = P[i], d = Math.hypot(xb - xa, yb - ya); for (let q = Math.ceil(s / k) * k; q < s + d; q += k) { const v = (q - s) / d, x = xa + (xb - xa) * v, y = ya + (yb - ya) * v, o = 0.5 + 0.5 * Math.sin(t * 5 - q * 0.9); ctx.globalAlpha = 0.35 + 0.6 * o; ctx.fillStyle = "#8a5f16"; ctx.beginPath(); ctx.ellipse(x * T, y * T + 0.75, 2.4 + o, 1.3 + o * 0.5, 0, 0, TAU); ctx.fill(); ctx.fillStyle = "#ffd77a"; ctx.beginPath(); ctx.ellipse(x * T, y * T, 2.2 + o, 1.2 + o * 0.5, 0, 0, TAU); ctx.fill(); } s += d; }
+  const [x, y] = P[P.length - 1], h = Math.abs(Math.sin(t * 3)) * 4; ctx.globalAlpha = 1; ctx.fillStyle = "#8a5f16"; ctx.beginPath(); ctx.moveTo(x * T - 5, y * T - 15 - h); ctx.lineTo(x * T + 5, y * T - 15 - h); ctx.lineTo(x * T, y * T - 7 - h); ctx.fill(); ctx.fillStyle = "#ffd77a"; ctx.beginPath(); ctx.moveTo(x * T - 4, y * T - 15.5 - h); ctx.lineTo(x * T + 4, y * T - 15.5 - h); ctx.lineTo(x * T, y * T - 9 - h); ctx.fill();
+}
+/* LE MÉNAGE : le balai qui va et vient, le seau à côté ; derrière, le carreau brille un moment (`brille`, posé dans les traces). */
+export function balai(ctx, x, y, dir, now, frotte) { const X = Math.round(x * T), Y = Math.round(y * T), s = frotte ? Math.sin(now / 170) * 5 : 0, d = dir === 2 ? -1 : 1, bx = X + d * 8 + s, by = Y + 2; ctx.lineCap = "round"; ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X + d * 4, Y - 14); ctx.lineTo(bx, by); ctx.stroke(); ctx.fillStyle = "#e9e4d2"; ctx.fillRect(bx - 4, by - 1.5, 8, 3); ctx.fillStyle = "#b8b29c"; for (let i = 0; i < 4; i++) ctx.fillRect(bx - 4 + i * 2 + 1, by - 0.5, 0.5, 2); if (frotte) { ctx.fillStyle = "#3f9fb0"; ctx.fillRect(X - d * 11 - 3, Y - 5, 6, 6); ctx.fillStyle = "#8fe0e4"; ctx.fillRect(X - d * 11 - 2.5, Y - 5, 5, 1.5); } }
+export function brille(ctx, L, now) { for (const q of L) { const u = (now - q.t) / 14000; if (u >= 1) continue; ctx.fillStyle = "#dffaff"; for (let k = 0; k < 6; k++) { ctx.globalAlpha = (0.05 + 0.045 * ((k * 7 + (q.x * 3 | 0)) % 3)) * (1 - u); const r = 0.62 * Math.sqrt(1 - ((k - 2.5) / 3.4) ** 2); ctx.fillRect(Math.round((q.x - r) * T * 2) / 2, Math.round((q.y - 0.36 + k * 0.12) * T * 2) / 2, r * 2 * T, 0.12 * T); } const s = (now / 1400 + q.x) % 3; if (s < 0.4) { ctx.globalAlpha = Math.sin((s / 0.4) * Math.PI) * (1 - u); ctx.fillStyle = "#ffffff"; ctx.fillRect(q.x * T - 2, q.y * T, 4, 0.5); ctx.fillRect(q.x * T - 0.25, q.y * T - 2, 0.5, 4); } } ctx.globalAlpha = 1; }
+/* Le garde-corps du sud d'un plongeoir, repeint DEVANT qui marche dessus. */
+export function rambarde(ctx, p, nk = 0) { const fonce = nk > 0.5 ? "#4a3414" : "#8a6420", clair = nk > 0.5 ? "#94691f" : "#d9a63c"; const x1 = p.ech - 0.3, x0 = p.bout + (p.z > 3 ? 1.6 : 3.0), y = p.y + p.large / 2 - 0.05 - p.z; ctx.fillStyle = fonce; for (const h of [0.82, 0.44]) ctx.fillRect(x0 * T, (y - h) * T + 0.5, (x1 - x0) * T, 0.75); ctx.fillStyle = clair; for (const h of [0.82, 0.44]) ctx.fillRect(x0 * T, (y - h) * T - 0.25, (x1 - x0) * T, 0.75); const m = Math.max(2, Math.round((x1 - x0) / 1.5)); for (let i = 0; i <= m; i++) ctx.fillRect((x0 + (x1 - x0) * i / m) * T - 0.5, (y - 0.82) * T, 1, 0.82 * T); }
+/* « +3 forme » : le gain qui monte au-dessus de la tête. */
+export function gain(ctx, q, x, y, now, ecrire) { const u = (now - q.t) / 1900; if (u >= 1) return false; ctx.globalAlpha = Math.min(1, (1 - u) * 3); ecrire(q.txt, x * T, y * T - 34 - 14 * (1 - (1 - u) ** 3), q.c); ctx.globalAlpha = 1; return true; }

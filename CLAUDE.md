@@ -10,24 +10,21 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### 2026-12-24 — LA PISCINE SIGNÉE CHEZ LE MAIRE, SON AUDIT, ET LE VOYAGE EN TRAIN (commités, `f01a8d0`)
+### 2026-12-24 — LA GRANDE PISCINE (LOT 2 ; écrite et essayée, PAS COMMITÉE au moment d'écrire : `git status`)
 
-1. **La piscine** : plus de date fixe. Prairie, puis chantier dès que tous les joueurs en ligne ont signé au bureau du maire ; formule (2, 5 ou 10 jours),
-   vocation, couleurs, nom, horaires, entrée, le tout révisable. Audit fait (chantier et intérieur). Pour voir sans attendre : menu dev, « La piscine ».
-2. **Le voyage en train** : douze secondes entre la ferme et la ville, E le passe (`AJOUTS.trainRide`). Récits : `components/ferme/README.md` (en tête).
-3. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; les sons du train et de la piscine n'ont JAMAIS été écoutés (niveaux mesurés).
-   ⚠️ Tout crochet React neuf se déclare APRÈS `sharedRef`.
-
+1. **Sa liste entière et ses cinq réponses sont faites** (`docs/PROJETS.md` §5 bis dit où est chaque chose) : une seule piscine, deux jours de travaux, quatre
+   niveaux (salle ×2, étage, terrasse, serre), eau simulée, volley, gym, forme et performance. Récit : `components/ferme/README.md` (en tête).
+2. **Ses surprises** ont chacune leur interrupteur (`pool…` dans `AJOUTS`). Pour tout voir sans attendre : menu dev, « La piscine », dernier cran.
+3. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; sons du train et de la piscine JAMAIS écoutés. ⚠️ Crochet React neuf : APRÈS `sharedRef`.
 ### ⏭️ ACTION SUIVANTE — PRIORITÉ : « LES BÂTIMENTS NE CHARGENT PLUS À VALLEY TOWN » (Guillaume, 2026-12-24, vers midi)
 
 Cause NON établie. Relevé le jour même : (a) les 960 images demandables existent, sur le disque et dans git ; (b) commit `f01a8d0` joué en local, partie
 neuve : 79 images, aucun échec, les maisons s'affichent ; (c) en ligne (encore l'ANCIENNE version), deux images sont restées 15 s sans réponse, puis tout a
-répondu en 0,5 s. **Suspect n° 1** : `loadBitmap` (`components/ferme/bitmapAssets.js`) ne redemande JAMAIS une image qui a échoué : une coupure de quelques
-secondes (réseau, serveur arrêté pendant qu'une page est ouverte) efface un bâtiment jusqu'au rechargement. À faire : lui demander où il l'a vu (en ligne ou
-en local, quel appareil, tous les bâtiments ou certains, est-ce que recharger suffit) ; reproduire en coupant le réseau en pleine partie ; puis réessais espacés.
+répondu en 0,5 s. **Suspect n° 1** : `loadBitmap` (`components/ferme/bitmapAssets.js`) ne redemande JAMAIS une image qui a échoué : une coupure brève efface un
+bâtiment jusqu'au rechargement. À faire : lui demander où il l'a vu (en ligne, en local, appareil, recharger suffit ?) ; reproduire réseau coupé ; réessais espacés.
 
 Ensuite, l'ouverture du salon plus rapide (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
-devant. Puis : **la piscine, lot 2** (ses retours, `docs/PROJETS.md` §5 bis : « plus tard », cinq questions d'abord) ; le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
+devant. Puis : ses retours sur la grande piscine ; le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
 AUTRES jeux. Le jeu d'horreur « type From » (§17) : quand IL en reparle. En attente de lui : un essai sur iPad, la séance à deux
 (https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE), jouer les services (§15, lot 3 ensuite), trancher `docs/A-JUGER.md`.
 
@@ -91,9 +88,9 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | **Fluidité de la ville** (sol cuit par blocs, coût par image, mesure et comparaison au pixel au navigateur) | `TOWN_GROUND`, `paintTownGroundTile`, `townGroundFrame` dans FermeGame.js (`node tools/doc-index.mjs components/ferme/FermeGame.js townGround`) ; `app/audit-tmp` (`?raf=real`, `__ft`) ; README ferme (journal 2026-10-15) | aucun banc : `__arcardiGround.off` au navigateur |
 | **Chantier de la place** (horloge de Paris, script des ouvriers, engins, barrière, glace qui fond, sons ; l'équipe à resservir) | `components/ferme/chantier.js`, `chantierArt.js`, `sonChantier.js` ; « LE CHANTIER DE LA PLACE » dans FermeGame.js ; README ferme (journal 2026-10-12) | `verify-chantier`, `verify-pluie` |
 | **Intérieurs des maisons** (zone « home » : plan, carte à ×2 du personnage — `HOME_K`, collision, escalier, murs coupés, lumière, mode déco, équipements — `homeFixes` ; meubles rendus par Blender à 64 px par case ; cotes d'usage ÷ K : `ECHELLE_USAGE`, `ECHELLE_Z` ; catalogue et cartons : `HOME_CATALOGUE` ; appliques : `homeAppliques` ; ombres portées : `components/ferme/ombresMaison.js` ; interrupteurs, lampes, feu, objets de mur, revente : section « LOT 2c » de `maison.js`, `homeUseTarget` ; rideaux et teinture de Colette : section « LOT 2d », passes `tools/blender/rendre_teintes.py`, `maisonArt.teindrePx` ; sonnette, doubles, s'asseoir : « LOT 4 », `homeVisitReq` ; à venir : rares, dressing) | `docs/PROJETS.md` §6 ; `components/ferme/maison.js`, `components/ferme/maisonArt.js` ; `drawHomeFrame`, `updateMeHome`, `getCamHome`, `homeFrameNow` dans FermeGame.js ; `tools/blender/studio.py`, `tools/blender/meubles.py`, `tools/blender/rendre_meubles.py` ; README ferme (journaux du 2026-10-16) | `verify-maison`, `render-maison` ; les sprites : Blender `-b -P tools/blender/rendre_meubles.py` |
-| **Piscine : le dossier chez le maire** (qui signe, formules, vocation, couleurs, rénovations, maquette 3D) | `components/ferme/piscineProjet.js` (règles, en-tête), `MairePiscine.js`, `maquettePiscine.js`, `maireBureau.js` ; `docs/PROJETS.md` §5 | `verify-piscine-projet`, `verify-maire`, `verify-strings` |
+| **Piscine : le dossier chez le maire** (qui signe, couleurs, nom, horaires, rénovations, champagne, maquette 3D) | `components/ferme/piscineProjet.js` (règles, en-tête), `MairePiscine.js`, `champagne.js`, `maquettePiscine.js`, `maireBureau.js` ; `docs/PROJETS.md` §5 | `verify-piscine-projet`, `verify-maire`, `verify-strings` |
 | **Piscine : le chantier et le bâtiment** (calendrier, équipe, engins, affiche, palissade ; images de Blender) | `components/ferme/piscine.js`, `piscineArt.js`, `enginsArt.js`, `petit3d.js`, `PiscineAnnonce.js` ; `tools/blender/piscine.py`, `tools/build-piscine-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-piscine`, `verify-densite`, `verify-vallee` |
-| **Piscine : l'intérieur** (zone `bains` : plan, nage, course, plongeon, toboggan, thermes, maillots, records, habitués, eau) | `components/ferme/bains.js` (règles), `bainsJeu.js` (jeu), `bainsArt.js` (dessin), `BainsHud.js`, `sonBains.js` ; `tools/blender/bains.py`, `tools/build-bains-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-bains`, `verify-densite` |
+| **Piscine : l'intérieur** (zone `bains`, quatre niveaux sur l'axe y : nage, course, plongeon, toboggan, thermes, boutique, casiers, forme, étage, terrasse, serre, volley, gym) | `components/ferme/bains.js`, `bainsEtages.js` (règles et plans), `bainsJeu.js`, `bainsLieux.js` (jeu), `bainsArt.js`, `bainsLieuxArt.js`, `bainsEau.js`, `bainsTube.js`, `bainsVue.js` (dessin), `bainsGym.js`, `bainsVolley.js`, `BainsHud.js`, `sonBains.js` ; `tools/blender/bains.py`, `bains_etages.py`, `tools/build-bains-sprites.mjs` ; `docs/PROJETS.md` §5 | `verify-bains`, `verify-densite` |
 | **Voyage en train** (marche et lieux, pays peint, convoi, voyageurs, sons) | `components/ferme/train.js` (règles), `trainJeu.js` (jeu), `trainPays.js`, `trainArt.js` (dessin), `sonTrain.js` ; README ferme (journal 2026-12-24) | `verify-train`, `render-train` |
 | **Garde-robe** (cabine Garfield, vêtements : `components/ferme/garderobeArt.js`, `render-garderobe` ; coupes du salon : `components/ferme/coiffureArt.js`, `render-coiffure`), création du personnage (coiffure), tests iPad, **usages de la place hors printemps et hiver (miroir d'eau l'été, Halloween l'automne)** | `docs/PROJETS.md` (§1 à §5) puis `components/ferme/README.md` (garde-robe, §12) | `render-garderobe`, `render-coiffure` ; en 32 × 48 : `render-garderobe-hd` |
 <!-- routeur:fin -->
@@ -262,6 +259,8 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - UN BESOIN DU MONDE LU SUR LA CLÉ DU BANDEAU RATE LES OBJECTIFS PARALLÈLES : IL SE LIT SUR L'ÉTAT
 - UN ZOOM QUI GLISSE RECUIT LE SOL CUIT PAR BLOCS À CHAQUE IMAGE
 - UN BANC QUI RECONNAÎT UN EFFET À SA TEINTE SE TROMPE LE JOUR OÙ LE DESSIN PREND CETTE TEINTE
+- UN TIRAGE AU SORT RELANCÉ À CHAQUE IMAGE FINIT TOUJOURS PAR RÉUSSIR : ON TIRE UNE FOIS PAR OCCASION
+- UNE PIÈCE RENDUE À PART GARDE LE NOIR DE CE QUI ÉTAIT ENFERMÉ DANS SA VOISINE
 
 **JavaScript / three.js / canevas**
 

@@ -38,7 +38,7 @@ import { buildFaunaSprites } from "./fauneArt";
 import { paintWardrobe, paintFroufrou } from "./garderobeArt";
 import { lookHair, paintHair, paintBeard } from "./coiffureArt";
 import { drawPixelText, pixelTextWidth, pixelTextSupported } from "./pixelFont";   // 2026-11-08 (M14) — le nom du navire, peint en lettres d'or
-import { lookMaillot } from "./bains";   // 2026-12-22 — la piscine : le maillot voyage au bout de `look` (« !n »)
+import { lookMaillot, lookPlus } from "./bains";   // 2026-12-22 — la piscine : le maillot voyage au bout de `look` (« !n »)
 import * as PS from "./persoSimpleArt";   // 2026-10-31 — le TRAIT SIMPLE (S.getCharHD quand S.persoStyle === "simple")
 import * as HD from "./persoHdArt";   // 2026-10-23 — les joueurs en 32 × 48 (S.getCharHD)   // 2026-10-21 — le salon de coiffure   // 2026-10-21 — les vêtements de la Maison Garfield
 import * as PT from "./patin";   // 2026-10-05 (fin quater) : les couleurs et les lames du matériel de patin (pur)
@@ -19143,6 +19143,7 @@ export function buildSprites() {
       P(g, x + 11, 7 + bob, 1, 1, mouth);
     }
     if (hl && hl.b) paintBeard(g, P, x, { beard: hl.b, col: hair, dir, bob });
+    if (mb && lookPlus(look)) paintPlusBain(g, P, x, { dir, bob, plus: lookPlus(look), fine, skin });   // 2026-12-24 — le bonnet et les lunettes de la boutique des bains
     // Casquette de Soan (chantier 2026-07, révisée : "le chapeau doit être
     // son skin, vraiment faire partie de sa tête, et tourner avec lui quand
     // il marche") : avant, un simple emoji 🧢 flottant, dessiné par-dessus
@@ -19661,34 +19662,54 @@ export function buildSprites() {
     const b = Math.max(0, Math.min(255, (n & 255) + d));
     return `rgb(${r},${gg},${b})`;
   }
-  /* 2026-12-22 — EN MAILLOT (la piscine municipale, `bains.js`) : peint à la place des habits, avant la tête et les cheveux, sur le même
-     gabarit et le même pas ; les pieds sont nus. Un short pour l'un, une pièce à bretelles pour l'autre, six motifs. */
+  /* 2026-12-24 — EN MAILLOT (la piscine municipale, `bains.js`) : peint à la place des habits, avant la tête et les cheveux, sur le même
+     gabarit et le même pas ; les pieds sont nus. Lot 2 : vingt modèles qui se vendent. La COUPE (`mb.coupe`) dit où est le tissu, en rectangles ; le
+     MOTIF (`mb.m`) se peint ensuite demi-pixel par demi-pixel, dans ces rectangles seulement : un motif de plus ne touche à aucune coupe. */
   function paintMaillot(g, P, CLR, x, { gender, dir, step, bob, skin, skinD, mb, fine }) {
-    const q = fine ? 0.5 : 1, f = gender === "f", prof = dir === 2, C1 = mb.c, C2 = mb.d, C1D = shade(C1);
+    const q = fine ? 0.5 : 1, f = gender === "f", prof = dir === 2, C1 = mb.c, C2 = mb.d, C1D = shade(C1), L = [], a = x + 5, w = 6, k0 = mb.coupe, tissu = (X, Y, l, h) => L.push([X, Y + bob, l, h]);
     CLR(g, x + 2, 10, 12, 14);
     // les jambes et les pieds nus, un liseré d'ombre entre les deux
     if (f) { P(g, x + 5 + Math.max(0, step) * 0.5, 17 + bob, 3, 7 - bob, skin); P(g, x + 8 + Math.min(0, step) * 0.5, 17 + bob, 3, 7 - bob, skinD); }
     else { P(g, x + 5 + step * 0.5, 17 + bob, 3, 4, skin); P(g, x + 8 - step * 0.5, 17 + bob, 3, 4, skinD); P(g, x + 5 + step, 21 + bob, 3, 3 - bob, skin); P(g, x + 8 - step, 21 + bob, 3, 3 - bob, skinD); }
     if (!prof) P(g, x + 8 - q / 2, 18 + bob, q, 5 - bob, shade(skinD));
     // le buste et les bras
-    P(g, x + 4 + (f ? 0.5 : 0), 10 + bob, f ? 7 : 8, 6, skin); P(g, x + 4 + (f ? 0.5 : 0), 10 + bob, f ? 7 : 8, q, tint(skin));
-    if (prof) { P(g, x + 5, 11 + bob, 1, 5, skinD); P(g, x + 7 + step, 11 + bob, 2, 5, tint(skin)); P(g, x + 7 + step, 15 + bob, 2, 1, skin); P(g, x + 7 + step - q, 11.5 + bob, q, 4, skinD); }
-    else {
-      P(g, x + 3, 11 + bob, 2, 5, skin); P(g, x + 11, 11 + bob, 2, 5, skinD); P(g, x + 5 - q / 2, 12 + bob, q, 4, skinD); P(g, x + 11 - q / 2, 12 + bob, q, 4, skinD);
-      if (!f && dir === 0 && fine) { P(g, x + 5.5, 12.5 + bob, 2, 0.5, skinD); P(g, x + 8.5, 12.5 + bob, 2, 0.5, skinD); P(g, x + 7.5, 14.5 + bob, 1, 0.5, skinD); }
-      if (dir === 1 && fine) P(g, x + 8, 11.5 + bob, 0.5, 3.5, skinD);
-    }
-    // le maillot
-    const y0 = (f ? 11.5 : 15) + bob, h = f ? 6 : 3.5, a = x + 5, w = 6;
-    P(g, a, y0, w, h, C1); P(g, a + w - 1, y0, 1, h, C1D);
-    if (f) {
-      if (dir === 1) { P(g, a + 1, y0, 4, 2.5, skin); P(g, a, 10.5 + bob, 1, 1.5, C1); P(g, a + 5, 10.5 + bob, 1, 1.5, C1); }
-      else { P(g, a + 0.5, 10 + bob, 1, 2, C1); P(g, a + 4.5, 10 + bob, 1, 2, C1); P(g, a + 2, y0, 2, q, skin); }
-      P(g, a, y0 + h - 0.5, 1, 0.5, skin); P(g, a + 5, y0 + h - 0.5, 1, 0.5, skinD);
-    } else P(g, a + 2.5, y0 + h - q, 1, q, skinD);
-    if (mb.raye) for (let k = 1; k < h * (fine ? 1 : 0.5); k += 1) P(g, a, y0 + k * (fine ? 1 : 2), w, q, C2);
-    else if (mb.pois && fine) for (let k = 0; k < h * 2 - 1; k += 2) for (let i = 0; i < 3; i++) { const u = 0.5 + i * 2 + ((k >> 1) % 2); if (!(f && dir === 1 && k < 4 && u > 0.6 && u < 5)) P(g, a + u, y0 + 0.5 + k / 2, 0.5, 0.5, C2); }
-    else P(g, a, f ? y0 + 3 : y0, w, q, C2);
+    P(g, x + 4 + (f ? 0.5 : 0), 10 + bob, f ? 7 : 8, 7, skin); P(g, x + 4 + (f ? 0.5 : 0), 10 + bob, f ? 7 : 8, q, tint(skin));
+    if (!f && dir === 0 && fine) { P(g, x + 5.5, 12.5 + bob, 2, 0.5, skinD); P(g, x + 8.5, 12.5 + bob, 2, 0.5, skinD); P(g, x + 7.5, 14.5 + bob, 1, 0.5, skinD); }
+    if (dir === 1 && fine) P(g, x + 8, 11.5 + bob, 0.5, 3.5, skinD);
+    // où est le tissu
+    const jambes = (h) => { const d = f ? 0 : step * 0.5; tissu(a + d, 17, 3, h); tissu(a + 3 - d, 17, 3, h); };
+    const bretelles = (croise) => { if (dir === 1 && croise) { tissu(a + 1.5, 10, 1, 1.5); tissu(a + 3.5, 10, 1, 1.5); tissu(a + 2.5, 11.5, 1, 1); } else { tissu(a + 0.5, 10, 1, 2); tissu(a + 4.5, 10, 1, 2); } };
+    const piece = (dos) => { bretelles(k0 === "dos"); if (dir === 1) { tissu(a, dos, w, 17.5 - dos); tissu(a, 11.5, 0.5, 2); tissu(a + w - 0.5, 11.5, 0.5, 2); } else tissu(a, 11.5, w, 6); };
+    if (k0 === "slip") tissu(a, 15, w, 2.5); else if (k0 === "boxer") { tissu(a, 15, w, 2); jambes(1); } else if (k0 === "short") { tissu(a, 15, w, 2); jambes(2.5); } else if (k0 === "jammer") { tissu(a, 15, w, 2); jambes(4); }
+    else if (k0 === "retro" && !f) { bretelles(false); tissu(a - 0.5, 11.5, w + 1, 5.5); jambes(2.5); }
+    else if (k0 === "retro") { bretelles(false); tissu(a, 11.5, w, 2); tissu(a, 14.5, w, 3); }
+    else if (k0 === "bikini") { if (dir === 1) { tissu(a, 12.5, w, 0.5); tissu(a + 2.5, 10, 0.5, 1); } else { tissu(a, 11.5, w, 1.5); tissu(a + 1, 10.5, 0.5, 1); tissu(a + 4.5, 10.5, 0.5, 1); } tissu(a, 15.5, w, 2); }
+    else if (k0 === "jupette") { piece(13); tissu(a - 0.5, 16, w + 1, 1); tissu(a - 1, 17, w + 2, 1.5); }
+    else piece(k0 === "dos" ? 15 : 13.5);
+    for (const [X, Y, l, h] of L) { P(g, X, Y, l, h, C1); if (l > 2) P(g, X + l - 1, Y, 1, h, C1D); }
+    // l'échancrure : un coin de peau à chaque hanche (sauf ce qui descend sur les jambes)
+    if (["slip", "une", "dos", "bikini"].includes(k0) || (k0 === "retro" && f)) { const b = L.reduce((m, r) => Math.max(m, r[1] + r[3]), 0); P(g, a, b - 0.5, 1, 0.5, skin); P(g, a + w - 1, b - 0.5, 1, 0.5, skinD); }
+    if (f && dir !== 1 && ["une", "dos", "jupette"].includes(k0)) P(g, a + 2, 11.5 + bob, 2, q, skin);
+    // le motif, au demi-pixel
+    const M = mb.m, y0 = Math.min(...L.map((r) => r[1])), y1 = Math.max(...L.map((r) => r[1] + r[3]));
+    const teinte = (u, v) => {                                       // (u, v) : demi-pixels depuis le coin du maillot
+      if (M === "raye") return v % 4 < 2 ? C2 : null; if (M === "liseret") return v >= (y1 - y0) * 2 - 1 || v === 0 ? C2 : null; if (M === "bande") return u >= 9 && u <= 10 ? C2 : null;
+      if (M === "pois") return v % 3 === 1 && (u + ((v / 3) & 1) * 2) % 4 === 1 ? C2 : null; if (M === "carreaux") return ((u >> 1) + (v >> 1)) & 1 ? C2 : null; if (M === "losange") return (u + v) % 5 === 0 || (u - v + 60) % 5 === 0 ? C2 : null;
+      if (M === "fleurs") { const s = (u * 7 + v * 13) % 17; return s === 0 || s === 7 ? C2 : s === 1 || s === 3 ? "#ffffff" : null; } if (M === "leopard") return (u * 5 + v * 3) % 11 < 3 && (u + v * 2) % 5 !== 0 ? C2 : null;
+      if (M === "ecailles") return (u + ((v >> 1) & 1) * 2) % 4 === 0 || v % 2 === 1 && (u + ((v >> 1) & 1) * 2) % 4 === 2 ? C2 : null; return v === 0 ? C2 : null; };
+    if (fine) for (const [X, Y, l, h] of L) if (l > 1) for (let v = 0; v < h * 2; v++) for (let u = 0; u < l * 2; u++) { const c = teinte(Math.round((X - a) * 2) + u + 2, Math.round((Y - y0) * 2) + v); if (c) P(g, X + u / 2, Y + v / 2, 0.5, 0.5, c); }
+    if (!fine) { const [X, Y, l, h] = L.reduce((m, r) => (r[2] * r[3] > m[2] * m[3] ? r : m), L[0]); P(g, X, Y + Math.min(1, h - 1), l, 1, C2); }
+    // les bras, devant le tissu
+    if (prof) { P(g, x + 7 + step, 11 + bob, 2, 5, tint(skin)); P(g, x + 7 + step, 15 + bob, 2, 1, skin); P(g, x + 7 + step - q, 11.5 + bob, q, 4, skinD); }
+    else { P(g, x + 3, 11 + bob, 2, 5, skin); P(g, x + 11, 11 + bob, 2, 5, skinD); P(g, x + 5 - q / 2, 12 + bob, q, 4, skinD); P(g, x + 11 - q / 2, 12 + bob, q, 4, skinD); }
+  }
+  /* Ce qu'on porte en plus, par-dessus la tête finie : `plus` & 1 les lunettes de natation, & 2 le bonnet de bain (il cache les cheveux). */
+  function paintPlusBain(g, P, x, { dir, bob, plus, fine, skin }) {
+    const q = fine ? 0.5 : 1;
+    if (plus & 2) { const C1 = "#f2f4ef", C2 = "#d8402f", O = "#b9c4c6"; P(g, x + 3, 3 + bob, 10, dir === 1 ? 7 : 2, C1); P(g, x + 3.5, 1 + bob, 9, 2, C1); P(g, x + 4.5, 0.5 + bob, 7, q, C1); P(g, x + 11.5, 1.5 + bob, 1, 3, O); P(g, x + 7, 0.5 + bob, 2, dir === 1 ? 8.5 : 4, C2); P(g, x + 3, (dir === 1 ? 9.5 : 4.5) + bob, 10, q, O);
+      if (dir === 0) { P(g, x + 3, 5 + bob, 1, 3, skin); P(g, x + 12, 5 + bob, 1, 3, skin); } if (dir === 2) { P(g, x + 3, 5 + bob, 4, 4, C1); P(g, x + 3, 8.5 + bob, 4, q, O); P(g, x + 7, 5 + bob, 1, 3, skin); } }
+    if (plus & 1) { const N = "#1b2a3a", V = "#4fc3d9", R = "#e8fbff"; if (dir === 1) P(g, x + 3, 5.5 + bob, 10, 1, N);
+      else if (dir === 0) { P(g, x + 3, 5.5 + bob, 10, q, N); for (const u of [5, 8.5]) { P(g, x + u, 4.5 + bob, 2.5, 2.5, N); P(g, x + u + 0.5, 5 + bob, 1.5, 1.5, V); P(g, x + u + 0.5, 5 + bob, q, q, R); } } else { P(g, x + 3, 5.5 + bob, 7, q, N); P(g, x + 9.5, 4.5 + bob, 2.5, 2.5, N); P(g, x + 10, 5 + bob, 1.5, 1.5, V); P(g, x + 10, 5 + bob, q, q, R); } }
   }
   function charSheet(gender, outfit, overalls, cap, beeSuit, plaid, cheeseHat, sugarWorker, look) {
     const [c, g] = cv(16 * 4, 24 * 3);

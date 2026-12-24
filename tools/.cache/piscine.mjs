@@ -40,7 +40,7 @@ export function resteA(ms) { const r = Math.max(0, ms), m = Math.ceil(r / 60000)
 export function dodosA(fin, ms) { const d = (t) => Math.floor((t + CH.parisOffsetMin(t) * 60000) / JOUR); return Math.max(0, d(fin) - d(ms)); }
 /* Le petit écriteau planté dans la prairie tant que rien n'est décidé, au bord de la rue du nord. */
 export const ECRITEAU = { x: 201.4, y: 31.4 };
-export const ecriteauPres = (x, y) => Math.abs(x - ECRITEAU.x - 0.5) < 1.7 && y > ECRITEAU.y - 1.3 && y < ECRITEAU.y + 1.7;
+export const ecriteauPres = (x, y) => Math.abs(x - ECRITEAU.x - 0.5) < 1.7 && y > ECRITEAU.y - 1.3 && y < ECRITEAU.y + 2.7;   // 2026-12-24 : à 1,7, collé au pied du panneau on n'avait déjà plus l'invite
 
 /* ── L'ÉQUIPE ─────────────────────────────────────────────────────────────
    Celle de la place (`CH.CREW` ; Guillaume, 2026-10-11 : « ces ouvriers serviront ailleurs dans VT »). Elle travaille aux heures du JEU
@@ -70,7 +70,7 @@ const POSTES = {
   3: {
     chef: [P(7.6, -1.95, 0, "point", 7, 1), P(15.6, -1.95, 0, "point", 6, 1)],
     s1: [P(20.6, -0.8, 3.06, "weld", 9, 3), P(24.6, -0.8, 3.06, "weld", 8, 2)],
-    s2: [P(2.4, 0.9, 4.7, "stand", 3, 0), P(6.6, 1.3, 4.7, "weld", 8, 3), P(4.6, 2.6, 4.7, "weld", 6, 2)],
+    s2: [P(2.4, 0.9, 6.75, "stand", 3, 0), P(6.6, 1.3, 6.75, "weld", 8, 3), P(4.6, 2.6, 6.75, "weld", 6, 2)],
     p1: [P(10.0, -1.2, 3.06, "screw", 7, 1), P(12.4, -1.2, 3.06, "stand", 3, 1), P(11.2, -1.2, 3.06, "screw", 5, 1)],
     p2: [P(10.4, -1.2, 4.56, "screw", 6, 1), P(12.8, -1.2, 4.56, "point", 3, 2)],
     p3: [P(1.6, -2.0, 0, "stand", 2, 1), P(8.2, -2.0, 0, "stand", 3, 1)],
@@ -81,7 +81,7 @@ const POSTES = {
     s1: [P(22.4, -0.8, 3.06, "screw", 8, 1), P(25.0, -0.8, 3.06, "stand", 3, 0)],
     p1: [P(9.3, -1.2, 4.56, "screw", 7, 3), P(9.3, -1.2, 3.06, "screw", 6, 3)],
     p2: [P(13.1, -1.2, 4.56, "screw", 6, 2), P(13.1, -1.2, 6.06, "point", 4, 2)],
-    p3: [P(3.0, 2.0, 5.42, "squeegee", 7, 3), P(5.6, 2.4, 5.42, "squeegee", 7, 2)],
+    p3: [P(3.0, 2.0, 7.47, "squeegee", 7, 3), P(5.6, 2.4, 7.47, "squeegee", 7, 2)],
     p4: [P(17.6, -2.0, 0, "stand", 2, 1), P(20.8, -2.0, 0, "fence", 4, 1)],
   },
   5: {
@@ -127,12 +127,12 @@ export const equipe = (etape) => CH.CREW.filter((c) => (POSTES[etape] && POSTES[
 /* ── LA GRUE À TOUR ───────────────────────────────────────────────────────
    Un mât à l'ouest, une flèche de dix-huit cases qui passe par-dessus le toit. Un tour de travail dure quarante-huit secondes : prendre,
    lever, tourner, poser, revenir à vide. La nuit elle est en girouette. Pas de grue pour les finitions : on l'a démontée. */
-export const GRUE = { x: LIEU.x - 1.7, y: SUD + 1.7, h: 15.6, fleche: 21, contre: 4.6, T: 48 };
+export const GRUE = { x: LIEU.x - 1.7, y: SUD + 1.7, h: 20.6, fleche: 21, contre: 4.6, T: 48 };
 const CHARGES = {
   1: [["benne", [3.2, -1.2], [2.2, 0.6, 0.4]], ["planches", [5.0, -1.6], [12.0, 0.6, 0.3]]],
   2: [["poutre", [5.6, -1.4], [17.0, 1.4, 3.6]], ["benne", [2.0, -1.5], [6.0, 2.0, 3.2]], ["poutre", [5.6, -1.4], [11.2, 0.6, 4.4]]],
-  3: [["palette", [2.0, -1.4], [5.6, 2.2, 5.0]], ["arc", [15.0, -1.6], [18.0, 2.0, 6.2]], ["palette", [2.0, -1.4], [11.2, 0.8, 6.6]]],
-  4: [["verre", [15.4, -1.4], [18.4, 2.2, 7.4]], ["verre", [16.8, -1.4], [15.6, 2.0, 7.2]]],
+  3: [["palette", [2.0, -1.4], [5.6, 2.2, 7.0]], ["arc", [15.0, -1.6], [18.0, 2.0, 7.9]], ["palette", [2.0, -1.4], [11.2, 0.8, 8.6]]],
+  4: [["verre", [15.4, -1.4], [18.4, 2.2, 9.8]], ["verre", [16.8, -1.4], [15.6, 2.0, 9.6]]],
 };
 const lisse = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 export function grueA(etape, s, min) {
@@ -140,7 +140,7 @@ export function grueA(etape, s, min) {
   if (!auTravail(min)) return { a: -0.35 + 0.22 * Math.sin(s / 41) + 0.09 * Math.sin(s / 13), r: 5, z: GRUE.h - 2.2, charge: null, balance: 0, nuit: true };
   const L = CHARGES[etape], k = Math.floor(s / GRUE.T), [quoi, de, vers] = L[k % L.length], pre = L[(k + L.length - 1) % L.length][2], t = (s % GRUE.T) / GRUE.T;
   const pol = (x, y) => { const [vx, vy] = versVille(x, y), dx = vx - GRUE.x, dy = vy - GRUE.y; return { a: Math.atan2(dy, dx), r: Math.hypot(dx, dy) }; };
-  const A = pol(...pre), B = pol(...de), D = pol(vers[0], vers[1]), haut = Math.max(9.4, vers[2] + 3.4), entre = (p, q, u) => ({ a: p.a + (q.a - p.a) * u, r: p.r + (q.r - p.r) * u });
+  const A = pol(...pre), B = pol(...de), D = pol(vers[0], vers[1]), haut = Math.max(11.8, vers[2] + 3.4), entre = (p, q, u) => ({ a: p.a + (q.a - p.a) * u, r: p.r + (q.r - p.r) * u });
   let g, z, tient = false;
   if (t < 0.10) { g = A; z = pre[2] + 0.9 + (haut - pre[2] - 0.9) * lisse(t / 0.10); }
   else if (t < 0.28) { g = entre(A, B, lisse((t - 0.10) / 0.18)); z = haut; }

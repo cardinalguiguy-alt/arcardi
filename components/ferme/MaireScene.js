@@ -309,7 +309,7 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
            un drapeau). `winSeen`/`winAt` sont locaux à CETTE boucle, comme
            `doorT` : ils suivent l'horloge de scène `t`, jamais `performance.now()`,
            sinon l'écart entre les deux horloges fausserait l'enveloppe. */
-        let winSeen = 0, winAt = -10;
+        let winSeen = 0, winAt = -10, rireVu = 0, rireA = -10;
 
         const tick = (now) => {
           if (dead) return;
@@ -317,7 +317,8 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
           const V = viewRef.current || {};
 
           /* ── ON GLISSE VERS LA POSE ET VERS LE VISAGE, jamais on ne saute ── */
-          B.ease(pose, B.poseTarget(V.pose), dt, 2.6);
+          const CH = office.champagne, cible = CH ? CH.cible(B.poseTarget(V.pose)) : B.poseTarget(V.pose);   // 2026-12-24 — le champagne prend sa main droite, le temps de servir et de trinquer
+          B.ease(pose, cible, dt, cible === B.poseTarget(V.pose) ? 2.6 : 5.2);
           /* ⚠️⚠️⚠️ CORRIGÉ LE 2026-09-15 — « TOUJOURS UN PROBLÈME SUR LA POSITION
              INITIALE » (Guillaume, capture à l'appui, reproduit à l'identique en
              jouant : bras qui se tordent en X basculé au niveau du bassin, jamais
@@ -343,7 +344,7 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
              nouvelle pose, la main met encore la fraction de seconde habituelle
              à l'y rejoindre : c'est cette dernière qu'on regarde bouger, pas le
              coude qui hésite. */
-          pose.out = B.poseTarget(V.pose).out;
+          pose.out = cible.out;
           B.ease(face, B.faceTarget(V.emote), dt, 3.4);
 
           /* ⚠️ LE SURSAUT NE TOUCHE NI `pose` NI `face` : ce sont les cibles
@@ -358,8 +359,12 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
           const wp = B.winPulse(t - winAt);
           const poseR = wp > 0 ? { ...pose, headX: pose.headX + wp * 0.09 } : pose;
           const faceR = wp > 0 ? { ...face, curve: Math.min(1, face.curve + wp * 0.40),
-                                    brow: face.brow + wp * 0.012, lid: Math.max(0, face.lid - wp * 0.06) } : face;
+                                    brow: face.brow + wp * 0.012, lid: Math.max(0, face.lid - wp * 0.06) } : { ...face };
           B.applyPose(office, poseR, t);
+          /* 2026-12-24 — IL RIT (`view.rire`, un compteur comme `winTick`) : les épaules sautent, la tête part en arrière, la bouche s'ouvre ; une seconde et demie. */
+          if ((V.rire || 0) !== rireVu) { rireVu = V.rire || 0; rireA = t; } const rt = t - rireA, ri = rt < 1.5 ? Math.sin(Math.min(1, rt / 0.18) * Math.PI / 2) * (1 - Math.max(0, rt - 1.0) / 0.5) : 0;
+          if (ri > 0) { const h = Math.abs(Math.sin(rt * 13)); office.mayor.torso.position.y += h * 0.010 * ri; office.mayor.head.rotation.x -= (0.13 + h * 0.03) * ri; faceR.open = Math.max(faceR.open || 0, 0.55 * ri); faceR.curve = Math.min(1, faceR.curve + 0.5 * ri); faceR.lid = Math.max(faceR.lid, 0.55 * ri); }
+          if (CH) { cam.updateMatrixWorld(); CH.pas(dt, t, V.champ || 0, office, cam, V.son || (() => {})); if (V.champ === 1 && CH.prete() && V.servi) { V.servi(); V.servi = null; } if (V.champ === 2 && CH.finie() && V.bu) { V.bu(); V.bu = null; } }
           B.applyFace(office, faceR, t, V.talking ? B.talkEnvelope(t) : 0, B.blinkAt(t));
           office.bang.visible = !!V.bang;
           if (V.bang) office.bang.scale.setScalar(0.30 + Math.sin(t * 9) * 0.03);

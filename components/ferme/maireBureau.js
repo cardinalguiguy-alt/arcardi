@@ -53,6 +53,7 @@
    recopiée est une divergence en attente. */
 import * as R3 from "./rig3d";
 import { buildMaquette } from "./maquettePiscine";   // 2026-12-24
+import { buildChampagne } from "./champagne";   // 2026-12-24 (lot 2) : la coupe qu'on partage avant de signer
 
 /* ⚠️ UN SEUL JEU DE NOMBRES POUR LA PIÈCE : ils bâtissent les murs ET bornent la
    caméra libre. Deux descriptions de la même pièce divergeraient au premier
@@ -1883,6 +1884,7 @@ export const VIEW_KEYS = Object.keys(VIEWS);
 /* 2026-12-24 — LES PLANS DE LA MAQUETTE. ⚠️ Pas dans `VIEW_KEYS` : ils n'ont pas de bouton, c'est la discussion qui y mène (`glisse`, MaireScene.js).
    `maquette` : elle et lui ensemble ; `pres` : la façade de près, pour les couleurs et le nom. */
 VIEWS.maquette = { pos: [-0.14, 1.52, -0.52], look: [-0.17, 1.16, -2.34] };
+VIEWS.coupe = { pos: [0.10, 1.36, -1.02], look: [0.20, 1.06, -2.60] };   // le champagne : son visage, ses mains, le seau
 VIEWS.pres = { pos: [-0.30, 1.20, -1.22], look: [-0.40, 0.90, -2.06] };
 
 /* ⚠️⚠️ LES BORNES DE LA CAMÉRA LIBRE SORTENT DE `ROOM`, ET C'EST TOUT LE POINT
@@ -1948,11 +1950,12 @@ export function buildOffice(THREE, opts) {
   if (o.topic === "budget") { desk.files.visible = false; buildInvoices(THREE, K, tex, desk.desk); }
   /* 2026-12-24 — LA MAQUETTE DE LA PISCINE (`maquettePiscine.js`), à gauche du plateau, tournée vers nous : ses mains restent libres au milieu. La
      lampe et le téléphone lui font de la place. Elle s'anime par `office.maquette` (voir la boucle de `MaireScene.js`). */
-  let maquette = null;
+  let maquette = null, champagne = null;
   if (o.topic === "piscine") {
     maquette = buildMaquette(THREE, junk, o.maquette || {}); maquette.root.position.set(-0.42, ROOM.deskTop, ROOM.deskC + 0.27); maquette.root.rotation.y = 0.16; maquette.root.scale.setScalar(1.12); desk.plate.children[1].material.color.setScalar(0.62); desk.desk.add(maquette.root);
     for (const c of desk.chaises) c.visible = false;                              // devant la maquette, un dossier de chaise en cachait la moitié
     desk.lamp.position.set(-1.02, ROOM.deskTop, ROOM.deskC - 0.30); desk.phone.position.set(0.98, ROOM.deskTop, ROOM.deskC + 0.30); desk.phone.rotation.y = -0.4;
+    champagne = buildChampagne(THREE, junk, ROOM); desk.desk.add(champagne.root);
   }
   /* ⚠️ HORS-ZIP 2026-09-02 — LE CORPS DÉPEND DU MAIRE ÉLU. `o.mayorKey` vient de
      la vue (`MaireScene`), qui le tient de `E.mayorOf(day)` : c'est la MÊME clé
@@ -2007,7 +2010,7 @@ export function buildOffice(THREE, opts) {
   return {
     root, mayor, room,
     pen: desk.pen, roll: desk.roll, sheet: desk.sheet, stamp: desk.stamp, seat: desk.seat,
-    paper: desk.paper, lamp: desk.lamp, door: room.door, bang, maquette,
+    paper: desk.paper, lamp: desk.lamp, door: room.door, bang, maquette, champagne,
     lights: { hemi, sun, warm, chand, fill },
     _v: new THREE.Vector3(),
     /* ⚠️⚠️ LES VECTEURS DE TRAVAIL SONT ALLOUÉS UNE FOIS, ICI. Un `new Vector3()`

@@ -27,7 +27,7 @@ export default function PiscineAnnonce({ L, etat, projet, moi, enLigne, lang, on
   }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
   const r = PI.resteA(etat.fin - ms), d = new Date(etat.fin || ms), loc = lang === "en" ? "en-GB" : "fr-FR";
   const ici = d.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }) + (lang === "en" ? ", " : " à ") + d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
-  const bati = projet && projet.bati, F = bati ? PP.formule(bati.formule) : null, quoi = rien ? A.terrainQuoi : [...(F && F.ferme.length ? A.quoiRapide : A.quoi), ...(F && F.equip ? [A.plus[bati.vocation]] : [])];
+  const quoi = rien ? A.terrainQuoi : A.quoi;
   const titre = rien ? A.terrainTitre : ouverte ? (etat.nom ? `${etat.nom}` : A.ouverteTitre) : etat.travaux === "neuf" ? A.titre : A.refaitTitre;
   const texte = rien ? A.terrainTexte : ouverte ? A.ouverteTexte : etat.travaux === "neuf" ? A.texte : A.refaitTexte, absents = D ? PP.manque(projet, enLigne.map((q) => q.id)).map((id) => (enLigne.find((q) => String(q.id) === id) || {}).nom || "?") : [];
   return (

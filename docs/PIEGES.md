@@ -332,6 +332,13 @@ dépôt.
   pièces ont « échoué » leur damier pour un dessin parfaitement juste. Parade double : le dessin garde le marine (vert bas), et le banc
   mesure le damier là où la pièce SE VOIT (l'image sans elle en référence), à quatre pièces (le navire complet porte une lueur de fin
   que l'image « sans » n'a pas). Quand une hypothèse de couleur fonde un banc, l'écrire À CÔTÉ de la palette qu'elle contraint.
+- ⚠️ **UN TIRAGE AU SORT RELANCÉ À CHAQUE IMAGE FINIT TOUJOURS PAR RÉUSSIR : ON TIRE UNE FOIS PAR OCCASION** (2026-12-24, le volley de la piscine). Un équipier
+  « rate une balle sur cinq », tiré à chaque image pendant que la balle descend : soixante tirages par seconde, il ne ratait jamais. La parade : tirer quand
+  l'occasion naît (la balle part), garder le résultat avec elle. *Une probabilité s'écrit par occasion, jamais par image.*
+- ⚠️ **UNE PIÈCE RENDUE À PART GARDE LE NOIR DE CE QUI ÉTAIT ENFERMÉ DANS SA VOISINE** (2026-12-24, les massifs de la serre). Blender rend chaque pièce seule,
+  voisines cachées à l'œil mais présentes pour les ombres : ce qui est enfoui dans un rocher voisin est noir, et le jeu montre ce noir. `rallume`
+  (`tools/blender/piscine_image.py`) rend à ces pixels l'ombre moyenne de leur matière. *Un lieu qu'on ouvre en coupe se peint dans le jeu : aucune lumière n'y entre.*
+
 **JavaScript / three.js / canevas**
 - ⚠️⚠️⚠️ **UN COMMENTAIRE QUI DIT « BORNÉ À [0,1] » N'EST VRAI QUE SI LE CODE CLAMPE — UN
   RETOUR ANTICIPÉ À CHAQUE EXTRÉMITÉ N'EST PAS LA MÊME CHOSE** (perron du tribunal, 2026-09-22

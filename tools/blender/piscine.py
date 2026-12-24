@@ -32,9 +32,13 @@ W, D = 26.0, 5.4                     # l'emprise du bâtiment
 AILE = 9.0                           # l'aile ouest (accueil, vestiaires) : 0 → 9
 TOUR0, TOUR1 = 9.0, 13.4             # la tour d'entrée
 HALL0, HALL1 = 13.4, 26.0            # la grande halle vitrée
-H_AILE, H_TOUR, H_HALL, V_HALL = 5.3, 10.2, 5.0, 2.2   # hauteurs ; V_HALL = la flèche de la voûte
+# 2026-12-24 (lot 2) — « La taille du bâtiment vue de l'extérieur doit suggérer un plus grand espace intérieur et un étage éventuellement, plus un rooftop. »
+# L'emprise au sol ne bouge pas (la rue, la palissade, les chemins) : il GRANDIT EN HAUTEUR. DA : un rang de fenêtres de plus à l'aile ; DT : la tour ;
+# DH : la halle. Derrière, la SERRE et sa plage dépassent du toit ; sur le pont, le vrai bassin de la terrasse.
+DA, DT, DH = 2.05, 2.6, 1.7
+H_AILE, H_TOUR, H_HALL, V_HALL = 5.3 + DA, 10.2 + DT, 5.0 + DH, 2.9   # hauteurs ; V_HALL = la flèche de la voûte
 MARGE = (1.5, 3.5, 2.5, 0.3)         # cadre du sprite : ouest, est, sud (devant), nord
-HAUT = 12.2                          # le point le plus haut (la grue exceptée), pour le cadre
+HAUT = 19.2                          # le point le plus haut (la grue exceptée), pour le cadre
 
 random.seed(1930)
 MATS, ID = {}, {}
@@ -96,7 +100,7 @@ def scene():
 
 
 def cadre(sc, cam, bornes=None):
-    x0, x1, v0, v1 = bornes or (-MARGE[0], W + MARGE[1], -MARGE[2], 14.2 + MARGE[3])
+    x0, x1, v0, v1 = bornes or (-MARGE[0], W + MARGE[1], -MARGE[2], HAUT + MARGE[3])
     rx, ry = round((x1 - x0) * PPC), round((v1 - v0) * PPC)
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = rx, ry, 100
     cam.data.ortho_scale = rx / PPC
@@ -202,7 +206,7 @@ def palette():
     mat("vitre_halle", "#bfe6ea", verre=0.95); mat("vitre_toit", "#c4e4ec", verre=0.90)
     mat("or", "#e0a63c", 0.32, metal=0.55); mat("rouge", "#c23b2c", 0.6); mat("bois_pont", "#c08c56", 0.8, motif="pont"); mat("bois", "#94683c", 0.85, motif="bois")
     mat("toit", "#b9ad97", 0.95, sale=0.6); mat("blanc", "#f7f3ea", 0.5); mat("marche", "#d8ccb2", 0.85, sale=0.4)
-    mat("neon", "#ff7a4a", 0.4, nuit=("#ff6a3a", 3.0)); mat("neon_t", "#63e0d2", 0.4, nuit=("#5ff0e0", 3.0)); mat("lettre", "#c8402e", 0.45, nuit=("#ff7a52", 3.0))
+    mat("peau", "#e8b088", 0.7); mat("neon", "#ff7a4a", 0.4, nuit=("#ff6a3a", 3.0)); mat("neon_t", "#63e0d2", 0.4, nuit=("#5ff0e0", 3.0)); mat("lettre", "#c8402e", 0.45, nuit=("#ff7a52", 3.0))
     mat("eau", "#2fb9c4", 0.5, nuit=("#2fd2d8", 1.9)); mat("carrelage", "#e6efe8", 0.4, motif="carreau"); mat("palme", "#3c8a3f", 0.7); mat("palme2", "#5fae4a", 0.7); mat("tronc", "#8a6238", 0.9, motif="bois")
     mat("tube", "#e8a52a", 0.22, nuit=("#ffb84a", 0.18)); mat("tube_j", "#c67d17", 0.4); mat("acier", "#7f8c92", 0.4, metal=0.5); mat("noir", "#2b2622", 0.6)
     mat("beton", "#a9a49a", 0.95, motif="beton"); mat("beton_f", "#8d887f", 0.95, motif="beton"); mat("parpaing", "#b98264", 0.95, motif="brique"); mat("fer", "#8b4a2c", 0.8)
@@ -320,13 +324,13 @@ def aile(e):
         prisme(plan_aile(), 2.5, 0.35, mur); prisme(plan_aile(e=0.05), 2.62, 0.14, "bandeau")
         prisme(plan_aile(e=0.02), 2.85, 0.42, "mosaique_nuit")
         prisme(plan_aile(), 3.27, 0.10, mur); prisme(plan_aile(e=-0.14), 3.3, 0.95, "verre")
-        prisme(plan_aile(), 4.2, H_AILE - 4.2, mur)
-        for z in (4.42, 4.60):
+        prisme(plan_aile(), 4.2, 1.15, mur); prisme(plan_aile(e=-0.14), 5.35, 0.95, "verre"); prisme(plan_aile(), 6.25, H_AILE - 6.25, mur)
+        for z in (4.42, 4.60, 6.47, 6.65):
             prisme(plan_aile(e=0.05), z, 0.07, "bandeau")
         prisme(plan_aile(e=0.16), H_AILE - 0.04, 0.16, "creme2")
         prisme(plan_aile(e=-0.12), H_AILE + 0.10, 0.04, "bois_pont")
         # les montants, serrés dans la courbe
-        for z0, h in ((1.3, 1.2), (3.3, 0.95)):
+        for z0, h in ((1.3, 1.2), (3.3, 0.95), (5.35, 0.95)):
             for p, t in le_long(plan_aile(e=-0.10), 0.62):
                 boite(p.x - 0.035, p.y - 0.035, z0, 0.07, 0.07, h, "cadre_clair")
             prisme(plan_aile(e=-0.09), z0 + h * 0.62, 0.06, "cadre_clair"); prisme(plan_aile(e=0.03), z0 - 0.07, 0.09, "creme2")
@@ -344,16 +348,18 @@ def aile(e):
             for i, (p, t) in enumerate(le_long(plan_aile(e=-0.12), 0.62)):
                 if i % 3 == 1:
                     boite(p.x - 0.2, p.y - 0.012, 3.32, 0.4, 0.02, 0.5 + 0.2 * (i % 2), "cadre_clair")
+                if i % 4 == 2:
+                    boite(p.x - 0.2, p.y - 0.012, 5.37, 0.4, 0.02, 0.45 + 0.25 * (i % 3 == 0), "cadre_clair")
     elif e == 3:
         prisme(plan_aile(), 0, 0.75, "beton_f"); prisme(plan_aile(), 0.75, 0.55, "parpaing")
-        for z0, h in ((1.3, 1.2), (3.3, 0.9)):
+        for z0, h in ((1.3, 1.2), (3.3, 0.9), (5.35, 0.9)):
             prisme(plan_aile(e=-0.9), z0, h, "noir")
             for p, t in le_long(plan_aile(e=-0.06), 1.86):
                 boite(p.x - 0.14, p.y - 0.14, z0, 0.28, 0.28, h, "beton")
-        prisme(plan_aile(), 2.5, 0.8, "parpaing"); prisme(plan_aile(e=0.04), 2.45, 0.14, "beton"); prisme(plan_aile(), 4.2, 0.5, "beton")
+        prisme(plan_aile(), 2.5, 0.8, "parpaing"); prisme(plan_aile(e=0.04), 2.45, 0.14, "beton"); prisme(plan_aile(), 4.2, 1.15, "parpaing"); prisme(plan_aile(e=0.04), 4.45, 0.14, "beton"); prisme(plan_aile(), 6.25, 0.5, "beton")
         for k in range(9):
-            tube([(1.0 + k, 1.0 + (k % 3), 4.7), (1.0 + k, 1.0 + (k % 3), 5.4)], 0.03, "fer", res=1)
-        boite(2.2, 1.6, 4.7, 1.8, 1.0, 0.5, "parpaing"); boite(5.4, 2.2, 4.7, 1.4, 0.9, 0.35, "planche")
+            tube([(1.0 + k, 1.0 + (k % 3), 4.7 + DA), (1.0 + k, 1.0 + (k % 3), 5.4 + DA)], 0.03, "fer", res=1)
+        boite(2.2, 1.6, 4.7 + DA, 1.8, 1.0, 0.5, "parpaing"); boite(5.4, 2.2, 4.7 + DA, 1.4, 0.9, 0.35, "planche")
     elif e == 2:
         prisme(plan_aile(e=0.1), 0, 0.35, "beton")
         for x in (0.6, 3.3, 6.0, 8.6):
@@ -394,15 +400,26 @@ def terrasse():
     """Le pont du paquebot : bastingage, transats, parasol, bouées, manches à air."""
     z = H_AILE + 0.14
     rambarde(plan_aile(e=-0.02), z)
-    for i, (x, y, c) in enumerate(((2.2, 1.2, "rouge"), (3.3, 1.2, "bandeau"), (5.6, 1.4, "rouge"))):
+    # 2026-12-24 (lot 2) — le bassin du toit (celui qu'on trouve là-haut, `bainsEtages.BASSIN_T`), en gélule, sa margelle de mosaïque et son liseré d'or
+    def gel(r, x0=2.55, x1=5.35, y=3.15, n=12):
+        return [(x1 + r * math.cos(a), y + 0.86 * r * math.sin(a)) for a in [-math.pi / 2 + math.pi * k / n for k in range(n + 1)]] + [(x0 + r * math.cos(a), y + 0.86 * r * math.sin(a)) for a in [math.pi / 2 + math.pi * k / n for k in range(n + 1)]]
+    prisme(gel(1.18), z, 0.12, "or"); prisme(gel(1.10), z, 0.22, "mosaique"); prisme(gel(0.92), z + 0.21, 0.02, "eau")
+    for k, (x, y) in enumerate(((3.1, 3.5), (4.7, 2.9))):      # deux baigneurs, une bouée
+        boule(x, y, z + 0.30, 0.13, 0.12, 0.14, "peau"); boule(x, y + 0.02, z + 0.36, 0.135, 0.125, 0.11, ("bandeau", "rouge")[k])
+    tube([(4.7 + 0.24 * math.cos(a), 2.9 + 0.2 * math.sin(a), z + 0.27) for a in [2 * math.pi * k / 14 for k in range(14)]], 0.06, "rouge", ferme=True)
+    for i, (x, y, c) in enumerate(((1.9, 0.75, "rouge"), (2.75, 0.62, "bandeau"), (5.0, 0.62, "rouge"), (5.85, 0.62, "bandeau"))):
         boite(x, y, z + 0.16, 0.5, 0.72, 0.05, "blanc"); boite(x + 0.04, y + 0.05, z + 0.2, 0.42, 0.62, 0.03, c)
-        o = boite(x, y + 0.66, z + 0.18, 0.5, 0.06, 0.52, "blanc"); o2 = boite(x + 0.05, y + 0.64, z + 0.24, 0.4, 0.03, 0.42, c)
-    tube([(4.75, 1.9, z), (4.75, 1.9, z + 1.35)], 0.035, "blanc", res=1)
+        boite(x, y + 0.66, z + 0.18, 0.5, 0.06, 0.52, "blanc"); boite(x + 0.05, y + 0.64, z + 0.24, 0.4, 0.03, 0.42, c)
+    tube([(4.05, 1.2, z), (4.05, 1.2, z + 1.35)], 0.035, "blanc", res=1)
     for k in range(10):          # le parasol, dix pans rouges et blancs
         a0, a1 = 2 * math.pi * k / 10, 2 * math.pi * (k + 1) / 10; bm = bmesh.new()
-        v = [bm.verts.new(q) for q in ((4.75, 1.9, z + 1.62), (4.75 + 0.85 * math.cos(a0), 1.9 + 0.85 * math.sin(a0), z + 1.22), (4.75 + 0.85 * math.cos(a1), 1.9 + 0.85 * math.sin(a1), z + 1.22))]
+        v = [bm.verts.new(q) for q in ((4.05, 1.2, z + 1.62), (4.05 + 0.85 * math.cos(a0), 1.2 + 0.85 * math.sin(a0), z + 1.22), (4.05 + 0.85 * math.cos(a1), 1.2 + 0.85 * math.sin(a1), z + 1.22))]
         bm.faces.new(v); objet("para", bm, "rouge" if k % 2 else "blanc")
-    for x, y in ((1.3, 3.6), (4.6, 4.3)):      # manches à air
+    # les quatre mâts des guirlandes. ⚠️ Pas les guirlandes : « guirlandes qui doivent pas être fixes mais s'animer » ; le jeu les tend et les fait osciller
+    # d'un mât à l'autre (`PIA.guirlandesPont`, qui reprend ces quatre pieds et leur hauteur)
+    for x, y in ((0.75, 1.9), (0.75, 4.9), (6.5, 4.9), (8.3, 1.0)):
+        tube([(x, y, z), (x, y, z + 2.0)], 0.035, "blanc", res=1); boule(x, y, z + 2.02, 0.06, 0.06, 0.06, "or")
+    for x, y in ((1.15, 4.3),):                  # une manche à air
         cyl(x, y, z, 0.2, 0.95, "creme2"); tube(lisse([(x, y, z + 0.9), (x, y - 0.05, z + 1.15), (x, y - 0.3, z + 1.28)], 5), 0.23, "creme2", res=4)
         cyl(x, y - 0.42, z + 1.27, 0.33, 0.13, "creme2", axe='y'); cyl(x, y - 0.44, z + 1.27, 0.26, 0.05, "rouge", axe='y')
     for x in (4.45, 7.55):                       # deux bouées au bastingage
@@ -419,21 +436,21 @@ def tour(e):
         fini = e >= 5
         mur = "creme" if fini else "beton"
         prof = 3.1
-        boite(x0, -av, 0, l, D + av, H_AILE, mur); boite(x0, -av, 0, l, prof, 8.3, mur); boite(x0 + 0.4, -av + 0.2, 8.3, l - 0.8, prof - 0.5, 0.9, "creme"); boite(x0 + 0.85, -av + 0.4, 9.2, l - 1.7, prof - 1.0, 0.8, "creme2")
-        for z, k, pp in ((8.22, 0.0, prof), (9.12, 0.4, prof - 0.5), (9.92, 0.85, prof - 1.0)):
-            boite(x0 + k - 0.07, -av + k * 0.48 - 0.07, z, l - 2 * k + 0.14, pp + 0.14, 0.14, "bandeau" if z < 9.9 else "or")
-        boite(x0 + 1.0, -av + 0.55, 10.04, l - 2.0, prof - 1.3, 0.05, "toit"); boite(x0 + 0.5, -av + 0.3, 9.24, l - 1.0, prof - 0.7, 0.05, "toit")
+        boite(x0, -av, 0, l, D + av, H_AILE, mur); boite(x0, -av, 0, l, prof, 8.3 + DT, mur); boite(x0 + 0.4, -av + 0.2, 8.3 + DT, l - 0.8, prof - 0.5, 0.9, "creme"); boite(x0 + 0.85, -av + 0.4, 9.2 + DT, l - 1.7, prof - 1.0, 0.8, "creme2")
+        for z, k, pp in ((8.22 + DT, 0.0, prof), (9.12 + DT, 0.4, prof - 0.5), (9.92 + DT, 0.85, prof - 1.0)):
+            boite(x0 + k - 0.07, -av + k * 0.48 - 0.07, z, l - 2 * k + 0.14, pp + 0.14, 0.14, "bandeau" if z < 9.9 + DT else "or")
+        boite(x0 + 1.0, -av + 0.55, 10.04 + DT, l - 2.0, prof - 1.3, 0.05, "toit"); boite(x0 + 0.5, -av + 0.3, 9.24 + DT, l - 1.0, prof - 0.7, 0.05, "toit")
         # le socle de mosaïque, les trois lances de briques de verre et leurs nervures
         boite(x0 - 0.07, -av - 0.07, 0, l + 0.14, 0.5, 0.75, "mosaique"); boite(x0 - 0.09, -av - 0.09, 0.75, l + 0.18, 0.5, 0.09, "or")
         for k in (-1, 0, 1):
-            boite(cx + k * 1.05 - 0.3, -av - 0.02, 4.9, 0.6, 0.1, 2.2, "brique_verre")
+            boite(cx + k * 1.05 - 0.3, -av - 0.02, 4.9, 0.6, 0.1, 2.2 + DT, "brique_verre")
         for k in (-1.58, -0.525, 0.525, 1.58):
-            boite(cx + k - 0.11, -av - 0.24, 3.6, 0.22, 0.34, (5.3 if abs(k) > 1 else 3.6), "creme2"); boite(cx + k - 0.05, -av - 0.27, 3.6, 0.10, 0.05, (5.3 if abs(k) > 1 else 3.6), "or")
+            boite(cx + k - 0.11, -av - 0.24, 3.6, 0.22, 0.34, (5.3 + DT if abs(k) > 1 else 3.6 + DT), "creme2"); boite(cx + k - 0.05, -av - 0.27, 3.6, 0.10, 0.05, (5.3 + DT if abs(k) > 1 else 3.6 + DT), "or")
         # l'horloge : le cadran reste VIERGE, le jeu y dessine l'heure
-        cyl(cx, -av - 0.10, 7.85, 0.72, 0.18, "or", axe='y', n=48); cyl(cx, -av - 0.14, 7.85, 0.62, 0.1, "cadran", axe='y', n=48)
+        cyl(cx, -av - 0.10, 7.85 + DT, 0.72, 0.18, "or", axe='y', n=48); cyl(cx, -av - 0.14, 7.85 + DT, 0.62, 0.1, "cadran", axe='y', n=48)
         for k in range(12):
             a = math.pi * k / 6; r = 0.52
-            boule(cx + r * math.sin(a), -av - 0.16, 7.85 + r * math.cos(a), 0.05 if k % 3 == 0 else 0.028, 0.02, 0.05 if k % 3 == 0 else 0.028, "noir")
+            boule(cx + r * math.sin(a), -av - 0.16, 7.85 + DT + r * math.cos(a), 0.05 if k % 3 == 0 else 0.028, 0.02, 0.05 if k % 3 == 0 else 0.028, "noir")
         # le portail : deux doubles portes sous une marquise en vague
         boite(cx - 1.55, -av - 0.03, 0.26, 3.1, 0.12, 2.2, "cadre")
         for k in (-1, 1):
@@ -459,15 +476,15 @@ def tour(e):
             boite(cx - 2.3 - 0.22 * (2 - k), -av - 1.65 + 0.36 * k, 0, 4.6 + 0.44 * (2 - k), 1.75 - 0.36 * k, 0.09 * (k + 1), "marche")
         if fini:
             # la plongeuse, en laiton : la figure de proue
-            boite(cx - 0.55, 0.15, 10.04, 1.1, 0.7, 0.34, "mosaique"); plongeuse(cx - 0.05, 0.5, 10.38)
+            boite(cx - 0.55, 0.15, 10.04 + DT, 1.1, 0.7, 0.34, "mosaique"); plongeuse(cx - 0.05, 0.5, 10.38 + DT)
         cheminee(7.35, 3.5, fini)
     elif e == 3:
-        boite(x0, -av, 0, l, D + av - 2.2, 6.2, "beton"); boite(x0 + 0.05, -av - 0.02, 0, 0.4, 0.4, 6.8, "beton_f"); boite(x1 - 0.45, -av - 0.02, 0, 0.4, 0.4, 6.8, "beton_f")
+        boite(x0, -av, 0, l, D + av - 2.2, 8.2, "beton"); boite(x0 + 0.05, -av - 0.02, 0, 0.4, 0.4, 8.8, "beton_f"); boite(x1 - 0.45, -av - 0.02, 0, 0.4, 0.4, 8.8, "beton_f")
         boite(cx - 1.55, -av - 0.03, 0, 3.1, 0.2, 2.4, "noir")
         for k in (-1, 0, 1):
-            boite(cx + k * 1.05 - 0.3, -av - 0.03, 4.1, 0.6, 0.12, 2.1, "noir")
+            boite(cx + k * 1.05 - 0.3, -av - 0.03, 4.9, 0.6, 0.12, 2.7, "noir")
         for k in range(12):
-            a = x0 + 0.3 + k * (l - 0.6) / 11; tube([(a, -av + 0.2, 6.2), (a, -av + 0.2, 6.95 + 0.25 * random.random())], 0.025, "fer", res=1)
+            a = x0 + 0.3 + k * (l - 0.6) / 11; tube([(a, -av + 0.2, 8.2), (a, -av + 0.2, 8.95 + 0.25 * random.random())], 0.025, "fer", res=1)
     elif e == 2:
         boite(x0, -av, 0, l, D + av - 2.2, 0.35, "beton")
         for x in (x0 + 0.2, x1 - 0.2):
@@ -534,7 +551,7 @@ def halle(e):
             for k in range(1, 4):
                 tube([(x0 + 1.0, 1.5 + 2.7 * k / 4, 0.14), (x1 - 1.0, 1.5 + 2.7 * k / 4, 0.14)], 0.035, "rouge" if k % 2 else "blanc", res=1)
             if e >= 5:
-                for i, (px, py, ph) in enumerate(((14.5, 0.95, 2.7), (17.6, 0.9, 2.2), (20.7, 0.95, 2.9), (23.4, 0.9, 2.3), (25.1, 1.1, 2.7), (15.4, 4.7, 3.6), (18.6, 4.8, 3.2), (21.8, 4.7, 3.8), (24.6, 4.7, 3.4))):
+                for i, (px, py, ph) in enumerate(((14.5, 0.95, 2.7), (17.6, 0.9, 2.2), (20.7, 0.95, 2.9), (23.4, 0.9, 2.3), (25.1, 1.1, 2.7), (15.4, 4.7, 4.8), (18.6, 4.8, 4.2), (21.8, 4.7, 5.0), (24.6, 4.7, 4.5))):
                     palmier(px, py, ph, 1.05, i)
         else:
             boite(x0 + 1.0, 1.5, 0.05, l - 2.0, 2.7, 0.06, "fond")
@@ -543,7 +560,7 @@ def halle(e):
         boite(x0, -0.06, 0, l + 0.06, 0.36, 0.75, "mosaique" if fini else "beton_f")
         if fini:
             boite(x0, -0.09, 0.75, l + 0.09, 0.36, 0.09, "or")
-        boite(x0, 0, 0.75, l, 0.3, 0.3, mur); boite(x0, 0, 4.05, l, 0.3, H_HALL - 4.05, mur)
+        boite(x0, 0, 0.75, l, 0.3, 0.3, mur); boite(x0, 0, 4.05 + DH, l, 0.3, H_HALL - 4.05 - DH, mur)
         for k in range(nb + 1):
             X = x0 + k * pas
             boite(X - 0.24, -0.05, 0.75, 0.48, 0.38, H_HALL - 0.75, mur)
@@ -552,17 +569,17 @@ def halle(e):
         if fini:
             for k in range(nb):
                 X = x0 + k * pas + 0.24; w = pas - 0.48
-                boite(X, 0.16, 1.05, w, 0.03, 3.0, "vitre_halle")
+                boite(X, 0.16, 1.05, w, 0.03, 3.0 + DH, "vitre_halle")
                 for q in range(1, 4):
-                    boite(X + w * q / 4 - 0.025, 0.12, 1.05, 0.05, 0.06, 3.0, "cadre")
-                for z in (1.85, 3.15):
+                    boite(X + w * q / 4 - 0.025, 0.12, 1.05, 0.05, 0.06, 3.0 + DH, "cadre")
+                for z in (1.85, 3.15, 4.45):
                     boite(X, 0.12, z, w, 0.06, 0.05, "cadre")
                 boite(X - 0.02, 0.05, 1.0, w + 0.04, 0.2, 0.08, "creme2")
-            boite(x0, -0.05, 4.24, l + 0.05, 0.1, 0.32, "mosaique_nuit")
+            boite(x0, -0.05, 4.24 + DH, l + 0.05, 0.1, 0.32, "mosaique_nuit")
             for k in range(int(l / 0.6)):
                 X = x0 + 0.35 + k * 0.6
-                tube([(X + 0.5 * (u - 0.5), -0.06, 4.33 + 0.13 * math.sin(math.pi * u)) for u in [q / 6 for q in range(7)]], 0.028, "or", res=1)
-            for z in (4.64, 4.78):
+                tube([(X + 0.5 * (u - 0.5), -0.06, 4.33 + DH + 0.13 * math.sin(math.pi * u)) for u in [q / 6 for q in range(7)]], 0.028, "or", res=1)
+            for z in (4.64 + DH, 4.78 + DH):
                 boite(x0, -0.05, z, l + 0.05, 0.1, 0.06, "bandeau")
             boite(x0 - 0.02, -0.14, H_HALL - 0.06, l + 0.16, 0.5, 0.15, "creme2")
         # la voûte : ses arcs d'acier d'abord, son verre ensuite
@@ -593,15 +610,41 @@ def halle(e):
         for k in range(nb + 1):
             X = x0 + k * pas
             for y in (0.2, D - 0.2):
-                boite(X - 0.17, y - 0.17, 0.3, 0.34, 0.34, 2.9 if (k + (y > 1)) % 3 else 1.6, "beton")
+                boite(X - 0.17, y - 0.17, 0.3, 0.34, 0.34, 3.9 if (k + (y > 1)) % 3 else 1.9, "beton")
                 for dx in (-.1, .1):
-                    tube([(X + dx, y, 1.8), (X + dx, y, 3.9)], 0.022, "fer", res=1)
+                    tube([(X + dx, y, 1.8), (X + dx, y, 4.9)], 0.022, "fer", res=1)
         # deux arcs d'acier attendent, couchés devant
         for q in range(2):
             tube([(p[1] + x0 + 1.5 + q * 0.6, 1.2 + q * 0.25 + (p[2] - H_HALL) * 0.25, 0.5) for p in ellipse(0)], 0.05, "fer", res=1)
 
 
-TOBOGGAN = [(25.8, 2.3, 5.6), (26.7, 2.2, 5.5), (27.9, 1.5, 5.0), (28.4, 0.5, 4.35), (27.7, -0.5, 3.7), (26.8, -0.3, 3.2), (26.55, 0.8, 2.75), (27.2, 1.9, 2.3), (28.1, 2.6, 1.9), (27.6, 3.5, 1.55), (26.6, 3.7, 1.3), (25.7, 3.7, 1.2)]
+def serre(e):
+    """2026-12-24 (lot 2) — LA SERRE TROPICALE, derrière la halle : de la rue, on n'en voit que le haut, qui dépasse du toit ; ses palmes y touchent presque le verre.
+    Ce qui est derrière tombe plus haut à l'image : un point (y, z) se voit en y + z."""
+    if e < 3:
+        return
+    x0, x1, y0, y1, h, f = 14.6, 25.4, D + 1.2, D + 6.2, 4.9, 3.3; fini = e >= 5; arc = lambda x, n=24, k=0.0: [(x, (y0 + y1) / 2 - ((y1 - y0) / 2 + k) * math.cos(math.pi * q / n), h + (f + k) * math.sin(math.pi * q / n)) for q in range(n + 1)]
+    for q in range(10):
+        X = x0 + (x1 - x0) * q / 9; tube(arc(X), 0.07 if q in (0, 9) else 0.045, "blanc" if e >= 4 else "fer", res=2)
+    for q in range(1, 9):
+        a = math.pi * q / 9; tube([(x0, (y0 + y1) / 2 - (y1 - y0) / 2 * math.cos(a), h + f * math.sin(a)), (x1, (y0 + y1) / 2 - (y1 - y0) / 2 * math.cos(a), h + f * math.sin(a))], 0.032, "blanc" if e >= 4 else "fer", res=1)
+    if e >= 4:
+        boite(x0, y0, 0, x1 - x0, 0.2, h, "creme"); boite(x0, y1 - 0.1, 0, x1 - x0, 0.2, h, "creme"); jus = x1 if fini else x0 + (x1 - x0) * 0.4
+        bm = bmesh.new(); A = [bm.verts.new(p) for p in arc(x0, k=-0.03)]; B2 = [bm.verts.new((jus, p[1], p[2])) for p in arc(x0, k=-0.03)]
+        for i in range(len(A) - 1):
+            bm.faces.new((A[i], B2[i], B2[i + 1], A[i + 1]))
+        objet("voute2", bm, "vitre_toit", lisse=True)
+        for X in (x0, x1):      # les pignons : un éventail de verre, son arc de laiton
+            tube([(X, p[1], p[2]) for p in arc(X, k=0.06)], 0.09, "or", res=2)
+        tube([(x0, (y0 + y1) / 2, h + f + 0.10), (x1, (y0 + y1) / 2, h + f + 0.10)], 0.08, "or", res=2)
+        for X in (x0, (x0 + x1) / 2, x1):
+            boule(X, (y0 + y1) / 2, h + f + 0.30, 0.17, 0.17, 0.2, "or")
+    if fini:
+        for i, (px, py, ph) in enumerate(((15.9, y0 + 2.2, 6.0), (18.3, y0 + 3.2, 6.9), (20.6, y0 + 1.8, 6.2), (22.6, y0 + 3.0, 7.0), (24.3, y0 + 2.0, 5.9))):
+            palmier(px, py, ph, 1.25, i + 3)
+
+
+TOBOGGAN = [(25.8, 2.3, 7.3), (26.7, 2.2, 7.2), (27.9, 1.5, 6.6), (28.4, 0.5, 5.6), (27.7, -0.5, 4.6), (26.8, -0.3, 3.8), (26.55, 0.8, 3.1), (27.2, 1.9, 2.3), (28.1, 2.6, 1.9), (27.6, 3.5, 1.55), (26.6, 3.7, 1.3), (25.7, 3.7, 1.2)]
 
 
 def toboggan(e):
@@ -687,9 +730,9 @@ def materiel(e):
             tube([(4.4, -1.35 + k * 0.07, 0.08 + 0.05 * (k % 2)), (8.0, -1.35 + k * 0.07, 0.08 + 0.05 * (k % 2))], 0.035, "fer", res=1)
         tas(15.4, -1.0, 0.85, 0.6, "gravier", 7); boite(17.2, -1.4, 0, 1.3, 0.8, 0.35, "planche"); boite(17.3, -1.35, 0.35, 1.1, 0.7, 0.3, "creme2"); boite(20.6, -1.35, 0, 1.6, 0.8, 0.55, "bache")
     if e == 3:
-        echafaudage(TOUR0 - 0.1, TOUR1 + 0.1, -0.75, 6.0); echafaudage(19.7, 25.8, -0.35, 3.0)
+        echafaudage(TOUR0 - 0.1, TOUR1 + 0.1, -0.75, 9.0); echafaudage(19.7, 25.8, -0.35, 3.0)
     if e == 4:
-        echafaudage(TOUR0 - 0.1, 9.9, -0.75, 6.0); echafaudage(TOUR1 - 0.9, TOUR1 + 0.3, -0.75, 6.0); echafaudage(21.6, 25.8, -0.35, 3.0)
+        echafaudage(TOUR0 - 0.1, 9.9, -0.75, 9.0); echafaudage(TOUR1 - 0.9, TOUR1 + 0.3, -0.75, 9.0); echafaudage(21.6, 25.8, -0.35, 3.0)
         boite(15.0, -1.35, 0, 0.12, 1.0, 1.35, "bois"); boite(15.12, -1.35, 0, 0.05, 1.0, 1.3, "vitre_toit"); boite(16.6, -1.35, 0, 0.12, 1.0, 1.35, "bois"); boite(16.72, -1.35, 0, 0.05, 1.0, 1.3, "vitre_toit")
         for k, c in enumerate(("creme2", "bandeau", "rouge", "creme2")):
             cyl(4.0 + k * 0.5, -1.0, 0, 0.17, 0.3, "acier", n=16); cyl(4.0 + k * 0.5, -1.0, 0.3, 0.15, 0.01, c, n=16)
@@ -763,7 +806,7 @@ def construire(e):
         terrassement(); return
     if e < 5:       # le sol du chantier reste nu autour des murs jusqu'aux finitions
         tas(-0.2, 5.0, 1.1, 0.8, "terre_f", 3); tas(26.9, 4.6, 1.3, 0.9, "terre", 5)
-    aile(e); halle(e); tour(e); toboggan(e); materiel(e)
+    serre(e); aile(e); halle(e); tour(e); toboggan(e); materiel(e)
 
 
 def ancres(cad):
@@ -771,8 +814,8 @@ def ancres(cad):
     def px(p):
         return [round((p[0] - cad["x0"]) * PPC, 1), round((cad["v1"] - p[1] - p[2]) * PPC, 1)]
     cx = (TOUR0 + TOUR1) / 2
-    return {"ppc": PPC, "w": cad["w"], "h": cad["h"], "pied": px((0, 0, 0)), "horloge": px((cx, -0.71, 7.85)), "rHorloge": 0.62 * PPC, "porte": px((cx, -0.6, 0.27)), "cheminee": px((7.35 + 0.51, 3.5, H_AILE + 4.1)),
-            "toboggan": [px(p) for p in lisse(TOBOGGAN, 9)], "lettres": px((cx, -1.21, 4.0)), "mat": px((cx, 0.5, 11.8))}
+    return {"ppc": PPC, "w": cad["w"], "h": cad["h"], "pied": px((0, 0, 0)), "horloge": px((cx, -0.71, 7.85 + DT)), "rHorloge": 0.62 * PPC, "porte": px((cx, -0.6, 0.27)), "cheminee": px((7.35 + 0.51, 3.5, H_AILE + 4.1)),
+            "toboggan": [px(p) for p in lisse(TOBOGGAN, 9)], "lettres": px((cx, -1.21, 4.0)), "mat": px((cx, 0.5, 11.8 + DT))}
 
 
 def exr(sc, nom):
@@ -839,6 +882,9 @@ def main():
                             n.inputs[1].default_value = 0.10
             lustres(sc, 5, (1.0, 0.72, 0.38))
             ld = bpy.data.lights.new("bassin", 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 10.0; ld.size_y = 2.6; ld.energy = 210; ld.color = (0.10, 0.85, 1.0); o = bpy.data.objects.new("bassin", ld); o.location = (19.7, 2.85, 0.4); o.rotation_euler = (math.pi, 0, 0); sc.collection.objects.link(o)
+            ld = bpy.data.lights.new("bassinT", 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 3.4; ld.size_y = 1.4; ld.energy = 26; ld.color = (0.10, 0.85, 1.0); o = bpy.data.objects.new("bassinT", ld); o.location = (3.95, 3.15, H_AILE + 0.42); o.rotation_euler = (math.pi, 0, 0); sc.collection.objects.link(o)
+            for x in (16.4, 19.6, 22.8):      # la serre, éclairée du dedans : verte et dorée
+                ld = bpy.data.lights.new("serre", 'POINT'); ld.energy = 120; ld.color = (0.85, 1.0, 0.45); ld.shadow_soft_size = 0.4; o = bpy.data.objects.new("serre", ld); o.location = (x, D + 3.4, 4.6); sc.collection.objects.link(o)
             for x in (15.4, 18.6, 21.8, 24.6, 14.5, 17.6, 20.7, 23.4):      # un projecteur au pied de chaque palmier
                 ld = bpy.data.lights.new("pied", 'POINT'); ld.energy = 30; ld.color = (1.0, 0.62, 0.26); ld.shadow_soft_size = 0.2; o = bpy.data.objects.new("pied", ld); o.location = (x + 0.3, 4.3 if x in (15.4, 18.6, 21.8, 24.6) else 0.7, 0.6); sc.collection.objects.link(o)
             sc.render.filepath = os.path.join(OUT, f"nuit-{e}.exr"); bpy.ops.render.render(write_still=True)

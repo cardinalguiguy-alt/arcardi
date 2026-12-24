@@ -40,6 +40,17 @@ def peint(col):
     g = col.mean(axis=2, keepdims=True); return np.clip(g + (col - g) * 1.12, 0, 1)
 
 
+def rallume(c, M, noir, bon):
+    """2026-12-24 — LES PIXELS ÉTEINTS : une plante qui traverse sa voisine, rendue à part. La caméra ne voit plus la voisine, mais ce qui est DEDANS reste enfermé
+    et ne reçoit aucune lumière : des trous noirs dans les massifs. Chacun reprend l'ombre de sa propre matière (la moyenne de son tiers le plus sombre)."""
+    L = c.mean(axis=2); c = c.copy()
+    for m in np.unique(M[noir]):
+        ref = bon & ~noir & (M == m)
+        if ref.sum() > 40:
+            v, l = c[ref], L[ref]; c[noir & (M == m)] = v[l <= np.quantile(l, 0.33)].mean(axis=0)
+    return c
+
+
 for src, e, anc in ET:
     a, n = lire(os.path.join(DIR, src + ".exr"))
     R, G, B, Al = (canal(a, n, "Combined." + c) for c in "RGBA")
@@ -57,6 +68,9 @@ for src, e, anc in ET:
         for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)):
             v2 = np.roll(vitre, d, ax); ok = vitre & ~v2
             Z[ok] = np.roll(Z, d, ax)[ok]; M[ok] = np.roll(M, d, ax)[ok]; N[ok] = np.roll(N, d, ax)[ok]; vitre = vitre & ~ok
+    noir = (al > 0.5) & (rgb.max(axis=2) < 0.006) if BAINS else None
+    if BAINS and noir.any():
+        col = srgb(rallume(rgb, M, noir, al > 0.9))
     # les traits
     Zc = np.minimum(Z, 1e3); tr = np.zeros(al.shape, np.float32)
     for ax in (0, 1):
@@ -70,10 +84,11 @@ for src, e, anc in ET:
     if BAINS:                                # la nuit des bains est une image entière, au même trait, et non une lueur
         p = os.path.join(DIR, f"nuit-{e}.exr")
         if os.path.exists(p):
-            b, nb = lire(p); aN = np.clip(canal(b, nb, "Combined.A"), 0, 1); c = srgb(np.dstack([canal(b, nb, "Combined." + q) for q in "RGB"]) / np.maximum(aN, 1e-4)[..., None])
+            b, nb = lire(p); aN = np.clip(canal(b, nb, "Combined.A"), 0, 1); c = np.dstack([canal(b, nb, "Combined." + q) for q in "RGB"]) / np.maximum(aN, 1e-4)[..., None]; c = srgb(rallume(c, M, noir, aN > 0.9))
             ecrire(os.path.join(DIR, f"nuit-{e}.png"), peint(c * (1 - k) + (c * 0.25 + encre * 0.18) * k), aN)
         print("image", e, col.shape); continue
-    haut = np.clip((N[..., 2] - 0.55) / 0.3, 0, 1) * (al > 0.5); ecrire(os.path.join(DIR, f"dessus-{e}.png"), np.ones_like(col), haut * al)
+    haut = np.clip((N[..., 2] - 0.55) / 0.3, 0, 1) * (al > 0.5) * (M != ids.get("eau", -1));   # la neige ne tient pas sur un bassin chauffé (celui de la terrasse)
+    ecrire(os.path.join(DIR, f"dessus-{e}.png"), np.ones_like(col), haut * al)
     p = os.path.join(DIR, f"nuit-{e}.exr")
     if os.path.exists(p):
         b, nb = lire(p); c = np.dstack([canal(b, nb, "Combined." + q) for q in "RGB"]); c = srgb(c * 1.15); f = c.max(axis=2)

@@ -1,7 +1,7 @@
 /* =============================================================================
    verify-piscine-projet.mjs — LE DOSSIER DE LA PISCINE (`piscineProjet.js`, 2026-12-24)
-   Sans passage à la mairie, rien ; l'unanimité des joueurs en ligne, jugée à la signature ; les trois formules et leurs étapes ; les
-   rénovations (la différence de jours, un jour de fermeture) ; ce qui est refusé ; les horaires, l'entrée ; les sauvegardes anciennes et abîmées.
+   Sans passage à la mairie, rien ; l'unanimité des joueurs en ligne, jugée à la signature ; la grande piscine en deux jours et ses étapes
+   (lot 2 : plus de formules ni de vocations) ; repeindre (un jour de fermeture) ; ce qui est refusé ; les horaires, l'entrée ; les sauvegardes anciennes et abîmées.
    Usage : node tools/verify-piscine-projet.mjs
    ========================================================================== */
 import path from "path";
@@ -27,32 +27,29 @@ console.log("\n=== les signatures ===\n");
   ok(!P.migrer(r.p).bati && P.signer(r.p, { ...A, choix: dit() }, ["a"], T).ev === "chantier", "l'absent ne bloque pas, mais il faut repasser signer : son départ seul ne lance rien");
   ok(P.retirer(r.p, "a") === null && P.retirer(ch.p, "a").dossier.sig.b === "Bo" && P.retirer(null, "a") === null, "on reprend sa signature ; la dernière partie, le dossier est retiré"); }
 
-console.log("\n=== les trois formules ===\n");
-for (const F of P.FORMULES) { const p = P.signer(null, { ...A, choix: dit({ formule: F.id, vocation: "sport" }) }, ["a"], T).p, n = F.jours; let m = 0, recul = false; const vues = new Set();
+console.log("\n=== deux jours de travaux ===\n");
+{ const p = P.signer(null, { ...A, choix: dit({ couleur: "corail" }) }, ["a"], T).p, n = P.JOURS; let m = 0, recul = false; const vues = new Set();
   for (let t = T; t < T + n * J; t += J / 48) { const e = P.etat(p, t); if (e.etape < m) recul = true; m = e.etape; vues.add(e.etape); if (e.ouverte) recul = true; }
-  const o = P.etat(p, T + n * J), v = P.etat(p, T + n * J - 1); ok(!recul && [...vues].join() === "1,2,3,4,5" && v.etape === 5 && v.reste === 1 && o.etape === P.OUVERTE && o.ouverte && o.reste === 0, `${F.id} : cinq étapes en ${n} jours, sans reculer, puis on ouvre`);
-  ok(o.fermes.join() === (F.id === "rapide" ? "thermes,tour,tobo" : "") && o.equip === (F.id === "grande" ? "sport" : null) && P.avance(p, T + n * J / 2) === 0.5 && o.neuve && !P.etat(p, T + (n + 10) * J).neuve, `${F.id} : ce qui est ouvert, ce qui est en travaux`); }
+  const o = P.etat(p, T + n * J), v = P.etat(p, T + n * J - 1); ok(n === 2 && !recul && [...vues].join() === "1,2,3,4,5" && v.etape === 5 && v.reste === 1 && o.etape === P.OUVERTE && o.ouverte && o.reste === 0, "cinq étapes en deux jours, sans reculer, puis on ouvre");
+  ok(P.avance(p, T + n * J / 2) === 0.5 && o.neuve && o.pal === "corail" && !P.etat(p, T + (n + 10) * J).neuve && P.etat(p, T + 999 * J).ouverte, "à moitié faite au bout d'un jour ; neuve neuf jours, puis ouverte pour toujours");
+  ok(["formule", "vocation"].every((k) => !(k in p.bati)) && P.devis(null, dit()).jours === 2 && P.cout(null, dit()) === P.DEVIS, "ni formule ni vocation sur la feuille : tout est compris");
+  const vieux = P.migrer({ bati: { ...dit(), formule: "grande", vocation: "sport" }, chantier: { t0: T, tf: T + 10 * J, t1: T + 10 * J, avant: null }, repos: {} }); ok(vieux.chantier.t1 === T + 2 * J && P.etat(vieux, T + 2 * J).ouverte, "un chantier de dix jours signé avant finit au bout de deux"); }
 
 console.log("\n=== revoir ses décisions ===\n");
 const bati = (o) => P.signer(null, { ...A, choix: dit(o) }, ["a"], T).p, plus = T + 40 * J, re = (p, o, t = plus) => P.signer(p, { ...A, choix: { ...p.bati, ...o } }, ["a"], t);
-{ const r = re(bati({ formule: "rapide" }), { formule: "normale" }), e = P.etat(r.p, plus + 1); ok(r.ev === "chantier" && r.p.chantier.t1 - plus === 3 * J && e.ouverte && e.travaux === "agrandit" && e.fermes.length === 3 && !P.etat(r.p, plus + 3 * J).fermes.length, "rapide puis normale : trois jours, ouverte pendant, les salles ouvrent à la fin");
-  const g = re(bati({ formule: "normale", vocation: "thermes" }), { formule: "grande" }); ok(g.p.chantier.t1 - plus === 5 * J && P.etat(g.p, plus + 1).equip === null && P.etat(g.p, plus + 5 * J).equip === "thermes", "normale puis grande : cinq jours, puis l'équipement");
-  const [j2, j5, j10] = P.FORMULES.map((f) => f.jours); ok(j2 + (j5 - j2) + (j10 - j5) === j10, "commencer vite ne coûte aucun jour de plus"); }
-{ const r = re(bati({}), { couleur: "minuit" }), e = P.etat(r.p, plus + 1), a = P.etat(r.p, plus + J); ok(r.p.chantier.t1 - plus === J && e.etape === 5 && !e.ouverte && e.travaux === "ferme" && e.pal === "minuit" && a.ouverte && a.pal === "minuit" && !a.neuve, "repeindre : un jour, porte close, les nouvelles couleurs dès le départ");
-  const m = re(bati({ formule: "rapide" }), { couleur: "corail", formule: "grande" }); const x = P.etat(m.p, plus + J + 1); ok(m.p.chantier.tf - plus === J && m.p.chantier.t1 - plus === 8 * J && x.ouverte && x.travaux === "agrandit", "repeindre ET agrandir : close un jour, puis ouverte pendant la suite"); }
-{ const r = re(bati({}), { nom: "  Le   Grand <b>Bain ", nuit: false, prix: 2 }); ok(r.ev === "applique" && r.p.bati.nom === "Le Grand bBain" && r.p.bati.prix === 2 && P.etat(r.p, plus).ouverte, "le nom, les horaires et l'entrée changent à la signature, sans travaux", r.p.bati.nom);
-  ok(re(bati({ formule: "grande" }), { vocation: "sport" }).p.chantier.t1 - plus === J && re(bati({}), { vocation: "sport" }).ev === "applique", "changer de vocation : un jour s'il y a un équipement à démonter, rien sinon"); }
-ok(re(bati({}), {}).non === "rien" && re(bati({}), { formule: "rapide" }).non === "moins", "rien à changer, ou une salle à démolir : refusé");
-{ const p = bati({}); ok(re(p, { couleur: "corail" }, T + J).non === "chantier" && re(p, { vocation: "sport" }, T + J).non === "chantier" && re(p, { nom: "Neptune" }, T + J).ev === "applique" && P.etat(re(p, { nom: "Neptune" }, T + J).p, T + J).etape === 2, "pendant le chantier, on n'en lance pas un second ; le nom, si, et le chantier continue"); }
+{ const r = re(bati({}), { couleur: "minuit" }), e = P.etat(r.p, plus + 1), a = P.etat(r.p, plus + J); ok(r.p.chantier.t1 - plus === J && e.etape === 5 && !e.ouverte && e.travaux === "ferme" && e.pal === "minuit" && a.ouverte && a.pal === "minuit" && !a.neuve, "repeindre : un jour, porte close, les nouvelles couleurs dès le départ"); }
+{ const r = re(bati({}), { nom: "  Le   Grand <b>Bain ", nuit: false, prix: 2 }); ok(r.ev === "applique" && r.p.bati.nom === "Le Grand bBain" && r.p.bati.prix === 2 && P.etat(r.p, plus).ouverte, "le nom, les horaires et l'entrée changent à la signature, sans travaux", r.p.bati.nom); }
+ok(re(bati({}), {}).non === "rien", "rien à changer : refusé");
+{ const p = bati({}); ok(re(p, { couleur: "corail" }, T + J).non === "chantier" && re(p, { nom: "Neptune" }, T + J).ev === "applique" && P.etat(re(p, { nom: "Neptune" }, T + J).p, T + J).etape === 3, "pendant le chantier, on n'en lance pas un second ; le nom, si, et le chantier continue"); }
 { let r = P.signer(bati({}), { ...B, choix: { ...bati({}).bati, prix: 5 } }, ["a", "b"], plus); ok(r.ev === "ouvert" && r.p.bati.prix === 0 && P.etat(r.p, plus).ouverte, "une rénovation aussi se signe à l'unanimité : en attendant, rien ne change"); }
 
 console.log("\n=== les horaires, l'entrée, le repos ===\n");
 { const j = P.etat(bati({ nuit: false }), plus), n = P.etat(bati({ nuit: true }), plus); ok(!P.porteOuverte(j, 419) && P.porteOuverte(j, 420) && P.porteOuverte(j, 1319) && !P.porteOuverte(j, 1320) && !P.porteOuverte(j, 1500) && P.porteOuverte(n, 1500) && P.porteOuverte(n, 200), "de 7 h à 22 h, ou jour et nuit (passé minuit compris)");
   const R = P.PRIX.map((prix) => P.recette(P.etat(bati({ prix }), plus))); ok(R[0] === 0 && R[1] > 0 && R[2] > R[1] && R[2] < 80 && P.recette(P.etat(bati({ prix: 5 }), T + J)) === 0, "l'entrée rapporte un peu à la caisse commune, et rien pendant le chantier", R.join(" / ") + " or par jour");
-  const g = bati({ formule: "grande", vocation: "thermes" }), u = P.reposer(g, "a", 12, plus); ok(u && !P.reposer(u, "a", 12, plus) && P.reposer(u, "b", 12, plus) && P.reposer(u, "a", 13, plus) && !P.reposer(bati({ vocation: "thermes" }), "a", 12, plus) && !P.reposer(g, "a", 12, T + J), "les pierres chaudes : une fois par jour et par joueur, et seulement là où elles existent"); }
+  const g = bati({}), u = P.reposer(g, "a", 12, plus); ok(u && !P.reposer(u, "a", 12, plus) && P.reposer(u, "b", 12, plus) && P.reposer(u, "a", 13, plus) && !P.reposer(g, "a", 12, T + J), "les pierres chaudes : une fois par jour et par joueur, jamais pendant le chantier"); }
 
 console.log("\n=== les sauvegardes ===\n");
-{ const p = P.signer(bati({ formule: "rapide" }), { ...A, choix: { ...bati({ formule: "rapide" }).bati, formule: "grande" } }, ["a", "b"], plus).p; ok(JSON.stringify(P.migrer(JSON.parse(JSON.stringify(p)))) === JSON.stringify(p), "une sauvegarde relue est la même");
+{ const p = P.signer(bati({}), { ...A, choix: { ...bati({}).bati, couleur: "minuit" } }, ["a", "b"], plus).p; ok(p.dossier && JSON.stringify(P.migrer(JSON.parse(JSON.stringify(p)))) === JSON.stringify(p), "une sauvegarde relue est la même");
   const x = P.migrer({ bati: { formule: "xxl", vocation: 3, couleur: "or", nom: "é".repeat(99), nuit: "oui", prix: 1e9 }, chantier: { t0: "a", tf: 1, t1: 2 }, dossier: { choix: null, sig: { q: null } }, repos: { a: "z" } });
-  ok(x.bati.formule === "normale" && x.bati.vocation === "famille" && x.bati.couleur === "paquebot" && x.bati.nom.length === P.NOM_MAX && x.bati.prix === 0 && x.chantier === null && x.dossier.sig.q === "?" && !Object.keys(x.repos).length && P.etat(x, T).ouverte, "une sauvegarde abîmée donne une piscine ordinaire, jamais une erreur"); }
+  ok(x.bati.couleur === "paquebot" && x.bati.nom.length === P.NOM_MAX && x.bati.prix === 0 && x.chantier === null && x.dossier.sig.q === "?" && !Object.keys(x.repos).length && P.etat(x, T).ouverte, "une sauvegarde abîmée donne une piscine ordinaire, jamais une erreur"); }
 console.log(`\n${fail ? fail + " CONTRÔLE(S) EN ÉCHEC" : "TOUT EST VERT"} — ${nOk} contrôles\n`); process.exit(fail ? 1 : 0);

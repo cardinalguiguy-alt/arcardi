@@ -6,12 +6,13 @@
 
 ---
 
-### 2026-12-24 — LA PISCINE SIGNÉE CHEZ LE MAIRE (à voir en jouant)
+### 2026-12-24 — LA GRANDE PISCINE (à voir en jouant)
 
-- **La durée des travaux** (2, 5 ou 10 jours réels) et **le grand chantier** : l'attente vaut-elle l'équipement de plus ? (`FORMULES`, `piscineProjet.js`)
+- **Forme et performance** (`CORPS`, `bains.js`) : jusqu'à un geste sur quatre gratuit, 12 % de course, 40 % de nage, 45 points par jour. Assez pour donner envie, pas trop ?
+- **La taille** : bassins doublés, plages non. La marche d'un bout à l'autre de la salle est-elle trop longue ?
 - **Un ami qui ne signe pas bloque tout** tant qu'il est en ligne : c'est la règle demandée. À l'usage, trop dure ?
-- **La pierre chaude** rend 45 d'énergie une fois par jour (vocation « thermes », grand chantier) ; **l'entrée payante** rapporte un peu d'or par jour.
-- **Les sons** (`sonBains.js`) : niveaux mesurés et remontés le 2026-12-24, jamais écoutés par une oreille.
+- **Les plongeoirs à droite, vus de profil** ; **le toboggan** vu de l'intérieur : la bonne vue ?
+- **Les sons** (`sonBains.js`) : jamais écoutés par une oreille.
 
 ### 2026-12-24 — LE VOYAGE EN TRAIN (à voir en jouant)
 
