@@ -27,7 +27,7 @@ secondes (réseau, serveur arrêté pendant qu'une page est ouverte) efface un b
 en local, quel appareil, tous les bâtiments ou certains, est-ce que recharger suffit) ; reproduire en coupant le réseau en pleine partie ; puis réessais espacés.
 
 Ensuite, l'ouverture du salon plus rapide (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
-devant. Puis : le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
+devant. Puis : **la piscine, lot 2** (ses retours, `docs/PROJETS.md` §5 bis : « plus tard », cinq questions d'abord) ; le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
 AUTRES jeux. Le jeu d'horreur « type From » (§17) : quand IL en reparle. En attente de lui : un essai sur iPad, la séance à deux
 (https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE), jouer les services (§15, lot 3 ensuite), trancher `docs/A-JUGER.md`.
 
