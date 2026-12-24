@@ -18,19 +18,24 @@ const toile = (w, h) => { const c = document.createElement("canvas"); c.width = 
 
 /* ── LES IMAGES DU DÉCOR ──────────────────────────────────────────────────
    Une image par pièce, par cran de zoom, de jour et de nuit ; la nuit ne se charge qu'à la tombée du jour. */
-const IMG = new Map();
+const IMG = new Map(); let PAL = "";
+/* 2026-12-24 — la couleur signée chez le maire : un dossier d'images par couleur, aucun pour celle d'origine. */
+export const couleur = (pal) => { PAL = pal || ""; };
+const cleDe = (nom, nuit, z) => `${PAL ? PAL + "/" : ""}${nom}-${nuit ? "nuit" : "jour"}-z${z}`;
 function image(nom, nuit, z) {
-  const k = `${nom}-${nuit ? "nuit" : "jour"}-z${z}`; let i = IMG.get(k);
+  const k = cleDe(nom, nuit, z); let i = IMG.get(k);
   if (!i) { i = new Image(); i.decoding = "async"; i.src = `/town/bains/${k}.png`; IMG.set(k, i); }
   return i;
 }
 const pret = (i) => i.complete && i.naturalWidth > 0;
 export const cranDe = (zoom) => CRANS.find((z) => z >= zoom - 0.01) || CRANS[CRANS.length - 1];
 /* Tout est-il là pour ce cran ? (appeler déclenche le chargement) */
-export function charger(zoom, nk) { const z = cranDe(zoom); let ok = true; for (const n of Object.keys(CADRES)) { if (nk < 0.99 && !pret(image(n, false, z))) ok = false; if (nk > 0.01 && !pret(image(n, true, z))) ok = false; } return ok; }
+const DE_V = { travPorte: (V) => V.thermes, travRefend: (V) => V.thermes, travThermes: (V) => V.thermes, travTour: (V) => V.tour, travTobo: (V) => V.tobo, podium: (V) => V.equip === "sport", portique: (V) => V.equip === "famille", pierres: (V) => V.equip === "thermes" && !V.thermes };
+export const estLa = (nom, V) => { const f = nom.startsWith("seau") ? DE_V.portique : DE_V[nom]; return !f || !!f(V); };   // cette pièce est-elle posée chez eux ?
+export function charger(zoom, nk, V = B.TOUT) { const z = cranDe(zoom); let ok = true; for (const n of Object.keys(CADRES)) { if (!estLa(n, V)) continue; if (nk < 0.99 && !pret(image(n, false, z))) ok = false; if (nk > 0.01 && !pret(image(n, true, z))) ok = false; } return ok; }
 export function piece(ctx, nom, zoom, nk) {
   const c = CADRES[nom], z = cranDe(zoom), net = Math.abs(z - zoom) < 0.01, S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !net;
-  const pose = (nuit, a) => { let i = image(nom, nuit, z); if (!pret(i)) { const q = CRANS.map((v) => IMG.get(`${nom}-${nuit ? "nuit" : "jour"}-z${v}`)).find((v) => v && pret(v)); if (!q) return; i = q; } const g = ctx.globalAlpha; ctx.globalAlpha = g * a; ctx.drawImage(i, c.x * T, c.y * T, c.w * T, c.h * T); ctx.globalAlpha = g; };
+  const pose = (nuit, a) => { let i = image(nom, nuit, z); if (!pret(i)) { const q = CRANS.map((v) => IMG.get(cleDe(nom, nuit, v))).find((v) => v && pret(v)); if (!q) return; i = q; } const g = ctx.globalAlpha; ctx.globalAlpha = g * a; ctx.drawImage(i, c.x * T, c.y * T, c.w * T, c.h * T); ctx.globalAlpha = g; };
   if (nk < 0.99) pose(false, 1); if (nk > 0.01) pose(true, nk);
   ctx.imageSmoothingEnabled = S;
 }
@@ -126,8 +131,10 @@ export function effetsBas(ctx, F, now) {
   F.ecume = F.ecume.filter((e) => now - e.t < 1100);
   for (const e of F.ecume) { const u = (now - e.t) / 1100; if (!B.eauA(e.x, e.y)) continue; ctx.fillStyle = `rgba(240,255,252,${(0.72 * (1 - u)).toFixed(3)})`; for (let i = 0; i < 6; i++) if (h2(i, e.g) > u) ctx.fillRect(Math.round((e.x * T + (h2(i, e.g + 1) - 0.5) * 9 * e.k * (0.5 + u)) * 2) / 2, Math.round((e.y * T + (h2(i, e.g + 2) - 0.5) * 5 * e.k * (0.5 + u)) * 2) / 2, 1 + (1 - u), 0.75); }
 }
-export function gouttesPas(F, dt) { for (const g of F.gouttes) { g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; g.vz -= 9.5 * dt; } F.gouttes = F.gouttes.filter((g) => g.z > -0.05); }
-export function effetsHaut(ctx, F) { for (const g of F.gouttes) { const s = g.g > 0.75 ? 1.5 : 1; ctx.fillStyle = g.g > 0.4 ? "#f3fffd" : "#8fe3e6"; ctx.fillRect(Math.round(g.x * T * 2) / 2, Math.round((g.y - g.z) * T * 2) / 2, s, s); } }
+/* Une poignée de papiers (le podium) : ils montent, ralentissent, puis volettent jusqu'au sol. */
+export function confettis(F, x, y, z, now = performance.now()) { const C = ["#d9483b", "#f3c04a", "#2f9190", "#f7efd8", "#23508a", "#ef8fa6"]; for (let i = 0; i < 90; i++) { const a = Math.random() * TAU, v = 0.5 + Math.random() * 2.2; pousse(F.gouttes, { x, y: y + 0.3, z: z + 1.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.35, vz: 3 + Math.random() * 4.5, t: now, g: Math.random(), c: C[i % C.length] }, 420); } }
+export function gouttesPas(F, dt) { for (const g of F.gouttes) { g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; if (g.c) { g.vz = Math.max(g.vz - 7 * dt, -0.95); g.vx *= Math.exp(-dt * 1.6); g.x += Math.sin(g.z * 5 + g.g * 40) * dt * 0.5; } else g.vz -= 9.5 * dt; } F.gouttes = F.gouttes.filter((g) => g.z > -0.05); }
+export function effetsHaut(ctx, F) { for (const g of F.gouttes) { if (g.c) { ctx.fillStyle = g.c; const e = Math.abs(Math.sin(g.z * 7 + g.g * 30)); ctx.fillRect(Math.round(g.x * T * 2) / 2, Math.round((g.y - g.z) * T * 2) / 2, 0.5 + 1.5 * e, 1); continue; } const s = g.g > 0.75 ? 1.5 : 1; ctx.fillStyle = g.g > 0.4 ? "#f3fffd" : "#8fe3e6"; ctx.fillRect(Math.round(g.x * T * 2) / 2, Math.round((g.y - g.z) * T * 2) / 2, s, s); } }
 /* La vapeur : de grosses bouffées au pochoir qui montent et se défont ; `k` : leur force. Peinte par-dessus les corps. */
 export function vapeur(ctx, now, x0, y0, x1, y1, k, nk) {
   ctx.fillStyle = nk > 0.5 ? "#cfd6f4" : "#ffffff"; const N = Math.round((x1 - x0) * 3.2);
@@ -203,7 +210,8 @@ export function ombreEau(ctx, x, y, z) { const r = 7 / (1 + z * 0.35); ctx.fillS
 /* Une silhouette sous l'eau : après l'entrée, avant de remonter (`u` de 0 à 1). */
 export function sousEau(ctx, F, x, y, u, cap) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.42 * Math.min(1, u * 5) * (0.55 + 0.45 * u); ctx.translate(x * T, y * T + 9 * (1 - u)); ctx.rotate(cap + Math.PI / 2); ctx.scale(0.82 + 0.18 * u, 0.82 + 0.18 * u); bout(ctx, F, 1, 0, 0, 0, 16, 24, -8, -12); ctx.restore(); }
 /* Allongé sur un transat : la feuille couchée, la tête au dossier. */
-export function couche(ctx, F, x, y) { const S = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x * T, y * T); ctx.rotate(Math.PI / 2); bout(ctx, F, 0, 0, 2, 0, 12, 10, -6, -13); bout(ctx, F, 0, 0, 2, 10, 12, 14, -6, -3, 12, 15); ctx.restore(); ctx.imageSmoothingEnabled = S; }
+export function couche(ctx, F, x, y, gauche = false) { const S = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x * T, y * T); ctx.rotate(gauche ? -Math.PI / 2 : Math.PI / 2);   // `gauche` : la tête de ce côté (l'oreiller des pierres chaudes)
+  bout(ctx, F, 0, 0, 2, 0, 12, 10, -6, -13); bout(ctx, F, 0, 0, 2, 10, 12, 14, -6, -3, 12, 15); ctx.restore(); ctx.imageSmoothingEnabled = S; }
 
 /* ── LE MUR DU NORD : le ciel derrière les baies, l'horloge, le tableau ────── */
 const BAIES = Array.from({ length: 15 }, (_, k) => 1.4 + 3.3 * k).filter((x) => x < B.W - 3 && !(x > B.TABLEAU.x - 2.9 && x < B.TABLEAU.x + B.TABLEAU.w + 0.2) && !(x > 24 && x < 26));
@@ -247,6 +255,9 @@ const RAMPE = (L) => L.map((h) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice
 const RESINE = RAMPE(["3a1a10", "6a3014", "9a4c18", "c67022", "e6962e", "f7ba4c", "ffdc84", "fff2c0"]), CORAIL = RAMPE(["3c1010", "6e1c1a", "a02e24", "cc4a34", "e8704e", "f79c74", "ffc8a2", "ffe8d0"]), CREME = RAMPE(["4a3424", "7c6040", "ac8c60", "d2b884", "ebd8aa", "f8ecca", "fff8e4", "ffffff"]),
   NUITEE = RAMPE(["070a1c", "0c1230", "121a44", "1a265c", "253678", "36509a", "5078bc", "8cb4e0"]), ONDE = RAMPE(["0c4456", "14667a", "1f8c9c", "36b2ba", "6cd2d0", "a8ece2", "dcfcf4", "ffffff"]), CIEL_J = RAMPE(["4a9cd0", "5cace0", "74bce8", "90cef0", "b0def4", "cceaf6", "e6f5f8", "ffffff"]), CIEL_N = RAMPE(["0a1030", "0e163c", "141e4a", "1c2a5a", "28386c", "3c4c80", "60709c", "b0bcd8"]);
 /* Ce que traverse le tube, en mètres : des hublots, du verre, une torsade, la nuit étoilée, du verre encore, puis les hublots de l'arrivée. */
+/* 2026-12-24 — la résine du tube, ses rayures et sa pénombre suivent la couleur du bâtiment. */
+const ROSE = RAMPE(["3a1020", "6e2038", "a03450", "cc5470", "e87a90", "f7a0ae", "ffc8cc", "ffe8e4"]), ROUGE = RAMPE(["2c0808", "5a1010", "8a1a18", "b52a22", "d8483a", "ee7460", "ffaa94", "ffe0d0"]), MENTHE = RAMPE(["0c3a34", "14584c", "24806c", "44a88e", "74caae", "a4e4cc", "ccf6e4", "f0fff8"]), MARINE = RAMPE(["0a1230", "12204c", "1c326e", "2a4a94", "4068b4", "6a90d0", "a0bce8", "dce8fa"]);
+const TEINTES = { "": [RESINE, CORAIL, [76, 36, 0]], corail: [ROSE, MENTHE, [70, 18, 30]], minuit: [ROUGE, MARINE, [70, 14, 6]] };
 const TRONCONS = [[16, "hublots"], [29, "verre"], [45, "torsade"], [61, "etoiles"], [73, "verre"], [999, "hublots"]];
 /* ⚠️ 2026-12-22 — UN PIXEL, UN RAYON : chaque pixel (un pour quatre à l'écran) avance dans le tube courbe jusqu'à toucher la paroi, puis lit sa matière
    (l'angle, les mètres parcourus). Le premier essai, en facettes, avait l'air d'un entonnoir de papier. Se regarde en jeu ; mesuré le 2026-12-22 sur M4 à ×2 : 6,7 ms par image.
@@ -257,7 +268,8 @@ export function dansTube(ctx, W, H, q, now, nk, F, mail, amb = {}) {
   const R = 1.55, s0 = q.s, D = [0.35]; while (D[D.length - 1] < 42) D.push(D[D.length - 1] * 1.17 + 0.05); const n = D.length, CX = new Float32Array(n), CY = new Float32Array(n), EAU = new Float32Array(n);
   { let hx = 0, hy = 0, x = 0, y = 0, d = 0, i = 0; const e = 0.25; while (i < n) { while (i < n && D[i] <= d + e) { CX[i] = x + hx * (D[i] - d); CY[i] = y + hy * (D[i] - d); EAU[i] = B.filet(s0 + D[i], q.v); i++; } hx += B.courbe(s0 + d) * 0.055 * e; hy += (0.5 - B.pente(s0 + d)) * 0.035 * e; x += hx * e; y += hy * e; d += e; } }
   const ex = Math.sin(q.a) * (R - 0.92), ey = Math.cos(q.a) * (R - 0.92), roule = q.a * 0.62 + Math.sin(now / 47) * 0.0028 * q.v / 10, co = Math.cos(roule), si = Math.sin(roule), f = h * 0.60, my = h * 0.51 + Math.sin(now / 61) * 0.35 * q.v / 10, fin = clamp((s0 - (B.TUBE.long - 30)) / 30, 0, 1), jour = 1 - nk, P = TB.p, t = now / 1000;
-  const brume = fin > 0 ? [60 + 180 * fin, 40 + 212 * fin, 20 + 228 * fin] : [92 * jour + 16, 46 * jour + 10, 16 * jour + 16], neige = (amb.neige || 0) > 0.1, vent = t * 0.8;
+  const [PAROI, RAYURE, PAR] = TEINTES[PAL] || TEINTES[""];
+  const brume = fin > 0 ? [60 + 180 * fin, 40 + 212 * fin, 20 + 228 * fin] : [(PAR[0] + 16) * jour + 16, (PAR[1] + 10) * jour + 10, (PAR[2] + 16) * jour + 16], neige = (amb.neige || 0) > 0.1, vent = t * 0.8;
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
     const a0 = (px - w / 2) / f, b0 = (py - my) / f, u = a0 * co + b0 * si, v = b0 * co - a0 * si; let k = 0, r0 = 0, x = 0, y = 0, rr = 0;
     for (; k < n; k++) { x = ex + u * D[k] - CX[k]; y = ey + v * D[k] - CY[k]; rr = Math.sqrt(x * x + y * y); if (rr >= R) break; r0 = rr; }
@@ -266,14 +278,14 @@ export function dansTube(ctx, W, H, q, now, nk, F, mail, amb = {}) {
     else {
       let z = D[k], eauA = EAU[k]; if (k > 0) { const m = (R - r0) / (rr - r0 || 1); z = D[k - 1] + (D[k] - D[k - 1]) * m; x = ex + u * z - (CX[k - 1] + (CX[k] - CX[k - 1]) * m); y = ey + v * z - (CY[k - 1] + (CY[k] - CY[k - 1]) * m); }
       const S = s0 + z, haut = -y / R, cote = x / R; let sec = "hublots", de = 0; for (const T0 of TRONCONS) { if (S < T0[0]) { sec = T0[1]; break; } de = T0[0]; }
-      const seuil = S - de < 0.35, lampe = nk > 0.2 ? Math.exp(-Math.pow(((S + 4) % 8) - 4, 2) * 0.6) * nk : 0; let L = jour * (0.36 + 0.44 * Math.max(0, haut) + 0.07 * cote) + nk * 0.20 + lampe * 0.42 + (haut > 0.42 && haut < 0.60 && cote > 0 ? 0.13 : 0), rampe = RESINE, plus = 0;
+      const seuil = S - de < 0.35, lampe = nk > 0.2 ? Math.exp(-Math.pow(((S + 4) % 8) - 4, 2) * 0.6) * nk : 0; let L = jour * (0.36 + 0.44 * Math.max(0, haut) + 0.07 * cote) + nk * 0.20 + lampe * 0.42 + (haut > 0.42 && haut < 0.60 && cote > 0 ? 0.13 : 0), rampe = PAROI, plus = 0;
       // la paroi
       const joint = S % 3; if (joint < 0.10 && z < 24) L -= 0.24; else if (joint < 0.20 && z < 18) L += 0.16;
-      if (sec === "torsade") { const th = Math.atan2(cote, haut) / TAU, q0 = (th * 2 + S / 9 + 40) % 1; if (q0 < 0.17) rampe = CORAIL; else if (q0 < 0.23 || q0 > 0.94) rampe = CREME; }
+      if (sec === "torsade") { const th = Math.atan2(cote, haut) / TAU, q0 = (th * 2 + S / 9 + 40) % 1; if (q0 < 0.17) rampe = RAYURE; else if (q0 < 0.23 || q0 > 0.94) rampe = CREME; }
       else if (sec === "etoiles") { rampe = NUITEE; L = 0.30 + 0.25 * Math.max(0, haut) + L * 0.12; const ga = Math.floor(Math.atan2(cote, haut) * 9), gs = Math.floor(S * 2.6), e = h2(ga * 7 + 3, gs); if (e > 0.93) { const fx = Math.atan2(cote, haut) * 9 - ga - 0.5, fy = S * 2.6 - gs - 0.5; if (fx * fx + fy * fy < 0.05 + z * 0.004) plus = (0.55 + 0.45 * Math.sin(t * 4 + e * 900)) * 220; } if ((S % 4) < 0.16) { rampe = ONDE; L = 0.62 + 0.2 * Math.sin(S * 3 + t * 5); } }
       else if (sec === "hublots") { const th = Math.atan2(Math.abs(cote), haut), dx = (th - 1.02) * R, dy = ((S + (cote > 0 ? 2 : 0)) % 4) - 2, d2 = dx * dx + dy * dy; if (d2 < 0.30) { rampe = jour > 0.5 ? CIEL_J : CIEL_N; L = 0.45 + 0.35 * (dy + 0.5) + 0.2 * jour; } else if (d2 < 0.42) { rampe = CREME; L = 0.45 + 0.3 * jour + dy * 0.2; } else if (d2 < 0.55) L -= 0.10; }
       else if (sec === "verre" && haut > -0.30) {   // dehors : le ciel, les toits, la neige ; des cerclages de laiton
-        const an = Math.atan2(cote, haut), toits = 0.02 + 0.13 * h2(Math.floor(S * 0.5 - z * 0.2 + (cote > 0 ? 50 : 0)), 5); if ((S % 2) < 0.14) { rampe = RESINE; L = 0.55 + 0.3 * jour * haut; } else if (Math.abs(haut) < 0.02 + 0.004 * z) { rampe = CREME; L = 0.7; }
+        const an = Math.atan2(cote, haut), toits = 0.02 + 0.13 * h2(Math.floor(S * 0.5 - z * 0.2 + (cote > 0 ? 50 : 0)), 5); if ((S % 2) < 0.14) { rampe = PAROI; L = 0.55 + 0.3 * jour * haut; } else if (Math.abs(haut) < 0.02 + 0.004 * z) { rampe = CREME; L = 0.7; }
         else if (haut < toits) { rampe = neige && haut > toits - 0.045 ? CREME : NUITEE; L = neige && haut > toits - 0.045 ? 0.85 - nk * 0.35 : 0.22 + 0.2 * jour; } else { rampe = jour > 0.5 ? CIEL_J : CIEL_N; L = 0.18 + 0.62 * (1 - haut) + (h2(Math.floor(an * 5 + S * 0.10), 8) > 0.72 && haut > 0.3 ? 0.18 : 0) * jour; if (haut > 0.80 && cote > -0.2 && cote < 0.05) L += 0.2;
           if (neige && h2(Math.floor(an * 16 + vent), Math.floor(S * 3 + t * 9)) > 0.90) plus = 120; else if (nk > 0.5 && h2(Math.floor(an * 22), Math.floor(S * 1.2)) > 0.95) plus = 150; } }
       if (seuil && sec !== "verre") { rampe = CREME; L = 0.35 + 0.3 * jour + 0.25 * haut; }
@@ -306,4 +318,28 @@ export function dansTube(ctx, W, H, q, now, nk, F, mail, amb = {}) {
   if (q.v > 10) { g.fillStyle = "#ffffff"; for (let i = 0; i < (q.v - 10) * 5; i++) { const u = (now / 330 + h2(i, 11)) % 1, a = h2(i, Math.floor(now / 330 + h2(i, 11))) * TAU, r1 = h * (0.45 + 0.6 * u); g.globalAlpha = 0.10 + 0.22 * u; const X = w / 2 + Math.cos(a) * r1 * 1.4, Y = my + Math.sin(a) * r1; for (let k = 0; k < 3 + 7 * u; k++) g.fillRect((X + Math.cos(a) * k * 1.4) | 0, (Y + Math.sin(a) * k) | 0, 1, 1); } g.globalAlpha = 1; }
   const lisse = ctx.imageSmoothingEnabled; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(TB, 0, 0, w * K, h * K); ctx.imageSmoothingEnabled = lisse;
   if (fin > 0.86) { ctx.globalAlpha = (fin - 0.86) / 0.14; ctx.fillStyle = "#f0fffd"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+/* ── 2026-12-24 — L'ÉQUIPEMENT DE LA VOCATION ─────────────────────────────
+   Au sol, sous les pièces posées après coup : le fond a été rendu sans elles, elles flottaient. */
+const OMBRES = { podium: [[17.57, 6.98, 2.15, 0.22], [15.0, 6.35, 0.42, 0.2], [20.15, 6.35, 0.42, 0.2]], pierres: [[10.55, 31.18, 1.35, 0.2], [13.75, 31.18, 1.35, 0.2], [8.95, 29.6, 0.3, 0.14], [12.15, 29.55, 0.3, 0.14], [15.3, 29.85, 0.3, 0.14], [12.15, 31.7, 0.3, 0.14]] };
+export function ombresPieces(ctx, V) { for (const [n, L] of Object.entries(OMBRES)) if (estLa(n, V)) for (const [x, y, a, b] of L) for (const [k, o] of [[1, 0.16], [0.72, 0.16]]) { ctx.fillStyle = `rgba(16,30,42,${o})`; ctx.beginPath(); ctx.ellipse(x * T, y * T, a * k * T, b * k * T, 0, 0, TAU); ctx.fill(); } }
+/* Les braises sous les pierres et la lumière des lanternes, la nuit. */
+export function braises(ctx, now, nk) {
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const [i, [x, y]] of B.PIERRES.lanternes.entries()) { const f = 0.75 + 0.25 * Math.sin(now / 170 + i * 2.1) * Math.sin(now / 71 + i), g = ctx.createRadialGradient(x * T, (y - 0.7) * T, 0, x * T, (y - 0.7) * T, 26); g.addColorStop(0, `rgba(255,190,96,${((0.10 + 0.30 * nk) * f).toFixed(3)})`); g.addColorStop(1, "rgba(255,150,60,0)"); ctx.fillStyle = g; ctx.fillRect((x - 1.8) * T, (y - 2.5) * T, 3.6 * T, 3.6 * T); }
+  for (const [x, y, w] of B.PIERRES.dalles) for (let i = 0; i < 9; i++) { ctx.globalAlpha = (0.25 + 0.30 * Math.sin(now / 260 + i * 1.7 + x)) * 0.8; ctx.fillStyle = i % 3 ? "#ff8a3a" : "#ffd27a"; ctx.fillRect((x + 0.2 + (i / 9) * (w - 0.3)) * T, (y + 1.17) * T, 2, 0.75); } ctx.restore();
+}
+/* Le seau : le filet qui le remplit, le bois qui tremble, la nappe d'eau qui tombe d'un bloc et s'écrase. `q` : `B.seauA`. */
+export function seau(ctx, q, zoom, nk, now) {
+  if (q.remplit) { const y0 = 24.32 * T, y1 = 25.35 * T; ctx.fillStyle = nk > 0.5 ? "#7fdbe0" : "#a9f1ee"; ctx.fillRect(39.68 * T, y0, 1.5, y1 - y0); ctx.fillStyle = "#ffffff"; for (let i = 0; i < 4; i++) ctx.fillRect(39.68 * T + (i & 1), y0 + ((now / 26 + i * 4.3) % (y1 - y0)), 0.5, 2); }
+  ctx.save(); if (q.tremble > 0) ctx.translate(Math.sin(now / 23) * 0.9 * q.tremble, Math.abs(Math.sin(now / 31)) * 0.5 * q.tremble); piece(ctx, "seau" + q.im, zoom, nk); ctx.restore();
+  if (q.tremble > 0.15) { ctx.fillStyle = "#c9fbf6"; for (let i = 0; i < 6; i++) { const u = (now / 420 + h2(i, 4)) % 1; ctx.globalAlpha = (1 - u) * q.tremble; ctx.fillRect((39.2 + h2(i, 5) * 1.1) * T, (25.0 + u * 3.2 * u) * T, 1, 1.5); } ctx.globalAlpha = 1; }
+}
+export function nappe(ctx, q, now, nk) {
+  if (!(q.verse > 0)) return; const x = B.SEAU.x * T, y0 = 26.35 * T, y1 = (B.SEAU.y + 0.1) * T, tete = clamp((q.u - B.SEAU.bascule - 0.65) / 0.28, 0, 1), bas = y0 + (y1 - y0) * tete * tete, l = (0.55 + 0.45 * q.verse), TON = nk > 0.5 ? ["#2c8fa4", "#5cc4ce", "#c4f4f2"] : ["#4fbcc8", "#8fe6e6", "#ffffff"];
+  for (let k = 0; k < 3; k++) { ctx.fillStyle = TON[k]; ctx.globalAlpha = [0.80, 0.85, 0.92][k] * Math.min(1, q.verse * 1.6);
+    if (k === 0) { ctx.beginPath(); ctx.moveTo(x - 9 * l, y0); for (let i = 0; i <= 10; i++) { const u = i / 10; ctx.lineTo(x - (9 + 7 * u * u) * l + Math.sin(now / 40 + i * 1.3) * 1.1, y0 + (bas - y0) * u); } for (let i = 10; i >= 0; i--) { const u = i / 10; ctx.lineTo(x + (9 + 7 * u * u) * l + Math.sin(now / 37 + i * 1.7) * 1.1, y0 + (bas - y0) * u); } ctx.fill(); }
+    else for (let i = 0; i < (k === 1 ? 22 : 13); i++) { const u = (now / (150 + 90 * h2(i, k)) + h2(i, 11 + k)) % 1, X = x + (h2(i, 20 + k) * 2 - 1) * (8.5 + 6.5 * u * u) * l, Y = y0 + (bas - y0) * u, L = 4 + 9 * h2(i, 30 + k); if (Y > bas) continue; ctx.fillRect(Math.round(X * 2) / 2, Math.round(Y * 2) / 2, k === 1 ? 2 : 1, Math.min(L, bas - Y)); } }
+  if (tete >= 1) { ctx.fillStyle = "#f4fffd"; for (let i = 0; i < 90; i++) { const a = h2(i, 41) * TAU, u = (now / 260 + h2(i, 42)) % 1, r = (0.30 + 1.05 * u) * T * 1.5; ctx.globalAlpha = (1 - u) * Math.min(1, 1.6 * q.verse); ctx.fillRect(Math.round((x + Math.cos(a) * r) * 2) / 2, Math.round((y1 + Math.sin(a) * r * 0.5 - Math.sin(u * Math.PI) * 7 * h2(i, 43)) * 2) / 2, 1.5 + (1 - u) * 1.5, 1.25); } }
+  ctx.globalAlpha = 1;
 }

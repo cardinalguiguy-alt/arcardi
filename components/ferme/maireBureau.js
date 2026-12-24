@@ -52,6 +52,7 @@
    Tristan à sa scie). Voir la note de `solveArm` plus bas : une loi des cosinus
    recopiée est une divergence en attente. */
 import * as R3 from "./rig3d";
+import { buildMaquette } from "./maquettePiscine";   // 2026-12-24
 
 /* ⚠️ UN SEUL JEU DE NOMBRES POUR LA PIÈCE : ils bâtissent les murs ET bornent la
    caméra libre. Deux descriptions de la même pièce divergeraient au premier
@@ -679,7 +680,7 @@ function buildDesk(THREE, K, tex, plateTex) {
   /* ── LA PLAQUE, LE TÉLÉPHONE, LE GLOBE, L'ENCRIER, LE DRAPEAU DE TABLE ── */
   const plate = grp(0.30, top, zc + 0.36, desk);
   box(0.44, 0.10, 0.05, mBrass, 0, 0.05, 0, -0.32, 0, 0, plate);
-  pln(0.42, 0.095, texMat("plate", plateTex), 0, 0.051, 0.026, -0.32, 0, 0, plate);
+  pln(0.42, 0.095, texMat("plate", plateTex), 0, 0.0592, 0.0277, -0.32, 0, 0, plate);   // 2026-12-24 — à fleur du laiton, il y disparaissait : le nom du maire ne s'était jamais lu
   box(0.48, 0.02, 0.11, mBrass, 0, 0.01, 0, 0, 0, 0, plate);
 
   const phone = grp(-0.92, top, zc + 0.30, desk);
@@ -722,7 +723,7 @@ function buildDesk(THREE, K, tex, plateTex) {
     box(0.40, 0.42, 0.03, lam(0x5c2b2a), 0, 0.80, -0.185, 0.06, 0, 0, g);
     return g;
   };
-  chair(-0.52, -1.30, 0.10); chair(0.55, -1.28, -0.12);
+  const chaises = [chair(-0.52, -1.30, 0.10), chair(0.55, -1.28, -0.12)];
 
   /* ── LE FAUTEUIL DU MAIRE : haut dossier, accotoirs, crête sculptée. Il ne se
      confond pas avec les deux autres, et c'est le point : la pièce dit qui est
@@ -777,7 +778,7 @@ function buildDesk(THREE, K, tex, plateTex) {
   const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.40), lam(COL.paper, { side: THREE.DoubleSide }));
   K.at(paper, 0.06, top + 0.006, zc + 0.06, -Math.PI / 2, 0, 0.08, desk);
 
-  return { desk, pen, roll, sheet, stamp, paper, lamp, files, seat, door: null };
+  return { desk, pen, roll, sheet, stamp, paper, lamp, files, phone, plate, chaises, seat, door: null };
 }
 
 /* ── 2026-09-13 (lot 2) — LA LIASSE DU CRATÈRE, À LA PLACE DU PONT SUD. « Sur le
@@ -1879,6 +1880,10 @@ export const VIEWS = {
   room: { pos: [1.35, 1.71, 1.15], look: [-0.25, 1.28, -2.70] },   // debout, deux pas en arrière
 };
 export const VIEW_KEYS = Object.keys(VIEWS);
+/* 2026-12-24 — LES PLANS DE LA MAQUETTE. ⚠️ Pas dans `VIEW_KEYS` : ils n'ont pas de bouton, c'est la discussion qui y mène (`glisse`, MaireScene.js).
+   `maquette` : elle et lui ensemble ; `pres` : la façade de près, pour les couleurs et le nom. */
+VIEWS.maquette = { pos: [-0.14, 1.52, -0.52], look: [-0.17, 1.16, -2.34] };
+VIEWS.pres = { pos: [-0.30, 1.20, -1.22], look: [-0.40, 0.90, -2.06] };
 
 /* ⚠️⚠️ LES BORNES DE LA CAMÉRA LIBRE SORTENT DE `ROOM`, ET C'EST TOUT LE POINT
    DU §1 : deux descriptions de la même pièce divergeraient, et le symptôme
@@ -1941,6 +1946,14 @@ export function buildOffice(THREE, opts) {
   /* 2026-09-13 (lot 2) — le second entretien : la liasse du cratère remplace le
      dossier du pont sud, au même endroit (voir `buildInvoices`). */
   if (o.topic === "budget") { desk.files.visible = false; buildInvoices(THREE, K, tex, desk.desk); }
+  /* 2026-12-24 — LA MAQUETTE DE LA PISCINE (`maquettePiscine.js`), à gauche du plateau, tournée vers nous : ses mains restent libres au milieu. La
+     lampe et le téléphone lui font de la place. Elle s'anime par `office.maquette` (voir la boucle de `MaireScene.js`). */
+  let maquette = null;
+  if (o.topic === "piscine") {
+    maquette = buildMaquette(THREE, junk, o.maquette || {}); maquette.root.position.set(-0.42, ROOM.deskTop, ROOM.deskC + 0.27); maquette.root.rotation.y = 0.16; maquette.root.scale.setScalar(1.12); desk.plate.children[1].material.color.setScalar(0.62); desk.desk.add(maquette.root);
+    for (const c of desk.chaises) c.visible = false;                              // devant la maquette, un dossier de chaise en cachait la moitié
+    desk.lamp.position.set(-1.02, ROOM.deskTop, ROOM.deskC - 0.30); desk.phone.position.set(0.98, ROOM.deskTop, ROOM.deskC + 0.30); desk.phone.rotation.y = -0.4;
+  }
   /* ⚠️ HORS-ZIP 2026-09-02 — LE CORPS DÉPEND DU MAIRE ÉLU. `o.mayorKey` vient de
      la vue (`MaireScene`), qui le tient de `E.mayorOf(day)` : c'est la MÊME clé
      que la plaque du bureau et que les répliques `tint`. Absente, on retombe sur
@@ -1994,7 +2007,7 @@ export function buildOffice(THREE, opts) {
   return {
     root, mayor, room,
     pen: desk.pen, roll: desk.roll, sheet: desk.sheet, stamp: desk.stamp, seat: desk.seat,
-    paper: desk.paper, lamp: desk.lamp, door: room.door, bang,
+    paper: desk.paper, lamp: desk.lamp, door: room.door, bang, maquette,
     lights: { hemi, sun, warm, chand, fill },
     _v: new THREE.Vector3(),
     /* ⚠️⚠️ LES VECTEURS DE TRAVAIL SONT ALLOUÉS UNE FOIS, ICI. Un `new Vector3()`

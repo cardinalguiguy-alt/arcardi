@@ -1,5 +1,5 @@
 /* ÉCRIT PAR tools/build-bains-sprites.mjs — ne pas modifier à la main. Où se pose chaque image des bains (en cases, coin nord-ouest) et sa ligne
-   de tri (`null` : le fond). Les images : public/town/bains/<pièce>-<jour|nuit>-z<cran>.png */
+   de tri (`null` : le fond). Les images : public/town/bains/[<couleur>/]<pièce>-<jour|nuit>-z<cran>.png */
 export const CRANS = [1,2,3,4,5];
 export const CADRES = {
   fond0: {x: 0, y: 0, w: 25, h: 17, tri: null},
@@ -27,4 +27,19 @@ export const CADRES = {
   palmier5: {x: 28.3125, y: 28.875, w: 3.25, h: 4.25, tri: 32.6},
   palmier6: {x: 0.5625, y: 2.4375, w: 3.5, h: 5.0625, tri: 7},
   palmier7: {x: 45.75, y: 2.625, w: 3.375, h: 5.3125, tri: 7.4},
+  travPorte: {x: 7.5625, y: 20.625, w: 2.875, h: 2.25, tri: 22.4},
+  travRefend: {x: 15.8125, y: 26.625, w: 1, h: 3.5625, tri: 30.45},
+  travThermes: {x: 1, y: 21.5625, w: 14.8125, h: 11.875, tri: 33},
+  travTour: {x: 35.3125, y: 1.5625, w: 9.375, h: 8.3125, tri: 8.65},
+  travTobo: {x: 44.0625, y: 23.625, w: 2.5, h: 2.1875, tri: 25.35},
+  podium: {x: 14.4375, y: 4.3125, w: 6.25, h: 2.75, tri: 6.95},
+  portique: {x: 38.125, y: 23.875, w: 3.25, h: 5.9375, tri: 29},
+  pierres: {x: 8.5625, y: 28.0625, w: 7.125, h: 3.8125, tri: 31.1},
+  seau0: {x: 38.875, y: 24.125, w: 1.75, h: 2.6875, tri: 29.1},
+  seau1: {x: 38.875, y: 24.125, w: 1.75, h: 2.6875, tri: 29.1},
+  seau2: {x: 38.875, y: 24.25, w: 1.75, h: 2.4375, tri: 29.1},
+  seau3: {x: 38.875, y: 24.4375, w: 1.75, h: 2.375, tri: 29.1},
+  seau4: {x: 38.875, y: 24.3125, w: 1.75, h: 2.6875, tri: 29.1},
+  seau5: {x: 38.875, y: 24.3125, w: 1.75, h: 2.5625, tri: 29.1},
+  seau6: {x: 38.875, y: 24.4375, w: 1.75, h: 2.25, tri: 29.1},
 };

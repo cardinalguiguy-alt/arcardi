@@ -4,24 +4,19 @@
    docs/PROJETS.md §5 (Guillaume, 2026-10-06 : un centre aquatique permanent au nord-est, façade années 30) ; le 2026-12-22 : « tu peux
    être inventif pour la piscine. Annonce la construction de la piscine. »
 
-   LE CHANTIER SE VOIT, EN JOURS RÉELS. Dix jours, cinq étapes, puis on ouvre : d'une soirée à l'autre, le bâtiment a poussé. C'est une
-   raison de revenir, et c'est la même pour tous.
-   ⚠️ RIEN NE CIRCULE ET RIEN NE SE SAUVEGARDE : l'étape se déduit de l'HEURE (`etapeA`), comme le chantier de la place (`chantier.js`).
-   Une ferme créée après l'ouverture a sa piscine, c'est tout. ⚠️ Donc une horloge d'ordinateur fausse montre une autre étape : sans
-   conséquence, la collision est celle d'un chantier fermé du premier au dernier jour (`fermeEngine.townSeasonWorld`, `site`).
-   ⚠️ L'OUVERTURE EST UN INSTANT UNIQUE (le vendredi 1er janvier 2027, 10 h à Paris) : 17 h à Hong Kong, 20 h à Sydney — l'heure à laquelle
-   les amis de Guillaume peuvent tous y être.
+   LE CHANTIER SE VOIT, EN JOURS RÉELS. Cinq étapes, puis on ouvre : d'une soirée à l'autre, le bâtiment a poussé. C'est une raison de revenir.
+   ⚠️ 2026-12-24 — PLUS AUCUNE DATE NE LANCE CE CHANTIER (Guillaume : « ouvre la piscine sur commande spécifique et unanime des habitants, pas de
+   passage à la mairie = pas de chantier »). Le calendrier fixe du 22 décembre au 1er janvier est parti ; ce qui a été décidé, par qui, et les
+   dates des travaux vivent dans `piscineProjet.js` (`shared.piscine`). Ici, l'étape est un ARGUMENT (0 : la prairie, 1 à 5, 6 : ouverte).
+   ⚠️ Pendant les travaux, RIEN NE CIRCULE : l'étape se déduit de la date de la dernière signature, les gestes de l'heure.
 
    LES COTES : le modèle (`tools/blender/piscine.py`) est en cases, l'origine au coin sud-ouest du mur, y vers le FOND. `versVille` traduit.
    `tools/verify-piscine.mjs` tient tout cela.
    ========================================================================== */
 import * as CH from "./chantier.mjs";
+import { JOUR, OUVERTE } from "./piscineProjet.mjs";
 
-export const JOUR = 24 * 3600 * 1000;
-export const CALENDRIER = { annonce: Date.UTC(2026, 11, 22, 8), ouverture: Date.UTC(2027, 0, 1, 9) };
-/* Le début de chaque étape, en jours depuis l'annonce. 1 la fouille, 2 l'ossature, 3 les murs, 4 la façade et le verre, 5 les finitions. */
-export const ETAPES = [0, 2, 4, 6, 8];
-export const OUVERTE = 6;
+export { JOUR, OUVERTE };
 
 /* ── LE LIEU ──────────────────────────────────────────────────────────────
    La prairie du nord-est, au-dessus de la rue du nord. `SUD` : la rangée du pied du mur. */
@@ -32,33 +27,20 @@ export const SITE = { x: 188, y: 19, w: 34, h: 12 };                   // ce que
 export const ZONE_VUE = { x: 194, y: 24, w: 22, h: 8 };                  // d'où l'on recule la vue pour l'embrasser
 export const PARVIS = { x: 196, y: 27, w: 12, h: 8 };                  // le tapis de vagues, de la porte à la rue
 export const PORTE = { x: 200, y: 25, w: 4, h: 2 };                    // au format de `nearCivicDoor`
-export const PANNEAU = { x: 206.0, y: 32.2 };                          // le grand panneau, son coin ouest, au pied (il regarde la rue)
+export const PANNEAU = { x: 206, y: 32.2, w: 6 };                         // le grand panneau, son coin ouest, au pied (il regarde la rue)
 export const CABANE = { x: 218.1, y: 28.6 };                             // le coin sud-ouest de la cabane bleue : on y déjeune
 export const TOUPIE = { x: 202.9, y: 29.9 };                             // la bétonnière, pendant l'ossature et les murs
 export const versVille = (x, y) => [LIEU.x + x, SUD - y];
 export const dansSite = (x, y) => x >= SITE.x && x < SITE.x + SITE.w && y >= SITE.y && y < SITE.y + SITE.h;
 
-/* ── LE CALENDRIER ─────────────────────────────────────────────────────── */
-export function etapeA(ms) {
-  if (ms >= CALENDRIER.ouverture) return OUVERTE;
-  const j = (ms - CALENDRIER.annonce) / JOUR;
-  let e = 1; for (let k = 0; k < ETAPES.length; k++) if (j >= ETAPES[k]) e = k + 1;
-  return e;
-}
-/* Ce qui reste avant l'ouverture : des jours, des heures, des minutes entiers (tous à zéro une fois ouverte). */
-export function resteA(ms) {
-  const r = Math.max(0, CALENDRIER.ouverture - ms), m = Math.ceil(r / 60000);
-  return { ms: r, j: Math.floor(m / 1440), h: Math.floor(m / 60) % 24, m: m % 60 };
-}
-/* Le compte des dodos : 0 le jour même (à l'heure de Paris), 1 la veille… */
-export function dodosA(ms) {
-  const d = (t) => Math.floor((t + CH.parisOffsetMin(t) * 60000) / JOUR);
-  return Math.max(0, d(CALENDRIER.ouverture) - d(ms));
-}
-/* La part faite, de 0 à 1 (la barre de l'affiche). */
-export const avance = (ms) => Math.max(0, Math.min(1, (ms - CALENDRIER.annonce) / (CALENDRIER.ouverture - CALENDRIER.annonce)));
-/* La semaine d'inauguration : les fanions sont encore là. */
-export const inauguration = (ms) => ms >= CALENDRIER.ouverture && ms < CALENDRIER.ouverture + 9 * JOUR;
+/* ── LE TEMPS QUI RESTE ──────────────────────────────────────────────────
+   `ms` : ce qui reste avant la fin des travaux, en jours, heures et minutes entiers. */
+export function resteA(ms) { const r = Math.max(0, ms), m = Math.ceil(r / 60000); return { ms: r, j: Math.floor(m / 1440), h: Math.floor(m / 60) % 24, m: m % 60 }; }
+/* Le compte des dodos jusqu'à `fin` : 0 le jour même (à l'heure de Paris), 1 la veille… */
+export function dodosA(fin, ms) { const d = (t) => Math.floor((t + CH.parisOffsetMin(t) * 60000) / JOUR); return Math.max(0, d(fin) - d(ms)); }
+/* Le petit écriteau planté dans la prairie tant que rien n'est décidé, au bord de la rue du nord. */
+export const ECRITEAU = { x: 201.4, y: 31.4 };
+export const ecriteauPres = (x, y) => Math.abs(x - ECRITEAU.x - 0.5) < 1.7 && y > ECRITEAU.y - 1.3 && y < ECRITEAU.y + 1.7;
 
 /* ── L'ÉQUIPE ─────────────────────────────────────────────────────────────
    Celle de la place (`CH.CREW` ; Guillaume, 2026-10-11 : « ces ouvriers serviront ailleurs dans VT »). Elle travaille aux heures du JEU
@@ -185,7 +167,7 @@ export function pelleA(etape, s, min) {
    Des panneaux de deux cases sur les trois côtés qu'on voit, un hublot sur trois, le portail des camions à l'est. */
 export function palissade() {
   const L = [], y = SITE.y + SITE.h - 0.35, x1 = SITE.x + SITE.w;
-  for (let x = SITE.x, k = 0; x < x1; k++) { if (x === SITE.x + 26) { L.push({ x, y, t: "portail" }); x += 4; continue; } L.push({ x, y, t: k % 3 === 1 ? "hublot" : "plein" }); x += 2; }
+  for (let x = SITE.x, k = 0; x < x1; k++) { if (x === SITE.x + 26) { L.push({ x, y, t: "portail" }); x += 4; continue; } const cache = x >= PANNEAU.x && x < PANNEAU.x + PANNEAU.w; L.push({ x, y, t: k % 3 === 1 && !cache ? "hublot" : "plein" }); x += 2; }   // pas de hublot derrière le grand panneau : personne ne peut s'y mettre
   for (let yy = SITE.y; yy < SITE.y + SITE.h - 1; yy += 2) { L.push({ x: SITE.x, y: yy + 2, t: "cote" }); L.push({ x: x1 - 0.07, y: yy + 2, t: "cote" }); }
   return L;
 }

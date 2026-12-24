@@ -232,9 +232,18 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
           eye.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
         };
         setView("seat");
+        /* 2026-12-24 — LE REGARD QUI GLISSE d'un plan à l'autre (la maquette de la piscine) au lieu de sauter. `vol` : d'où, vers où, depuis quand ; la
+           main du joueur (glisser, marcher, la molette) l'interrompt : une caméra qui résiste à la main est une caméra cassée. */
+        let vol = null; const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+        const glisse = (key, duree) => {
+          const v = B.VIEWS[key]; if (!v) return; const dx = v.look[0] - v.pos[0], dy = v.look[1] - v.pos[1], dz = v.look[2] - v.pos[2];
+          vol = { p0: eye.pos.clone(), y0: eye.yaw, t0: eye.pitch, p1: v.pos, dy: angle(Math.atan2(dx, dz) - eye.yaw), t1: Math.atan2(dy, Math.hypot(dx, dz)), k: 0, d: duree || 1.1 };
+        };
+        const decale = { x: 0, y: 0 };   // la part de l'écran prise par le panneau (`view.decale`) : la scène se recentre dans ce qui reste
 
         const keys = Object.create(null);
         const onKey = (e) => {
+          if (/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) return;   // 2026-12-24 — on écrit le nom de la piscine : ce sont des lettres, pas des pas
           /* ⚠️ ON N'INTERCEPTE QUE CE QU'ON UTILISE. Un `preventDefault` général
              mangerait la tabulation et les raccourcis du navigateur pendant une
              scène qui dure trois minutes. */
@@ -255,14 +264,14 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
              pixels, la même scène tourne deux fois plus vite sur un écran deux
              fois plus large, et le réglage fait sur le portable est faux sur la
              tablette. */
-          const k = 2.4 / Math.max(600, cv.clientWidth);
+          vol = null; const k = 2.4 / Math.max(600, cv.clientWidth);
           eye.yaw -= (e.clientX - drag.x) * k;
           eye.pitch = Math.max(-1.05, Math.min(0.95, eye.pitch - (e.clientY - drag.y) * k));
           drag = { x: e.clientX, y: e.clientY };
         };
         const onUp = () => { drag = null; };
         const onWheel = (e) => {
-          const s = Math.max(-1, Math.min(1, e.deltaY)) * -0.16;
+          vol = null; const s = Math.max(-1, Math.min(1, e.deltaY)) * -0.16;
           eye.pos.x += Math.sin(eye.yaw) * Math.cos(eye.pitch) * s;
           eye.pos.z += Math.cos(eye.yaw) * Math.cos(eye.pitch) * s;
           eye.pos.y += Math.sin(eye.pitch) * s * 0.5;
@@ -274,10 +283,13 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
         on(window, "pointercancel", onUp);
         on(cv, "wheel", onWheel, { passive: true });
 
-        const resize = () => {
+        let fov0 = 0; const resize = () => {
           const w = cv.clientWidth || 960, h = cv.clientHeight || 540;
           renderer.setSize(w, h, false);
-          cam.aspect = w / h; cam.updateProjectionMatrix();
+          cam.aspect = w / h;
+          // 2026-12-24 — la maquette est large : sur un écran étroit, on ouvre l'objectif plutôt que d'en couper les deux bouts
+          if (office.maquette) { fov0 = fov0 || cam.fov; cam.fov = cam.aspect >= 1.1 ? fov0 : Math.min(80, 2 * Math.atan(Math.tan((fov0 * Math.PI) / 360) * 1.1 / cam.aspect) * 180 / Math.PI); }
+          cam.updateProjectionMatrix();
         };
         resize();
         on(window, "resize", resize);
@@ -363,8 +375,18 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
           /* ── LA MARCHE, À LA PREMIÈRE PERSONNE ── */
           const fwd = (keys.KeyW || keys.KeyZ || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
           const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.KeyQ || keys.ArrowLeft ? 1 : 0);
+          if (vol) {
+            vol.k = Math.min(1, vol.k + dt / vol.d); const q = vol.k * vol.k * (3 - 2 * vol.k);
+            eye.pos.set(vol.p0.x + (vol.p1[0] - vol.p0.x) * q, vol.p0.y + (vol.p1[1] - vol.p0.y) * q, vol.p0.z + (vol.p1[2] - vol.p0.z) * q); eye.yaw = vol.y0 + vol.dy * q; eye.pitch = vol.t0 + (vol.t1 - vol.t0) * q; if (vol.k >= 1) vol = null;
+          }
+          if (office.maquette) {   // 2026-12-24 — la maquette suit les choix (`view.projet`) ; on tamise la pièce quand on parle de l'ouvrir la nuit
+            if (V.projet) office.maquette.vers(V.projet); const n = office.maquette.pas(dt, t, V.minute), Lu = office.lights;
+            Lu.hemi.intensity = 0.50 - 0.34 * n; Lu.sun.intensity = 1.22 - 1.04 * n; Lu.fill.intensity = 0.34 - 0.18 * n; Lu.warm.intensity = 0.62 + 0.30 * n;
+            const c = V.decale || decale, f = 1 - Math.exp(-dt * 6); decale.x += (c.x - decale.x) * f; decale.y += (c.y - decale.y) * f;
+            const w = cv.clientWidth || 960, h = cv.clientHeight || 540; cam.setViewOffset(w, h, decale.x * w, decale.y * h, w, h);
+          }
           if (fwd || side) {
-            const sp = dt * 1.9;
+            vol = null; const sp = dt * 1.9;
             eye.pos.x += (Math.sin(eye.yaw) * fwd + Math.cos(eye.yaw) * side) * sp;
             eye.pos.z += (Math.cos(eye.yaw) * fwd - Math.sin(eye.yaw) * side) * sp;
             B.clampCam(eye.pos);
@@ -405,8 +427,8 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
             p.y += 0.40;
             p.project(cam);
             const seen = p.z < 1 && Math.abs(p.x) < 0.98 && Math.abs(p.y) < 0.98;
-            let px = seen ? (p.x * 0.5 + 0.5) * cv.clientWidth : cv.clientWidth * 0.5;
-            let py = seen ? (-p.y * 0.5 + 0.5) * cv.clientHeight : cv.clientHeight * 0.30;
+            let px = seen ? (p.x * 0.5 + 0.5) * cv.clientWidth : cv.clientWidth * (0.5 - (office.maquette ? decale.x : 0));
+            let py = seen ? (-p.y * 0.5 + 0.5) * cv.clientHeight : office.maquette ? 0 : cv.clientHeight * 0.30;   // 2026-12-24 — devant la maquette, sa voix vient d'en haut : elle ne cache pas ce qu'on regarde
             /* ⚠️⚠️ LA BULLE SE RABAT DANS L'ÉCRAN, TOUJOURS. Ancrée au-dessus de
                sa tête et rien de plus, elle sortait par le HAUT dès qu'on
                s'approchait ou qu'on se penchait — c'est-à-dire qu'on perdait la
@@ -415,15 +437,16 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
                écrite en dur serait fausse dès qu'une réplique tient sur deux
                lignes, et fausse autrement dans l'autre langue. */
             const bw = bub.offsetWidth || 260, bh = bub.offsetHeight || 90;
-            px = Math.max(bw / 2 + 12, Math.min(cv.clientWidth - bw / 2 - 12, px));
-            py = Math.max(bh + 14, Math.min(cv.clientHeight - 150, py));
+            const petit = office.maquette && (cv.clientWidth < 1000 || cv.clientHeight < 520), libre = office.maquette && decale.x > 0.05 ? cv.clientWidth - Math.min(410, cv.clientWidth * 0.42) - 14 : cv.clientWidth;   // jamais sous le plan, ni sous les boutons du haut
+            px = Math.max(bw / 2 + 12, Math.min(libre - bw / 2 - 12, px));
+            py = Math.max(bh + (petit && decale.x < 0.05 ? 52 : 14), Math.min(cv.clientHeight - 150, py));
             bub.style.transform = `translate(-50%,-100%) translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
             bub.dataset.off = seen ? "0" : "1";
           }
           raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
-        apiRef.current = { setView, eye };
+        apiRef.current = { setView, glisse, eye };
         setState("ready");
 
       } catch (err) {
@@ -459,7 +482,7 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
    elle est prête. Demandé par Guillaume — « il y aura un fondu enchaîné qui
    ouvrira l'audience en 3D ».
    ═══════════════════════════════════════════════════════════════════════════ */
-function Stage({ L, cand, view, opts, head, foot, bubble, onClose, closeLabel }) {
+export function Stage({ L, cand, view, opts, head, foot, bubble, onClose, closeLabel, plan }) {
   const canvasRef = useRef(null);
   const bubbleRef = useRef(null);
   const [fade, setFade] = useState(1);          // 1 = noir plein, 0 = scène
@@ -475,6 +498,9 @@ function Stage({ L, cand, view, opts, head, foot, bubble, onClose, closeLabel })
     const t = setTimeout(() => setFade(0), 800);
     return () => clearTimeout(t);
   }, [state]);
+
+  /* 2026-12-24 — `plan` : où regarder à cet instant de la discussion (la maquette, sa façade). On y glisse dès que la scène est prête. */
+  useEffect(() => { if (plan && state === "ready" && api.current) { api.current.glisse(plan); setCam(plan); } }, [plan, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (k) => { setCam(k); api.current && api.current.setView(k); };
 
@@ -497,7 +523,7 @@ function Stage({ L, cand, view, opts, head, foot, bubble, onClose, closeLabel })
           que la ligne ne dépasse jamais ce qu'un œil lit d'un coup. Elle est
           POSÉE PAR LA BOUCLE, jamais par React (voir `useBureau`). ── */}
       <div ref={bubbleRef} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none",
-                                    maxWidth: "min(46ch, 84vw)", transition: "opacity .25s" ,
+                                    maxWidth: plan ? "min(46ch, max(50vw, 330px))" : "min(46ch, 84vw)", transition: "opacity .25s" ,
                                     opacity: bubble ? 1 : 0 }}>
         {bubble && (
           <div className="maire-bubble">
@@ -510,7 +536,7 @@ function Stage({ L, cand, view, opts, head, foot, bubble, onClose, closeLabel })
 
       {/* ── LE BANDEAU DU HAUT : qui, dans quelle humeur, à combien de jours du
           scrutin. Trois lignes, jamais plus — l'écran appartient à la scène. ── */}
-      <div className="maire-top">
+      <div className={"maire-top" + (plan ? " plan" : "")}>
         <div className="maire-who"><b>{cand.emoji} {L.candName(cand.key)}</b></div>
         {head}
       </div>
@@ -518,7 +544,7 @@ function Stage({ L, cand, view, opts, head, foot, bubble, onClose, closeLabel })
       {/* ── LES TROIS ATTITUDES. ⚠️ ELLES NE SONT PAS DES PLANS DE CINÉMA : on est
           assis, on se penche, on se lève. La souris fait le reste, et le texte
           le dit une fois, en petit. ── */}
-      <div className="maire-cams">
+      <div className={"maire-cams" + (plan ? " plan" : "")}>
         {B.VIEW_KEYS.map(k => (
           <button key={k} className={"maire-cam" + (cam === k ? " on" : "")} onClick={() => pick(k)}>
             {k === "seat" ? L.maire.camSeat : k === "desk" ? L.maire.camDesk : L.maire.camWide}
@@ -526,7 +552,7 @@ function Stage({ L, cand, view, opts, head, foot, bubble, onClose, closeLabel })
         ))}
         {onClose && <button className="maire-cam" onClick={onClose}>{closeLabel}</button>}
       </div>
-      <div className="maire-camhint">{L.maire.camHint}</div>
+      {!plan && <div className="maire-camhint">{L.maire.camHint}</div>}
 
       {foot}
 

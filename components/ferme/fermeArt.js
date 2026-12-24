@@ -3732,7 +3732,10 @@ export function townSnowEnv(tw, S, waterAt) {
      au pixel (`obeliskCasterCell`), pas en bloc de bâtiment. */
   const FTm = C.TOWN_MONUMENT_FOOT, inFoot = (i) => { const x = i % tw.w, y = (i / tw.w) | 0; return x >= FTm.x && x < FTm.x + FTm.w && y >= FTm.y && y < FTm.y + FTm.h; };
   const inSocle = (i) => { const x = i % tw.w, y = (i / tw.w) | 0; return x >= C.TOWN_MONUMENT.x && x < C.TOWN_MONUMENT.x + 2 && y >= C.TOWN_MONUMENT.y && y < C.TOWN_MONUMENT.y + 2; };
-  const tallSnow = (i) => tall(i) && (!inFoot(i) || inSocle(i));
+  /* 2026-12-24 — le toboggan de la piscine, en ville, tient sur quatre poteaux fins : son rectangle solide n'abrite rien. Pris pour un mur, il dessinait
+     un cadre de congère au sol autour des pieds. */
+  const U = tw.pool && !tw.site && tw.pool.solides && tw.pool.solides[1], inTube = (i) => { if (!U) return false; const x = i % tw.w, y = (i / tw.w) | 0; return x >= U.x && x < U.x + U.w && y >= U.y && y < U.y + U.h; };
+  const tallSnow = (i) => tall(i) && (!inFoot(i) || inSocle(i)) && !inTube(i);
   const propTiles = new Set((tw.props || []).map((p) => p.y * tw.w + p.x));
   const casterMemo = new Map(), shadowMemo = new Map(), roadMemo = new Map();
   const trees = [];
@@ -3791,7 +3794,7 @@ export function townSnowEnv(tw, S, waterAt) {
       if (c === undefined) {
         if (tw.hedge && tw.hedge[i]) c = townFenceHeights(tw, x, y) || 0;
         else if (inFoot(i)) c = obeliskCasterCell(x, y);
-        else c = !propTiles.has(i) && tall(i) ? 40 : 0;
+        else c = !propTiles.has(i) && tall(i) && !inTube(i) ? 40 : 0;
         casterMemo.set(i, c);
       }
       return typeof c === "number" ? c : c[(wy - y * SPR_T) * SPR_T + (wx - x * SPR_T)];

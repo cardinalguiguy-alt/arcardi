@@ -7,7 +7,10 @@
    ⚠️ CE QUI SE DÉDUIT NE CIRCULE PAS : être dans l'eau, à quelle profondeur, dans quelle salle, se lit dans (x, y). Seuls voyagent, dans le
    paquet de position qui part déjà : le maillot (la fin de `look`) et un geste en cours (`ba`, voir `GESTES`).
    ⚠️ LES HABITUÉS SONT DÉDUITS DE L'HEURE RÉELLE : les mêmes chez tous, aucun message.
-   RIEN ICI NE DONNE NI NE COÛTE : ni or, ni énergie, ni soin. On vient nager pour nager, et pour le tableau des records.
+   RIEN ICI NE DONNE NI NE COÛTE, à une exception voulue (2026-12-24) : au grand chantier des thermes, les pierres chaudes rendent de l'énergie, une
+   fois par jour, après le tour complet (`PP.reposer`, l'hôte arbitre). L'or des entrées, lui, tombe à la caisse commune au tour de jour.
+   ⚠️ `V` (la VARIANTE, `variante`) dit ce que les habitants ont signé chez le maire : ce qui est encore en travaux, l'équipement, le monde qu'il y a.
+   Sans `V`, tout est ouvert et rien n'est en plus : c'est la piscine du 2026-12-22, et les bancs s'y tiennent.
    ========================================================================== */
 export const W = 50, H = 35;
 export const BASSIN = { x: 6, y: 9, w: 25, h: 9, prof: 1.1 }, LIGNES = 6;                 // vingt-cinq cases = cinquante mètres
@@ -40,7 +43,32 @@ export const SIEGES = [
   { t: "banc", x: 10.7, y: 24.95, z: 0.5, dir: 0 }, { t: "banc", x: 13.5, y: 24.95, z: 0.5, dir: 0 }, ...BANCS.map(([x, y], k) => ({ t: "banc", x: x + 0.42, y: y + 1.0, z: 0.44, dir: k ? 2 : 3 })),
   ...TRANSATS.map(([x, y]) => ({ t: "transat", x: x + 0.75, y: y - 0.42, z: 0, dir: 0 })),
 ];
-export const siegePres = (x, y, pris = null) => { let m = -1, d = 1.25; SIEGES.forEach((s, i) => { const q = Math.hypot(s.x - x, (s.y - y) * 0.9); if (q < d && !(pris && pris.has(i))) { d = q; m = i; } }); return m; };
+/* ── CE QUE LES HABITANTS EN ONT FAIT (2026-12-24, `piscineProjet.js`) ─────
+   `thermes`, `tour`, `tobo` : encore EN TRAVAUX. `equip` : "sport" (le podium), "famille" (le seau), "thermes" (les pierres chaudes) ou null. */
+export const TOUT = { thermes: false, tour: false, tobo: false, equip: null, vocation: null, prix: 0, nuit: true, pal: "", nom: "" };
+export function variante(e) { if (!e || !e.ouverte) return TOUT; const f = new Set(e.fermes || []); return { thermes: f.has("thermes"), tour: f.has("tour"), tobo: f.has("tobo"), equip: e.equip || null, vocation: e.vocation || null, prix: e.prix | 0, nuit: e.nuit !== false, pal: e.pal || "", nom: e.nom || "" }; }
+export const PODIUM = { x: 15.7, y: 5.6, w: 3.74, h: 1.35, colonnes: [[15.0, 6.2], [20.15, 6.2]] };
+export const PORTIQUE = { poteaux: [[38.45, 29.0], [41.05, 29.0]] };
+export const PIERRES = { dalles: [[9.35, 30.0, 2.4, 1.2], [12.55, 30.0, 2.4, 1.2]], lanternes: [[8.95, 29.5], [12.15, 29.45], [15.3, 29.75], [12.15, 31.6]] };
+/* ⚠️ À LA SUITE, jamais au milieu : le numéro d'un siège VOYAGE (`ba`), et deux habitués s'assoient par numéro. `py` : d'où l'on s'en approche. */
+const NB_SIEGES = SIEGES.length;
+SIEGES.push({ t: "podium", x: 17.57, y: 6.35, z: 1.18, dir: 0 }, { t: "podium", x: 16.32, y: 6.35, z: 0.86, dir: 0 }, { t: "podium", x: 18.82, y: 6.35, z: 0.62, dir: 0 },
+  { t: "pierre", x: 10.5, y: 29.97, py: 31.0, z: 0.5, dir: 0 }, { t: "pierre", x: 13.65, y: 29.97, py: 31.0, z: 0.5, dir: 0 });
+export const siegePres = (x, y, pris = null, V = TOUT) => { let m = -1, d = 1.25; SIEGES.forEach((s, i) => { if (s.t === "podium" || (s.t === "pierre" && (V.equip !== "thermes" || V.thermes))) return; const q = Math.hypot(s.x - x, ((s.py || s.y) - y) * 0.9); if (q < d && !(pris && pris.has(i))) { d = q; m = i; } }); return m; };
+/* La marche du podium pour un rang (1 à 3) au tableau du cent mètres ; `podiumPres` : assez près pour y monter. */
+export const marchePodium = (rang) => NB_SIEGES + rang - 1;
+export const podiumPres = (x, y, V = TOUT) => V.equip === "sport" && x > PODIUM.x - 0.3 && x < PODIUM.x + PODIUM.w + 0.3 && y > PODIUM.y && y < PODIUM.y + PODIUM.h + 1.4;
+
+/* ── LE SEAU ──────────────────────────────────────────────────────────────
+   Quarante-huit secondes RÉELLES : le même chez tous, sans message. Il se remplit, il tremble, il bascule, il se relève. `im` : l'image (0 droit,
+   6 renversé) ; `verse` : 0 à 1, ce qui tombe encore. */
+export const SEAU = { T: 48, plein: 40, bascule: 43, fini: 46.2, x: 39.75, y: 30.15, rx: 1.5, ry: 0.85 };
+export function seauA(s) {
+  const u = ((s % SEAU.T) + SEAU.T) % SEAU.T; if (u < SEAU.bascule) return { u, im: 0, verse: 0, tremble: u < SEAU.plein ? 0 : (u - SEAU.plein) / (SEAU.bascule - SEAU.plein), remplit: true };
+  const k = (u - SEAU.bascule) / 0.9; if (u < SEAU.fini) return { u, im: Math.min(6, Math.floor(k * k * 7)), verse: k < 0.72 ? 0 : Math.min(1, (SEAU.fini - u) / 1.1), tremble: 0, remplit: false };
+  const v = (u - SEAU.fini) / (SEAU.T - SEAU.fini); return { u, im: Math.max(0, Math.round(6 * (1 - v) * (1 - v))), verse: 0, tremble: 0, remplit: true };
+}
+export const sousLeSeau = (x, y) => ((x - SEAU.x) / SEAU.rx) ** 2 + ((y - SEAU.y) / SEAU.ry) ** 2 < 1;
 
 const dansR = (R, x, y, e = 0) => x >= R.x - e && x < R.x + R.w + e && y >= R.y - e && y < R.y + R.h + e;
 const dansE = (E, x, y, k = 1) => ((x - E[0]) / (E[2] * k)) ** 2 + ((y - E[1]) / (E[3] * k)) ** 2 < 1;
@@ -62,7 +90,20 @@ const PLEINS = [
   { x: 46.4, y: 22.4, w: 2.8, h: 2.7 }, ...TRANSATS.map(([x, y]) => ({ x, y: y - 0.45, w: 1.9, h: 0.85 })),
   ...BANCS.map(([x, y]) => ({ x, y, w: 0.8, h: 2.4 })), { x: 1.0, y: 11.0, w: 0.9, h: 3.2 }, { x: 1.0, y: 15.4, w: 0.9, h: 1.7 },   // les planches, les bouées
 ];
-export function plein(x, y) {
+/* Ce que les travaux barrent et ce que l'équipement encombre. ⚠️ Les barrières tiennent dans la PORTE, pas dans la salle : on ne peut pas être dedans. */
+function pleinPlus(x, y, V) {
+  if (V.thermes) { const [a, b] = CLOISON.portes[0], r = REFENDS[0]; if (y > CLOISON.y - 0.35 && y < CLOISON.y + 0.6 && x > a - 0.1 && x < b + 0.1) return true; if (y > r.porte[0] - 0.2 && y < r.porte[1] + 0.2 && x > r.x - 0.3 && x < r.x + EP + 0.35) return true; }
+  if (V.tour && x > 35.1 && x < 44.9 && y < 8.72) return true;
+  if (V.tobo && x > 44.0 && y > CLOISON.y && y < 25.75) return true;
+  if (V.equip === "sport") { if (dansR(PODIUM, x, y, 0.05)) return true; for (const [px, py] of PODIUM.colonnes) if (Math.hypot(x - px, y - py) < 0.42) return true; }
+  if (V.equip === "famille") for (const [px, py] of PORTIQUE.poteaux) if (Math.hypot(x - px, y - py) < 0.30) return true;
+  if (V.equip === "thermes" && !V.thermes) { for (const [a, b, w, h] of PIERRES.dalles) if (x > a - 0.05 && x < a + w + 0.05 && y > b - 0.05 && y < b + h + 0.05) return true; for (const [px, py] of PIERRES.lanternes) if (Math.hypot(x - px, y - py) < 0.30) return true; }
+  return false;
+}
+/* Devant une barrière : de quoi dire pourquoi c'est fermé. */
+export const travauxPres = (x, y, V = TOUT) => (V.tour && x > 33.9 && x < 46.1 && y < 9 && y > 4.6) || (V.tobo && x > 43.4 && y > 25.2 && y < 27) || (V.thermes && ((x > 6.8 && x < 11.2 && y > 20.7 && y < CLOISON.y) || (x > 16.4 && x < 17.8 && y > 27.4 && y < 31)));
+export function plein(x, y, V = TOUT) {
+  if (V !== TOUT && pleinPlus(x, y, V)) return true;
   if (x < 1.15 || x > W - 1.15 || y < 5.35) return true;
   if (y > PORTE.y - 0.35 && !(x > PORTE.x0 + 0.1 && x < PORTE.x1 - 0.1 && y < PORTE.y + 0.5)) return true;
   if (y > CLOISON.y - 0.35 && y < CLOISON.y + 0.25 && !CLOISON.portes.some(([a, b]) => x > a + 0.25 && x < b - 0.25)) return true;
@@ -77,8 +118,8 @@ export function plein(x, y) {
 }
 /* La hauteur du sol : les plots de départ. */
 export const plotPres = (x, y) => PLOTS.findIndex((p) => Math.abs(p.x - x) < 1.1 && Math.abs(p.y - y) < BASSIN.h / LIGNES / 2);
-export const plongeoirPres = (x, y) => PLONGEOIRS.find((p) => Math.abs(p.x - x) < 0.8 && Math.abs(p.pied - y) < 0.75) || null;
-export const toboPres = (x, y) => Math.hypot(TOBO.x - x, TOBO.y - y) < 1.25;
+export const plongeoirPres = (x, y, V = TOUT) => V.tour ? null : PLONGEOIRS.find((p) => Math.abs(p.x - x) < 0.8 && Math.abs(p.pied - y) < 0.75) || null;
+export const toboPres = (x, y, V = TOUT) => !V.tobo && Math.hypot(TOBO.x - x, TOBO.y - y) < 1.25;
 export const cabinePres = (x, y) => x > CABINES.x - 0.3 && x < CABINES.x + CABINES.w + 0.3 && Math.abs(y - CABINES.y - 1.7) < 1.2;
 export const sortiePres = (x, y) => x > PORTE.x0 - 0.3 && x < PORTE.x1 + 0.3 && y > PORTE.y - 1.5;
 export const caissePres = (x, y) => x > COMPTOIR.x - 0.4 && x < COMPTOIR.x + COMPTOIR.w + 0.4 && y > COMPTOIR.y + 0.8 && y < COMPTOIR.y + 2.2;
@@ -115,6 +156,8 @@ export function pasCourse(c, dt, appui) {
   if (c.d >= 2 * L) { c.d = 2 * L; c.fin = c.t; return "fin"; }
   return ev;
 }
+/* À plusieurs : [[id, plot voulu], …] → { id: couloir }, un nageur par couloir. L'ordre des identifiants décide : chacun trouve le même partage chez soi. */
+export function couloirs(L) { const r = {}, pris = new Set(); for (const [i, v] of L.filter((q) => q[1] >= 0).sort((p, q) => (p[0] < q[0] ? -1 : 1))) for (let k = 0; k < 2 * LIGNES; k++) { const l = v + (k % 2 ? (k + 1) / 2 : -k / 2); if (l >= 0 && l < LIGNES && !pris.has(l)) { pris.add(l); r[i] = l; break; } } return r; }
 /* Où est le nageur : la case de son pied, son sens (3 vers l'est, 2 vers l'ouest). */
 export function posCourse(c) { const L = COURSE.longueur, a = c.d <= L ? c.d : 2 * L - c.d; return { x: BASSIN.x + 0.45 + a, y: PLOTS[c.ligne].y, dir: c.longueur ? 2 : 3 }; }
 export const chrono = (s) => { const m = Math.floor(s / 60), r = s - m * 60; return (m ? m + ":" + (r < 10 ? "0" : "") : "") + r.toFixed(2); };
@@ -177,12 +220,18 @@ export const HABITUES = [
   { id: "lecture", g: "f", o: 1, m: 0, act: "siege", siege: 11 }, { id: "vapeur", g: "m", o: 2, m: 5, act: "siege", siege: 5 },   // sur un transat ; au hammam
   { id: "marche", g: "m", o: 3, m: 2, act: "marche" },
 ];
+/* 2026-12-24 — la vocation amène du monde : des nageurs, des bouées, ou des frileux. */
+export const HABITUES_PLUS = {
+  sport: [{ id: "ligne1", g: "f", o: 6, m: 0, act: "nage", ligne: 0, v: 1.78 }, { id: "ligne6", g: "m", o: 1, m: 4, act: "nage", ligne: 5, v: 1.52 }],
+  famille: [{ id: "bouee2", g: "m", o: 3, m: 5, act: "bouee", dec: 2.1 }, { id: "bouee3", g: "f", o: 0, m: 3, act: "bouee", dec: 4.2 }],
+  thermes: [{ id: "bain2", g: "f", o: 3, m: 1, act: "siege", siege: 1 }, { id: "sauna2", g: "m", o: 5, m: 0, act: "siege", siege: 3 }],
+};
 export const PERSONNEL = [{ id: "caisse", g: "f", o: 6, x: 19.9, y: 26.0, dir: 0 }, { id: "guet", g: "m", o: 0, x: CHAISE.x + 0.6, y: CHAISE.y + 0.95, z: CHAISE.z, dir: 0 }];
 export function habitueA(h, s) {
   if (h.act === "nage") { const L = BASSIN.w - 1.4, T = 2 * L / h.v + 5, u = (s + h.ligne * 13.7) % T, va = L / h.v; const y = PLOTS[h.ligne].y;
     if (u < va) return { x: BASSIN.x + 0.7 + u * h.v, y, dir: 3, nage: true, ph: s * 1.05 }; if (u < va + 2.5) return { x: BASSIN.x + 0.7 + L, y, dir: 0, eau: true, ph: s };
     if (u < 2 * va + 2.5) return { x: BASSIN.x + 0.7 + L - (u - va - 2.5) * h.v, y, dir: 2, nage: true, ph: s * 1.05 }; return { x: BASSIN.x + 0.7, y, dir: 0, eau: true, ph: s }; }
-  if (h.act === "bouee") { const a = s / 23; return { x: 39.6 + 3.0 * Math.cos(a) + 0.5 * Math.sin(s / 7), y: 31.2 + 0.75 * Math.sin(a * 1.3), dir: 0, bouee: true, ph: s }; }
+  if (h.act === "bouee") { const a = s / 23 + (h.dec || 0); return { x: 39.6 + 3.0 * Math.cos(a) + 0.5 * Math.sin(s / 7), y: 31.2 + 0.75 * Math.sin(a * 1.3), dir: 0, bouee: true, ph: s }; }
   if (h.act === "marche") {                                          // le tour des plages, avec des arrêts au bord
     const P = [[33.0, 20.6, 6], [31.8, 16.6, 0], [31.8, 8.0, 5], [20.0, 7.6, 7], [4.4, 7.8, 3], [4.2, 20.6, 6], [18.0, 20.6, 4]], V = 1.5; let T = 0; const seg = P.map((p, i) => { const q = P[(i + 1) % P.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]) / V, r = { p, q, a: T, b: T + p[2], c: T + p[2] + d }; T = r.c; return r; });
     const u = s % T, g = seg.find((r) => u < r.c); if (u < g.b) return { x: g.p[0], y: g.p[1], dir: g.p[1] < 9 ? 0 : g.p[1] > 18 ? 1 : 3, ph: s };
@@ -190,8 +239,14 @@ export function habitueA(h, s) {
   if (h.act === "siege") { const z = SIEGES[h.siege]; return { x: z.x, y: z.y, dir: z.dir, siege: h.siege, ph: s }; }
   return { x: h.x, y: h.y, dir: h.dir, eau: true, ph: s };
 }
-/* Qui est là à cette minute du jeu : le bassin ferme à 22 h pour les habitués (les joueurs, eux, ont toujours la clé). */
-export const habituesA = (min) => (min >= 480 && min < 1200 ? HABITUES : min >= 1200 && min < 1320 ? HABITUES.filter((h) => h.act !== "marche" && h.id !== "ligne2") : min >= 390 && min < 480 ? HABITUES.slice(0, 2) : []);
+/* Qui est là à cette minute du jeu : les habitués partent à 22 h ; les joueurs, eux, restent la nuit si le dossier le dit (`nuit`, `PP.porteOuverte`). */
+const PARTENT = ["marche", "lecture", "ligne2"];                       // ceux qu'une entrée payante décourage, dans l'ordre
+export function habituesA(min, V = TOUT) {
+  let L = V.vocation ? [...HABITUES, ...HABITUES_PLUS[V.vocation]] : HABITUES;
+  L = min >= 480 && min < 1200 ? L : min >= 1200 && min < 1320 ? L.filter((h) => h.act !== "marche" && h.id !== "ligne2") : min >= 390 && min < 480 ? HABITUES.slice(0, 2) : [];
+  if (V.thermes) L = L.filter((h) => !(h.act === "siege" && SIEGES[h.siege].x < REFENDS[0].x && SIEGES[h.siege].y > CLOISON.y));
+  const n = V.prix >= 5 ? 3 : V.prix ? 1 : 0; return n ? L.filter((h) => PARTENT.indexOf(h.id) < 0 || PARTENT.indexOf(h.id) >= n) : L;
+}
 
 /* ── CE QUI VOYAGE ET CE QUI RESTE ────────────────────────────────────────
    Le geste : ["c", d, phase] la course, ["p", z, angle, groupé] le plongeon, ["t"] dans le tube. Le maillot : `!n` au bout de `look`. */
@@ -201,12 +256,18 @@ export const avecMaillot = (look, n) => (look || "").replace(/!\d$/, "") + "!" +
 /* Les records, dans l'état partagé (`shared.bains`) : trois tableaux de cinq, un seul résultat par joueur, le meilleur. */
 export const EPREUVES = ["course", "plongeon", "tube"], mieux = (e, a, b) => (e === "plongeon" ? a > b : a < b);
 export function migrerBains(b) {
-  const r = {}; for (const e of EPREUVES) r[e] = (Array.isArray(b && b[e]) ? b[e] : []).filter((q) => q && q.id != null && Number.isFinite(q.v)).map((q) => ({ id: String(q.id), n: String(q.n || "?").slice(0, 16), v: +q.v })).slice(0, 5); return r;
+  const r = {}; for (const e of EPREUVES) r[e] = (Array.isArray(b && b[e]) ? b[e] : []).filter((q) => q && q.id != null && Number.isFinite(q.v)).map((q) => ({ id: String(q.id), n: String(q.n || "?").slice(0, 16), v: +q.v })).slice(0, 5);
+  const f = b && b.fant; if (f && r.course[0] && r.course[0].id === String(f.id) && Array.isArray(f.d)) r.fant = { id: String(f.id), g: f.g === "f" ? "f" : "m", o: f.o | 0, d: tracePropre(f.d) };   // 2026-12-24 — la nage du recordman, pour nager à côté
+  return r;
 }
+/* Le parcours d'une course : la distance toutes les demi-secondes, en dixièmes de case (des entiers : trois cents octets). */
+export const tracePropre = (d) => (Array.isArray(d) ? d.slice(0, 250).map((v) => Math.max(0, Math.min(520, Math.round(+v) || 0))) : []);
 export const plausible = (e, v) => Number.isFinite(v) && (e === "course" ? v > 14 && v < 120 : e === "plongeon" ? v >= 0 && v <= 10 : e === "tube" ? v > 4 && v < 40 : false);
-export function inscrire(b, e, id, n, v) {
+export function inscrire(b, e, id, n, v, nage = null) {
   const t = migrerBains(b); if (!EPREUVES.includes(e) || !plausible(e, v)) return { b: t, rang: 0 };
   const moi = t[e].find((q) => q.id === String(id)); if (moi && !mieux(e, v, moi.v)) return { b: t, rang: 0 };
   t[e] = [...t[e].filter((q) => q.id !== String(id)), { id: String(id), n: String(n || "?").slice(0, 16), v: Math.round(v * 100) / 100 }].sort((x, y) => (mieux(e, x.v, y.v) ? -1 : 1)).slice(0, 5);
-  return { b: t, rang: t[e].findIndex((q) => q.id === String(id)) + 1 };
+  const rang = t[e].findIndex((q) => q.id === String(id)) + 1;
+  if (e === "course" && rang === 1) { if (nage && Array.isArray(nage.d) && nage.d.length > 8) t.fant = { id: String(id), g: nage.g === "f" ? "f" : "m", o: nage.o | 0, d: tracePropre(nage.d) }; else delete t.fant; }
+  return { b: t, rang };
 }

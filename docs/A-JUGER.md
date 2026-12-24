@@ -6,10 +6,20 @@
 
 ---
 
-### 2026-12-22 — LA PISCINE ET LE JEU À DISTANCE (à voir en jouant)
+### 2026-12-24 — LA PISCINE SIGNÉE CHEZ LE MAIRE (à voir en jouant)
 
-- **Le son de la piscine** (`sonBains.js`) n'a jamais été écouté : fait à l'aveugle, son coupé.
-- **Les thermes** ne donnent rien aujourd'hui : un peu d'énergie après le tour complet (chaud, vapeur, froid) ? C'est une règle, à lui de la dire.
+- **La durée des travaux** (2, 5 ou 10 jours réels) et **le grand chantier** : l'attente vaut-elle l'équipement de plus ? (`FORMULES`, `piscineProjet.js`)
+- **Un ami qui ne signe pas bloque tout** tant qu'il est en ligne : c'est la règle demandée. À l'usage, trop dure ?
+- **La pierre chaude** rend 45 d'énergie une fois par jour (vocation « thermes », grand chantier) ; **l'entrée payante** rapporte un peu d'or par jour.
+- **Les sons** (`sonBains.js`) : niveaux mesurés et remontés le 2026-12-24, jamais écoutés par une oreille.
+
+### 2026-12-24 — LE VOYAGE EN TRAIN (à voir en jouant)
+
+- **La durée** : douze secondes à chaque trajet, qu'on peut passer. Après une semaine, est-ce qu'on le passe toujours ? (`TRAIN.ROULE`, `train.js`)
+- **Le son** (`sonTrain.js`) : sifflet, souffle, joints de rail, viaduc. Jamais écouté, fait son coupé.
+
+### 2026-12-22 — LE JEU À DISTANCE (à voir en jouant)
+
 - **À deux, loin** : un vrai essai avec l'Asie ou l'Australie. Mesuré en simulation seulement (300 ms) : geste visible en 5 à 22 ms contre 317 à 360.
 - **Clavier français** : l'invite « Q : parler » et la touche M du plan ne tombent pas sur les touches écrites (anciennes, pas touchées).
 

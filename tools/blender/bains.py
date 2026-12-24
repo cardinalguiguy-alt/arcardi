@@ -43,6 +43,7 @@ def matieres():
     mat("ciel", "#a9dcf0", 1.0, nuit=("#16264e", 0.5)); mat("ciel_b", "#dff3f2", 1.0, nuit=("#24356a", 0.5)); mat("globe", "#fff4d6", 0.4, nuit=("#ffd58a", 5.0)); mat("vapeur_b", "#c7ddd8", 0.6, motif="mosaique")
     mat("horloge", "#fbf5e4", 0.6, nuit=("#ffe9b8", 0.55)); mat("tableau", "#1b3a41", 0.8, nuit=("#1b3a41", 0.35)); mat("pierre", "#6d6a66", 1.0, motif="beton"); mat("braise", "#e8662c", 0.6, nuit=("#ff7a30", 4.0)); mat("sapin", "#c98f58", 0.85, motif="bois"); mat("sapin_f", "#a86f3f", 0.85, motif="bois")
     mat("toile_r", "#d2483a", 0.9); mat("toile_b", "#f4ead2", 0.9); mat("toile_v", "#2f8f8d", 0.9); mat("herbe", "#6fa552", 0.95, sale=0.5); mat("terreau", "#5b4230", 1.0); mat("flot_r", "#d8402f", 0.5); mat("flot_b", "#f6f0e2", 0.5); mat("flot_v", "#2a8f94", 0.5)
+    mat("feu", "#f0922a", 0.4, nuit=("#ff9a30", 7.0)); mat("ardoise", "#66777c", 0.55, motif="beton"); mat("ardoise_f", "#465357", 0.7, motif="beton"); mat("lanterne", "#f6e3bd", 0.8, nuit=("#ffb65c", 3.4)); mat("eau_seau", "#6fd6dc", 0.3, nuit=("#3fd2d8", 0.5))
     mat("vitre_cloison", "#a8dcd8", verre=0.86); mat("ombre", "#000000", 1.0)
 
 
@@ -329,6 +330,191 @@ def devants():          # les murets sud du sauna et du hammam : on entre derri�
 
 PIECES.append(("murets", devants))
 
+# ─── LES PIÈCES EN OPTION (2026-12-24) ───────────────────────────────────────
+# Ce que le dossier signé chez le maire ajoute (`components/ferme/piscineProjet.js`) : les parties encore en travaux de la formule rapide, et l'équipement
+# de la vocation dans le grand chantier. ⚠️ Une pièce en option n'est PAS toujours là : elle ne laisse donc aucune ombre dans le fond (cachée du rendu des
+# autres) ; le jeu lui peint son ombre au sol.
+OPTIONS = set()
+
+
+def option(nom, f):
+    PIECES.append((nom, f)); OPTIONS.add(nom)
+
+
+def tour_de(profil, cx, cy, z0, m, n=26):            # un solide de révolution : profil [(rayon, hauteur)]
+    bm = bmesh.new(); R = [[bm.verts.new((cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n), z0 + z)) for k in range(n)] for r, z in profil]
+    for A, B in zip(R, R[1:]):
+        for k in range(n):
+            bm.faces.new((A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]))
+    return objet("tour", bm, m, lisse=True)
+
+
+def bache(x, y, w, h, zn, zs, m, g=0, bord=0.32):     # une toile jetée sur un volume : plate dessus, tombante au bord, plissée partout
+    nx, ny = max(12, int(w * 7)), max(12, int(h * 7)); bm = bmesh.new(); V = []
+    for j in range(ny + 1):
+        L = []
+        for i in range(nx + 1):
+            u, v = i / nx * w, j / ny * h; d = min(u, w - u, v, h - v); t = min(1.0, d / bord); chute = t * t * (3 - 2 * t); z = zn + (zs - zn) * v / h
+            pli = 0.05 * math.sin(u * 2.3 + g) * math.sin(v * 1.9 + g * 2) + 0.035 * math.sin(u * 5.1 + v * 3.7 + g) + (1 - chute) * 0.07 * math.sin((u + v) * 9 + g)
+            L.append(bm.verts.new((x + u + (1 - chute) * 0.05 * math.sin(v * 8 + g), Y(y + v) + (1 - chute) * 0.05 * math.sin(u * 8), max(0.02, z * chute + pli * (0.4 + chute) + 0.03))))
+        V.append(L)
+    for j in range(ny):
+        for i in range(nx):
+            bm.faces.new((V[j + 1][i], V[j + 1][i + 1], V[j][i + 1], V[j][i]))
+    return objet("bache", bm, m, lisse=True)
+
+
+def treteau(x0, x1, y, feux=True):                    # une barrière de chantier, d'ouest en est
+    n = max(3, round((x1 - x0) / 0.34)); d = (x1 - x0) / n
+    for z in (0.98, 0.56):
+        for k in range(n):
+            boite(x0 + k * d, Y(y) - 0.05, z, d, 0.09, 0.24, "ruban" if k % 2 == 0 else "scotch")
+    for x in (x0 + 0.28, x1 - 0.28):
+        tube([(x, Y(y) + 0.34, 0), (x, Y(y) + 0.03, 1.28)], 0.05, "bois"); tube([(x, Y(y) - 0.36, 0), (x, Y(y) - 0.06, 1.28)], 0.05, "bois")
+        if feux:
+            cyl(x, Y(y), 1.26, 0.10, 0.07, "noir"); boule(x, Y(y), 1.42, 0.13, 0.13, 0.13, "feu")
+    c = (x0 + x1) / 2; prisme_vertical([(c - 0.42, 0.74), (c + 0.42, 0.74), (c, 1.5)], Y(y) - 0.10, 0.04, "jaune"); prisme_vertical([(c - 0.27, 0.82), (c + 0.27, 0.82), (c, 1.31)], Y(y) - 0.115, 0.02, "scotch"); prisme_vertical([(c - 0.05, 0.98), (c + 0.05, 0.98), (c + 0.035, 1.20), (c - 0.035, 1.20)], Y(y) - 0.13, 0.02, "noir"); prisme_vertical([(c - 0.05, 0.87), (c + 0.05, 0.87), (c + 0.05, 0.94), (c - 0.05, 0.94)], Y(y) - 0.13, 0.02, "noir")
+
+
+def prisme_vertical(c, y, ep, m):                     # une plaque dressée, face au sud : contour en (x, z)
+    bm = bmesh.new(); a = [bm.verts.new((x, y, z)) for x, z in c]; b = [bm.verts.new((x, y + ep, z)) for x, z in c]; n = len(c); bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for i in range(n):
+        bm.faces.new((a[(i + 1) % n], a[i], b[i], b[(i + 1) % n]))
+    objet("plaque", bm, m)
+
+
+def travaux_porte():
+    a, b = PL["CLOISON"]["portes"][0]; treteau(a + 0.16, b - 0.16, PL["CLOISON"]["y"] + 0.35)
+
+
+def travaux_refend():                                 # la même, dans la porte entre le hall et les thermes : du nord au sud
+    R = PL["REFENDS"][0]; a, b = Y(R["porte"][1]) + 0.14, Y(R["porte"][0]) - 0.14; x = R["x"] + 0.3; n = 7; d = (b - a) / n
+    for z in (0.98, 0.56):
+        for k in range(n):
+            boite(x - 0.05, a + k * d, z, 0.09, d, 0.24, "ruban" if k % 2 == 0 else "scotch")
+    for y in (a + 0.2, b - 0.2):
+        for s in (-1, 1):
+            tube([(x + s * 0.34, y, 0), (x + s * 0.04, y, 1.28)], 0.05, "bois")
+        cyl(x, y, 1.26, 0.10, 0.07, "noir"); boule(x, y, 1.42, 0.13, 0.13, 0.13, "feu")
+
+
+def travaux_thermes():
+    S, Q, F = PL["SAUNA"], PL["HAMMAM"], PL["FROID"]
+    bache(S["x"] - 0.44, S["y"] - 0.44, S["w"] + 0.88, S["h"] + 0.88, 2.16, 1.24, "bache", 1.0); bache(Q["x"] - 0.44, Q["y"] - 0.44, Q["w"] + 0.88, Q["h"] + 0.88, 2.16, 1.24, "toile_b", 2.4)   # ⚠️ plus large que les murets : une toile qui passe DANS un mur s'y peint en noir
+    bache(F["x"] - 0.45, F["y"] - 0.4, F["w"] + 0.9, F["h"] + 0.8, 0.12, 0.12, "bache", 4.2, 0.2)
+    for x, y in ((2.5, 30.2), (7.9, 30.1), (2.5, 32.7), (8.0, 32.8), (5.2, 30.0)):          # ce qui la tient
+        pave(x, y, 0.42, 0.24, 0.14, 0.2, "parpaing", 0.02)
+    # les caisses de carreaux, au milieu
+    for x, y, h, m in ((9.4, 30.0, 0.72, "mosaique"), (10.35, 30.15, 0.48, "mosaique_or"), (9.5, 31.0, 0.36, "margelle")):
+        pave(x - 0.06, y - 0.06, 0.92, 0.82, 0, 0.12, "bois")
+        for k in range(3):
+            for j in range(2):
+                pave(x + k * 0.27, y + j * 0.35, 0.25, 0.32, 0.12, h - 0.06 * ((k + j) % 3), m, 0.01)
+    # la bétonnière : deux cônes, une couronne, ses pieds
+    X, yy = 12.6, Y(30.9)
+    for dx, dy in ((-0.45, -0.35), (0.45, -0.35), (-0.45, 0.35), (0.45, 0.35)):
+        tube([(X + dx, yy + dy, 0), (X + dx * 0.55, yy, 0.72)], 0.05, "noir")
+    avant = set(bpy.data.objects); tour_de([(0.02, -0.55), (0.40, -0.42), (0.56, -0.05), (0.56, 0.08), (0.30, 0.55), (0.26, 0.55), (0.40, 0.2)], 0, 0, 0, "jaune"); tour_de([(0.585, -0.06), (0.60, 0.02), (0.585, 0.09)], 0, 0, 0, "noir"); cyl(0, 0, 0.30, 0.34, 0.02, "beton_f")
+    for o in set(bpy.data.objects) - avant:
+        o.rotation_euler = (0.75, 0.25, 0); o.location = (X, yy - 0.05, 0.95)
+    boule(X, yy - 0.85, 0.0, 0.62, 0.34, 0.12, "beton")                                      # ce qui a coulé
+    for k, (x, y) in enumerate(((14.0, 30.1), (14.05, 30.75), (14.0, 30.42))):               # les sacs de ciment
+        boule(x + 0.45, Y(y), 0.17 + (0.27 if k == 2 else 0), 0.52, 0.32, 0.19, "toile_b")
+    cyl(11.4, Y(32.1), 0, 0.2, 0.36, "bandeau", r2=0.26); cyl(11.4, Y(32.1), 0.33, 0.23, 0.02, "mosaique_nuit"); tube([(12.0, Y(32.35), 0.05), (13.4, Y(32.1), 0.05)], 0.04, "bois"); cyl(13.4, Y(32.1), 0.05, 0.05, 0.3, "acier", axe='x')
+    # l'escabeau du carreleur
+    for s in (-0.3, 0.3):
+        tube([(15.1 + s * 0.8, Y(32.4), 0), (15.1 + s * 0.6, Y(32.0), 1.9)], 0.045, "bois"); tube([(15.1 + s * 0.8, Y(31.3), 0), (15.1 + s * 0.6, Y(31.9), 1.9)], 0.04, "bois")
+    for q in range(5):
+        boite(14.88, Y(32.4 - q * 0.075) - 0.03, 0.3 + q * 0.36, 0.44, 0.14, 0.05, "bois")
+
+
+def travaux_tour():                                   # les planches bâchées, et la corde rouge devant les échelles
+    for p, l in zip(PL["PLONGEOIRS"], (0.7, 1.7, 0.95)):
+        z, x, L = p["z"], p["x"], p["bout"] - 6.0; nx, ny = 24, 30; bm = bmesh.new(); V = []
+        for j in range(ny + 1):
+            R = []
+            for i in range(nx + 1):
+                u = i / nx * 2 - 1; v = j / ny; D = l / 2 + 0.26; s0 = (l / 2 + 0.09) / D; e = max(0, abs(u) - s0) / (1 - s0); f = max(0, v - 0.955) / 0.045; R.append(bm.verts.new((x + u * D - 0.10 * e * (1 if u > 0 else -1), Y(6.1 + v * (L + 0.22)), z + 0.10 - 0.55 * max(e * e, f * f) - 0.07 * e * math.sin(v * 30 + p["id"]) + 0.02 * math.sin(v * 13 + u * 3))))
+            V.append(R)
+        for j in range(ny):
+            for i in range(nx):
+                bm.faces.new((V[j + 1][i], V[j + 1][i + 1], V[j][i + 1], V[j][i]))
+        objet("bache", bm, "bache", lisse=True)
+        for v in (0.25, 0.7):                           # les cordes qui la serrent
+            y = Y(6.1 + v * L); tube([(x - l / 2 - 0.2, y, z - 0.45), (x - l / 2 - 0.12, y, z + 0.13), (x + l / 2 + 0.12, y, z + 0.13), (x + l / 2 + 0.2, y, z - 0.45)], 0.03, "scotch")
+    P = [35.55, 37.3, 39.1, 40.9, 42.7, 44.45]
+    for x in P:
+        cyl(x, Y(8.6), 0, 0.17, 0.06, "or"); cyl(x, Y(8.6), 0, 0.045, 0.92, "or"); boule(x, Y(8.6), 0.97, 0.09, 0.09, 0.09, "or")
+    for a, b in zip(P, P[1:]):
+        tube([(a + (b - a) * q / 12, Y(8.6), 0.86 - 0.26 * (1 - (q / 6 - 1) ** 2)) for q in range(13)], 0.045, "ruban")
+
+
+def travaux_tobo():
+    treteau(44.15, 46.45, 25.3)
+
+
+# ── la vocation sportive : le podium, sous le tableau des records
+def podium():
+    for x, l, h, n in ((16.95, 1.24, 1.18, "1"), (15.70, 1.24, 0.86, "2"), (18.20, 1.24, 0.62, "3")):
+        pave(x, 5.62, l, 1.3, 0, h - 0.07, "bandeau", 0.02); pave(x - 0.02, 5.60, l + 0.04, 1.36, h - 0.08, 0.08, "blanc", 0.02); pave(x + 0.12, 5.74, l - 0.24, 1.08, h, 0.012, "toile_r"); pave(x, 6.91, l, 0.03, 0.0, 0.12, "mosaique"); lettres(n, x + l / 2, Y(6.96), 0.19, min(0.66, h * 0.66), "blanc", 0.05)
+        pave(x, 6.92, l, 0.05, h - 0.15, 0.07, "or")
+    for x in (15.0, 20.15):                             # deux coupes d'or sur leur colonne
+        cyl(x, Y(6.3), 0, 0.30, 0.12, "bandeau", n=20); cyl(x, Y(6.3), 0.12, 0.21, 0.78, "creme2", n=20); cyl(x, Y(6.3), 0.90, 0.30, 0.10, "bandeau", n=20)
+        tour_de([(0.02, 0), (0.17, 0.01), (0.15, 0.06), (0.05, 0.10), (0.05, 0.20), (0.16, 0.28), (0.24, 0.42), (0.26, 0.60), (0.22, 0.60), (0.18, 0.44), (0.02, 0.36)], x, Y(6.3), 1.0, "or")
+        for s in (-1, 1):
+            tube(lisse([(x + s * 0.24, Y(6.3), 1.54), (x + s * 0.42, Y(6.3), 1.50), (x + s * 0.38, Y(6.3), 1.34), (x + s * 0.17, Y(6.3), 1.30)], 6), 0.03, "or")
+
+
+# ── la vocation familiale : le grand seau du lagon
+SEAU = (39.75, 29.0, 3.45)                              # l'axe : x, y, hauteur
+def portique():
+    x, y, z = SEAU
+    for s in (-1, 1):
+        X = x + s * 1.3; cyl(X, Y(y), -0.6, 0.13, z + 1.5, "creme2", n=16)
+        for q in range(7):
+            cyl(X, Y(y), 0.05 + q * 0.62, 0.137, 0.26, "bandeau", n=16)
+        cyl(X, Y(y), -0.02, 0.24, 0.14, "or", n=16); boule(X, Y(y), z + 1.0, 0.18, 0.18, 0.18, "or")
+        tube([(X, Y(y), z), (x + s * 0.83, Y(y), z)], 0.06, "acier"); cyl(X - 0.16 * s - (0.1 if s > 0 else 0), Y(y), z, 0.17, 0.1, "or", axe='x', n=14)
+    tube(lisse([(x - 1.3, Y(y), z + 0.86), (x - 0.7, Y(y), z + 1.12), (x, Y(y), z + 1.2), (x + 0.7, Y(y), z + 1.12), (x + 1.3, Y(y), z + 0.86)], 6), 0.085, "bandeau")
+    tube(lisse([(x + 1.3, Y(y) + 0.1, 0.0), (x + 1.38, Y(y) + 0.14, 2.0), (x + 1.15, Y(y) + 0.12, z + 1.1), (x + 0.3, Y(y) + 0.06, z + 1.42), (x + 0.05, Y(y), z + 1.2)], 8), 0.05, "or"); cyl(x + 0.04, Y(y), z + 1.05, 0.10, 0.16, "or", n=12)
+    for k in range(9):                                  # des fanions sur la traverse
+        t = (k + 0.5) / 9; X = x - 1.2 + 2.4 * t; Z = z + 0.86 + 0.34 * math.sin(math.pi * t); prisme_vertical([(X - 0.1, Z), (X + 0.1, Z), (X, Z - 0.24)], Y(y) - 0.09, 0.012, ("toile_r", "jaune", "toile_v")[k % 3])
+
+
+ANGLES = (0, 5, 28, 56, 84, 108, 122)                   # en degrés : au repos, le frémissement, puis la bascule vers nous
+def seau(k):
+    def f():
+        x, y, z = SEAU; avant = set(bpy.data.objects); n = 26
+        tour_de([(0.02, -0.62), (0.56, -0.62), (0.62, -0.2), (0.70, 0.35), (0.74, 0.58), (0.66, 0.58), (0.60, 0.2), (0.52, -0.5), (0.02, -0.52)], 0, 0, 0, "bois", n)
+        for h, r in ((-0.44, 0.605), (0.10, 0.672), (0.47, 0.728)):
+            tour_de([(r - 0.01, -0.055), (r + 0.022, -0.05), (r + 0.03, 0.05), (r, 0.055)], 0, 0, h, "or", n)
+        if ANGLES[k] < 60:
+            cyl(0, 0, 0.18 if ANGLES[k] < 10 else -0.05, 0.60 if ANGLES[k] < 10 else 0.56, 0.02, "eau_seau", n=n)
+        for s in (-1, 1):
+            cyl(s * 0.74 - 0.06, 0, 0.0, 0.13, 0.12, "acier", axe='x', n=12)
+        for o in set(bpy.data.objects) - avant:
+            o.rotation_euler = (math.radians(ANGLES[k]), 0, 0); o.location = (x, Y(y), z)
+    return f
+
+
+# ── la vocation thermale : les pierres chaudes
+PIERRES = ((9.35, 30.0), (12.55, 30.0))
+def pierres():
+    for x, y in PIERRES:
+        pave(x + 0.06, y + 0.06, 2.28, 0.98, 0, 0.36, "ardoise_f", 0.03); pave(x, y, 2.4, 1.1, 0.36, 0.13, "ardoise", 0.05); pave(x + 0.1, y + 1.10, 2.2, 0.03, 0.08, 0.14, "mosaique_or")
+        pave(x + 0.10, y + 0.16, 0.46, 0.78, 0.49, 0.10, "toile_b", 0.05); pave(x + 1.72, y + 0.12, 0.5, 0.86, 0.49, 0.045, "toile_v", 0.02); pave(x + 1.72, y + 0.30, 0.5, 0.12, 0.53, 0.012, "toile_b")
+    for x, y, h in ((8.95, 29.5, 0.78), (12.15, 29.45, 1.05), (15.3, 29.75, 0.78), (12.15, 31.6, 0.66)):   # des lanternes de papier, à même le sol
+        pave(x - 0.17, y - 0.17, 0.34, 0.34, 0, 0.05, "sapin_f"); tour_de([(0.15, 0.05), (0.26, h * 0.30), (0.27, h * 0.62), (0.16, h)], x, Y(y), 0, "lanterne", 16); cyl(x, Y(y), h, 0.17, 0.05, "sapin_f", n=16)
+        for q in (0.30, 0.62):
+            tour_de([(0.262, -0.010), (0.276, 0), (0.262, 0.010)], x, Y(y), h * q, "sapin_f", 16)
+    pave(11.95, 30.35, 0.44, 0.44, 0, 0.30, "sapin", 0.02); tour_de([(0.02, 0), (0.12, 0.02), (0.14, 0.12), (0.06, 0.18)], 12.12, Y(30.55), 0.30, "bandeau", 12); cyl(12.28, Y(30.66), 0.30, 0.045, 0.07, "margelle", n=10)       # le thé
+
+
+for n, f in (("travPorte", travaux_porte), ("travRefend", travaux_refend), ("travThermes", travaux_thermes), ("travTour", travaux_tour), ("travTobo", travaux_tobo), ("podium", podium), ("portique", portique), ("pierres", pierres)):
+    option(n, f)
+for k in range(len(ANGLES)):
+    option(f"seau{k}", seau(k))
+
 
 def toiture():          # la charpente qu'on ne voit pas : elle raye le soleil sur l'eau et les plages
     for x in range(-14, 64, 4):
@@ -389,7 +575,7 @@ def main():
                 continue
             for g, L in GR.items():
                 for o in L:
-                    o.visible_camera = g == n
+                    o.visible_camera = g == n; o.hide_render = g in OPTIONS and g != n
             borde(sc, n); P.exr(sc, f"{passe}-{n}"); print("PIÈCE", passe, n, "OK", flush=True)
 
 

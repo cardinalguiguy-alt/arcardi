@@ -7281,6 +7281,7 @@ export const HALL_TOPICS = [
   { key: "registry", emoji: "📇", panel: "registry" },
   { key: "prices",   emoji: "📈", panel: "prices" },
   { key: "where",    emoji: "🧭", panel: "where" },
+  { key: "piscine",  emoji: "🏊", panel: "piscine" },     // 2026-12-24 — le terrain du nord-est, décidé chez le maire (`piscineProjet.js`)
   { key: "wedding",  emoji: "💍", panel: "soon" },
   { key: "land",     emoji: "🗺️", panel: "soon" },
   /* ⚠️⚠️ ZIP 444 — LA LIGNE DE L'ENQUÊTE EST PARTIE, ET LA QUÊTE DE L'ÉTOILE
@@ -8733,6 +8734,7 @@ Object.assign(TOWN_BITMAPS, townShopBitmaps());
    `cadre` : [x du bord ouest, hauteur du bord nord] en cases du modèle (l'origine au coin sud-ouest du mur ; un point haut de z se lit à
    y + z). `pied` : ce qui dépasse sous la ligne du pied, en cases. L'image se pose donc à x0 = lieu + cadre[0], bas = sud + pied. */
 export const TOWN_POOL_VERRIERE = [13.5, 25.9, 4.9, 11.2];             // les pans de verre du toit : la neige y fond (x0, x1, bas, haut)
+export const TOWN_POOL_BAIES = [13.45, 26.05, 1.16, 4.06];              // 2026-12-24 — les baies vitrées de la halle : derrière, c'est DEDANS (étapes 4 à 6)
 const poolBitmap = (pool, x0, haut, w, h, calques) => ({
   grid: "screen", day: `/town/piscine-${pool}-day`, glow: calques.includes("n") ? `/town/piscine-${pool}-glow` : null,
   snowL: calques.includes("b") ? `/town/piscine-${pool}-snowl` : null, snowH: calques.includes("b") ? `/town/piscine-${pool}-snowh` : null,
@@ -8740,6 +8742,10 @@ const poolBitmap = (pool, x0, haut, w, h, calques) => ({
   disp: w * TILE, dispH: h * TILE, grow: 1, smooth: false, pool, cadre: [x0, haut], pied: h - haut, build: "tools/build-piscine-sprites.mjs",
 });
 for (let e = 1; e <= 6; e++) TOWN_BITMAPS["piscine" + e] = poolBitmap(e, -1.5, 14.5, 31, 17, e >= 5 ? "bn" : "b");
+/* 2026-12-24 — LES COULEURS CHOISIES CHEZ LE MAIRE (`piscineProjet.js`, COULEURS) : dès que la façade se pose (étape 4), le jour et la nuit ont leurs
+   images ; la neige et la pluie sont celles d'origine (mêmes murs, même toit), une palette ne pèse que sa peinture. */
+export const poolBitmapKey = (e, pal) => "piscine" + e + (pal && e >= 4 ? "-" + pal : "");
+for (const pal of ["corail", "minuit"]) for (let e = 4; e <= 6; e++) TOWN_BITMAPS[poolBitmapKey(e, pal)] = { ...TOWN_BITMAPS["piscine" + e], day: `/town/piscine-${e}-${pal}-day`, glow: e >= 5 ? `/town/piscine-${e}-${pal}-glow` : null, palette: pal };
 Object.assign(TOWN_BITMAPS, {
   piscinePlein: poolBitmap("pal-plein", -0.1, 2.15, 2.2, 2.3, "b"), piscineHublot: poolBitmap("pal-hublot", -0.1, 2.15, 2.2, 2.3, "b"),
   piscineCote: poolBitmap("pal-cote", -0.25, 4.1, 0.65, 4.25, "b"), piscinePortail: poolBitmap("pal-portail", -0.2, 2.35, 4.4, 2.5, ""),

@@ -1,6 +1,6 @@
 /* =============================================================================
-   verify-piscine.mjs — LE CHANTIER DE LA PISCINE, SON CALENDRIER, SA PLACE DANS LA VILLE (`piscine.js`, 2026-12-22)
-   Le calendrier (cinq étapes puis l'ouverture, le compte des jours à l'heure de Paris), l'équipe (jamais dans le vide, jamais deux fois au
+   verify-piscine.mjs — LE CHANTIER DE LA PISCINE, SA PLACE DANS LA VILLE (`piscine.js`, 2026-12-22 ; le dossier signé, 2026-12-24)
+   Le compte des jours à l'heure de Paris, la prairie d'avant (les règles du dossier : `verify-piscine-projet`), l'équipe (jamais dans le vide, jamais deux fois au
    même poste, chez elle le soir), les engins, la palissade, et la ville : rien d'autre ne pousse sur le terrain, la porte s'atteint.
    Usage : node tools/verify-piscine.mjs
    ========================================================================== */
@@ -12,15 +12,10 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 installFakeDOM();
 const { piscine: PI, fermeConstants: C, fermeEngine: E, chantier: CH } = await loadFerme(ROOT, ["piscine", "fermeConstants", "fermeEngine", "chantier"]);
 let fail = 0, nOk = 0; const ok = (c, l, d) => { console.log((c ? "  OK   " : "  FAIL ") + l + (d ? "  —  " + d : "")); c ? nOk++ : fail++; };
-const J = PI.JOUR, A = PI.CALENDRIER.annonce, O = PI.CALENDRIER.ouverture;
 
-console.log("\n=== le calendrier ===\n");
-ok(PI.etapeA(A - 1e9) === 1 && PI.etapeA(A) === 1, "l'annonce ouvre la fouille"); ok(PI.ETAPES.every((d, k) => PI.etapeA(A + d * J + 1) === k + 1 && (k === 0 || PI.etapeA(A + d * J - 1) === k)), "chaque étape commence son jour");
-ok(PI.etapeA(O - 1) === 5 && PI.etapeA(O) === PI.OUVERTE && PI.etapeA(O + 400 * J) === PI.OUVERTE, "l'ouverture, pas une milliseconde avant, et pour toujours");
-{ let m = 0, sens = true; for (let t = A; t < O + J; t += 3600e3) { const e = PI.etapeA(t); if (e < m) sens = false; m = e; } ok(sens, "le chantier n'a jamais reculé"); }
-{ const r = PI.resteA(O - (2 * 1440 + 3 * 60 + 4) * 60000); ok(r.j === 2 && r.h === 3 && r.m === 4 && PI.resteA(O + 5).ms === 0, "ce qui reste : jours, heures, minutes"); }
-ok(PI.dodosA(O) === 0 && PI.dodosA(Date.UTC(2026, 11, 31, 22, 59)) === 1 && PI.dodosA(Date.UTC(2026, 11, 31, 23, 1)) === 0 && PI.dodosA(A) === 10, "le compte des dodos change à minuit, heure de Paris", PI.dodosA(A) + " le jour de l'annonce");
-ok(PI.avance(A) === 0 && PI.avance(O) === 1 && PI.avance(O + J) === 1 && PI.inauguration(O) && !PI.inauguration(O + 10 * J) && !PI.inauguration(O - 1), "la barre et les fanions");
+console.log("\n=== le compte des jours ===\n");
+{ const O = Date.UTC(2027, 0, 1, 9), r = PI.resteA((2 * 1440 + 3 * 60 + 4) * 60000); ok(r.j === 2 && r.h === 3 && r.m === 4 && PI.resteA(-5).ms === 0, "ce qui reste : jours, heures, minutes");
+  ok(PI.dodosA(O, O) === 0 && PI.dodosA(O, Date.UTC(2026, 11, 31, 22, 59)) === 1 && PI.dodosA(O, Date.UTC(2026, 11, 31, 23, 1)) === 0 && PI.dodosA(O, O + 9e9) === 0, "le compte des dodos change à minuit, heure de Paris"); }
 
 console.log("\n=== l'équipe et les engins ===\n");
 for (let e = 1; e < PI.OUVERTE; e++) {
@@ -38,5 +33,18 @@ ok(PI.PALISSADE.filter((p) => p.t === "portail").length === 1 && PI.PALISSADE.fi
 ok(PI.PALISSADE.filter((p) => p.t === "hublot").every((p) => PI.hublotPres(p.x + 1, p.y + 1.2) === p) && !PI.hublotPres(100, 100) && PI.panneauPres(PI.PANNEAU.x + 3, PI.PANNEAU.y + 1), "on regarde par le hublot devant soi, on lit le panneau de près");
 { const w = E.townSeasonWorld ? E.generateTownWorld() : null, libre = (x, y) => E.canStandTown ? E.canStandTown(w, x, y) : true; ok(!!w && w.w > PI.SITE.x + PI.SITE.w && w.h > PI.SITE.y + PI.SITE.h, "le terrain tient dans la ville");
   const S = PI.SITE; let arbres = 0; for (const t of w.trees || []) if (t.x >= S.x && t.x < S.x + S.w && t.y >= S.y && t.y < S.y + S.h) arbres++; ok(arbres === 0, "aucun arbre dans le chantier", String(arbres)); void libre; void C; }
+{ // 2026-12-24 — pendant les travaux : on ne passe ni à travers le grand panneau ni derrière, on le lit de face, et chaque hublot s'atteint à pied
+  const w0 = E.generateTownWorld(), T = E.townSeasonWorld(w0, null, true), pas = 0.25, S = PI.SITE, q = PI.PANNEAU, libre = (x, y) => C.bodyPoints(x - C.BODY_CX, y - C.BODY_FY).every(([a, b]) => E.townWalkableTile(T, Math.floor(a), Math.floor(b)));
+  const vu = new Set(), file = [[Math.round((q.x + 3) / pas), Math.round((q.y + 1.6) / pas)]]; let derriere = 0, lu = false; const hub = new Set();
+  while (file.length && vu.size < 60000) { const [i, j] = file.pop(), k = j * 4000 + i, x = i * pas, y = j * pas; if (vu.has(k) || x < S.x - 3 || x > S.x + S.w + 3 || y < S.y - 3 || y > S.y + S.h + 5 || !libre(x, y)) continue; vu.add(k); if (x > q.x + 0.5 && x < q.x + q.w - 0.5 && y < q.y && y > S.y + S.h) derriere++; if (PI.panneauPres(x, y)) lu = true; const h = PI.hublotPres(x, y); if (h) hub.add(h); file.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+  ok(!derriere && lu && hub.size === PI.PALISSADE.filter((p) => p.t === "hublot").length, "le grand panneau : on le lit de face, jamais caché derrière ; tous les hublots s'atteignent", `${derriere} position derrière, ${hub.size} hublots`); }
+{ // tant que rien n'est signé : une prairie où l'on marche, et l'écriteau qu'on atteint
+  const w0 = E.generateTownWorld(), P = E.townSeasonWorld(w0, null, "pre"), S = PI.SITE, dans = (p) => PI.dansSite(p.x + 0.5, p.y + 0.5), n = (w) => { let k = 0; for (let y = S.y; y < S.y + S.h; y++) for (let x = S.x; x < S.x + S.w; x++) if (w.solid[y * w.w + x]) k++; return k; };
+  ok(P !== w0 && P.prairie && n(P) < S.w * S.h * 0.12, "la prairie : presque tout s'y traverse", `${n(P)} cases pleines sur ${S.w * S.h}`);
+  const T = (P.props || []).filter(dans), dessinees = new Set(["clump", "lavender", "goldBush"]); ok(T.length > 6 && T.every((p) => dessinees.has(p.kind)), "des touffes qui ont une image (`grassTuft` se peignait en bloc sombre)", `${T.length} touffes`);
+  const pas = 0.5, libre = (x, y) => C.bodyPoints(x - C.BODY_CX, y - C.BODY_FY).every(([a, b]) => E.townWalkableTile(P, Math.floor(a), Math.floor(b))), vu = new Set(), file = [[Math.round((S.x + S.w / 2) / pas), Math.round((S.y + S.h + 3) / pas)]]; let ecr = false, coeur = false; while (file.length && vu.size < 40000) { const [i, j] = file.pop(), k = j * 4000 + i; if (vu.has(k)) continue; const x = i * pas, y = j * pas; if (!libre(x, y) || Math.abs(x - 205) > 26 || Math.abs(y - 28) > 16) continue; vu.add(k); if (PI.ecriteauPres(x, y)) ecr = true; if (Math.hypot(x - (S.x + S.w / 2), y - (S.y + S.h / 2)) < 1) coeur = true; file.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+  ok(ecr && coeur, "de la rue, on atteint l'écriteau et le milieu de la prairie"); }
+for (const pal of ["corail", "minuit"]) for (const e of ["4", "5", "6"]) for (const t of e === "4" ? ["day"] : ["day", "glow"]) for (let z = 1; z <= 5; z++) if (!fs.existsSync(path.join(ROOT, `public/town/piscine-${e}-${pal}-${t}-z${z}.png`))) ok(false, `image piscine-${e}-${pal}-${t}-z${z}`);
+{ const D = path.join(ROOT, "public/town/bains"), noms = fs.readdirSync(D).filter((f) => f.endsWith(".png")), manque = ["corail", "minuit"].flatMap((p) => noms.filter((f) => !fs.existsSync(path.join(D, p, f))).map((f) => p + "/" + f)); ok(!manque.length && noms.length > 300, "l'intérieur a les mêmes images dans les trois couleurs", manque.length ? manque.slice(0, 3).join(", ") : `${noms.length} par couleur`); }
 for (const nom of ["1", "2", "3", "4", "5", "6"]) for (const t of ["day", "wet", "snowl", "snowh"]) for (let z = 1; z <= 5; z++) if (!fs.existsSync(path.join(ROOT, `public/town/piscine-${nom}-${t}-z${z}.png`))) ok(false, `image piscine-${nom}-${t}-z${z}`); ok(true, "les images de chaque étape, par temps et par cran");
 console.log(`\n${fail ? fail + " CONTRÔLE(S) EN ÉCHEC" : "TOUT EST VERT"} — ${nOk} contrôles\n`); process.exit(fail ? 1 : 0);

@@ -39,6 +39,21 @@ HAUT = 12.2                          # le point le plus haut (la grue exceptée)
 random.seed(1930)
 MATS, ID = {}, {}
 
+# ─── LES COULEURS (2026-12-24) ───────────────────────────────────────────────
+# Les joueurs choisissent les couleurs de leur piscine chez le maire (`piscineProjet.js`, `COULEURS`). Même modèle, mêmes ombres : seules changent les
+# matières nommées ici, dehors comme dedans (`bains.py` les reprend). « paquebot » : les couleurs écrites plus bas. Un nom suivi de « ! » : sa lueur de nuit.
+PALETTES = {
+    # Miami, 1935 : murs rose dragée, menthe et corail, le toboggan en flamant
+    "corail": {"creme": "#f2c4b0", "creme2": "#fbdccb", "bandeau": "#5fb79c", "mosaique": "#3d9c86", "mosaique_or": "#f3b45a", "mosaique_nuit": "#b8475a", "cadre": "#2f6e62", "cadre_clair": "#fff3e6", "rouge": "#d8435c", "lettre": "#d8335a",
+               "lettre!": "#ff5a86", "neon!": "#ff5a8c", "tube": "#ee7f92", "tube!": "#ff8fa6", "tube_j": "#c95a72", "or": "#eab05a", "marche": "#ead0bf", "toit": "#c9a899", "toile_r": "#e2566a", "toile_v": "#4fae93", "sapin": "#d39a68",
+               "dalle": "#ecd2bd", "dalle_t": "#d8a98d", "dalle_h": "#f5e2d3", "margelle": "#fff2e6", "flot_v": "#4fae93", "flot_r": "#e2566a", "tableau": "#7a2f42", "tableau!": "#7a2f42"},
+    # le paquebot de nuit : murs blancs, bleu marine et laiton
+    "minuit": {"creme": "#dfe6ee", "creme2": "#f1f5f9", "bandeau": "#27467f", "mosaique": "#264d92", "mosaique_or": "#e3b04a", "mosaique_nuit": "#15264f", "cadre": "#182a54", "cadre_clair": "#f7f9fc", "rouge": "#e0a02c", "lettre": "#e6aa32",
+               "lettre!": "#ffc25a", "neon!": "#5aa0ff", "neon_t!": "#7ab8ff", "tube": "#c9362f", "tube!": "#ff6a4a", "tube_j": "#962420", "or": "#dba63e", "marche": "#cfd6de", "toit": "#a7aeb8", "toile_r": "#27467f", "toile_v": "#dba63e", "sapin": "#b98a5a",
+               "dalle": "#d3dae0", "dalle_t": "#b9c0c6", "dalle_h": "#e6ebef", "margelle": "#fbfcfd", "flot_v": "#27467f", "flot_r": "#dba63e", "ligne": "#142c5c", "tableau": "#132345", "tableau!": "#132345"},
+}
+PAL = PALETTES.get(os.environ.get("PISCINE_COULEUR", ""), {})
+
 
 # ─── la scène ───────────────────────────────────────────────────────────────
 def scene():
@@ -104,6 +119,7 @@ def mat(nom, coul, rug=0.8, metal=0.0, sale=0.0, motif=None, nuit=None, verre=No
     `nuit` : (couleur, force) émise SEULEMENT dans la passe de nuit ; `verre` : part de transparence."""
     if nom in MATS:
         return MATS[nom]
+    coul = PAL.get(nom, coul); nuit = (PAL.get(nom + "!", nuit[0]), nuit[1]) if nuit else None
     m = bpy.data.materials.new(nom); m.use_nodes = True
     ID[nom] = m.pass_index = len(ID) + 1
     nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear()

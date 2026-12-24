@@ -604,3 +604,20 @@ dépôt.
   rejoue chez soi le vol de l'autre à partir de quelques messages ; « il est sous l'eau » arrivait quand le vol rejoué avait encore dix centimètres à
   tomber. Le vol restait en suspens, et la gerbe partait au début du plongeon SUIVANT. La parade : tout message qui change de geste termine celui qui
   se rejoue, avec son effet (`bainsJeu.corps`). *Un état local déduit d'un message n'a pas de fin à lui : on la lui donne.*
+
+- ⚠️ **UNE IMAGE CONSTANTE DE MODULE QU'ON PEINT SUR PLACE OU QU'ON VIDE APRÈS USAGE NE SERT QU'UNE FOIS** (2026-12-24, la poule du train). Toutes les
+  images du convoi sortaient d'une fonction, sauf une, écrite en `const`. À la descente, la scène vide ses canevas (WebKit les compte) ; au deuxième
+  aller, la poule revenait en 0 × 0, `drawImage` levait, et la locomotive, dessinée après elle, disparaissait. L'éclairage peint sur place l'assombrissait
+  en plus à chaque trajet. Un premier voyage ne montrait rien. La parade : une fonction qui la refait, et un banc qui cuit DEUX fois et compare
+  (`verify-train`). *Ce qui se rend après usage ne doit appartenir à personne d'autre ; et une scène qu'on quitte se teste au deuxième passage.*
+
+- ⚠️ **UN GÉNÉRATEUR ÉCRIT `(g * 1103515245 + 12345) & 0x7fffffff` BOUCLE AU BOUT DE QUELQUES MILLIERS DE TIRAGES : LE PRODUIT PASSE PAR `Math.imul`**
+  (2026-12-24, le bruit des sons). Le produit dépasse 2^53 : un flottant en perd les bits du bas, ceux que le masque garde. La suite retombait sur elle-même
+  après 10 466 échantillons, soit un souffle qui se répète toutes les 0,22 s, donc un bourdon à la place d'un bruit. Rien ne lève, et la forme
+  d'onde a l'air d'un bruit. La parade : `Math.imul(g, 1103515245) + 12345`, et chercher la période en rejouant la suite. *Un hasard se vérifie sur sa
+  longueur, pas sur son allure.*
+
+- ⚠️ **UNE LUEUR AJOUTÉE APRÈS LA NUIT SE PEINT PAR-DESSUS QUI SE TIENT DEVANT** (2026-12-24, l'affiche de la piscine). `lightScreenGlow` s'ajoute à l'image
+  finie : une fenêtre y gagne son éclat, mais une lueur qui porte un DESSIN (une affiche) le repeint sur la tête du joueur. La parade : ce qui est éclairé
+  par un projecteur passe par `lightGlow`, dans le tampon qui multiplie la scène ; l'affiche et le lecteur reçoivent la même lumière. *Ce qui émet
+  s'ajoute, ce qui est éclairé se multiplie.*

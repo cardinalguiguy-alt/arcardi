@@ -1,5 +1,51 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-24 — LA PISCINE SE DÉCIDE CHEZ LE MAIRE ; SON AUDIT
+
+Guillaume : « ouvre la piscine sur commande spécifique et unanime des habitants, pas de passage à la mairie = pas de chantier », « discussion avec le
+maire qui permet de décider ce qu'on veut faire de la piscine », puis « lance l'audit ». Plus aucune date fixe : le terrain du nord-est est une prairie
+où l'on marche, avec un écriteau, jusqu'à la dernière signature.
+
+- **Le dossier** (`piscineProjet.js`, pur) : formule (rapide 2 jours, sans thermes, plongeoirs ni toboggan ; normale 5 ; grand chantier 10, avec
+  l'équipement de la vocation), vocation (sport, famille, thermes), couleurs (paquebot, corail, minuit), nom, horaires, entrée. Tout se révise par une
+  rénovation signée de même ; passer d'une formule à l'autre ne coûte que la différence. La mairie paie.
+- **L'unanimité** : chaque joueur EN LIGNE signe à la mairie ; seul, une signature suffit. Changer le projet fait tomber les signatures des autres ; un ami
+  parti ne bloque plus au bout de 60 s. Tout se déduit de dates absolues (`etat`) : aucun message pendant les travaux.
+- **L'entretien** (`MairePiscine.js`) se joue dans le bureau en 3D, devant une maquette qui change à chaque choix (`maquettePiscine.js`).
+- **Une couleur ne pèse que sa peinture** : jour et nuit par palette, neige et pluie communes. `public/town` passe de 100 à 122 Mo.
+- **Ce que l'audit a trouvé et réparé** :
+  - on restait sans rien à signer si l'ami changeait le projet pendant qu'on était assis devant le maire ;
+  - en course, deux joueurs partaient du même couloir (`bains.couloirs`), et 22 h coupait une course en cours ;
+  - la neige tombait DANS la halle, sur les palmiers derrière les vitres (`TOWN_POOL_BAIES`), et dessinait un cadre au pied du toboggan ;
+  - on passait à travers le grand panneau ; la nuit, sa lueur repeignait l'affiche sur la tête du lecteur (elle l'éclaire, maintenant) ;
+  - le chronomètre passait sous les boutons d'un téléphone ; le maître-nageur sifflait à chaque pas ;
+  - le bruit de fond des sons se répétait toutes les 0,22 s (piège au §4 du noyau), et un son continu survivait à la sortie.
+- **Mesuré** (1512 × 860, M4, mode développement) : le chantier passe de 8-11 ms à 4,2-4,8 ms par image (`drawPoseHD` relisait les pixels de chaque
+  ouvrier) ; dedans, 0,7 à 1,3 ms. À deux en course : 12 à 13 envois en cinq secondes par joueur.
+- **Vu en jeu** : seul et à deux, signature, retrait, rénovation, fermeture de 22 h, tour des thermes, course dans deux couloirs ; pluie, neige, nuit ;
+  téléphone et tablette simulés. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils. **Jamais écouté** : les niveaux des sons sont mesurés.
+
+## 2026-12-24 — LE VOYAGE EN TRAIN
+
+Guillaume : « commence par le train », puis « on veut une belle animation ». Entre la ferme et la ville, le fondu au noir devient douze secondes de
+voyage : on est assis dans la voiture, côte à côte si on part ensemble, et le pays passe (ferme, prairie, viaduc, bois, coteaux, ville). E, Espace,
+Entrée ou le bouton au doigt passent le trajet. Interrupteur : `AJOUTS.trainRide` (éteint : le fondu d'avant).
+
+- **Six modules, aucun ne lit `FermeGame.js`** : `train.js` (la marche, les lieux, le paquet ; pur), `trainPays.js` (le pays), `trainArt.js` (le train et la
+  scène), `trainJeu.js` (monter, voyager, descendre), `sonTrain.js`. La boucle prête à `creerTrain(h)` ce qu'il lui faut, comme aux bains.
+- **Tout est peint, puis posé.** Le pays est cuit d'avance pixel par pixel, à la saison, à l'heure et au temps du jeu, par tranches de 3,5 ms quand on est
+  près du quai (11 ms sous le fondu) ; en route, la scène ne fait que des `drawImage`. Loin du quai, la mémoire est rendue.
+- **Les roues suivent la distance**, pas l'horloge : `marche(t)` rend distance, vitesse et élan, et tout s'en déduit (bielles, fumée, cahots, sons).
+- **La caméra monte sur le viaduc** (`leve`) : au ras des rails, le fleuve restait caché derrière le ballast.
+- **La gare est celle du jeu** (`stationSprite`) aux deux bouts. Un premier jet en inventait deux : on ne se reconnaissait pas en descendant.
+- **À plusieurs** : zone `train`, un champ `tr` = [sens, âge en ms] dans la position, daté à la réception. Un ami monte dans le train déjà parti s'il a
+  moins de 4,2 s. Deux à trois messages par voyage. Un changement d'hôte en route reprend le voyage à la même seconde (`h.avant`).
+- **Trouvé en route** : la boucle sort à chaque zone, donc la descente placée plus bas n'était jamais lue côté ville ; et la poule du wagon, constante de
+  module, revenait vide au deuxième aller (piège au §4 du noyau, contrôlé par `verify-train`).
+- **Mesuré** (1512 × 860, M4, mode développement) : 0,8 ms de dessin par image en médiane, 1,1 ms au 95e centile ; prêt en 0,3 à 0,9 s près du quai. La seule image longue
+  (172 ms) est la première peinture de la ville, sous le noir, comme avant.
+- **Vu en jeu** : automne, hiver sous la neige, soir, nuit de pluie ; aller, retour, second aller ; à deux ; téléphone et tablette tenus droits.
+
 ## 2026-12-22 — LA PISCINE MUNICIPALE ; JOUER LOIN LES UNS DES AUTRES ; LES RÉPARATIONS DE L'AUDIT
 
 Guillaume : « prends ton temps, choque-moi avec la qualité de tes améliorations. Tu peux être inventif pour la piscine. Annonce la construction ».

@@ -8010,7 +8010,8 @@ export function generateTownWorld() {
   /* 2026-12-22 — LA PISCINE MUNICIPALE (`piscine.js`), EN PASSE FINALE ET SANS UN TIRAGE, comme le boulodrome. Le monde porte ici le bâtiment
      FINI : son emprise, les poteaux du toboggan, le parvis dallé (le dallage de la ville : la neige, la pluie et les feuilles savent quoi en
      faire). Le chantier, lui, est un monde DÉRIVÉ (`townSeasonWorld`, `site`) : tout l'enclos y est solide, rien d'autre ne change.
-     Les arbres de la prairie et les buissons du semis cèdent la place ; tout le reste (rue, eau, décor posé) annule tout. */
+     Les arbres de la prairie et les buissons du semis cèdent la place ; tout le reste (rue, eau, décor posé) annule tout.
+     2026-12-24 — et ils REVIENNENT : tant que personne n'a commandé la piscine, le jeu joue la prairie d'avant (`avant`, `townSeasonWorld`). */
   let pool = null;
   {
     const S = PI.SITE, V = PI.PARVIS, L = PI.LIEU, U = PI.TUBE;
@@ -8019,11 +8020,13 @@ export function generateTownWorld() {
     let ok = !autres;
     for (let y = S.y; ok && y < S.y + S.h; y++) for (let x = S.x; x < S.x + S.w; x++) { const i = id(x, y); if (!inMap(x, y) || ground[i] !== C.G_GRASS || elev[i] !== 0 || hedge[i]) { ok = false; break; } }
     if (ok) {
-      for (let k = props.length - 1; k >= 0; k--) { const p = props[k]; if (p.gard && zone(p.x, p.y)) { solid[id(p.x, p.y)] = 0; props.splice(k, 1); } }
+      const avant = { cases: [], props: [] }, garde = (x, y) => { const i = id(x, y); avant.cases.push([i, ground[i], objects[i], objHp.get(i), solid[i]]); };
+      for (let y = S.y; y < V.y + V.h; y++) for (let x = S.x; x < S.x + S.w; x++) if (zone(x, y) || dans(L, x, y) || dans(U, x, y)) garde(x, y);
+      for (let k = props.length - 1; k >= 0; k--) { const p = props[k]; if (p.gard && zone(p.x, p.y)) { avant.props.push(p); solid[id(p.x, p.y)] = 0; props.splice(k, 1); } }
       for (let y = S.y; y < V.y + V.h; y++) for (let x = S.x; x < S.x + S.w; x++) if (zone(x, y) && objects[id(x, y)] !== C.O_NONE) { const i = id(x, y); objects[i] = C.O_NONE; objHp.delete(i); solid[i] = 0; }
       for (let y = V.y; y < V.y + V.h; y++) for (let x = V.x; x < V.x + V.w; x++) if (ground[id(x, y)] === C.G_GRASS) ground[id(x, y)] = C.G_PATH_STONE;
       for (const R of [L, U]) for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) solid[id(x, y)] = 1;
-      pool = { site: S, parvis: V, solides: [L, U] };
+      pool = { site: S, parvis: V, solides: [L, U], avant };
     }
   }
 
@@ -8961,7 +8964,9 @@ export function townSeasonWorld(tw, kind, site = false) {
   const winter = saison === "winter";
   /* 2026-12-22 — `site` : le chantier de la piscine (`piscine.js`, jusqu'à l'ouverture). Un monde À PART par saison, parce que l'identité du
      monde est la clé de tous les caches : le jour de l'ouverture, on change de monde, on n'en retouche jamais un. */
-  const travaux = !!(site && tw.pool), key = saison + (travaux ? "+site" : "");
+  /* 2026-12-24 — `site` vaut "pre" tant que personne n'a commandé la piscine : la PRAIRIE D'AVANT, ses arbres et ses buissons (`pool.avant`), et
+     `pool: null` — pour tout le jeu, il n'y a pas de piscine. Un troisième monde par saison, pour la même raison. */
+  const travaux = !!(site && site !== "pre" && tw.pool), pre = !!(site === "pre" && tw.pool && tw.pool.avant), key = saison + (travaux ? "+site" : pre ? "+pre" : "");
   let pair = SEASON_WORLDS.get(tw);
   if (!pair) { pair = { market: null, winter: null, park: null, chantier: null }; SEASON_WORLDS.set(tw, pair); }
   if (pair[key]) return pair[key];
@@ -9119,8 +9124,22 @@ export function townSeasonWorld(tw, kind, site = false) {
       props.push({ x: SH.x + (SH.w >> 1), y: SH.y + SH.h - 1, kind: "parkShed", ox: -C.TILE / 2 });
     } else skipped.push(`cabane@${SH.x},${SH.y}`);
   }
-  if (travaux) { const S = tw.pool.site; for (let y = S.y; y < S.y + S.h; y++) for (let x = S.x; x < S.x + S.w; x++) solid[y * W + x] = 1; }
+  if (travaux) { const S = tw.pool.site; for (let y = S.y; y < S.y + S.h; y++) for (let x = S.x; x < S.x + S.w; x++) solid[y * W + x] = 1;
+    // 2026-12-24 — le pied du grand panneau : on passait à travers ses poteaux, et on disparaissait entre lui et la palissade
+    const q = PI.PANNEAU; for (let x = q.x; x < q.x + q.w; x++) solid[(Math.floor(q.y) - 1) * W + x] = 1; }
   const layer = { travaux, solid, props, duck, base: tw, marketRect: C.TOWN_WINTER_MARKET, layerSkipped: skipped };
+  if (pre) {
+    const ground = tw.ground.slice(), objects = tw.objects.slice(), objHp = new Map(tw.objHp);
+    for (const [i, g, o, hp, s] of tw.pool.avant.cases) { ground[i] = g; objects[i] = o; if (hp != null) objHp.set(i, hp); solid[i] = s; }
+    const soft = tw.soft.slice(); for (const p of tw.pool.avant.props) { props.push(p); if (C.TOWN_SOFT_PROPS.has(p.kind)) soft[p.y * W + p.x] = 1; }
+    /* Une grande prairie vide se lit comme un oubli : des touffes de fleurs, semées sans tirage, qu'on traverse. Rien sur l'écriteau ni devant. */
+    const S = tw.pool.site; for (let y = S.y + 1; y < S.y + S.h; y++) for (let x = S.x + 1; x < S.x + S.w - 1; x++) {
+      const i = y * W + x; let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y + 0x165667b1, 0x85ebca77); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) ^ (h >>> 12);
+      if ((h >>> 0) % 13 || solid[i] || objects[i] !== C.O_NONE || ground[i] !== C.G_GRASS || PI.ecriteauPres(x + 0.5, y + 0.5)) continue;
+      props.push({ x, y, kind: ["clump", "clump", "lavender", "clump", "goldBush", "clump"][(h >>> 8) % 6], gard: 1 }); solid[i] = 1; soft[i] = 1;
+    }
+    Object.assign(layer, { ground, objects, objHp, soft, pool: null, prairie: tw.pool.site });
+  }
   if (winter) Object.assign(layer, { rink, rinkGate, rinkBand, rinkGarlands, winter: true });
   if (parkCell && !chantier) Object.assign(layer, { parkCell, skatepark: true });
   if (chantier) {

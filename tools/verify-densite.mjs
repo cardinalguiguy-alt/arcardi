@@ -152,6 +152,8 @@ title("1. tout bitmap passe par la table");
     /* 2026-12-22 — L'AFFICHE DE LA PISCINE : le bâtiment réduit à une fraction quelconque sur un papier imprimé (un panneau, une fenêtre) ;
        au plus proche, ses fenêtres d'un pixel disparaissaient une sur deux. L'affiche finie, elle, se pose au pixel près. */
     ["piscineArt.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(im, x + w * 0.045'],
+    // 2026-12-24 — la même façade, trois fois, sur des photographies épinglées de travers (l'écriteau de la prairie, en grand)
+    ["piscineArt.js", 'g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(im, -bw / 2'],
     /* 2026-12-22 — LA LUEUR DES BASSINS LA NUIT : une tache floue de 4 px par case, étirée sur toute la salle. Une lumière, pas un sprite. */
     ["bainsArt.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(LUEUR, 0, 0, B.W * T, B.H * T);'],
   ];

@@ -177,19 +177,22 @@ Reste vrai : un M4 est bien plus rapide qu'un iPad ordinaire (A14 ≈ 0,55 × en
 
 ---
 
-## 5. La piscine municipale — un centre aquatique permanent (CONSTRUIT le 2026-12-22, ouvre le 1er janvier 2027 à 10 h)
+## 5. La piscine municipale — un centre aquatique permanent (CONSTRUIT le 2026-12-22 ; depuis le 2026-12-24, elle se décide et se signe chez le maire)
 
 > Demandé le 2026-10-06, inspiré des **Antilles de Jonzac** ; « tu peux être inventif, annonce la construction » le 2026-12-22. Le récit, les
-> mesures et les pièges : README ferme (journal 2026-12-22). Règles : `components/ferme/piscine.js` (chantier), `components/ferme/bains.js` (dedans).
+> mesures et les pièges : README ferme (journaux 2026-12-22 et 24). Règles : `components/ferme/piscineProjet.js` (le dossier, qui signe),
+> `components/ferme/piscine.js` (chantier), `components/ferme/bains.js` (dedans).
 
 - **Fait, dehors** : un paquebot de céramique des années 30, rendu par Blender (gratuit, aucun générateur d'images) ; cinq étapes de chantier en
-  dix jours réels, l'équipe de la place, une pelleteuse, une grue, une palissade à hublots, l'affiche, la gazette, le plan ; pluie, neige, nuit.
+  2, 5 ou 10 jours réels selon la formule signée, l'équipe de la place, une pelleteuse, une grue, une palissade à hublots, l'affiche, la gazette, le plan ; pluie, neige, nuit.
 - **Fait, dedans** (zone `bains`, un seul grand plan de 50 × 35 cases) : grand bassin (100 m au rythme, à plusieurs), trois plongeoirs et trois
   juges, toboggan vu de l'intérieur, lagon, sauna, hammam, bain froid, bain bouillonnant, transats, six maillots, habitués, maître-nageur, caisse,
   tableau des records partagé (`shared.bains`, aucun SQL).
-- **Décidé seul, à juger en jouant** : entrée libre ; un maillot prêté à qui entre dans l'eau habillé ; les thermes ne donnent RIEN (un bonus
-  d'énergie changerait une règle : à lui de le dire) ; la porte est ouverte jour et nuit, les habitués rentrent à 22 h.
-- **Pas fait** : la fumée de la cheminée ; les silhouettes qui passent dans le toboggan vu de la rue.
+- **Ses décisions du 2026-12-24** : tous les joueurs en ligne signent à la mairie ; on choisit le temps des travaux, la vocation, les couleurs, le nom, les
+  horaires et l'entrée ; tout se révise ; le maire ne refuse pas, la mairie paie.
+- **Décidé seul, à juger en jouant** : un maillot prêté à qui entre dans l'eau habillé ; la vocation « thermes » du grand chantier donne 45 d'énergie
+  une fois par jour, après le tour complet ; l'entrée payante rapporte un peu d'or par jour, payé par les gens de la ville.
+- **Pas fait** : le parvis de mosaïque reste turquoise dans les trois couleurs ; la fumée de la cheminée ; les silhouettes qui passent dans le toboggan vu de la rue.
 
 ---
 
@@ -653,3 +656,20 @@ Le volet « outils de prof » (factures, « Mes comptes », StudioCards) est dan
 
 - **Décidé** : ce sera **un jeu à part**, pas une nuit de Valley Town.
 - **Pas tout de suite** : attendre qu'il en reparle. Alors : ses questions d'abord (l'ambiance, à combien, la durée d'une partie), rien de codé avant.
+
+## 18. LA CARTE BLANCHE GRAPHIQUE SUR LA FERME (annoncée par Guillaume le 2026-12-24, « dans quelques jours » — des pistes, rien de codé)
+
+> « On redessinera certains éléments de valley farm avec blender ou sans […] je voudrais […] que je sois choqué par la qualité des améliorations et des
+> ajouts. Je te laisserai alors carte blanche dans quelques jours. Mais on peut déjà réfléchir généralement. » Attendre son feu vert pour coder.
+
+- **Pourquoi la ferme** : c'est la première image d'une partie, et l'audit la place un cran sous la ville (G-01 de `docs/AUDIT-2026-12.md`).
+- **La méthode est prouvée** par la piscine : un modèle Blender, un rendu par cran de zoom, la neige, la pluie et la nuit calculées. Redresser une
+  fenêtre, c'est relancer le rendu ; un même modèle donne tous ses états (chantier, niveaux, saisons).
+- **Proposition : une scène entière d'abord, la cour** (maison, puits, étal, bac de vente, moulin, clôtures, sol), et non un objet à la fois : un seul objet
+  neuf fait paraître les autres vieux. Avant et après au même cadrage, puis le reste de la ferme.
+- **Ce qui ferait le choc** : une maison qui se transforme vraiment à chaque niveau, avec des pièces éclairées selon qui est dedans ; un moulin dont les ailes suivent
+  le vent de la météo ; une herbe et des cultures qui plient au passage ; l'aube et le soir qui rasent la cour (ombres longues, brume du matin) ;
+  un verger et des arbres à la ferme bien à elle.
+- **À ne pas refaire** : y mettre les arbres de la ville (écarté le 2026-10-05, `docs/A-JUGER.md`). **À ne pas toucher** : le plan, la place des cultures, les
+  règles et les sauvegardes. Les anciens dessins restent derrière un interrupteur jusqu'à son jugement.
+- **À lui demander, en une fois** : ce qu'il aime déjà et qu'on garde ; une ferme réelle ou un film qui lui ressemble ; plutôt soigné ou plutôt vécu.

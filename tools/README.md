@@ -397,6 +397,10 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
 - **`tools/verify-regards.mjs` (2026-11-22)** : on se regarde (`components/ferme/regards.js`) — face à face après un instant d'arrêt,
   jamais en marche ni occupé ni loin, le geste jamais contredit, les habitants qui suivent un joueur, le chat, ni hors de vue ni d'une
   autre carte, pas de va-et-vient. 18/18 ; `FALSIFY=manuel|presse`.
+- **`tools/verify-train.mjs` (2026-12-24)** : le voyage en train : la marche (ni recul, ni secousse), les pays dans les deux sens, monter dans le train d'un ami,
+  le paquet réseau, et deux cuissons de suite sans image partagée. Les planches : `render-train.mjs [cas] [secondes] [sens]` (été, soir, nuit, pluie, hiver…).
+- **`tools/verify-piscine-projet.mjs` (2026-12-24)** : le dossier de la piscine (`components/ferme/piscineProjet.js`) : qui doit signer, ce que chaque formule
+  ouvre et quand, les rénovations, la prairie d'avant, une vieille sauvegarde.
 - **`tools/verify-bains.mjs` (2026-12-22)** : l'intérieur de la piscine (`components/ferme/bains.js`) — tout s'atteint à pied depuis la porte (corps
   entier, au quart de case), les trois épreuves jouées par des joueurs simulés (rien, parfait, humain à 0,22 s de retard, à l'envers), les habitués
   (jamais dans un mur, jamais de saut), les thermes, le maillot, les records et leur migration. 61/61. Il a trouvé le promeneur dans la chaise.

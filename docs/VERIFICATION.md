@@ -306,6 +306,8 @@ alors que le jeu tourne (le harnais fait battre `requestAnimationFrame` par un w
 `window.__ws = (ms) => new Promise(r => { const t0 = performance.now(); const tick = () => performance.now() - t0 >= ms ? r() : requestAnimationFrame(tick); requestAnimationFrame(tick); });`
 (un worker recréé à chaque attente, ou un `setTimeout` dans un worker, ne suffit pas non plus). Les captures (`__cap`) marchent volet masqué ; `screenshot` non. Un texte fin (les noms) se juge sur `__cap`, pas sur la capture du volet (réduite, elle brouille la police). ⚠️ Le skatepark : `?skatepark=1`
 et `?monture=…` dans l'adresse ; `app/audit-duo` les transmet aux deux clients. ⚠️ Entre deux cadres (`window.A.contentWindow`), `instanceof Map` est FAUX (deux royaumes) : tester `.get`.
+⚠️ `__setHour` avance l'horloge du client de plusieurs heures : à deux, chacun oublie aussitôt l'autre (60 s sans nouvelle) jusqu'à son prochain pas. Régler l'heure, PUIS
+faire marcher les deux (2026-12-24).
 
 ⚠️⚠️ **AUTOMATISATION DU NAVIGATEUR — LA RECETTE COMPLÈTE, ET ELLE MARCHE DEPUIS LE 446.**
 `window.dispatchEvent(new KeyboardEvent("keydown", {code:"KeyE"}))` marche pour TOUTES les touches

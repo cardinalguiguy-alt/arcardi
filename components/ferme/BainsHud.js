@@ -19,9 +19,11 @@ const Maillot = ({ m, g }) => (
 );
 
 export default function BainsHud({ getVM, L, act, genre }) {
-  const [vm, setVm] = useState(null), raf = useRef(0), last = useRef(0);
+  const [vm, setVm] = useState(null), raf = useRef(0), last = useRef(0), cle = useRef(null);
   useEffect(() => {
-    const tick = (t) => { raf.current = requestAnimationFrame(tick); if (t - last.current < 50) return; last.current = t; let v = null; try { v = getVM(); } catch {} setVm(v); };
+    const tick = (t) => { raf.current = requestAnimationFrame(tick); if (t - last.current < 50) return; last.current = t; let v = null; try { v = getVM(); } catch {}
+      // 2026-12-24 — à se promener, rien ne change : on ne redessine que si la vue a bougé (elle se redessinait vingt fois par seconde)
+      const k = !v ? "" : v.act && v.act !== "assis" ? null : v.fin ? "f" + v.fin.t + (v.act || "") : [v.act, v.choix, v.maillot, v.salle, v.th && Object.values(v.th).map((q) => q.toFixed(1))].join("|"); if (k !== null && k === cle.current) return; cle.current = k; setVm(v); };
     raf.current = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf.current);
   }, [getVM]);
   /* Pendant un geste, la barre d'outils et la liste « À faire » s'effacent (`html[data-bains]`, globals.css) : la place est à l'eau. */

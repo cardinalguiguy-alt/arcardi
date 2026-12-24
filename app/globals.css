@@ -7689,6 +7689,12 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
 /* 2026-11-08 — LA FÊTE DU NAVIRE (G9-G11). La cinématique tait l'interface (le canevas, la carte du moment et le menu dev
    restent) ; la carte du vote se pose au-dessus de la bande basse du cinéma (10 % de la hauteur). */
 .ferme-root.ferme-cine > :not(.ferme-canvas):not(.fete-card):not([class*="ferme-dev"]){ opacity:0 !important; pointer-events:none !important; transition:opacity .6s ease; }
+/* 2026-12-24 — le voyage en train : la vue pour elle-même. Restent l'invite « passer », le bouton tactile qui la porte, le chat et le menu dev ;
+   un panneau laissé ouvert (l'annonce de la piscine, la checklist) reparaît à l'arrivée. */
+.ferme-root.ferme-voyage > :not(.ferme-canvas):not(.ferme-prompt):not([class*="ferme-chat"]):not([class*="ferme-touch"]):not([class*="ferme-dev"]){ opacity:0 !important; pointer-events:none !important; transition:opacity .35s ease; }
+.ferme-root.ferme-voyage .ferme-prompt{ bottom:22px; top:auto; }
+.ferme-root.ferme-voyage:has(.ferme-touch-btns) .ferme-prompt{ display:none; }   /* au doigt, le bouton doré le dit déjà */
+.ferme-root.ferme-voyage .ferme-touch-pad, .ferme-root.ferme-voyage .ferme-touch-row{ opacity:0; pointer-events:none; transition:opacity .35s ease; }
 .fete-card{ position:absolute; left:50%; bottom:calc(10% + 14px); transform:translateX(-50%); z-index:60; box-sizing:border-box;
   width:min(560px, calc(100% - 24px)); display:grid; gap:10px; padding:12px 14px; border-radius:10px;
   background:rgba(12,16,28,.9); color:#f4efe2; border:1px solid rgba(232,196,90,.55); box-shadow:0 10px 30px rgba(0,0,0,.45);
@@ -9550,7 +9556,7 @@ body:has(.ferme-star-recap) .ferme-toasts{ top:212px; }
 .piscine-aff{position:relative;width:min(880px,calc(100vw - 24px),max(560px,calc((100dvh - 340px)*1.866)));max-height:calc(100dvh - 24px);overflow:auto;background:#fdf6e0;color:#17414c;border:6px solid #1d5a66;outline:3px solid #d9a23c;outline-offset:-11px;border-radius:10px;box-shadow:0 24px 70px rgba(6,24,32,.55);animation:piscineAff .75s cubic-bezier(.2,.9,.25,1) both;font-family:inherit;}
 @keyframes piscineAff{from{clip-path:inset(0 0 94% 0);transform:translateY(-26px)}to{clip-path:inset(0 0 0 0);transform:none}}
 .piscine-aff .ferme-close-x{position:absolute;top:14px;right:14px;z-index:2;}
-.piscine-aff-img{display:block;width:100%;height:auto;border-bottom:4px solid #1d5a66;}
+.piscine-aff-img{display:block;width:100%;height:auto;border-bottom:4px solid #1d5a66;}.piscine-aff-img.trois{object-fit:cover;max-height:max(200px,44vh);}
 .piscine-aff-bas{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;padding:18px 26px 24px;}
 .piscine-aff h2{margin:0 0 6px;font-size:24px;line-height:1.15;color:#b52a22;}
 .piscine-aff p{margin:0 0 10px;font-size:15px;line-height:1.45;}
@@ -9561,6 +9567,7 @@ body:has(.ferme-star-recap) .ferme-toasts{ top:212px; }
 .piscine-aff-compte b{display:block;font-size:28px;line-height:1;font-variant-numeric:tabular-nums;}
 .piscine-aff-compte span{font-size:12px;opacity:.9;}
 .piscine-aff-ici{margin:9px 0 10px;font-size:14px;font-weight:700;}
+.piscine-aff-ici.doux{font-weight:400;margin-top:-4px;}.piscine-aff-dossier{margin:10px 0;padding:10px 12px;border-left:4px solid #b52a22;background:#fffdf4;font-size:14px;line-height:1.4;}.piscine-aff-dossier b,.piscine-aff-dossier span{display:block;}
 .piscine-aff ol{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:14px;}
 .piscine-aff ol li{display:flex;align-items:center;gap:9px;color:#5d7379;}
 .piscine-aff ol li::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid #7c9196;box-sizing:border-box;}
@@ -9572,9 +9579,64 @@ body:has(.ferme-star-recap) .ferme-toasts{ top:212px; }
 @media (max-height:620px) and (min-width:681px){.piscine-aff{width:min(980px,calc(100vw - 24px));display:grid;grid-template-columns:1.15fr 1fr;align-items:start;}.piscine-aff-img{position:sticky;top:0;border-bottom:0;}.piscine-aff-bas{grid-template-columns:1fr;gap:12px;padding:44px 20px 18px 16px;}}
 @media (prefers-reduced-motion:reduce){.piscine-aff{animation:none;}}
 
+/* ── 2026-12-24 — LA DISCUSSION POUR LA PISCINE CHEZ LE MAIRE (`MairePiscine.js`) : le plan, à droite de la scène (en bas sur un écran étroit).
+   Le papier et les encres sont ceux de l'affiche (`.piscine-aff`) : crème, bleu canard, or, rouge. ── */
+.mp{position:absolute;right:22px;bottom:22px;max-height:calc(100% - 80px);box-sizing:border-box;width:min(410px,36vw);display:flex;flex-direction:column;color:#17414c;background-color:#fdf6e0;background-image:linear-gradient(rgba(29,90,102,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(29,90,102,.075) 1px,transparent 1px);background-size:22px 22px;border:5px solid #1d5a66;outline:2px solid #d9a23c;outline-offset:-10px;box-shadow:0 18px 50px rgba(0,0,0,.55);animation:mpVient .5s cubic-bezier(.2,.8,.25,1);font-family:"Futura","Century Gothic","Trebuchet MS",sans-serif;user-select:none;}
+@keyframes mpVient{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+.mp.bas{left:8px;right:8px;bottom:8px;width:auto;max-height:52vh;animation-name:mpMonte;}
+@keyframes mpMonte{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.mp-pas{display:flex;gap:2px;margin:0;padding:16px 16px 0;list-style:none;}
+.mp-pas li{flex:1;min-width:0;}
+.mp-pas button{all:unset;box-sizing:border-box;display:block;width:100%;padding:0 1px 7px;font-size:11px;text-align:center;color:#7c9196;border-bottom:3px solid #d6d2bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color .3s,color .3s;}
+.mp-pas .fait button{color:#1d5a66;border-color:#2f9190;cursor:pointer;}.mp-pas .en button{color:#b52a22;font-weight:700;border-color:#d8392d;}
+.mp-corps{flex:1;min-height:0;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px;}
+.mp-choix{all:unset;box-sizing:border-box;display:flex;gap:13px;align-items:center;width:100%;padding:13px 14px;cursor:pointer;background:rgba(255,253,244,.94);border:2px solid #b9cdc9;border-radius:10px;transition:transform .16s cubic-bezier(.2,1.6,.4,1),border-color .16s,background .16s,box-shadow .16s;}
+.mp-choix:hover{border-color:#2f9190;transform:translateX(-3px);}
+.mp-choix.on{border-color:#d8392d;background:#fffdf4;box-shadow:0 0 0 2px rgba(216,57,45,.20),0 6px 16px rgba(23,65,76,.16);transform:translateX(-6px);}
+.mp-ico{flex:none;font-size:30px;line-height:1;width:38px;text-align:center;transition:transform .3s cubic-bezier(.2,1.8,.4,1);}.mp-choix.on .mp-ico{transform:scale(1.18);}
+.mp-facade{flex:none;width:132px;height:auto;image-rendering:auto;transition:transform .3s cubic-bezier(.2,1.6,.4,1);}.mp-choix.on .mp-facade{transform:scale(1.05);}
+.mp-choix-txt{min-width:0;font-size:13px;line-height:1.38;color:#3d5f68;}.mp-choix-txt>span{display:block;}
+.mp-choix-txt b{display:block;font-size:16.5px;line-height:1.2;color:#17414c;margin-bottom:3px;}.mp-choix.on b{color:#b52a22;}
+.mp-choix-txt em{display:inline-block;font-style:normal;font-size:11.5px;font-weight:700;color:#1d5a66;background:#dcebe4;border-radius:99px;padding:1px 9px;margin:0 0 4px;}
+.mp-choix:focus-visible,.mp button:focus-visible{outline:3px solid #d9a23c;outline-offset:2px;}
+.mp-nom span{display:block;font-size:13px;margin-bottom:5px;}
+.mp-nom input{width:100%;box-sizing:border-box;font:600 22px "Futura","Century Gothic","Trebuchet MS",sans-serif;color:#17414c;background:#fffdf4;border:0;border-bottom:3px solid #1d5a66;padding:8px 6px;border-radius:0;user-select:text;}
+.mp-nom input:focus{outline:none;border-color:#d8392d;background:#fff;}.mp-nom input::placeholder{color:#9fb2b2;}
+.mp-noms{display:flex;flex-wrap:wrap;gap:8px;}
+.mp-puce{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 13px;border:2px solid #b9cdc9;border-radius:99px;font-size:13.5px;background:#fffdf4;}.mp-puce:hover{border-color:#2f9190;}.mp-puce.on{border-color:#d8392d;color:#b52a22;font-weight:700;}
+.mp-deux{display:flex;gap:9px;}
+.mp-gros{all:unset;box-sizing:border-box;flex:1;cursor:pointer;text-align:center;padding:13px 6px 11px;border:2px solid #b9cdc9;border-radius:10px;background:#fffdf4;font-size:13px;line-height:1.25;transition:border-color .16s,box-shadow .16s;}.mp-gros span{display:block;font-size:24px;line-height:1.2;margin-bottom:4px;}
+.mp-gros:hover{border-color:#2f9190;}.mp-gros.on{border-color:#d8392d;color:#b52a22;font-weight:700;box-shadow:0 0 0 2px rgba(216,57,45,.20);}
+.mp-aide{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:#3d5f68;}
+.mp-plan h3{margin:4px 0 8px;font-size:23px;line-height:1.1;text-align:center;color:#b52a22;overflow-wrap:anywhere;}
+.mp-plan-img{display:block;width:88%;height:auto;margin:0 auto;}
+.mp-lignes{list-style:none;margin:0;padding:0;}
+.mp-lignes li{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:baseline;padding:6px 0;border-top:1px dashed #a9c0bd;font-size:13.5px;line-height:1.3;}.mp-lignes li>span{color:#5d7379;font-size:12.5px;}.mp-lignes b{font-weight:600;overflow-wrap:anywhere;}
+.mp-lien{all:unset;cursor:pointer;font-size:12.5px;color:#1d6470;text-decoration:underline;text-underline-offset:2px;padding:4px 2px;}.mp-lien:hover{color:#b52a22;}
+.mp-devis{margin:8px 0 0;padding:8px 0 0;border-top:3px double #1d5a66;font-size:13px;line-height:1.45;}.mp-devis s{color:#7c9196;}.mp-devis b{color:#1f7a4d;}
+.mp-sig h4{margin:10px 0 2px;font-size:12.5px;font-weight:600;color:#5d7379;}.mp-sig ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;}
+.mp-sig li{border-bottom:1.5px solid #17414c;min-height:42px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;}.mp-sig small{position:absolute;right:0;bottom:-16px;font-size:11px;color:#5d7379;}.mp-sig ul{padding-bottom:18px;row-gap:20px;}
+.mp-encre{font:italic 400 29px/1 "Snell Roundhand","Segoe Script","Brush Script MT","Apple Chancery",cursive;color:#1c3f9a;white-space:nowrap;transform:rotate(-3deg);transform-origin:0 100%;padding:0 6px 3px 4px;}
+.mp-encre.ecrit{animation:mpSigne 1.05s cubic-bezier(.45,.05,.5,1) both;}
+@keyframes mpSigne{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -6% -20% 0)}}
+.mp-vide{font-size:12px;color:#9a7a6a;padding-bottom:5px;font-style:italic;}
+.mp-resume{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:3px double #1d5a66;}.mp-resume img{flex:none;width:clamp(84px,34%,138px);height:auto;}.mp-resume>div{min-width:0;}.mp-resume b{display:block;font-size:18px;line-height:1.15;color:#b52a22;margin-bottom:4px;overflow-wrap:anywhere;}.mp-resume span{display:block;font-size:12.5px;line-height:1.4;color:#3d5f68;}
+.mp-dire{display:flex;flex-direction:column;gap:8px;margin-top:auto;position:sticky;bottom:-16px;margin-bottom:-16px;padding:10px 0 16px;background:linear-gradient(rgba(253,246,224,0),#fdf6e0 12px);}
+.mp .maire-say{background:#1d5a66;border:0;color:#fff6dc;font:600 15px/1.3 "Futura","Century Gothic","Trebuchet MS",sans-serif;padding:13px 15px;border-radius:9px;}.mp .maire-say:hover{background:#2f7d85;color:#fff;}
+.mp .maire-say.doux{background:transparent;color:#1d5a66;box-shadow:inset 0 0 0 2px #b9cdc9;}.mp .maire-say.doux:hover{box-shadow:inset 0 0 0 2px #2f9190;}
+.mp-pied{display:flex;gap:10px;padding:12px 18px 18px;}
+.mp-retour,.mp-ok{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:12px 16px;border-radius:9px;font-size:15px;font-weight:600;}
+.mp-retour{color:#1d5a66;box-shadow:inset 0 0 0 2px #b9cdc9;}.mp-ok{flex:1;background:#b52a22;color:#fff6dc;transition:background .15s;}.mp-ok:hover{background:#d8392d;}.mp-ok:disabled{background:#b9b3a2;color:#f4efdf;cursor:default;}
+@media (max-width:1100px){.mp{width:min(380px,42vw);right:12px;}}
+@media (max-height:640px){.mp{max-height:calc(100% - 54px);bottom:8px;}.mp-corps{padding:14px 16px 8px;gap:8px;}.mp-choix{padding:9px 11px;}.mp-pied{padding:8px 16px 14px;}.mp-pas{padding-top:14px;}.mp-ico{font-size:24px;width:30px;}.mp-facade{width:100px;}.mp-plan-img{width:52%;}.mp .maire-say{padding:9px 13px;font-size:14px;}.mp-resume b{font-size:16px;}.mp-sig li{min-height:34px;}.mp-encre{font-size:23px;}}
+@media (max-width:1000px),(max-height:520px){.maire-cams.plan .maire-cam:not(:last-child),.maire-top.plan{display:none;}}
+@media (prefers-reduced-motion:reduce){.mp,.mp-encre.ecrit{animation:none;}.mp-choix,.mp-choix .mp-ico{transition:none;}}
+
 /* ── 2026-12-22 — les bains municipaux (`BainsHud.js`) : l'écran de la course, des plongeons, du toboggan et de la cabine ── */
 .bains-hud { position: fixed; inset: 0; pointer-events: none; z-index: 40; color: #f6ecd4; font-family: "Futura", "Century Gothic", "Trebuchet MS", sans-serif; }
 html[data-bains="geste"] .ferme-toolbar, html[data-bains="geste"] .ferme-touch-pad, html[data-bains="geste"] .ferme-touch-btns, html[data-bains="geste"] .ferme-prompt { opacity: 0; pointer-events: none; }
+/* 2026-12-24 — sur un petit écran, le chronomètre passait sous les boutons ronds et sur le panneau de la caisse : ils s'effacent le temps de l'effort */
+@media (max-width: 1000px), (max-height: 560px) { html[data-bains="geste"] .ferme-quick-fab, html[data-bains="geste"] .ferme-settings-fab, html[data-bains="geste"] .ferme-hud { opacity: 0; pointer-events: none; } }
 .bains-doigt { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 .bains-barre { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 74px); left: 50%; transform: translateX(-50%); width: min(430px, calc(100vw - 32px)); padding: 10px 18px 11px; text-align: center; background: linear-gradient(#123f48f2, #0c2c34f2); border: 2px solid #e0a63c; border-radius: 14px; box-shadow: 0 0 0 3px #0c2c34, 0 8px 22px #0007; }
 .bains-chrono { font-size: 34px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
