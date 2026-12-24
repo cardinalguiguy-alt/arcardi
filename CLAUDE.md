@@ -10,7 +10,7 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### 2026-12-24 — LA PISCINE SIGNÉE CHEZ LE MAIRE, SON AUDIT, ET LE VOYAGE EN TRAIN (réunis, À COMMITER par Guillaume)
+### 2026-12-24 — LA PISCINE SIGNÉE CHEZ LE MAIRE, SON AUDIT, ET LE VOYAGE EN TRAIN (commités, `f01a8d0`)
 
 1. **La piscine** : plus de date fixe. Prairie, puis chantier dès que tous les joueurs en ligne ont signé au bureau du maire ; formule (2, 5 ou 10 jours),
    vocation, couleurs, nom, horaires, entrée, le tout révisable. Audit fait (chantier et intérieur). Pour voir sans attendre : menu dev, « La piscine ».
@@ -18,10 +18,16 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 3. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; les sons du train et de la piscine n'ont JAMAIS été écoutés (niveaux mesurés).
    ⚠️ Tout crochet React neuf se déclare APRÈS `sharedRef`.
 
-### ⏭️ ACTION SUIVANTE — L'OUVERTURE DU SALON PLUS RAPIDE : S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`
+### ⏭️ ACTION SUIVANTE — PRIORITÉ : « LES BÂTIMENTS NE CHARGENT PLUS À VALLEY TOWN » (Guillaume, 2026-12-24, vers midi)
 
-Sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
-devant. Ensuite : le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
+Cause NON établie. Relevé le jour même : (a) les 960 images demandables existent, sur le disque et dans git ; (b) commit `f01a8d0` joué en local, partie
+neuve : 79 images, aucun échec, les maisons s'affichent ; (c) en ligne (encore l'ANCIENNE version), deux images sont restées 15 s sans réponse, puis tout a
+répondu en 0,5 s. **Suspect n° 1** : `loadBitmap` (`components/ferme/bitmapAssets.js`) ne redemande JAMAIS une image qui a échoué : une coupure de quelques
+secondes (réseau, serveur arrêté pendant qu'une page est ouverte) efface un bâtiment jusqu'au rechargement. À faire : lui demander où il l'a vu (en ligne ou
+en local, quel appareil, tous les bâtiments ou certains, est-ce que recharger suffit) ; reproduire en coupant le réseau en pleine partie ; puis réessais espacés.
+
+Ensuite, l'ouverture du salon plus rapide (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
+devant. Puis : le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
 AUTRES jeux. Le jeu d'horreur « type From » (§17) : quand IL en reparle. En attente de lui : un essai sur iPad, la séance à deux
 (https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE), jouer les services (§15, lot 3 ensuite), trancher `docs/A-JUGER.md`.
 
