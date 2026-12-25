@@ -656,3 +656,6 @@ dépôt.
   ni message. La parade : l'image passe par un canevas à une taille en puissances de deux avant d'aller à la carte graphique (`nefMonde.js`, `image`). *Une texture noire se cherche d'abord dans sa taille.*
 - ⚠️ **UNE IMAGE LUE PAR `force-cache` NE CHANGE JAMAIS CHEZ QUI L'A DÉJÀ, TANT QUE SON NOM NE CHANGE PAS** (2026-12-25, la même vue : des trous noirs que le fichier livré n'avait plus). Un fichier décrit les images et leur
   place ; l'un neuf, l'autre ancien, et le décor se déchire, chez les joueurs fidèles seulement. La parade : le fichier descriptif se lit sans cache et porte une `version` (l'empreinte des images), collée au nom de chacune.
+- ⚠️ **CE QUE LE JEU FAIT TOUT SEUL CHEZ CHACUN NE DOIT PAS PARTIR COMME UN GESTE DE JOUEUR** (2026-12-25, l'organiste du village). Sa musique se déduit de l'heure : chaque client la joue chez soi, sans message. Mais en
+  tirant ses jeux, il passait par la même fonction que le joueur assis à la console, qui note le geste et l'envoie. À deux, chacun croyait l'autre au clavier, et la pièce se taisait vingt-cinq secondes à peine commencée. Seul, rien
+  à voir : rien ne part quand personne n'écoute. La parade : un drapeau « privé » là où l'automate emprunte les gestes du joueur (`combinaison`, `orgueJeu.js`). *Un automate qui partage le code d'un joueur se teste à deux clients.*

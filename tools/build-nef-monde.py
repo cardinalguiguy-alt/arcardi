@@ -2,7 +2,7 @@
  build-nef-monde.py — LE VOLUME DE LA CATHÉDRALE, POUR LA VUE EN 3D CALCULÉE D'OÙ L'ON EST (2026-12-25)
  Lit ce que `tools/blender/nef.py` a rendu dans <dossier>, écrit dans public/town/nef/ :
    monde.json            le bâtiment en triangles (`maille`) : des moules posés plusieurs fois, au demi-centimètre de case ; le mobilier en vrai volume (chaises, prie-dieu) ;
-                         et, pour chaque endroit de l'église, les quatre points de vue qui voient le mieux ce qu'on y voit (`choix`).
+                         `feux` : chaque mèche, [x, y, z, rayon], dans le repère du jeu ; et, pour chaque endroit de l'église, les quatre points de vue qui voient le mieux ce qu'on y voit (`choix`).
    oeil-<i>-<passe>.webp les panoramas peints depuis `YEUX` (components/ferme/nef.js), sans les chaises.
    verres.webp           tous les vitraux, en une planche (`verres` de monde.json dit où est chacun) : le jeu les pose lui-même, nets de tout près et d'où qu'on soit.
    pave-<passe>.webp     le pavement éclairé, vu d'en haut : 80 cases sur 30, y de 28 à 58.
@@ -23,10 +23,10 @@ if "maille" in QUOI:
         t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; noms.append(m) if m not in noms else None; lots.append([len(q), len(t), noms.index(m), int(l)])
         for k in range(3): Vx[k] += np.diff(q[:, k], prepend=0).tolist()
         T += np.diff(t.ravel(), prepend=0).tolist()
-    M = np.round(a["mat"].reshape(-1, 12), 4); U, inv = np.unique(M, axis=0, return_inverse=True); P = np.stack([a["poses"], inv.reshape(-1)], 1); P = P[np.argsort(P[:, 1], kind="stable")]; b = np.load(os.path.join(D, "meilleurs.npz")); mob = json.load(open(os.path.join(D, "mobilier.json")))["chaises"]
+    M = np.round(a["mat"].reshape(-1, 12), 4); U, inv = np.unique(M, axis=0, return_inverse=True); P = np.stack([a["poses"], inv.reshape(-1)], 1); P = P[np.argsort(P[:, 1], kind="stable")]; b = np.load(os.path.join(D, "meilleurs.npz")); mob = json.load(open(os.path.join(D, "mobilier.json"))); feux = [[round(float(v), 3) for v in q] for q in mob.get("feux", [])]; mob = mob["chaises"]
     net = lambda x: int(x) if float(x).is_integer() else float(x)
     o = {"H": H, "pas": PAS, "mats": [coul.get(n, [.6, .5, .35]) for n in noms], "noms": noms, "lots": lots, "V": Vx, "T": T, "M": [[net(x) for x in r] for r in U], "P": P.ravel().tolist(), "choix": {"x0": float(b["gx"][0]), "y0": float(b["gy"][0]), "pas": 2, "nx": len(b["gx"]), "ny": len(b["gy"]), "c": b["c"].ravel().tolist()},
-         "mobilier": {k: [{"v": p["v"], "t": p["t"], "c": coul.get(p["m"], [.4, .2, .1]), "m": p["m"], "l": int(p["l"])} for p in L] for k, L in mob.items()}}
+         "mobilier": {k: [{"v": p["v"], "t": p["t"], "c": coul.get(p["m"], [.4, .2, .1]), "m": p["m"], "l": int(p["l"])} for p in L] for k, L in mob.items()}, "feux": feux}
     # Les vitraux : une planche rangée sur 4096 par 2048, gardée aux trois quarts. `verres` : { nom: [u0, v0, u1, v1] }, v compté depuis le haut. Le jeu refait leur couleur exacte (gain mesuré : 2,05 le jour, 0,073 la nuit, en lumière linéaire).
     PL_ = Image.new("RGB", (4096, 2048)); o["verres"] = {}; xx = 0
     def range_(nom, x, y, w, h): PL_.paste(Image.open(os.path.join(D, "v", nom + ".png")).convert("RGB").resize((w, h), Image.LANCZOS), (x, y)); o["verres"][nom] = [round((x + .5) / 4096, 5), round((y + .5) / 2048, 5), round((x + w - .5) / 4096, 5), round((y + h - .5) / 2048, 5)]

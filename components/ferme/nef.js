@@ -29,14 +29,21 @@ export const HORLOGE = { x: 50.5, y: 28, l: 5, h: 10.6, cadran: { z: 5.1, r: 1.6
 export const LABY = { x: 15, y: AXE, r: 5.3, n: 11 };
 /* Les chaises : quatorze rangées, deux blocs de quatre, tournées vers le chœur. */
 export const CHAISES = []; for (let i = 0; i < 13; i++) for (const y0 of [37.95, 43.35]) for (let j = 0; j < 4; j++) CHAISES.push({ x: 24.2 + i * 1.6, y: y0 + j * 0.95 });
-export const STALLES = [{ x: 57.2, y: 36.95, w: 8.2, h: 1.15, s: 1 }, { x: 57.2, y: 45.95, w: 8.2, h: 1.15, s: -1 }], AUTEL = { x: 68.2, y: 40.1, w: 1.7, h: 3.8 }, EMMARCHEMENT = { x: 66.2, y: 38.6, w: 5.6, h: 6.8 };
+export const STALLES = [{ x: 57.2, y: 36.95, w: 8.2, h: 1.15, s: 1 }, { x: 57.2, y: 45.95, w: 8.2, h: 1.15, s: -1 }], AUTEL = { x: 68.2, y: 40.1, w: 1.7, h: 3.8 }, EMMARCHEMENT = { x: 66.2, y: 38.6, w: 5.6, h: 6.8 }, MARCHE = { x: 69.95, y: 40.5, w: 1.1, h: 3.0, z: 0.68 };
+/* 2026-12-25 — LA HAUTEUR DU SOL. Guillaume : « ajouter une marche derrière l'autel pour être au niveau en 1ère personne ». L'autel est sur trois degrés que Blender avait bâtis, mais la vue gardait l'œil à la hauteur de la nef : derrière
+   la table, on la regardait par en dessous. `solA` rend la hauteur sous les pieds, degré par degré, et le marchepied de chêne en plus : l'œil et les gens s'y posent. Les mêmes chiffres servent à `autel()` (tools/blender/nef.py). */
+export const solA = (x, y) => { const m = MARCHE, e = EMMARCHEMENT; if (x > m.x && x < m.x + m.w && y > m.y && y < m.y + m.h) return m.z; let z = 0; for (let k = 0; k < 3; k++) if (x > e.x + k * 0.45 && x < e.x + e.w - k * 0.3 && y > e.y + k * 0.45 && y < e.y + e.h - k * 0.45) z = 0.16 * (k + 1); return z; };
 export const PRIE = [39.4, 40.7, 43.3, 44.6].map((y) => ({ x: 63.6, y })), BRULOIR = { x: 46.7, y: 32.2, w: 2.2, h: 0.9 }, FONTS = { x: 6, y: 33.9, r: 0.85 }, LUTRIN = { x: 59.6, y: 42 }, MADONE = { x: 54.4, y: 29.6 };
 /* Ce qu'on regarde de près, sous les fenêtres du bas-côté nord et dans le déambulatoire : `k` la travée (0 à 6 : la nef ; 7 et 8 : le chœur). */
 /* 2026-12-25 — LES POINTS D'OÙ BLENDER A PEINT L'ÉGLISE (panoramas à hauteur d'yeux, sans les chaises). La vue en 3D projette les plus proches sur le vrai volume du bâtiment, puis se calcule d'où l'on est (`nefMonde.js`).
    Un par endroit d'où l'on voit autre chose : la nef, la croisée, le chœur, puis les bas-côtés et le tour de l'autel, que les piles cachent. */
-export const YEUX = [[8.5, 42], [17.5, 42], [25.5, 42], [33, 42], [40.5, 42], [50.5, 42], [60.4, 43.2], [66.6, 45.6], [12, 33.9], [24, 33.9], [36, 33.9], [12, 50.1], [24, 50.1], [36, 50.1], [50.5, 32.8], [50.5, 52], [62, 33.9], [62, 50.1], [75.9, 42], [72.6, 34.4], [72.6, 49.6]].map(([x, y]) => [x, y, 1.95]);
+export const YEUX = [[8.5, 42], [17.5, 42], [25.5, 42], [33, 42], [40.5, 42], [50.5, 42], [60.4, 43.2], [66.6, 45.6], [12, 33.9], [24, 33.9], [36, 33.9], [12, 50.1], [24, 50.1], [36, 50.1], [50.5, 32.8], [50.5, 52], [62, 33.9], [62, 50.1], [75.9, 42], [72.6, 34.4], [72.6, 49.6], [70.6, 42, 2.63]].map(([x, y, z = 1.95]) => [x, y, z]);      // le dernier : debout sur la marche, derrière l'autel
 export const TRAVEE_X = (k) => (k < TRAVEES ? OUEST + (k + 0.5) * TRAVEE : CHOEUR.x0 + (k - TRAVEES + 0.5) * TRAVEE);
 export const TABLEAUX = [1, 2, 3, 4, 6, 7, 8].map((k, i) => ({ i, k, x: TRAVEE_X(k), y: COTES.n, z: 1.95, w: 1.6, h: 1.9 }));
+/* 2026-12-26 — LES CADRES SANS PORTRAIT, ceux du mur sud et du tour de l'autel : le jeu y tend un ciel étoilé. Au sud, `nef.py` permute les travées pour que les verrières ne se répètent pas en face d'elles-mêmes (la même formule, ici) :
+   posées aux places du nord, les toiles laissaient cinq cadres noirs, dont un derrière l'autel, et deux toiles sans cadre. Chaque toile : [x, y] à gauche puis à droite, pour qui la regarde. */
+export const CADRES_S = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => TABLEAUX.some((t) => t.k === (k === 0 ? 8 : k === 5 ? 7 : (k * 4 + 2) % 9))).map(TRAVEE_X);
+export const TOILES = [...CADRES_S.map((x) => [x + 0.80, COTES.s - 0.175, x - 0.80, COTES.s - 0.175]), ...[0, 1, 2, 3, 4].map((i) => { const A = polyAbside(ABSIDE.R), [ax, ay] = A[i], [bx, by] = A[i + 1], l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, d = 0.80 * l / TRAVEE, mx = (ax + bx) / 2 - uy * 0.175, my = (ay + by) / 2 + ux * 0.175; return [mx - ux * d, my - uy * d, mx + ux * d, my + uy * d]; })];
 export const VITRAUX = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ k, x: TRAVEE_X(k), z0: 3.35, z1: 8.05, l: 2.7 })), CLOCHER = { x: TRAVEE_X(0) + 1.9, y: COTES.n };
 
 /* ── LA COLLISION ── un point (les pieds) et sa marge. */

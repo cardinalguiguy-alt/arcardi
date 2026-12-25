@@ -44,7 +44,9 @@ export function creerInstrument(h) {
   function relacher() { S.tenir = false; for (const c of new Set([...sous.keys(), ...fixes])) sonner(c, 0, true); sous.clear(); fixes.clear(); M.relacher("moi"); }
   const tenues = () => { const L = []; M.tenues.forEach((N, d) => { for (const [k, q] of N) if (q.has("moi")) L.push(d * 128 + k); }); return L; };
   function tirer(id, on, muet) { const v = on == null ? !M.tirants.has(id) : on; if (id === "x_vent") return vent(!S.vent); if (!M.tirer(id, v)) return; if (!muet) claqueTirant(v); S.bougent.set(id, maintenant()); S.piston = -1; note([2, TIRANTS.indexOf(id) * 2 + (v ? 1 : 0)]); change(); }
-  function combinaison(L, muet) { const V = L instanceof Set ? L : new Set(L), B = M.rappeler(V), t = maintenant(); B.forEach((q) => S.bougent.set(q, t)); if (B.length && !muet) { claquePiston(); B.slice(0, 6).forEach((q, i) => setTimeout(() => claqueTirant(V.has(q)), 12 + i * 17)); } if (B.length) note([3, ...coder(V)]); change(); }
+  /* ⚠️ 2026-12-25 — `prive` : les jeux que l'organiste du village tire chez moi ne regardent que moi. Notés comme un geste de joueur, ils partaient chez les autres, qui croyaient le banc pris : à deux, chaque pièce se taisait vingt-cinq secondes à
+     peine commencée (trouvé à deux clients, invisible seul). */
+  function combinaison(L, muet, prive) { const V = L instanceof Set ? L : new Set(L), B = M.rappeler(V), t = maintenant(); B.forEach((q) => S.bougent.set(q, t)); if (B.length && !muet) { claquePiston(); B.slice(0, 6).forEach((q, i) => setTimeout(() => claqueTirant(V.has(q)), 12 + i * 17)); } if (B.length && !prive) note([3, ...coder(V)]); change(); }
   function piston(i, ecrire) { if (i === 10) { combinaison(new Set()); S.piston = -1; change(); return; } if (ecrire) { S.combi[i] = coder(M.tirants); garder("arcardi_orgue_combi", S.combi); claquePiston(); } else combinaison(decoder(S.combi[i])); S.piston = i; change(); }
   const boite = (v) => { v = Math.max(0, Math.min(1, v)); if (Math.abs(v - S.boite) < 0.004) return; S.boite = v; orgueEnvoie({ t: "boite", v }); const t = maintenant(); if (!S.boiteT || t - S.boiteT > 0.12) { S.boiteT = t; note([4, Math.round(v * 100)]); } };
   function vent(on) { S.vent = !!on; claqueTirant(on); orgueEnvoie({ t: "vent", moteur: S.vent }); S.bougent.set("x_vent", maintenant()); note([5, S.vent ? 1 : 0]); change(); }
@@ -60,7 +62,7 @@ export function creerInstrument(h) {
 
   /* ── LA PIÈCE. mode : "ecoute" (l'orgue joue tout), "ensemble" (il joue les autres parties, en mesure), "attend" (il attend ma note). ── */
   function jouerPiece(P, o = {}) {
-    arreter(true); const E = execution(P), H = horloge(P, o.vite || 1), plans = o.plans || P.parties.map((q) => q.plan), mes = new Set(o.mode === "ecoute" || !o.mode ? [] : o.mes || [0]), auto = [], aMoi = []; if (!o.garde) combinaison(registration(P.reg), true);
+    arreter(true); const E = execution(P), H = horloge(P, o.vite || 1), plans = o.plans || P.parties.map((q) => q.plan), mes = new Set(o.mode === "ecoute" || !o.mode ? [] : o.mes || [0]), auto = [], aMoi = []; if (!o.garde) combinaison(registration(P.reg), true, !!o.loin);
     for (const n of E) { if (!dansEtendue(plans[n.p] == null ? 1 : plans[n.p], n.k)) continue; const t = H.sec(n.t); if (mes.has(n.p)) continue; auto.push([t, 1, plans[n.p], n.k], [Math.max(t + 0.03, H.sec(n.t + n.d)), 0, plans[n.p], n.k]); } auto.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
     { const G = new Map(); for (const n of P.notes) if (mes.has(n.p)) { const t = H.sec(n.t); const c = Math.round(t * 50); if (!G.has(c)) G.set(c, { t, bat: n.t, K: [] }); G.get(c).K.push({ k: n.k, d: plans[n.p], p: n.p, fin: H.sec(n.t + n.d) }); } aMoi.push(...[...G.values()].sort((x, y) => x.t - y.t)); }
     const depart = o.de ? H.sec(o.de) : 0, R = { P, H, mode: o.mode || "ecoute", mes, plans, vite: o.vite || 1, pos: depart - (o.nu ? 0 : 0.9), t: maintenant(), i: 0, j: 0, w: 0, tenu: new Map(), frappes: [], juste: 0, faux: 0, rate: 0, pause: false, bloque: false, dur: H.sec(P.fin), qui: o.qui || "moi", loin: !!o.loin, garde: !!o.garde };
@@ -122,7 +124,7 @@ export function creerInstrument(h) {
   }
   const parti = (id) => { M.relacher("j" + id); if (S.lec && S.lec.loin && S.lec.qui === id) arreter(true); };
   /* La console s'ouvre : l'instrument reprend l'état du dernier organiste (les tirants restent où on les laisse). */
-  function ouvrir() { tourner(); return ouvrirOrgue().then((ok) => { if (ok) { orgueEnvoie(M.tout()); accorder(S.temp, S.la); orgueEnvoie([{ t: "boite", v: S.boite }, { t: "vent", moteur: S.vent, souplesse: S.souplesse }]); } if (!M.tirants.size) combinaison(registration("fonds"), true); S.piston = 0; change(); return ok; }); }
+  function ouvrir() { tourner(); return ouvrirOrgue().then((ok) => { if (ok) { orgueEnvoie(M.tout()); accorder(S.temp, S.la); orgueEnvoie([{ t: "boite", v: S.boite }, { t: "vent", moteur: S.vent, souplesse: S.souplesse }]); } if (!M.tirants.size) combinaison(registration("fonds"), true, true); S.piston = 0; change(); return ok; }); }
   const sonne = () => maintenant() - S.dernier < 6 || !!S.lec || M.etat().some((x) => x.size);
   function dormir() { if (sonne()) return; clearInterval(minuteur); minuteur = null; }
   return { S, M, registre: () => coder(M.tirants), touche, tirer, combinaison, piston, boite, vent, pomper, accord, souplesse, jouerPiece, arreter, pause, allerA, enregistrer, rejouer, jeter, ajouter, retirer, recu, parti, ouvrir, sonne, dormir, ecouter, etat: orgueEtat, relacher, tenir, saluer, barres, voyants: { JEUX, ACCOUPLEMENTS, ACCESSOIRES, PED } };

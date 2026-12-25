@@ -1,5 +1,25 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-25 (tard) — LA CATHÉDRALE : LA LUMIÈRE DES VITRAUX, LA PIERRE, LES STATUES, ET UNE PIÈCE À LA DEMANDE
+
+Guillaume : « améliorer le détail de l'intérieur de la cathédrale. Les rayons de lumière à travers les vitraux. Plus de grain, de détail dans les pierres », « art gothique, digne et beau », « iconographie cohérente bibliquement et
+historiquement », « ne sacrifie pas la fluidité », « demander au maître de chapelle de changer de pièce ». Maître Augustin s'appelle désormais **Maître Aurélien** (dans le code, son `id` reste `augustin`).
+
+**Dans la vue en 3D** (`nefEffets.js`, interrupteur `nefEffets`).
+- **Les rayons** : l'église est dessinée une fois VUE DU SOLEIL (le verre que chaque rayon traverse, la distance où il s'arrête) ; un point de l'air est éclairé s'il est entre les deux. Le regard additionne ce qu'il en croise, 26 pas (14 sur tablette),
+  dans une image quatre fois plus petite, puis lissée. Une pile coupe donc son rayon. Rien la nuit ; un tiers par temps couvert. ⚠️ Le vitrail est aussi une face du volume : gardé, il arrêtait son propre rayon (nature 5, sautée).
+- **Le grain** : une planche d'un mètre qui se répète (coups de ciseau, pores, fil du bois, patine), effacée au loin par la carte graphique elle-même. **Le pavement et les métaux** renvoient les panoramas, flous. **La poussière** ne se voit que dans un rayon.
+- **Les flammes** ne sont plus peintes par Blender : le jeu les pose au bout de chaque mèche (`feux`, monde.json), au brûloir et dans la main. Première version (`docs/PROJETS.md` §23).
+**Dans Blender** (`nef.py`, `statues.py`) : pierre appareillée, joints, chapiteaux à crochets, clefs de voûte, cierges coulés ; vingt-cinq figures sculptées. Les douze apôtres aux piles, dans l'ordre du Canon romain ; les prophètes au revers de la façade ;
+l'Annonciation au bras nord ; chacun avec son attribut (l'en-tête de `statues.py` dit qui, où, pourquoi). Une marche derrière l'autel : `MARCHE` et `solA` (nef.js) portent les yeux et les gens. ⚠️ La vue du DESSUS garde ses images d'avant.
+**Le lendemain** (« les rayons doivent être moins marqués dans les zones claires que dans les couloirs plus ombragés ») : chaque rayon est dosé par la clarté de l'endroit que l'on regarde, lue dans les panoramas très flous (`un`, `RAY_F`) : trois fois moins
+en haut de la nef, deux fois plus dans les bas-côtés. Les coups de ciseau de la pierre, continus, faisaient une trame de tissu : ils sont courts et interrompus. Cinq cadres noirs au sud et derrière l'autel : `TOILES` et `CADRES_S` (nef.js), tenus par `verify-nef`.
+Les vitraux du train et du patineur RESTENT (sa décision du 2026-12-26).
+⚠️ Le volume allégé (`maille`) jette toute pièce de moins de 5 cm de rayon : les cierges de l'autel, absents du volume, se peignaient TRANSPARENTS sur la table et les stalles. Ce qui se regarde de près passe par `_tour` ou `_boule` (nef.py).
+**Fluidité**, mesurée en tournant la tête quatre secondes dans la nef (Mac, Chrome) : 16 ms par image, 19,1 à 19,5 au 95e centile, 20,1 à 20,8 au pire ; ouverture 1,14 à 1,20 s. Avant le chantier : 16, 19,8, 20,9 et 1,18 s. Jamais essayé : iPad, Safari.
+**Une autre pièce** : le bouton sous le titre du morceau, ou sœur Marthe. L'hôte tranche (`demanderPiece`), un message par demande ; finie, il attend la pièce suivante de son programme. Vu à deux clients : les deux jouent à 0,04 s près.
+⚠️ Bogue ancien trouvé là : à deux, chaque pièce de l'organiste se taisait vingt-cinq secondes à peine commencée (`docs/PIEGES.md`, « CE QUE LE JEU FAIT TOUT SEUL… »).
+
 ## 2026-12-25 (nuit) — L'ORGUE ÉQUILIBRÉ, LA CHAMBRE DES CLOCHES, LA CATHÉDRALE D'OÙ L'ON EST
 
 Guillaume : « travaille bien sur les jeux de l'orgue, ça doit être doux et équilibré. Certaines voix ne ressortent pas du tout dans les Bach », « la salle de la cloche doit être au niveau du reste », « la vue de la
@@ -65,7 +85,7 @@ marseillaise ça tourne », « il faudra bien le titre ».
 - **La gravure à plusieurs voix** (orgueGravure.js) : deux voix au même endroit s'écartent d'une largeur de tête, chacune avec sa hampe ; les altérations serrées se rangent en colonnes ; le double dièse et le double
   bémol ont leur signe ; dans une pièce `ecrit`, une durée qui demande deux signes s'écrit en deux notes liées.
 - **La Marseillaise** (`rouget`) : l'air d'aujourd'hui, vérifié mesure par mesure sur un fichier CC0 ; l'harmonie et la mise au grand jeu sont écrites ici (un couplet, le refrain).
-- **Maître Augustin** (`organisteA`, `PROGRAMMES`, nefVisite.js) : dix programmes, deux par jour, donc cinq jours du jeu avant la même séance ; La Marseillaise y est deux fois. Une pièce commencée va jusqu'au bout. Il joue
+- **Maître Aurélien** (`organisteA`, `PROGRAMMES`, nefVisite.js) : dix programmes, deux par jour, donc cinq jours du jeu avant la même séance ; La Marseillaise y est deux fois. Une pièce commencée va jusqu'au bout. Il joue
   54 % du temps (36 au départ). Son programme se prend dans `PIECES`, plus dans les cinq premières du cahier du joueur.
 - **Plus de dix notes** : le moteur n'a jamais compté les notes, mais les tuyaux : au-delà de 760, la dernière touche restait muette (vingt-quatre notes au tutti). La limite est à 1 400 (trente-quatre notes avec tout tiré), un
   tuyau éteint cède sa place, un tuyau tenu jamais. Ce qui limite ensuite est dehors : les claviers d'ordinateur ordinaires ne transmettent pas toutes les touches à la fois, un iPad suit une dizaine de doigts. Un clavier
@@ -110,7 +130,7 @@ de l'église par une sœur ». Reims donne la pierre blonde, l'élévation et le
   seule voie sans piège, tracée derrière soi ; regarder de près les portraits, les vitraux, l'horloge, la rose, le livre ; tremper un doigt dans les fonts. Les **sept portraits** sont les
   sept sœurs de la quête, voilés tant qu'on ne les a pas retrouvées. Immobile, la caméra lève les yeux. Un petit chien est caché dans un vitrail.
 - **Sœur Marthe** (`nefVisite.js`, `nefVisiteJeu.js`) fait la visite, dix arrêts, seul ou à plusieurs, sur l'arbitrage de la piscine (`bainsVisite.js`, qui prend maintenant le nombre d'arrêts).
-  Elle parle comme on parle, et taquine les habitués : Eulalie, Théodore et son balai, un dormeur, un visiteur qui cherche le chien. **Maître Augustin** répète de 9 h 30 à 13 h et le soir, laisse
+  Elle parle comme on parle, et taquine les habitués : Eulalie, Théodore et son balai, un dormeur, un visiteur qui cherche le chien. **Maître Aurélien** répète de 9 h 30 à 13 h et le soir, laisse
   le banc à qui le veut, et chacun l'entend au même endroit du même morceau (déduit de l'heure).
 - **L'orgue** : trois claviers, pédalier, une trentaine de jeux, accouplements et tirasses qui se suivent comme des vergettes (`orgue.js`) ; le son est calculé tuyau par tuyau dans un
   `AudioWorklet`, avec le vent qui fléchit et la réverbération du lieu où l'on se tient (`orgueSon.js`, `public/orgue/tuyaux.js`) : console, nef, chœur, bas-côté, clocher, parvis. La console est

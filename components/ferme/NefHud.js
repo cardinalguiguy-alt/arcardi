@@ -10,13 +10,21 @@ import ConsoleOrgue from "./ConsoleOrgue";
 const doigt = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 const tient = (t) => t.replace(/ ([:;?!»])/g, "\u00a0$1");   // un « : » ne commence jamais une ligne
-const Soeur = ({ B, vis, act }) => (
+const Soeur = ({ B, vis, peut, act }) => (
   <div className="nef-carte" role="dialog" aria-label={B.soeurTitre}>
     <h3>{B.soeurTitre}</h3><p className="sous">{B.sousTitre}</p>
     {vis && <div className="tour"><strong>{B.visite.demande}</strong><p>{tient(vis.peut ? B.visite.sous : B.visite.occupee)}</p><div className="choix">
       {vis.peut === "demande" && <><button type="button" className="or" onClick={() => act("visite", "seul")}>{B.visite.seul}</button><button type="button" className="or" onClick={() => act("visite", "groupe")}>{B.visite.groupe}</button></>}{vis.peut === "joindre" && <button type="button" className="or" onClick={() => act("visiteJoindre")}>{B.visite.joindre}</button>}</div></div>}
-    <div className="choix col">{Object.keys(B.questions).map((k) => <button key={k} type="button" onClick={() => act("demander", k)}>{tient(B.questions[k])}</button>)}</div>
+    <div className="choix col">{Object.keys(B.questions).map((k) => <button key={k} type="button" onClick={() => act("demander", k)}>{tient(B.questions[k])}</button>)}{peut && <button type="button" onClick={() => act("pieces")}>{B.pieces.parMarthe}</button>}</div>
     <button type="button" className="ok" onClick={() => act("fermer")}>{B.merci}</button>
+  </div>
+);
+/* 2026-12-25 — « une autre pièce, maître Aurélien ? » : son cahier, avec la durée de chaque morceau. */
+const Pieces = ({ L, B, vm, act }) => (
+  <div className="nef-carte" role="dialog" aria-label={B.pieces.titre}>
+    <h3>{B.pieces.titre}</h3><p className="sous">{B.pieces.sous}</p>
+    <div className="choix col">{(vm.pieces || []).map((p) => <button key={p.id} type="button" disabled={p.ici} className="piece" onClick={() => act("piece", p.id)}><b>{L.orgue.piece(p)}</b><i>{[p.auteur, p.cat].filter(Boolean).join(", ")}</i><em>{p.ici ? B.pieces.ici : `${Math.floor(p.d / 60)}:${String(p.d % 60).padStart(2, "0")}`}</em></button>)}</div>
+    <button type="button" className="ok" onClick={() => act("fermer")}>{B.pieces.rien}</button>
   </div>
 );
 const Visite = ({ v, V, act }) => (
@@ -53,10 +61,11 @@ export default function NefHud({ getVM, L, act, tirer, nef }) {
       {vm.sonne && <Sonner v={vm.sonne} C={B.clocher} act={act} />}
       {vm.act === "voir" && <Legende vm={vm} B={B} act={act} />}
       {vm.act === "laby" && <div className="nef-aide"><strong>{B.laby(vm.laby)}</strong><span>{B.labyAide}</span><button type="button" onClick={() => act("fermer")}>{B.quitterLaby}</button></div>}
-      {vm.choix === "soeur" && <Soeur B={B} vis={vm.visitable} act={act} />}
+      {vm.choix === "soeur" && <Soeur B={B} vis={vm.visitable} peut={vm.demande} act={act} />}
+      {vm.choix === "pieces" && <Pieces L={L} B={B} vm={vm} act={act} />}
       {vm.visite && !(vm.visite.k === "appel" && vm.visite.seul) && !vm.choix && (!regard || marche) && vm.act !== "voir" && <Visite v={vm.visite} V={B.visite} act={act} />}
       {vm.offert && !vm.act && !vm.visite && <div className="nef-note">{B.offert}</div>}
-      {vm.musique && !vm.choix && !vm.tour && vm.act !== "voir" && <div className="nef-musique">{vm.musique.titre && <strong>{B.musique(L.orgue.piece(vm.musique))}</strong>}{vm.musique.auteur && <em>{[vm.musique.auteur, vm.musique.cat].filter(Boolean).join(", ")}</em>}<small>{vm.musique.qui == null ? B.augustin : vm.musique.qui === "moi" ? B.tuJoues : B.joueePar(vm.musique.qui)}</small>{vm.musique.stop && <button type="button" onClick={() => act("taire")}>{B.taire}</button>}</div>}
+      {vm.musique && !vm.choix && !vm.tour && vm.act !== "voir" && <div className="nef-musique">{vm.musique.titre && <strong>{B.musique(L.orgue.piece(vm.musique))}</strong>}{vm.musique.auteur && <em>{[vm.musique.auteur, vm.musique.cat].filter(Boolean).join(", ")}</em>}<small>{vm.musique.tourne ? B.pieces.tourne : vm.musique.pour != null ? (vm.musique.pour ? B.pieces.pour(vm.musique.pour) : B.pieces.pourToi) : vm.musique.qui == null ? B.augustin : vm.musique.qui === "moi" ? B.tuJoues : B.joueePar(vm.musique.qui)}</small>{vm.musique.qui == null && vm.demande && !vm.musique.tourne && <button type="button" onClick={() => act("pieces")}>{B.pieces.autre}</button>}{vm.musique.stop && <button type="button" onClick={() => act("taire")}>{B.taire}</button>}</div>}
     </div>
   );
 }

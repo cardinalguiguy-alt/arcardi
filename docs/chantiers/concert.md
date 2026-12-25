@@ -14,12 +14,12 @@ Son MP3 est le son du concert, avec un peu de réverbération. Seulement les mus
 ## À décider par lui (ma recommandation en premier ; sans réponse, ne pas dessiner)
 1. **Quand** : un soir sur trois à **19 h** (la musique finit à 23 h 34 ; à 20 h elle passerait minuit, donc le changement de jour). Sinon : aussi à la demande sur une affiche ; tous les soirs ; à la demande seulement.
 2. **Habits** : musiciens et baryton en habits de 1725, petit chœur en robe rouge et surplis blanc (la photo de Naarden ; il se détache de loin). Sinon : tout en 1725 ; ou en noir d'aujourd'hui.
-3. **Qui** : une troupe invitée, maître Augustin au petit orgue, les enfants du village au chœur. Sinon : seulement des habitants ; seulement une troupe.
+3. **Qui** : une troupe invitée, maître Aurélien au petit orgue, les enfants du village au chœur. Sinon : seulement des habitants ; seulement une troupe.
 4. **La vue** : le premier rang, puis deux vues proches (chanteurs ; viole et flûtes). Sinon : le premier rang seul ; ou une vue qui passe seule de l'un à l'autre.
 
 ## Tranché par moi (réversible)
 **Onze personnes** : deux flûtes traversières, une viole de gambe à sept cordes, un petit orgue positif, le baryton, six jeunes chanteurs. Pas de chef : le violiste donne le départ d'un signe de tête. Ni théorbe ni
-contrebasse : on ne les entend pas dans le MP3. Un interrupteur `AJOUTS.concert`. Aucun message réseau : tout se déduit de l'heure et du jour, comme maître Augustin (`organisteA`).
+contrebasse : on ne les entend pas dans le MP3. Un interrupteur `AJOUTS.concert`. Aucun message réseau : tout se déduit de l'heure et du jour, comme maître Aurélien (`organisteA`).
 
 ## La musique, mesurée (fichiers dans `~/Downloads`, `j-s-bach-johannes-passion-bwv-245a-…` : `.mp3`, `.mid` ; ne jamais toucher à son `.mscz`)
 Fa mineur, quatre temps, 65 noires par minute (une double croche = 0,23 s). MP3 : 224,5 s, la musique finit à 219,2 s, crête 0,59. Le MIDI va avec, 0,08 s plus tôt, sans dériver : il ne sert qu'aux gestes.
@@ -47,7 +47,7 @@ Fa mineur, quatre temps, 65 noires par minute (une double croche = 0,23 s). MP3 
   hauteur 132 cm pour celle du Metropolitan Museum, vers 1720 (https://metmuseum.org/toah/works-of-art/89.4.1343). Un facteur de Leipzig, Martin Hoffmann : caisse 64,5 (https://www.vdgsa.org).
 - **Viole, le geste** : tenue entre les jambes, sans pique ; archet par-dessous, paume en l'air, courbé vers le dehors. Le POUSSÉ est le temps fort, à l'inverse du violoncelle ; l'avant-bras va d'avant en arrière, le poignet suit
   (https://en.wikipedia.org/wiki/Viol ; https://jwilzewske.blogspot.com/2008/02/en-garde-viola-da-gamba-bow-biomechanics.html : un blog de gambiste, seule source trouvée pour le poussé).
-- **Positif** : 86 × 87 × 65 cm vers 1700 (https://www.metmuseum.org/art/collection/search/505725) ; on joue assis derrière et on voit les autres PAR-DESSUS (https://www.schuke.de/?p=3981) : maître Augustin fait face au public.
+- **Positif** : 86 × 87 × 65 cm vers 1700 (https://www.metmuseum.org/art/collection/search/505725) ; on joue assis derrière et on voit les autres PAR-DESSUS (https://www.schuke.de/?p=3981) : maître Aurélien fait face au public.
 - **Habits de 1725** : habit long, veste brodée, culotte, perruque poudrée déjà moins volumineuse (https://fashionhistory.fitnyc.edu/1720-1729/) ; un modèle probablement allemand, velours bordeaux et brocart d'or
   (https://collections.lacma.org/object/22353). **Non établi** : l'habit des garçons de Saint-Thomas à l'église. Leur règlement de 1733 (en anglais, fouillé par mots : manteau, perruque, chapeau, col) n'en dit rien ; une seule page parle de manteau sombre et de perruque, en ville.
 
@@ -65,13 +65,13 @@ Le passage reste libre des deux côtés de l'estrade.
 - **Public** : immobile, quelques têtes qui suivent ; un silence après la dernière note, puis les applaudissements et le salut.
 
 ## Les lots (un lot = une session)
-1. **On l'entend, et on le voit d'en haut** : MP3 dans `public/concert/`, réverbération de la nef, horaire, affiche du portail, table des gestes, estrade, les onze en petits personnages, maître Augustin libre ce soir-là.
+1. **On l'entend, et on le voit d'en haut** : MP3 dans `public/concert/`, réverbération de la nef, horaire, affiche du portail, table des gestes, estrade, les onze en petits personnages, maître Aurélien libre ce soir-là.
 2. **Le premier rang en 3D** : image de Blender (nuit, bougies), sa profondeur et sa lumière, les instruments dans les mains, les gestes calés.
 3. **De près** : les vues proches, les habits brodés, l'arrivée du public, le salut, les applaudissements.
 
 ## Pièges déjà vus
 - Le son par une balise `<audio>` reliée à la réverbération, pas décodé d'un bloc : 3 min 44 décodées prennent 79 Mo de mémoire, trop pour un iPad. Se recaler sur l'heure du jeu à l'arrivée et si l'écart dépasse 0,3 s.
-- Les séances de maître Augustin se comptent par jour : en sauter une le soir du concert décale tout, et `verify-nef` exige que chaque pièce soit jouée. Sa séance de 16 h 45 peut durer jusqu'à minuit : elle saute en entier.
+- Les séances de maître Aurélien se comptent par jour : en sauter une le soir du concert décale tout, et `verify-nef` exige que chaque pièce soit jouée. Sa séance de 16 h 45 peut durer jusqu'à minuit : elle saute en entier.
 - `corps()` (nefFigures.js) n'a que quatre poses et des mains en boule : les bras visent un point (`plie`), donc l'archet et la flûte se posent d'après les mains, jamais l'inverse. Bras courts (0,53 case) : la taille des instruments se règle sur
   leur portée, pas sur les centimètres seuls (`docs/PIEGES.md`, personnage chibi).
 - La tournée d'Eulalie, le balai de Théodore (il passe en 48 ; 47,6) et la visite de sœur Marthe traversent la croisée : les relire avant de poser l'estrade.

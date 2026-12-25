@@ -1091,10 +1091,11 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefMonde: true, nefCloches: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefCloches: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
+const NEF_PIECE = { v: null };     // 2026-12-25 — la pièce demandée à l'organiste, chez l'hôte (`NVG.demanderPiece`)
 const NEF_VISITE = { v: null };   // 2026-12-25 — la visite de la cathédrale : même garde que celle de la piscine
 const BAINS_VISITE = { v: null };   // 2026-12-24 — la visite guidée en cours (`bainsVisite.js`) ; chaque client garde la dernière reçue : un nouvel hôte la reprend où elle est
 const BAINS_FAITS = new Map();   // 2026-12-24 — côté hôte : quand chaque joueur a gagné sa forme pour la dernière fois, par geste (`BNS.FAITS`)
@@ -5689,6 +5690,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        quelqu'un peut l'entendre (`nefJeu.entendu`), deux paquets par seconde au plus, un seul pour une pièce entière. Et la visite de sœur Marthe (`NVG.arbitrer`). */
     if (req.kind === "nef") {
       if (req.act === "orgue") { const m = req.m; if (!m || typeof m !== "object" || req.pz !== "nef" || JSON.stringify(m).length > 9000) return; out.nefOrgue = { de: String(f.id), m }; hostFlushOut(out, f, null); return; }
+      if (req.act === "piece") { const v = AJOUTS.nefOrganiste !== false && req.pz === "nef" ? NVG.demanderPiece(NEF_PIECE.v, String(req.piece), Date.now()) : null; if (!v) return; NEF_PIECE.v = v; out.nefPiece = { id: v.id, de: String(f.id), s: 0 }; hostFlushOut(out, f, null); return; }      // 2026-12-25 — « une autre pièce, maître Aurélien ? » : un message par demande
+      if (req.act === "pieceOu") { const v = NEF_PIECE.v, s = v ? (Date.now() - v.t) / 1000 : 1e9; if (s > 900) return; out.nefPiece = { id: v.id, de: "", s: Math.round(s * 10) / 10, pour: String(f.id) }; hostFlushOut(out, f, null); return; }      // une DURÉE, jamais une heure (§3)
       if (req.act === "cloche") { const s = req.s; if (req.pz !== "nef" || !(req.c >= 0 && req.c < 3) || !Array.isArray(s) || s.length !== 4 || !s.every((v) => Number.isFinite(v))) return; out.nefCloche = { de: String(f.id), c: req.c | 0, s }; hostFlushOut(out, f, null); return; }      // 2026-12-25 — un coup de corde (`clocherJeu.js`) : un message, et chacun refait le balancement chez soi
       if (req.act === "visite") {
         if (!AJOUTS.nefTour) return; const la = [...playersRef.current.values()].filter((p) => p.zone === "nef").map((p) => String(p.id)); if (meRef.current && meRef.current.zone === "nef") la.push(String(meRef.current.id));
@@ -11070,7 +11073,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (p.horses) { sharedRef.current.horses = p.horses; syncBuildings(); }
     if (p.boat) sharedRef.current.boat = p.boat;   // 2026-08-31 — la barque
     if (p.bainsCorps && bainsRef.current) bainsRef.current.gagne(p.bainsCorps); if (p.bainsAchat && bainsRef.current) bainsRef.current.vendu(p.bainsAchat);   // 2026-12-24 — la forme, la boutique
-    if (p.nefOrgue && nefRef.current) nefRef.current.musique(p.nefOrgue); if (p.nefCloche && nefRef.current) nefRef.current.cloche(p.nefCloche); if (p.nefVisite) { NEF_VISITE.v = NVG.lireVisite(p.nefVisite); if (nefRef.current) nefRef.current.visite(p.nefVisite); }   // 2026-12-25
+    if (p.nefOrgue && nefRef.current) nefRef.current.musique(p.nefOrgue); if (p.nefPiece && nefRef.current) nefRef.current.piece(p.nefPiece); if (p.nefCloche && nefRef.current) nefRef.current.cloche(p.nefCloche); if (p.nefVisite) { NEF_VISITE.v = NVG.lireVisite(p.nefVisite); if (nefRef.current) nefRef.current.visite(p.nefVisite); }   // 2026-12-25
     if (p.bainsTop && bainsRef.current) bainsRef.current.top(p.bainsTop);        // 2026-12-22 — aux bains : le départ d'une course à plusieurs,
     if (p.bainsVisite) { BAINS_VISITE.v = VG.lireVisite(p.bainsVisite); if (bainsRef.current) bainsRef.current.visite(p.bainsVisite); }   // 2026-12-24 — la visite guidée : une étape de plus,
     if (p.bainsVol && bainsRef.current) bainsRef.current.volley(p.bainsVol);     // 2026-12-24 — le volley de la serre,
