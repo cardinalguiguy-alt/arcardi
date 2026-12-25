@@ -8,43 +8,51 @@
    ⚠️ LA LUMIÈRE S'AJOUTE (`lighter`) PAR-DESSUS TOUT, GENS COMPRIS : c'est ce qui fait qu'on la traverse. Elle est calculée pour cela (`tools/nef-soleil.py`).
    ========================================================================== */
 import * as N from "./nef";
-import { CADRES, CRANS } from "./nefCadres";
+import { CADRES as NEF, CRANS } from "./nefCadres";
+import { CADRES as CLOCHER } from "./clocherCadres";
 import { imageTenace, chercherFichier } from "./bitmapAssets";
 import * as FG from "./nefFigures";   // 2026-12-25 — les gens en volume dans la vue à 360°
+import { creerMonde } from "./nefMonde";
 const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), h1 = (n) => { let h = Math.imul(n | 0, 0x27d4eb2d) ^ 0x165667b1; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
 /* ── LES IMAGES ── une par pièce, par cran, de jour et de nuit ; on ne charge que ce qu'on voit, et on prépare ce qui est autour. */
 const IMG = new Map(), pret = (i) => i.complete && i.naturalWidth > 0;
-export function image(nom) { let i = IMG.get(nom); if (!i) { i = imageTenace(`/town/nef/${nom}.webp`); IMG.set(nom, i); } return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
+/* `nom?version` : la version voyage dans l'adresse. Le navigateur garde une image sans jamais redemander si elle a changé : sans elle, une image refaite resterait l'ancienne chez ceux qui sont déjà venus. */
+const adresse = (nom) => { const [a, v] = nom.split("?"); return `/town/nef/${a}.webp${v ? "?" + v : ""}`; };
+export function image(nom) { let i = IMG.get(nom); if (!i) { i = imageTenace(adresse(nom)); IMG.set(nom, i); } return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
 /* 2026-12-25 — LES TRÈS GRANDES (la vue, sa distance) SE DÉCODENT HORS DU FIL DU JEU, à partir du fichier. ⚠️ Mesuré : `img.decode()` ne sert à rien, le navigateur oublie l'image et la redécode à la première recopie (100 ms de gel) ;
    `createImageBitmap(img)` la décode sur place ; `createImageBitmap(blob)`, seul, ne gèle rien. Le fichier (moins d'un mégaoctet) reste en mémoire, l'image décodée (cinquante) se ferme aussitôt donnée à la carte graphique. */
-const FICHIERS = new Map(), fichier = (nom) => { let f = FICHIERS.get(nom); if (!f) { f = chercherFichier(`/town/nef/${nom}.webp`, 5); FICHIERS.set(nom, f); f.catch(() => FICHIERS.delete(nom)); } return f; };
+const FICHIERS = new Map(), fichier = (nom) => { let f = FICHIERS.get(nom); if (!f) { f = chercherFichier(adresse(nom), 5); FICHIERS.set(nom, f); f.catch(() => FICHIERS.delete(nom)); } return f; };
 /* Rend tout de suite un objet qui se remplira : `im` (null si l'image ne viendra pas), `fait`, et `ferme()`. */
 function decoder(nom, brut) {
   const o = { im: null, fait: false, mort: false, ferme() { o.mort = true; if (o.im && o.im.close) o.im.close(); o.im = null; } }, pose = (im) => { if (o.mort) { if (im && im.close) im.close(); } else { o.im = im; o.fait = true; } }, repli = () => { const i = image(nom), f = () => pose(i.naturalWidth ? i : null); if (i.complete) f(); else { i.addEventListener("load", f); i.addEventListener("error", f); } };
   if (typeof createImageBitmap !== "function") repli(); else fichier(nom).then((b) => (brut ? createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }).catch(() => createImageBitmap(b)) : createImageBitmap(b))).then(pose).catch(repli); return o;
 }
 const cranDe = (zoom) => CRANS.find((z) => z >= zoom - 0.01) || CRANS[CRANS.length - 1], touche = (c, v, m) => c.x < v.x1 + m && c.x + c.w > v.x0 - m && c.y < v.y1 + m && c.y + c.h > v.y0 - m;
+/* 2026-12-25 — la chambre des cloches (`clocherArt.js`) se charge et se pose comme le reste, sous le préfixe `cl-`. Les cloches ont leurs planches à elles. */
+export const AILLEURS = Object.fromEntries(Object.entries(CLOCHER).filter(([n]) => !n.startsWith("cloche")).map(([n, c]) => ["cl-" + n, c]));
+const CADRES = NEF, TOUS = { ...NEF, ...AILLEURS };
 const REPETE = /^(pile|pileg|pilea|chaise0|chaise1|prie)$/;
 const uneLa = (n, p) => CRANS.some((q) => { const i = IMG.get(`${n}-${p}-z${q}`); return i && pret(i); });   // cette pièce, à un cran quelconque
 /* Rend 2 quand tout ce qu'on voit est là, net ; 1 quand il y en a au moins une version (un autre cran, ou le jour pour la nuit : `piece` s'en sert) ; sinon la part (moins de 1) des pièces vues qui sont là.
    2026-12-25 — RÉSEAU LENT : les plus petites images d'abord (la salle entière en 0,4 Mo), puis celles du cran, puis ce qui est autour. Demandées toutes ensemble, elles se partageaient un filet de réseau et rien n'arrivait. */
-export function charger(zoom, nk, vue) {
+export function charger(zoom, nk, vue, table = CADRES) {
   const z = cranDe(zoom), P = nk < 0.01 ? ["jour"] : nk > 0.99 ? ["nuit"] : ["jour", "nuit"], vus = [], pres = [];
-  for (const [n, c] of Object.entries(CADRES)) { if (REPETE.test(n) || touche(c, vue, 0.5)) vus.push(n); else if (touche(c, vue, 12)) pres.push(n); }
+  for (const [n, c] of Object.entries(table)) { if (REPETE.test(n) || touche(c, vue, 0.5)) vus.push(n); else if (touche(c, vue, 12)) pres.push(n); }
   const petit = (n, p) => image(`${n}-${p}-z${CRANS[0]}`), nues = vus.filter((n) => !uneLa(n, "jour") && !uneLa(n, "nuit")); if (nues.length) { for (const n of nues) petit(n, nk > 0.5 ? "nuit" : "jour"); return 1 - nues.length / vus.length; }   // une version d'abord, celle de l'heure
   const manque = vus.flatMap((n) => P.filter((p) => !uneLa(n, p)).map((p) => [n, p])); if (manque.length) { for (const [n, p] of manque) petit(n, p); return 1; }
   let net = true; for (const n of vus) for (const p of P) if (!pret(image(`${n}-${p}-z${z}`))) net = false; if (!net) return 1; for (const n of pres) for (const p of P) image(`${n}-${p}-z${z}`); return 2;
 }
-/* `dx`, `dy` : le décalage, en cases, pour une pièce répétée ; `coupe` : [x0, x1], n'en peindre qu'une tranche. */
-export function piece(ctx, nom, zoom, nk, dx = 0, dy = 0, coupe = null) {
-  const c = CADRES[nom]; if (!c) return; const z = cranDe(zoom), net = Math.abs(z - zoom) < 0.01 && Number.isInteger(dx * T * zoom) && Number.isInteger(dy * T * zoom), S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !net;
+/* `dx`, `dy` : le décalage, en cases, pour une pièce répétée ; `coupe` : [x0, x1], n'en peindre qu'une tranche ; `tourne` : l'appelant a tourné le dessin (une roue, un oiseau), on lisse et rien ne se cale au pixel. */
+export function piece(ctx, nom, zoom, nk, dx = 0, dy = 0, coupe = null, tourne = false) {
+  const c = TOUS[nom]; if (!c) return; const z = cranDe(zoom), net = !tourne && Math.abs(z - zoom) < 0.01 && Number.isInteger(dx * T * zoom) && Number.isInteger(dy * T * zoom), S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !net;
   const pose = (p, a) => { let i = IMG.get(`${nom}-${p}-z${z}`); if (!i || !pret(i)) {   /* ⚠️ le dessin ne DEMANDE rien : `charger` seul décide de l'ordre. Sinon les grandes images barrent la route aux petites */
      i = CRANS.map((v) => IMG.get(`${nom}-${p}-z${v}`)).find((v) => v && pret(v)); if (!i) return; } const g = ctx.globalAlpha; ctx.globalAlpha = g * a;
     // 2026-12-25 — pendant un fondu de zoom, les bords de chaque image se calent sur des pixels d'écran entiers : sinon une couture sombre court entre deux dalles du fond
-    const cale = Math.abs(zoom - Math.round(zoom)) > 1e-6, trace = (sx, sw, x, y, w, h) => { if (!cale) { ctx.drawImage(i, sx, 0, sw, i.height, x, y, w, h); return; } const M = ctx.getTransform(), X = Math.round(M.a * x + M.e), Y = Math.round(M.d * y + M.f), X1 = Math.round(M.a * (x + w) + M.e), Y1 = Math.round(M.d * (y + h) + M.f); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(i, sx, 0, sw, i.height, X, Y, X1 - X, Y1 - Y); ctx.setTransform(M); };
+    const cale = !tourne && Math.abs(zoom - Math.round(zoom)) > 1e-6, trace = (sx, sw, x, y, w, h) => { if (!cale) { ctx.drawImage(i, sx, 0, sw, i.height, x, y, w, h); return; } const M = ctx.getTransform(), X = Math.round(M.a * x + M.e), Y = Math.round(M.d * y + M.f), X1 = Math.round(M.a * (x + w) + M.e), Y1 = Math.round(M.d * (y + h) + M.f); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(i, sx, 0, sw, i.height, X, Y, X1 - X, Y1 - Y); ctx.setTransform(M); };
     if (coupe) { const a0 = Math.max(0, (coupe[0] - c.x) / c.w), a1 = Math.min(1, (coupe[1] - c.x) / c.w); if (a1 > a0) trace(a0 * i.width, (a1 - a0) * i.width, (c.x + dx + a0 * c.w) * T, (c.y + dy) * T, (a1 - a0) * c.w * T, c.h * T); } else trace(0, i.width, (c.x + dx) * T, (c.y + dy) * T, c.w * T, c.h * T); ctx.globalAlpha = g; };
-  const jr = uneLa(nom, "jour"); if (nk < 0.99 || !uneLa(nom, "nuit")) pose("jour", 1); if (nk > 0.01 || !jr) pose("nuit", nk < 0.99 && jr ? nk : 1);   // 2026-12-25 : tant qu'une des deux manque, l'autre la remplace ctx.imageSmoothingEnabled = S;
+  const jr = uneLa(nom, "jour"); if (nk < 0.99 || !uneLa(nom, "nuit")) pose("jour", 1); if (nk > 0.01 || !jr) pose("nuit", nk < 0.99 && jr ? nk : 1);   // 2026-12-25 : tant qu'une des deux manque, l'autre la remplace
+  ctx.imageSmoothingEnabled = S;
 }
 const voit = (n, vue, dx = 0, dy = 0) => { const c = CADRES[n]; return c && c.x + dx < vue.x1 && c.x + dx + c.w > vue.x0 && c.y + dy < vue.y1 && c.y + dy + c.h > vue.y0; };
 export function fond(ctx, zoom, nk, vue) { for (const [n, c] of Object.entries(CADRES)) if (c.tri == null && voit(n, vue)) piece(ctx, n, zoom, nk); if (voit("autel", vue)) piece(ctx, "autel", zoom, nk); }
@@ -159,7 +167,7 @@ export function livre(ctx, cx, cy, h, now, nk, v0 = 0) { const w = Math.min(h * 
 /* ══ LEVER LES YEUX ══ une vue à 360° peinte depuis là où l'on est assis, regardée par une petite fenêtre qu'on tourne.
    `lacet` : 0 regarde l'est (le chœur), π/2 le sud ; `tangage` : vers le haut. Le même calcul sert à y remettre les gens (`projete`). */
 export const OEIL = { nef: [31, 42, 1.55], choeur: [62.8, 42, 1.6], orgue: [36, 37.9, 15.1] };
-export const versAngles = (v, x, y, z) => { const o = OEIL[v], dx = x - o[0], dy = y - o[1], d = Math.hypot(dx, dy); return [Math.atan2(dy, dx), Math.atan2(z - o[2], d), Math.hypot(d, z - o[2])]; };
+export const versAngles = (v, x, y, z) => { const o = Array.isArray(v) ? v : OEIL[v], dx = x - o[0], dy = y - o[1], d = Math.hypot(dx, dy); return [Math.atan2(dy, dx), Math.atan2(z - o[2], d), Math.hypot(d, z - o[2])]; };
 export function projete(R, w, h, lacet, tang) { const cy = Math.cos(R.lacet), sy = Math.sin(R.lacet), ct = Math.cos(R.tang), st = Math.sin(R.tang), X = Math.cos(tang) * Math.cos(lacet), Y = Math.cos(tang) * Math.sin(lacet), Zz = Math.sin(tang), a = X * cy + Y * sy, dr = -X * sy + Y * cy, av = a * ct + Zz * st, ht = -a * st + Zz * ct; if (av < 0.08) return null; const f = h / 2 / Math.tan(R.champ / 2); return [w / 2 + dr / av * f, h / 2 - ht / av * f, f / av]; }
 /* Une vue avec ses portraits remis dans leurs cadres (voilés ou non). `peintre` rend la taille et de quoi peindre la vue décalée de `y0` (par bandes pour WebGL, d'un coup sans lui). */
 function peintre(im, v, nuit, vus, max) {
@@ -173,10 +181,12 @@ function peintre(im, v, nuit, vus, max) {
 }
 /* Le regard : une toile WebGL à part, recopiée dans l'image. Sans WebGL, on glisse dans l'image à plat : moins juste, jamais noir. */
 /* 2026-12-25 — LES GENS Y SONT EN VOLUME (`nefFigures.js`) : `peindre(…, gens, planches, now)` les peint avec la vue, dans la même toile, éclairés et cachés par elle. */
-export function creerRegard() {
-  let c = null, gl = null, Sc = null, tex = null, cle = "", plat = null, max = 4096, J = null, jt = false; const S = { lacet: 0, tang: 0.16, champ: 1.25, pret: false, gens: 0 }, SO = N.soleil(N.HEURES[2]), so = (() => { const l = Math.hypot(...SO); return [SO[0] / l, SO[1] / l, SO[2] / l]; })();
-  function ouvrir() { if (c) return; c = document.createElement("canvas"); const o = { alpha: false, antialias: true, depth: true }; gl = c.getContext("webgl", o) || c.getContext("experimental-webgl", o); if (!gl) return; Sc = FG.creerScene(gl); if (!Sc) { gl = null; return; } max = Math.min(5120, gl.getParameter(gl.MAX_TEXTURE_SIZE)); }
-  const lumiere = () => { if (!jt) { jt = true; fetch("/town/nef/lumiere-gens.json").then((r) => r.json()).then((j) => { J = j; }).catch(() => { jt = false; }); } return J; };
+/* 2026-12-25 (suite) — D'OÙ L'ON EST : `v` peut être un œil, { o: [x, y, z], nom: la vue d'avant la plus proche, assis }. La vue se calcule alors de là (`nefMonde.js`) ; si le volume ne vient pas, ou si `monde` est coupé, on retombe sur les
+   panoramas fixes ci-dessous. */
+export function creerRegard({ monde = true, lieu = null } = {}) {
+  const pre = lieu ? lieu.pre : ""; let Mo = null, volume = null, c = null, gl = null, Sc = null, tex = null, cle = "", plat = null, max = 4096, J = null, jt = false; const S = { lacet: 0, tang: 0.16, champ: 1.25, pret: false, gens: 0 }, SO = N.soleil(N.HEURES[2]), so = (() => { const l = Math.hypot(...SO); return [SO[0] / l, SO[1] / l, SO[2] / l]; })();
+  function ouvrir() { if (c) return; c = document.createElement("canvas"); const o = { alpha: false, antialias: true, depth: true }; gl = c.getContext("webgl", o) || c.getContext("experimental-webgl", o); if (!gl) return; Sc = FG.creerScene(gl); if (!Sc) { gl = null; return; } if (monde && Sc.outils) Mo = creerMonde(gl, Sc.outils, N, lieu); max = Math.min(5120, gl.getParameter(gl.MAX_TEXTURE_SIZE)); }
+  const lumiere = () => { if (!jt) { jt = true; fetch(`/town/nef/${pre}lumiere-gens.json`).then((r) => r.json()).then((j) => { J = j; }).catch(() => { jt = false; }); } return J; };
   /* 2026-12-25 — LA VUE S'OUVRE PAR TRANCHES : décoder, puis la vue et ses portraits, la distance, le soleil, cinq millisecondes par image. D'un bloc : 367 ms de gel en s'asseyant. L'appelant attend déjà (`false`) tant qu'elle n'est
      pas prête. Quand la nuit tombe ou qu'un portrait se dévoile sous nos yeux, l'ancienne vue reste jusqu'à ce que la neuve soit entière. */
   let veut = "", suite = null, neuve = null, lues = [], de = "", nuitDe = false; const nomVue = (v, nuit) => `vue-${v}-${nuit ? "nuit" : "jour"}`, ferme = () => { for (const o of lues) o.ferme(); lues = []; }, oublie = () => { ferme(); if (neuve) gl.deleteTexture(neuve); neuve = suite = null; veut = ""; };
@@ -187,19 +197,25 @@ export function creerRegard() {
     else { neuve = gl.createTexture(); yield* Sc.verser(neuve, p.W, p.H, p.peint, false); a.ferme(); if (b && b.im) yield* Sc.fond(b.im, v); if (pret(is)) Sc.astre(is); if (tex) gl.deleteTexture(tex); tex = neuve; neuve = null; }
     ferme(); cle = k; de = v; nuitDe = nuit;
   }
+  const lit = () => { if (!volume) { volume = { fait: false, j: null }; const v = volume; fetch(`/town/nef/${pre}monde.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw 0; return r.blob(); }).catch(() => chercherFichier(`/town/nef/${pre}monde.json`, 5)).then((b) => b.text()).then((t) => { v.j = JSON.parse(t); v.version = v.j.version || ""; v.fait = true; }).catch(() => { v.fait = true; volume = null; }); } return volume; }, SO_ = { volume: lit, decoder: (n) => decoder(pre + (volume && volume.version ? n + "?" + volume.version : n)) };
+  const repli = !lieu;      // la chambre des cloches n'a pas de panorama fixe d'avant : sans volume, on y reste dans la vue du jeu
+  const parVolume = (v) => !!(typeof v === "object" && !v.fixe && Mo && !Mo.rate);
   function charge(v, nuit, vus) {
+    if (typeof v === "object") { ouvrir(); if (parVolume(v)) { lumiere(); image("portraits"); const is = image("soleil-gens"); if (pret(is)) Sc.astre(is); return Mo.charge(v.o, nuit, SO_) && !!J; } if (!repli) return false; v = v.nom; }
     ouvrir(); const k = v + nuit + vus.map((q) => (q ? 1 : 0)).join(""); if (gl) lumiere(); if (k === cle) { if (suite) oublie(); return true; } if (k !== veut) { oublie(); veut = k; suite = ouvre(v, nuit, vus, k); }
     const t0 = performance.now(); let r; do r = suite.next(); while (!r.done && r.value !== 1 && performance.now() - t0 < 5); if (r.done) { suite = null; veut = ""; } return cle === k || (cle !== "" && de === v);
   }
   /* Près d'une chaise, les fichiers arrivent et les gens se sculptent, `ms` par image ; pendant qu'on s'assoit (`vus` donné), la vue se prépare aussi. Quand elle s'ouvre, tout est là. */
-  function appreter(v, nuit, vus, gens, planches, ms) { ouvrir(); image("portraits"); fichier(nomVue(v, nuit)).catch(() => {}); if (gl) { lumiere(); image("soleil-gens"); fichier("prof-" + v).catch(() => {}); } if (vus && !charge(v, nuit, vus)) return; if (gl) Sc.avance(gens, planches, ms); }
+  function appreter(v, nuit, vus, gens, planches, ms) { ouvrir(); image("portraits"); if (parVolume(v)) { charge(v, nuit, vus); Sc.avance(gens, planches, ms); return; } if (!repli) return; if (typeof v === "object") v = v.nom; fichier(nomVue(v, nuit)).catch(() => {}); if (gl) { lumiere(); image("soleil-gens"); fichier("prof-" + v).catch(() => {}); } if (vus && !charge(v, nuit, vus)) return; if (gl) Sc.avance(gens, planches, ms); }
   function peindre(ctx, w, h, v, nuit, vus, gens = [], planches = null, now = 0) {
-    if (!charge(v, nuit, vus)) return (S.pret = false); S.pret = true; nuit = nuitDe; const e = Math.min(1, 1500 / w), cw = Math.round(w * e), ch = Math.round(h * e), ty = Math.tan(S.champ / 2), tx = ty * w / h; ctx.imageSmoothingEnabled = true;
-    if (gl) { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } const ip = Sc.taille(v); S.gens = Sc.peindre(tex, { S, tx, ty, o: OEIL[v], so, nom: v, haut: ip ? 1 - 2 * ip.height / ip.width : 0.36,   /* ce que la carte de profondeur a de coupé en haut, lu sur elle : arrondi autrement, un demi-point de décalage et les bords font des marches */ nuit, w: cw, h: ch }, ip, J, gens, planches, now, 1); ctx.drawImage(c, 0, 0, w, h); }
+    if (!charge(v, nuit, vus)) return (S.pret = false); S.pret = true; const vol = parVolume(v); if (!vol) { if (typeof v === "object") v = v.nom; nuit = nuitDe; } const e = Math.min(1, 1500 / w), cw = Math.round(w * e), ch = Math.round(h * e), ty = Math.tan(S.champ / 2), tx = ty * w / h; ctx.imageSmoothingEnabled = true;
+    if (vol) { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } S.gens = Sc.peindre(null, { S, tx, ty, o: v.o, assis: v.assis, so, monde: Mo, vus, portraits: image("portraits"), nuit, w: cw, h: ch }, null, J, gens, planches, now, 1); ctx.drawImage(c, 0, 0, w, h); }
+    else if (gl) { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } const ip = Sc.taille(v); S.gens = Sc.peindre(tex, { S, tx, ty, o: OEIL[v], so, nom: v, haut: ip ? 1 - 2 * ip.height / ip.width : 0.36,   /* ce que la carte de profondeur a de coupé en haut, lu sur elle : arrondi autrement, un demi-point de décalage et les bords font des marches */ nuit, w: cw, h: ch }, ip, J, gens, planches, now, 1); ctx.drawImage(c, 0, 0, w, h); }
     else { const W = plat.width, H = plat.height, sw = 2 * Math.atan(tx) / TAU * W, sh = S.champ / Math.PI * H, x = (((0.5 + S.lacet / TAU) * W - sw / 2) % W + W) % W, y = clamp((0.5 - S.tang / Math.PI) * H - sh / 2, 0, H - sh); ctx.drawImage(plat, x, y, sw, sh, 0, 0, w, h); if (x + sw > W) ctx.drawImage(plat, x - W, y, sw, sh, 0, 0, w, h); } return true;
   }
-  const lacher = (tout) => { if (gl) { oublie(); Sc.lacher(tout); if (tex) gl.deleteTexture(tex); tex = null; } suite = null; cle = veut = de = ""; plat = null; };
-  return { S, peindre, appreter, ouvrir, lacher, projete: (w, h, l, t) => projete(S, w, h, l, t) };
+  const lacher = (tout) => { if (gl) { if (Mo) Mo.lacher(tout); oublie(); Sc.lacher(tout); if (tex) gl.deleteTexture(tex); tex = null; } suite = null; cle = veut = de = ""; plat = null; };
+  const possible = () => monde && (!c || !!(gl && Mo && !Mo.rate));      // la vue depuis n'importe où n'a de sens que calculée
+  return { S, peindre, appreter, ouvrir, lacher, parVolume, possible, etat: () => (Mo ? { ...Mo.etat, rate: Mo.rate } : null), projete: (w, h, l, t) => projete(S, w, h, l, t) };
 }
 /* Un bout de la vue de l'orgue, à plat et en miroir : ce que l'organiste voit dans son rétroviseur. Rend de quoi y poser les gens. */
 export function retroviseur(g, w, h, nuit) { const im = image(`vue-orgue-${nuit ? "nuit" : "jour"}`); if (!pret(im)) return null; const W = im.width, H = im.height, ch = 1.02, sw = ch / TAU * W, sh = sw * h / w, y0 = (0.5 + 0.40 / Math.PI) * H - sh / 2, x0 = 0.75 * W - sw / 2; g.save(); g.translate(w, 0); g.scale(-1, 1); g.imageSmoothingEnabled = true; g.drawImage(im, x0, y0, sw, sh, 0, 0, w, h); g.restore(); return (x, y, z) => { const [l, t, d] = versAngles("orgue", x, y, z), X = ((0.5 + l / TAU) * W - x0) / sw * w, Y = ((0.5 - t / Math.PI) * H - y0) / sh * h; return [w - X, Y, W / TAU / d / sw * w]; }; }

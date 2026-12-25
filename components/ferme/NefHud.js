@@ -26,28 +26,37 @@ const Visite = ({ v, V, act }) => (
     <div>{v.k === "invite" && <button type="button" className="or" onClick={() => act("visiteJoindre")}>{V.inviter}</button>}{((v.k === "appel" && v.chef) || (v.k === "tour" && v.chef)) && <button type="button" className="or" onClick={() => act("visiteSuite")}>{v.k === "appel" ? V.partir : V.suite}</button>}{v.k !== "invite" && <button type="button" onClick={() => act("visiteQuitter")}>{V.quitter}</button>}</div>
   </div>
 );
+/* 2026-12-25 — à la corde d'une cloche : son nom, l'élan qu'elle a pris, et le bouton qui s'allume quand c'est le moment. */
+const Sonner = ({ v, C, act }) => (
+  <div className={"nef-sonne" + (v.tir ? " tir" : "")}>
+    <div className="qui"><strong>{C.cloches[v.i][0]}</strong><span>{v.juge == null ? (v.n < 3 ? tient(C.cloches[v.i][1]) : tient(doigt() ? C.doigt : C.aide)) : v.juge > 0 ? C.juste : v.juge < 0 ? C.contre : C.presque}</span><i role="img" aria-label={C.elan(Math.round(v.amp * 100))}><b style={{ width: Math.round(v.amp * 100) + "%" }} /></i></div>
+    <button type="button" className="or" onPointerDown={(e) => { e.preventDefault(); act("tirer"); }}>{C.tirer}</button><button type="button" onClick={() => act("lacher")}>{C.lacher}</button>
+  </div>
+);
 /* La légende sous ce qu'on regarde ; le livre, lui, porte sa phrase sur la page. */
 function Legende({ vm, B, act }) {
-  const T = vm.haut && vm.v != null ? B.vitraux[vm.v] : vm.quoi === "portrait" ? (vm.vu ? B.soeurs[vm.i] : B.voile) : vm.quoi === "vitrail" ? B.vitraux[vm.v] : B[vm.quoi]; if (!T) return null;
+  const T = vm.haut && vm.v != null ? B.vitraux[vm.v] : vm.quoi === "portrait" ? (vm.vu ? B.soeurs[vm.i] : B.voile) : vm.quoi === "vitrail" ? B.vitraux[vm.v] : B[vm.quoi] || B.clocher[vm.quoi]; if (!T) return null;
   return (<div className={"nef-legende" + (vm.fin ? " fin" : "")} key={T[0]}>{vm.quoi === "livre" && <blockquote>{tient(B.pages[vm.jour % B.pages.length])}</blockquote>}<div><h3>{tient(T[0])}</h3>{T[1] && <p>{tient(T[1])}</p>}<div className="choix">{vm.quoi === "portrait" && <button type="button" onClick={() => act("haut")}>{vm.haut ? B.voirBas : B.voirHaut}</button>}<button type="button" className="or" onClick={() => act("fermer")}>{B.fermer}</button></div></div></div>);
 }
 
 export default function NefHud({ getVM, L, act, tirer, nef }) {
   const [vm, setVm] = useState(null), cle = useRef(""), P = useRef(null), B = L.nef;
   useEffect(() => { const id = setInterval(() => { const v = getVM(), k = v ? JSON.stringify(v) : ""; if (k !== cle.current) { cle.current = k; setVm(v); } }, 80); return () => clearInterval(id); }, [getVM]);
-  if (!vm) return null; const N = nef(), regard = (vm.act === "assis" || vm.act === "genou") && vm.u > 0.6;
+  if (!vm) return null; const N = nef(), vue = vm.act === "assis" || vm.act === "genou" || vm.act === "yeux", marche = vm.act === "yeux", regard = vue && vm.u > 0.6;
   if (vm.console && N) return <ConsoleOrgue instrument={N.I} L={L.orgue} fermer={() => act("descendre")} miroir={N.miroir} nuit={N.nuit} voisins={null} />;
   const bas = (e) => { P.current = [e.clientX, e.clientY]; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} }, bouge = (e) => { if (!P.current) return; tirer(e.clientX - P.current[0], e.clientY - P.current[1]); P.current = [e.clientX, e.clientY]; }, haut = () => { P.current = null; };
   return (
     <div className="nef-hud">
-      {(vm.act === "assis" || vm.act === "genou") && vm.u > 0.2 && <div className="nef-regard" onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} />}
-      {regard && <div className="nef-aide"><span>{doigt() ? B.regard.doigt : B.regard.souris}</span><button type="button" onClick={() => act("fermer")}>{B.regard.lever}</button></div>}
+      {vue && vm.u > 0.2 && <div className={"nef-regard" + (marche ? " marche" : "")} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} />}
+      {regard && <div className="nef-aide"><span>{doigt() ? (marche ? B.regard.doigtDebout : B.regard.doigt) : marche ? B.regard.sourisDebout : B.regard.souris}</span><button type="button" onClick={() => act("fermer")}>{marche ? B.regard.revenir : B.regard.lever}</button></div>}
+      {vm.peut && !vm.act && !vm.choix && <button type="button" className="nef-oeil" onClick={() => act("yeux")} title={B.regard.yeux} aria-label={B.regard.yeux}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16 Q16 3 29 16 Q16 29 3 16 Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" /><circle cx="16" cy="16" r="5" fill="currentColor" /></svg><span>{B.regard.yeuxCourt}</span></button>}
+      {vm.sonne && <Sonner v={vm.sonne} C={B.clocher} act={act} />}
       {vm.act === "voir" && <Legende vm={vm} B={B} act={act} />}
       {vm.act === "laby" && <div className="nef-aide"><strong>{B.laby(vm.laby)}</strong><span>{B.labyAide}</span><button type="button" onClick={() => act("fermer")}>{B.quitterLaby}</button></div>}
       {vm.choix === "soeur" && <Soeur B={B} vis={vm.visitable} act={act} />}
-      {vm.visite && !(vm.visite.k === "appel" && vm.visite.seul) && !vm.choix && !regard && vm.act !== "voir" && <Visite v={vm.visite} V={B.visite} act={act} />}
+      {vm.visite && !(vm.visite.k === "appel" && vm.visite.seul) && !vm.choix && (!regard || marche) && vm.act !== "voir" && <Visite v={vm.visite} V={B.visite} act={act} />}
       {vm.offert && !vm.act && !vm.visite && <div className="nef-note">{B.offert}</div>}
-      {vm.musique && !vm.choix && vm.act !== "voir" && <div className="nef-musique">{vm.musique.titre && <strong>{B.musique(L.orgue.piece(vm.musique))}</strong>}{vm.musique.auteur && <em>{[vm.musique.auteur, vm.musique.cat].filter(Boolean).join(", ")}</em>}<small>{vm.musique.qui == null ? B.augustin : vm.musique.qui === "moi" ? B.tuJoues : B.joueePar(vm.musique.qui)}</small>{vm.musique.stop && <button type="button" onClick={() => act("taire")}>{B.taire}</button>}</div>}
+      {vm.musique && !vm.choix && !vm.tour && vm.act !== "voir" && <div className="nef-musique">{vm.musique.titre && <strong>{B.musique(L.orgue.piece(vm.musique))}</strong>}{vm.musique.auteur && <em>{[vm.musique.auteur, vm.musique.cat].filter(Boolean).join(", ")}</em>}<small>{vm.musique.qui == null ? B.augustin : vm.musique.qui === "moi" ? B.tuJoues : B.joueePar(vm.musique.qui)}</small>{vm.musique.stop && <button type="button" onClick={() => act("taire")}>{B.taire}</button>}</div>}
     </div>
   );
 }

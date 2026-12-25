@@ -10,6 +10,7 @@
    Récit sur Positif et Positif sur Grand-Orgue, une touche du Grand-Orgue entraîne celle du Positif, qui entraîne celle du Récit.
    ⚠️ `div` : 0 Positif, 1 Grand-Orgue, 2 Récit, 3 Pédale — les mêmes indices que les quatre sorties de `public/orgue/tuyaux.js`.
    ========================================================================== */
+import { HARMONIE } from "./orgueHarmonie";
 export const POS = 0, GO = 1, REC = 2, PED = 3;
 export const PLANS = [{ id: "pos", nom: "Positif", ch: "I" }, { id: "go", nom: "Grand-Orgue", ch: "II" }, { id: "rec", nom: "Récit", ch: "III" }, { id: "ped", nom: "Pédale", ch: "P" }];
 export const BAS = 36, HAUT = 89, HAUT_PED = 65;                   // ut1 … fa5 ; ut1 … fa3
@@ -17,53 +18,58 @@ export const etendue = (d) => (d === PED ? [BAS, HAUT_PED] : [BAS, HAUT]);
 export const dansEtendue = (d, k) => k >= BAS && k <= (d === PED ? HAUT_PED : HAUT);
 
 /* LES JEUX. `rangs` : le rapport à la hauteur écrite (1 = huit pieds, 2 = quatre pieds, 3 = la quinte du nasard, 5 = la tierce, 0,5 = seize pieds).
-   `reprises` : la composition d'une mixture change en montant (sinon ses tuyaux deviendraient plus petits qu'un ongle). `db` : l'harmonisation. */
+   `reprises` : la composition d'une mixture change en montant (sinon ses tuyaux deviendraient plus petits qu'un ongle).
+   `son` : LA FORCE QUE L'OREILLE DOIT ENTENDRE, en phones, au bas, au milieu et au haut du clavier. 2026-12-25, Guillaume : « ça doit être doux et équilibré, certaines voix ne ressortent pas du tout dans les Bach ». Mesuré : chaque jeu
+   perdait 14 à 25 phones du grave à l'aigu (le dessus disparaissait), et la Trompette passait la Flûte de 27. Un facteur d'orgues harmonise tuyau par tuyau, et fait monter un peu le dessus : ici, `orgueHarmonie.js`, calculé par
+   `node tools/harmoniser-orgue.mjs`. ⚠️ Changer un `son`, un rang ou un timbre oblige à le relancer (`verify-orgue` le dit). */
 const PJ = [[36, [6, 8, 12, 16]], [48, [4, 6, 8, 12]], [60, [3, 4, 6, 8]], [72, [2, 3, 4, 6]], [80, [2, 2, 3, 4]]];
 const CY = [[36, [16, 24, 32]], [42, [12, 16, 24]], [48, [8, 12, 16]], [54, [6, 8, 12]], [60, [6, 8, 8]], [66, [4, 6, 8]], [72, [3, 4, 6]], [80, [2, 3, 4]]];
 const PP = [[36, [8, 12, 16]], [48, [6, 8, 12]], [60, [4, 6, 8]], [72, [3, 4, 6]], [80, [2, 3, 4]]];
 export const JEUX = [
   // ── I. POSITIF
-  { id: "p_bourdon", div: 0, nom: "Bourdon", pied: "8", fam: "bourdon", db: -1.5, rangs: [1] },
-  { id: "p_montre", div: 0, nom: "Montre", pied: "8", fam: "principal", db: -2, rangs: [1] },
-  { id: "p_prestant", div: 0, nom: "Prestant", pied: "4", fam: "principal", db: -3.5, rangs: [2] },
-  { id: "p_flute4", div: 0, nom: "Flûte", pied: "4", fam: "cheminee", db: -5, rangs: [2] },
-  { id: "p_nasard", div: 0, nom: "Nasard", pied: "2 ⅔", fam: "flute", db: -7, rangs: [3] },
-  { id: "p_doublette", div: 0, nom: "Doublette", pied: "2", fam: "principal", db: -6.5, rangs: [4] },
-  { id: "p_tierce", div: 0, nom: "Tierce", pied: "1 ⅗", fam: "flute", db: -9, rangs: [5] },
-  { id: "p_larigot", div: 0, nom: "Larigot", pied: "1 ⅓", fam: "flute", db: -9, rangs: [6] },
-  { id: "p_plein", div: 0, nom: "Plein-Jeu", pied: "III", fam: "principal", db: -7, reprises: PP },
-  { id: "p_cromorne", div: 0, nom: "Cromorne", pied: "8", fam: "cromorne", db: -4, rangs: [1] },
+  { id: "p_bourdon", div: 0, nom: "Bourdon", pied: "8", fam: "bourdon", son: [55.5, 58, 60], rangs: [1] },
+  { id: "p_montre", div: 0, nom: "Montre", pied: "8", fam: "principal", son: [64, 64, 63], rangs: [1] },
+  { id: "p_prestant", div: 0, nom: "Prestant", pied: "4", fam: "principal", son: [60, 58, 53], rangs: [2] },
+  { id: "p_flute4", div: 0, nom: "Flûte", pied: "4", fam: "cheminee", son: [51.5, 53, 51], rangs: [2] },
+  { id: "p_nasard", div: 0, nom: "Nasard", pied: "2 ⅔", fam: "flute", son: [48, 48.5, 46], rangs: [3] },
+  { id: "p_doublette", div: 0, nom: "Doublette", pied: "2", fam: "principal", son: [50, 48.5, 43], rangs: [4] },
+  { id: "p_tierce", div: 0, nom: "Tierce", pied: "1 ⅗", fam: "flute", son: [47, 48, 45], rangs: [5] },
+  { id: "p_larigot", div: 0, nom: "Larigot", pied: "1 ⅓", fam: "flute", son: [45, 44, 38], rangs: [6] },
+  { id: "p_plein", div: 0, nom: "Plein-Jeu", pied: "III", fam: "principal", son: [54, 54, 50], reprises: PP },
+  { id: "p_cromorne", div: 0, nom: "Cromorne", pied: "8", fam: "cromorne", son: [62, 65, 66], rangs: [1] },
   // ── II. GRAND-ORGUE
-  { id: "g_bourdon16", div: 1, nom: "Bourdon", pied: "16", fam: "bourdon", db: -3, rangs: [0.5] },
-  { id: "g_montre", div: 1, nom: "Montre", pied: "8", fam: "principal", db: 0, rangs: [1] },
-  { id: "g_flute", div: 1, nom: "Flûte à cheminée", pied: "8", fam: "cheminee", db: -1.5, rangs: [1] },
-  { id: "g_prestant", div: 1, nom: "Prestant", pied: "4", fam: "principal", db: -2, rangs: [2] },
-  { id: "g_quinte", div: 1, nom: "Quinte", pied: "2 ⅔", fam: "principal", db: -7, rangs: [3] },
-  { id: "g_doublette", div: 1, nom: "Doublette", pied: "2", fam: "principal", db: -5, rangs: [4] },
-  { id: "g_cornet", div: 1, nom: "Cornet", pied: "V", fam: "flute", db: 1, rangs: [1, 2, 3, 4, 5], de: 60 },
-  { id: "g_fourniture", div: 1, nom: "Fourniture", pied: "IV", fam: "principal", db: -4.5, reprises: PJ },
-  { id: "g_cymbale", div: 1, nom: "Cymbale", pied: "III", fam: "principal", db: -6.5, reprises: CY },
-  { id: "g_trompette", div: 1, nom: "Trompette", pied: "8", fam: "trompette", db: 2, rangs: [1] },
-  { id: "g_clairon", div: 1, nom: "Clairon", pied: "4", fam: "trompette", db: -1.5, rangs: [2] },
+  { id: "g_bourdon16", div: 1, nom: "Bourdon", pied: "16", fam: "bourdon", son: [47, 54, 55], rangs: [0.5] },
+  { id: "g_montre", div: 1, nom: "Montre", pied: "8", fam: "principal", son: [68, 67, 65], rangs: [1] },
+  { id: "g_flute", div: 1, nom: "Flûte à cheminée", pied: "8", fam: "cheminee", son: [61, 60.5, 62], rangs: [1] },
+  { id: "g_prestant", div: 1, nom: "Prestant", pied: "4", fam: "principal", son: [64, 61.5, 55.5], rangs: [2] },
+  { id: "g_quinte", div: 1, nom: "Quinte", pied: "2 ⅔", fam: "principal", son: [52, 51, 47], rangs: [3] },
+  { id: "g_doublette", div: 1, nom: "Doublette", pied: "2", fam: "principal", son: [57, 52.5, 43], rangs: [4] },
+  { id: "g_cornet", div: 1, nom: "Cornet", pied: "V", fam: "flute", son: [62, 62, 63], rangs: [1, 2, 3, 4, 5], de: 60 },
+  { id: "g_fourniture", div: 1, nom: "Fourniture", pied: "IV", fam: "principal", son: [55, 52, 45], reprises: PJ },
+  { id: "g_cymbale", div: 1, nom: "Cymbale", pied: "III", fam: "principal", son: [49, 50, 47], reprises: CY },
+  { id: "g_trompette", div: 1, nom: "Trompette", pied: "8", fam: "trompette", son: [67, 70, 70], rangs: [1] },
+  { id: "g_clairon", div: 1, nom: "Clairon", pied: "4", fam: "trompette", son: [63, 63, 57], rangs: [2] },
   // ── III. RÉCIT (dans sa boîte expressive)
-  { id: "r_flute", div: 2, nom: "Flûte traversière", pied: "8", fam: "flute", db: -0.5, rangs: [1] },
-  { id: "r_gambe", div: 2, nom: "Viole de gambe", pied: "8", fam: "gambe", db: -3.5, rangs: [1] },
-  { id: "r_celeste", div: 2, nom: "Voix céleste", pied: "8", fam: "gambe", db: -4.5, rangs: [1], de: 48, celeste: 9 },
-  { id: "r_octave", div: 2, nom: "Flûte octaviante", pied: "4", fam: "flute", db: -4, rangs: [2] },
-  { id: "r_octavin", div: 2, nom: "Octavin", pied: "2", fam: "flute", db: -7.5, rangs: [4] },
-  { id: "r_hautbois", div: 2, nom: "Basson-Hautbois", pied: "8", fam: "hautbois", db: 0, rangs: [1] },
-  { id: "r_voix", div: 2, nom: "Voix humaine", pied: "8", fam: "voix", db: -2, rangs: [1] },
-  { id: "r_trompette", div: 2, nom: "Trompette harmonique", pied: "8", fam: "trompette", db: 3, rangs: [1] },
+  { id: "r_flute", div: 2, nom: "Flûte traversière", pied: "8", fam: "flute", son: [57, 59.5, 61.5], rangs: [1] },
+  { id: "r_gambe", div: 2, nom: "Viole de gambe", pied: "8", fam: "gambe", son: [60, 62, 62], rangs: [1] },
+  { id: "r_celeste", div: 2, nom: "Voix céleste", pied: "8", fam: "gambe", son: [59, 60, 60], rangs: [1], de: 48, celeste: 9 },
+  { id: "r_octave", div: 2, nom: "Flûte octaviante", pied: "4", fam: "flute", son: [52, 53.5, 51.5], rangs: [2] },
+  { id: "r_octavin", div: 2, nom: "Octavin", pied: "2", fam: "flute", son: [49, 48, 43], rangs: [4] },
+  { id: "r_hautbois", div: 2, nom: "Basson-Hautbois", pied: "8", fam: "hautbois", son: [62, 65, 66], rangs: [1] },
+  { id: "r_voix", div: 2, nom: "Voix humaine", pied: "8", fam: "voix", son: [60, 63, 64], rangs: [1] },
+  { id: "r_trompette", div: 2, nom: "Trompette harmonique", pied: "8", fam: "trompette", son: [67, 70, 71], rangs: [1] },
   // ── PÉDALE
-  { id: "q_soubasse", div: 3, nom: "Soubasse", pied: "16", fam: "bourdon", db: 1.5, rangs: [0.5] },
-  { id: "q_contre", div: 3, nom: "Contrebasse", pied: "16", fam: "principal", db: 0.5, rangs: [0.5] },
-  { id: "q_basse", div: 3, nom: "Basse", pied: "8", fam: "principal", db: -0.5, rangs: [1] },
-  { id: "q_bourdon", div: 3, nom: "Bourdon", pied: "8", fam: "bourdon", db: -1, rangs: [1] },
-  { id: "q_flute", div: 3, nom: "Flûte", pied: "4", fam: "flute", db: -3, rangs: [2] },
-  { id: "q_bombarde", div: 3, nom: "Bombarde", pied: "16", fam: "bombarde", db: 2.5, rangs: [0.5] },
-  { id: "q_trompette", div: 3, nom: "Trompette", pied: "8", fam: "trompette", db: -1.5, rangs: [1] },
-  { id: "q_clairon", div: 3, nom: "Clairon", pied: "4", fam: "trompette", db: -1, rangs: [2] },
+  { id: "q_soubasse", div: 3, nom: "Soubasse", pied: "16", fam: "bourdon", son: [46.5, 51.5, 52.5], rangs: [0.5] },
+  { id: "q_contre", div: 3, nom: "Contrebasse", pied: "16", fam: "principal", son: [54, 60, 61], rangs: [0.5] },
+  { id: "q_basse", div: 3, nom: "Basse", pied: "8", fam: "principal", son: [59, 60, 61], rangs: [1] },
+  { id: "q_bourdon", div: 3, nom: "Bourdon", pied: "8", fam: "bourdon", son: [54, 55, 56], rangs: [1] },
+  { id: "q_flute", div: 3, nom: "Flûte", pied: "4", fam: "flute", son: [51, 51.5, 51.5], rangs: [2] },
+  { id: "q_bombarde", div: 3, nom: "Bombarde", pied: "16", fam: "bombarde", son: [71, 73, 72], rangs: [0.5] },
+  { id: "q_trompette", div: 3, nom: "Trompette", pied: "8", fam: "trompette", son: [64, 66, 66], rangs: [1] },
+  { id: "q_clairon", div: 3, nom: "Clairon", pied: "4", fam: "trompette", son: [60, 61, 60], rangs: [2] },
 ];
+for (const j of JEUX) j.h = HARMONIE[j.id] || [0, 0, 0, 0, 0];   // en décibels, aux cinq touches de `PALIERS`
+export const PALIERS = [[36, 48, 60, 72, 84], [36, 43, 50, 57, 64]];   // les claviers ; le pédalier
 export const NJ = JEUX.length, INDEX = Object.fromEntries(JEUX.map((j, i) => [j.id, i]));
 
 /* LES TIRANTS QUI NE SONT PAS DES JEUX. Un accouplement : `de` (le clavier qu'on joue) entraîne `vers`. */
@@ -89,7 +95,7 @@ export const DIAPASONS = [{ id: "440", hz: 440 }, { id: "415", hz: 415 }, { id: 
 /* LES REGISTRATIONS TOUTES FAITES : celles qu'un organiste nomme. Chacune remplace TOUS les tirants, comme une combinaison ajustable. */
 export const REGISTRATIONS = [
   { id: "fonds", nom: "Fonds doux", t: ["g_flute", "p_bourdon", "r_flute", "r_gambe", "q_soubasse", "q_bourdon"] },
-  { id: "trio", nom: "Trio", t: ["g_flute", "g_prestant", "p_bourdon", "p_flute4", "p_doublette", "r_flute", "r_octave", "q_soubasse", "q_bourdon", "q_flute"] },
+  { id: "trio", nom: "Trio", t: ["g_flute", "g_prestant", "p_bourdon", "p_flute4", "p_nasard", "p_doublette", "r_flute", "r_octave", "q_soubasse", "q_bourdon", "q_flute"] },
   { id: "plein", nom: "Plein-jeu", t: ["g_bourdon16", "g_montre", "g_prestant", "g_doublette", "g_fourniture", "g_cymbale", "p_montre", "p_prestant", "p_doublette", "p_plein", "q_contre", "q_soubasse", "q_basse", "q_flute", "a_pos_go"] },
   { id: "organo", nom: "Organo pleno", t: ["g_bourdon16", "g_montre", "g_prestant", "g_quinte", "g_doublette", "g_fourniture", "p_montre", "p_prestant", "p_doublette", "p_plein", "q_contre", "q_soubasse", "q_basse", "q_flute", "q_bombarde", "q_trompette", "a_pos_go"] },
   { id: "tierce", nom: "Tierce en taille", t: ["p_bourdon", "p_prestant", "p_nasard", "p_doublette", "p_tierce", "g_bourdon16", "g_flute", "q_soubasse", "q_basse", "q_bourdon"] },
@@ -97,8 +103,13 @@ export const REGISTRATIONS = [
   { id: "cornet", nom: "Cornet et fonds", t: ["g_cornet", "g_flute", "p_bourdon", "p_flute4", "q_soubasse", "q_bourdon"] },
   { id: "voix", nom: "Voix humaine", t: ["r_voix", "r_flute", "x_trem_rec", "g_flute", "p_bourdon", "q_soubasse", "q_bourdon"] },
   { id: "celeste", nom: "Voix céleste", t: ["r_gambe", "r_celeste", "g_flute", "p_bourdon", "q_soubasse", "a_rec_go"] },
-  { id: "grand", nom: "Grand-jeu", t: ["g_trompette", "g_clairon", "g_cornet", "g_prestant", "p_cromorne", "p_prestant", "p_tierce", "p_nasard", "p_bourdon", "q_trompette", "q_clairon", "q_bombarde", "a_pos_go"] },
+  { id: "grand", nom: "Grand-jeu", t: ["g_trompette", "g_clairon", "g_cornet", "g_prestant", "p_cromorne", "p_prestant", "p_tierce", "p_nasard", "p_bourdon", "q_contre", "q_basse", "q_flute", "q_trompette", "q_clairon", "q_bombarde", "a_pos_go"] },
   { id: "tutti", nom: "Tutti", t: ["g_bourdon16", "g_montre", "g_flute", "g_prestant", "g_quinte", "g_doublette", "g_fourniture", "g_cymbale", "g_cornet", "g_trompette", "g_clairon", "p_montre", "p_bourdon", "p_prestant", "p_doublette", "p_plein", "p_cromorne", "r_flute", "r_gambe", "r_octave", "r_octavin", "r_hautbois", "r_trompette", "q_contre", "q_soubasse", "q_basse", "q_flute", "q_bombarde", "q_trompette", "q_clairon", "a_pos_go", "a_rec_go", "a_rec_pos", "t_go"] },
+  /* 2026-12-25 — POUR LA POLYPHONIE. Deux mains sur deux claviers : deux COULEURS, pas deux fois la même flûte. Une fugue : pas de seize pieds aux mains (il descend dans la pédale) ni de cymbale (ses reprises remettent toutes les
+     voix à la même hauteur : le dessus s'y perdait). */
+  { id: "chant", nom: "Chant et réponse", t: ["g_montre", "p_bourdon", "p_flute4", "q_soubasse", "q_bourdon"] },
+  { id: "fugue", nom: "Fugue claire", t: ["g_montre", "g_prestant", "g_doublette", "g_fourniture", "q_contre", "q_basse", "q_flute", "q_trompette"] },
+  { id: "clair", nom: "Principaux", t: ["g_montre", "g_prestant", "g_doublette", "q_contre", "q_basse", "q_flute"] },
 ];
 export const registration = (id) => (REGISTRATIONS.find((r) => r.id === id) || REGISTRATIONS[0]).t;
 /* Une registration tient en un nombre par tranche de 24 tirants : c'est ce qui voyage et ce qui se garde. ⚠️ Pas de décalage au-delà de 31 bits. */

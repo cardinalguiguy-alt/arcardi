@@ -10,16 +10,24 @@ import * as N from "./nef";
 export const APPEL = V.APPEL, PATIENCE = V.PATIENCE, MAX = V.MAX, ALLURE = 4.2, duree = V.duree, phrases = V.phrases, tire = V.tire;   // elle marche un peu moins vite que l'hôtesse de la piscine
 /* Sa place, près de l'entrée ; les étapes : `p` où elle s'arrête, `dir` où elle regarde (0 vers nous, 1 le mur du fond, 2 l'ouest, 3 l'est), `voir` ce que la caméra montre ([x, y, demi-hauteur], déjà projeté). */
 export const SEUIL = [8.3, 45.6];
+/* 2026-12-25 — `vu` : ce qu'elle montre, en vrai ([x, y, hauteur]), pour qui la suit par ses propres yeux (V) ; `p3` : où il se met alors, si la place d'habitude est sous ce qu'il faut voir (l'orgue avance au-dessus du bas-côté). */
 export const ETAPES = [
   /* 2026-12-25 — dans l'ordre où l'on avance depuis le grand portail : l'eau du baptême à l'entrée, le labyrinthe, le bas-côté, l'orgue, la nef, puis la rose à la croisée.
      Devant l'orgue et la rose, on se tient près du mur : ce qui est haut et ceux qui écoutent tiennent alors dans la même image, même sur un écran d'iPad. */
-  { id: "fonts", p: [8.7, 34.5], dir: 2, voir: [7.6, 30] }, { id: "laby", p: [21.7, 42.1], dir: 2, voir: [16, 40] }, { id: "vitraux", p: [18.0, 33.8], dir: 1, voir: [18, 28] }, { id: "portraits", p: [30.0, 33.6], dir: 1, voir: [30, 28.5] },
-  { id: "orgue", p: [36.0, 36.5], dir: 1, voir: [36, 23, 7] }, { id: "nef", p: [43.8, 42.1], dir: 2, voir: [36, 23, 6] }, { id: "rose", p: [50.5, 38.5], dir: 1, voir: [50.5, 9, 6.2] }, { id: "horloge", p: [50.5, 32.0], dir: 1, voir: [50.5, 23.5, 6] },
-  { id: "choeur", p: [61.4, 42.0], dir: 3, voir: [65, 38] }, { id: "cierges", p: [48.2, 34.6], dir: 1, voir: [48, 32] },
+  { id: "fonts", vu: [6, 33.9, 1], p: [8.7, 34.5], dir: 2, voir: [7.6, 30] }, { id: "laby", vu: [15, 42, 0.4], p: [21.7, 42.1], dir: 2, voir: [16, 40] }, { id: "vitraux", vu: [18, 31.5, 6], p: [18.0, 33.8], dir: 1, voir: [18, 28] }, { id: "portraits", vu: [30, 31.5, 2.2], p: [30.0, 33.6], dir: 1, voir: [30, 28.5] },
+  { id: "orgue", p3: [31.5, 42], vu: [36, 37, 15], p: [36.0, 36.5], dir: 1, voir: [36, 23, 7] }, { id: "nef", vu: [3, 42, 11], p: [43.8, 42.1], dir: 2, voir: [36, 23, 6] }, { id: "rose", vu: [50.5, 28, 19], p: [50.5, 38.5], dir: 1, voir: [50.5, 9, 6.2] }, { id: "horloge", vu: [50.5, 28, 5.6], p: [50.5, 32.0], dir: 1, voir: [50.5, 23.5, 6] },
+  { id: "choeur", vu: [68.2, 42, 3], p: [61.4, 42.0], dir: 3, voir: [65, 38] }, { id: "cierges", vu: [46.7, 32.2, 1.3], p: [48.2, 34.6], dir: 1, voir: [48, 32] },
 ];
 export const FIN = ETAPES.length, etapeNo = (id) => ETAPES.findIndex((e) => e.id === id), arret = (i) => (i < 0 || i >= FIN ? SEUIL : ETAPES[i].p);
 export const arbitrer = (v, q, id, ici) => V.arbitrer(v, q, id, ici, FIN), lireVisite = (q) => V.lireVisite(q, FIN), vivante = (v, ici) => V.vivante(v, ici, FIN);
 const AUTOUR = { 0: [[-1.4, 1.0], [1.4, 1.1], [0, 1.8], [-2.5, 1.7], [2.5, 1.8], [-1.2, 2.5]], 1: [[-1.3, 1.0], [1.3, 1.1], [0, 1.7], [-2.4, 1.5], [2.4, 1.6], [-1.1, 2.4]], 2: [[1.6, -0.5], [1.5, 0.6], [2.8, 0.0], [2.9, -0.6], [2.8, 0.6], [4.1, 0]], 3: [[-1.6, -0.6], [-1.5, 0.7], [-2.8, 0], [-3.0, -0.8], [-2.9, 0.9], [-4.1, 0.1]] };
+/* Pour qui la suit par ses propres yeux : un peu en retrait et de côté, elle à gauche ou à droite de ce qu'elle montre, jamais devant. */
+export function place3(i, r) {
+  const e = ETAPES[i]; if (e.p3) return [e.p3[0] - 0.9 * r, e.p3[1]]; const l = Math.hypot(e.vu[0] - e.p[0], e.vu[1] - e.p[1]) || 1, ux = (e.vu[0] - e.p[0]) / l, uy = (e.vu[1] - e.p[1]) / l;
+  /* ⚠️ une place libre ne suffit pas : à deux, le second se tenait derrière un pilier. Il faut que rien n'arrête le regard, ni vers elle, ni vers ce qu'elle montre (jusqu'à une case et demie : l'objet lui-même tient de la place). */
+  const voit = (x, y, X, Y, reste) => { const d = Math.hypot(X - x, Y - y), n = Math.ceil(d / 0.3); for (let q = 1; q < n; q++) { const u = q / n; if (d * (1 - u) < reste) break; if (!N.libre(x + (X - x) * u, y + (Y - y) * u, false)) return false; } return true; };
+  for (const k of [1, 0.8, 1.3, 0.6]) for (const [s, c] of r % 2 ? [[-1, 1.25], [1, 2.3], [-1, 2.3], [0.2, 1.25]] : [[1, 1.25], [-1, 1.25], [1, 2.3], [0.2, 1.25]]) { const a = (2 + 0.45 * r) * k, x = e.p[0] - ux * a - uy * c * s, y = e.p[1] - uy * a + ux * c * s; if (N.libre(x, y) && voit(x, y, e.p[0], e.p[1], 0.4) && voit(x, y, e.vu[0], e.vu[1], 1.5)) return [x, y]; } return place(i, r);
+}
 export function place(i, r) { const e = ETAPES[i], o = AUTOUR[e.dir][r % MAX]; for (const k of [1, 0.8, 0.6, 0.45, 0.3]) { const x = e.p[0] + o[0] * k, y = e.p[1] + o[1] * k; if (N.libre(x, y)) return [x, y]; } return e.p; }
 
 /* ── LE CHEMIN ── de proche en proche sur une grille d'une demi-case, puis tendu : on ne marche pas en escalier. */

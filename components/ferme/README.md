@@ -1,5 +1,34 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-25 (nuit) — L'ORGUE ÉQUILIBRÉ, LA CHAMBRE DES CLOCHES, LA CATHÉDRALE D'OÙ L'ON EST
+
+Guillaume : « travaille bien sur les jeux de l'orgue, ça doit être doux et équilibré. Certaines voix ne ressortent pas du tout dans les Bach », « la salle de la cloche doit être au niveau du reste », « la vue de la
+cathédrale en 3D doit pouvoir être calculée en fonction du positionnement de notre personnage », « la musique est trop forte sur le parvis », « mentionner la messe et le prêtre et les futurs concerts dans la visite de sœur Marthe ».
+
+**L'orgue, harmonisé comme un facteur le ferait.** Un jeu perdait 14 à 25 phons entre le grave et l'aigu : les basses couvraient, les dessus disparaissaient. `tools/harmoniser-orgue.mjs` calcule, note par note et jeu par jeu, la force qu'il
+faut pour l'OREILLE (courbes d'égale sonie), et l'écrit dans `orgueHarmonie.js` ; il reste au plus 2,9 phons d'écart. Les registrations des Bach sont refaites (une couleur par voix). La mesure qui compte, tenue par `verify-orgue` : la part que
+prend la voix la plus faible, comparée à une part équitable : 525 de 0,75 / 0,69 / 0,75 à 0,93 / 0,92 / 0,96 ; 526 de 0,80 / 0,60 / 0,75 à 0,93 / 0,89 / 0,98 ; 577 de 0,80 à 0,82 ; 578 de 0,81 à 0,87. Dans la 849 à cinq voix, une voix était
+couverte tout le temps et deux autres 39 % du temps : 12 à 30 % et moins de 2 %. Les graves (sous 150 Hz) pèsent 6 à 8 dB de moins. **Du parvis**, 11,5 à 14 dB de moins (`LIEUX.parvis`). ⚠️ Mesuré, pas écouté. ⚠️ `tuyaux.js` changé : `VERSION` et `harmoniser` ensemble.
+
+**La cathédrale d'où l'on est** (touche V, ou l'œil ; assis et à genoux aussi). On avait six images fixes ; on a maintenant un VOLUME léger (`monde.json`) sur lequel se projettent vingt et un points de vue peints par Blender (`nefMonde.js`) : trois ou
+quatre à la fois, les plus proches et les mieux placés, chacun avec sa profondeur, donc jamais une image collée derrière un pilier. Ce qui bouge ou se lit de près est un vrai objet : gens, chaises, vitraux, portraits. On marche dans la vue (↑ ↓, ← → pour
+tourner, ou la manette). Il manque 1,1 à 1,3 % de l'image entre les chaises avec trois points de vue, 0,4 % avec quatre : comblé par la couleur du volume. Interrupteur `nefMonde` ; coupé, on retrouve les six images. Mesuré sur son Mac (M4, sans tête) : la vue s'ouvre en 1,1 à 1,2 s, 16 ms par image en tournant (28 au pire) ; 3,0 Mo à télécharger au pire, une fois.
+- **Pendant la visite**, on suit sœur Marthe par ses propres yeux : le regard va vers elle quand elle marche, puis vers ce qu'elle montre (`vu` et `place3`, `nefVisite.js` ; `montre`, `nefVisiteJeu.js`). Elle se tourne vers nous pour parler, et sa bulle reste dans
+  l'image ; sur un téléphone debout, elle vient en bas. ⚠️ Une place libre ne suffit pas : à deux, le second se tenait derrière un pilier ; `place3` vérifie que rien n'arrête le regard. Vu à deux (`app/audit-duo`, 430 × 800).
+- **Une image qui manque** n'arrête plus la vue (essayé : une seule refusée, et elle ne s'ouvrait jamais). On passe au point de vue suivant après 4 s ; sans aucun, on se relève et l'œil disparaît au bout de 24 s. ⚠️ On garde la demande en route d'un tour à
+  l'autre (`enRoute`) : la refaire remettait son compte à zéro, et rien n'était jamais déclaré perdu.
+
+**La chambre des cloches** (zone `nef`, x > 90 : même caméra, même réseau ; l'ancienne salle du beffroi reste derrière l'interrupteur `nefCloches`). D'après de vrais beffrois (Lausanne, Orléans, Rouen) : une charpente de chêne porte trois
+cloches de bronze, chacune sous son mouton, avec sa roue et sa corde. Rendue par Blender avec les matières de la nef.
+- **Sonner** (`clocher.js`) : la cloche et le battant sont deux pendules. On tire quand la poignée redescend (le bouton s'éclaire) ; à contretemps, elle se retient. Le battant touche après deux ou trois secondes ; lâchée, elle sonne encore une
+  vingtaine de secondes. ⚠️ À grande volée, le battant rebondissait et sonnait deux fois en un quart de seconde : le rebond reste dans le mouvement, il ne sonne plus.
+- **À plusieurs** : un message par coup de corde, rien d'autre ; chacun refait le balancement chez soi. Vu à deux (`app/audit-duo`) : 0,011 radian d'écart moyen. Les trois ensemble : la volée, annoncée aussi dans la nef.
+- **Le son** (`sonClocher.js`) : treize partiels doublés, calculés une fois par cloche (moins de 30 ms, pendant l'escalier). Doux dedans ; dans la nef, un sixième ; en ville, un cinquième au pied, plus rien à 150 cases.
+- **Autour** : pigeons qui s'envolent et reviennent, chouette (elle ouvre les yeux la nuit), horloge qui tourne et dont le marteau frappe Aurore aux heures, planche des sonneurs, et derrière la tour **la vraie Valley Town**, reconstruite par
+  `tools/blender/ville.py` (maisons, 1 384 arbres, lampadaires, lac, ferme au loin), en trois saisons, de jour et de nuit.
+
+**Sœur Marthe** parle maintenant de la messe et du père Anselme (dans le chœur), des concerts à venir (dans la nef) et des cloches (à l'entrée) ; et on peut lui poser la question.
+
 ## 2026-12-25 (soir) — LES IMAGES QUI NE VENAIENT PLUS, ET L'ORGUE TROP FORT
 
 **Les images.** Église noire, puis église et maisons absentes : le Wi-Fi de Guillaume perdait des requêtes (8 à 16 ko/s), et une image manquée n'était jamais redemandée. `imageTenace` (`bitmapAssets.js`) sert maintenant la ville,

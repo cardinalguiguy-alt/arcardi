@@ -246,7 +246,7 @@ def sonate1():
     for k in range(3): lier(A[k], B[k])
     for u in (0, 72):                                        # le trille du sujet et sa terminaison
         for k, t in ((0, 0.5), (1, 12.5)): change(A[k], t + u, d=1, o="t"); ote(A[k], t + u + 0.75, t + u + 0.875)
-    yield dict(id="bwv525b", titre="Sonate en trio nº 1 en mi bémol majeur, II. Adagio", en="Trio Sonata No. 1 in E-flat major, II. Adagio", cat="BWV 525", mesure=(12, 8), ton=-3, tempo=54, reg="fonds", V=A, levee=192, fin=int(336.5 * Q))   # la dernière mesure, écourtée de la levée, est tenue jusqu'au bout
+    yield dict(id="bwv525b", titre="Sonate en trio nº 1 en mi bémol majeur, II. Adagio", en="Trio Sonata No. 1 in E-flat major, II. Adagio", cat="BWV 525", mesure=(12, 8), ton=-3, tempo=54, reg="chant", V=A, levee=192, fin=int(336.5 * Q))   # la dernière mesure, écourtée de la levée, est tenue jusqu'au bout
     A = [voix("BWV_0525_3_1.mid", k) for k in range(3)]
     for u in (0, 96): change(A[0], 76.75 + u, h=74)          # ré, comme la copie 2 : la note de l'accord, et la descente mi♭ ré do
     yield dict(id="bwv525c", titre="Sonate en trio nº 1 en mi bémol majeur, III. Allegro", en="Trio Sonata No. 1 in E-flat major, III. Allegro", cat="BWV 525", mesure=(3, 4), ton=-3, tempo=104, reg="trio", V=A, fin=384 * Q)
@@ -255,12 +255,12 @@ def toutes():
     yield from sonate1()
     vivace = [voix("BWV_0526_1.mid", k) for k in range(3)]; change(vivace[2], 118.5, h=43)   # la source écrit un sol 0, sous le dernier do du pédalier : le sol de l'octave du dessus
     yield dict(id="bwv526a", titre="Sonate en trio nº 2 en ut mineur, I. Vivace", en="Trio Sonata No. 2 in C minor, I. Vivace", cat="BWV 526", mesure=(4, 4), ton=-3, tempo=84, reg="trio", V=vivace, fin=312 * Q)
-    yield dict(id="bwv526b", titre="Sonate en trio nº 2 en ut mineur, II. Largo", en="Trio Sonata No. 2 in C minor, II. Largo", cat="BWV 526", mesure=(3, 4), ton=-3, tempo=46, reg="fonds", V=[voix("BWV_0526_2.mid", k) for k in range(3)], fin=144 * Q)
+    yield dict(id="bwv526b", titre="Sonate en trio nº 2 en ut mineur, II. Largo", en="Trio Sonata No. 2 in C minor, II. Largo", cat="BWV 526", mesure=(3, 4), ton=-3, tempo=46, reg="chant", V=[voix("BWV_0526_2.mid", k) for k in range(3)], fin=144 * Q)
     yield dict(id="bwv526c", titre="Sonate en trio nº 2 en ut mineur, III. Allegro", en="Trio Sonata No. 2 in C minor, III. Allegro", cat="BWV 526", mesure=(2, 2), ton=-3, tempo=168, reg="trio", V=[voix("BWV_0526_3.mid", k, Q // 2) for k in range(3)], fin=688 * Q)
     for id_, nom, titre, en, mesure, ton, tempo, fin in (("bwv577", "BWV_0577.mid", "Fugue en sol majeur, « la Gigue »", "Fugue in G major, “Jig”", (12, 8), 1, 160, 516), ("bwv578", "BWV_0578.mid", "Fugue en sol mineur, « la Petite »", "Fugue in G minor, “Little”", (4, 4), -2, 76, 272)):
-        md, mg = mains(separer(voix(nom, 0))); yield dict(id=id_, titre=titre, en=en, cat=id_.upper().replace("BWV", "BWV "), mesure=mesure, ton=ton, tempo=tempo, reg="plein", V=[md, mg, voix(nom, 1)], fin=fin * Q)
+        md, mg = mains(separer(voix(nom, 0))); yield dict(id=id_, titre=titre, en=en, cat=id_.upper().replace("BWV", "BWV "), mesure=mesure, ton=ton, tempo=tempo, reg="fugue", V=[md, mg, voix(nom, 1)], fin=fin * Q)
     src = open(os.path.join(SRC, "bwv849b.ly"), encoding="utf8").read(); V = [voix_ly(src, n) for n in ("soprano", "alto", "tenor", "bariton", "bass")]; assert all(t == 460 * Q for _, t in V)
-    yield dict(id="bwv849", titre="Fugue en ut dièse mineur", en="Fugue in C-sharp minor", cat="BWV 849", mesure=(2, 2), ton=4, tempo=108, reg="plein", ecrit=True, V=[*deux_mains([v for v, _ in V[:4]]), V[4][0]], fin=460 * Q)
+    yield dict(id="bwv849", titre="Fugue en ut dièse mineur", en="Fugue in C-sharp minor", cat="BWV 849", mesure=(2, 2), ton=4, tempo=108, reg="clair", ecrit=True, V=[*deux_mains([v for v, _ in V[:4]]), V[4][0]], fin=460 * Q)
 
 if __name__ == "__main__":
     pieces = []

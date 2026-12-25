@@ -1091,7 +1091,7 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefMonde: true, nefCloches: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
@@ -5689,6 +5689,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        quelqu'un peut l'entendre (`nefJeu.entendu`), deux paquets par seconde au plus, un seul pour une pièce entière. Et la visite de sœur Marthe (`NVG.arbitrer`). */
     if (req.kind === "nef") {
       if (req.act === "orgue") { const m = req.m; if (!m || typeof m !== "object" || req.pz !== "nef" || JSON.stringify(m).length > 9000) return; out.nefOrgue = { de: String(f.id), m }; hostFlushOut(out, f, null); return; }
+      if (req.act === "cloche") { const s = req.s; if (req.pz !== "nef" || !(req.c >= 0 && req.c < 3) || !Array.isArray(s) || s.length !== 4 || !s.every((v) => Number.isFinite(v))) return; out.nefCloche = { de: String(f.id), c: req.c | 0, s }; hostFlushOut(out, f, null); return; }      // 2026-12-25 — un coup de corde (`clocherJeu.js`) : un message, et chacun refait le balancement chez soi
       if (req.act === "visite") {
         if (!AJOUTS.nefTour) return; const la = [...playersRef.current.values()].filter((p) => p.zone === "nef").map((p) => String(p.id)); if (meRef.current && meRef.current.zone === "nef") la.push(String(meRef.current.id));
         const r = NVG.arbitrer(NEF_VISITE.v, { quoi: String(req.quoi), seul: !!req.seul, i: req.i | 0 }, f.id, la); if (!r) return; NEF_VISITE.v = r; out.nefVisite = r; hostFlushOut(out, f, null);
@@ -11069,7 +11070,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (p.horses) { sharedRef.current.horses = p.horses; syncBuildings(); }
     if (p.boat) sharedRef.current.boat = p.boat;   // 2026-08-31 — la barque
     if (p.bainsCorps && bainsRef.current) bainsRef.current.gagne(p.bainsCorps); if (p.bainsAchat && bainsRef.current) bainsRef.current.vendu(p.bainsAchat);   // 2026-12-24 — la forme, la boutique
-    if (p.nefOrgue && nefRef.current) nefRef.current.musique(p.nefOrgue); if (p.nefVisite) { NEF_VISITE.v = NVG.lireVisite(p.nefVisite); if (nefRef.current) nefRef.current.visite(p.nefVisite); }   // 2026-12-25
+    if (p.nefOrgue && nefRef.current) nefRef.current.musique(p.nefOrgue); if (p.nefCloche && nefRef.current) nefRef.current.cloche(p.nefCloche); if (p.nefVisite) { NEF_VISITE.v = NVG.lireVisite(p.nefVisite); if (nefRef.current) nefRef.current.visite(p.nefVisite); }   // 2026-12-25
     if (p.bainsTop && bainsRef.current) bainsRef.current.top(p.bainsTop);        // 2026-12-22 — aux bains : le départ d'une course à plusieurs,
     if (p.bainsVisite) { BAINS_VISITE.v = VG.lireVisite(p.bainsVisite); if (bainsRef.current) bainsRef.current.visite(p.bainsVisite); }   // 2026-12-24 — la visite guidée : une étape de plus,
     if (p.bainsVol && bainsRef.current) bainsRef.current.volley(p.bainsVol);     // 2026-12-24 — le volley de la serre,
@@ -14910,6 +14911,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   /* ⚠️ La position REÇUE (`px0`, `py0`), pas l'affichée : un ami d'une autre zone que la mienne n'est plus animé, son `x` reste où je l'ai vu. Sorti sur le parvis, il n'entendait plus rien (2026-12-25). */
   const nefOu = (p) => (p.px0 !== undefined ? [p.px0, p.py0] : [p.x, p.y]);
   function nefParvis(p) { const b = C.TOWN_CHURCH, [x, y] = nefOu(p), d = Math.hypot(C.footX(x) - (b.x + b.w / 2), (C.footY(y) - (b.y + b.h)) * 1.1); return Math.max(0, Math.min(1, 1.12 - d / 26)); }
+  const nefDistClocher = (p) => { const b = C.TOWN_CHURCH, [x, y] = nefOu(p); return Math.hypot(C.footX(x) - (b.x + 4), C.footY(y) - (b.y + b.h)); };      // 2026-12-25 — en ville, à combien de cases des cloches
   const nefAuClocher = (p) => (C.COURT_FLOORS[E.courtFloorOf(C.footY(nefOu(p)[1]))] || {}).key === "churchTower";
   function bouloVMGet() {
     const R = bouloRef.current, nowP = performance.now(), m = meRef.current;
@@ -21011,7 +21013,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       // 2026-10-31 — EN PARTIE DE BOULES, le clavier vise d'abord (`bouloKey`) : les gestes, la donnée, la jauge ; on ne marche pas.
       if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "train" && trainRef.current && trainRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-24 — E, Espace, Entrée ou Échap passent le voyage ; le reste ne marche ni n'outille
       if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "bains" && bainsRef.current && bainsRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-22 — nager, sauter, se grouper
-      if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "nef" && nefRef.current && nefRef.current.touche(e.code, true)) { e.preventDefault(); return; }   // 2026-12-25 — Échap, et passer du portrait au vitrail
+      if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "nef" && nefRef.current && nefRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-25 — Échap, et passer du portrait au vitrail
       if (!devMenuOpenRef.current && bouloKey(e)) { e.preventDefault(); return; }
       keysRef.current[e.code] = true;
       if (e.code >= "Digit1" && e.code <= "Digit9") {
@@ -32426,7 +32428,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        devenir l'hôte ne coupe pas la musique. */
     nefRef.current = creerNef({
       C, ctx, canvas, avant: nefRef.current, L: () => L.nef, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom, jour: () => sharedRef.current.day | 0, sprites: () => spritesRef.current, fin: persoHdOn,
-      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher,
+      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher, distClocher: nefDistClocher, saison: () => E.seasonOf().key,
+      /* celui qui sonne une cloche : les deux bras levés sur la corde, puis pliés vers le bas quand elle descend (`bas`, de −1 à 1) — les gestes des ouvriers du chantier, sur sa feuille à lui */
+      sonneur: (p, look, px, py, bas) => { const sp = spritesRef.current, vieux = sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, look), fin = persoHdOn() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, look, true, "neutre", null) : null, act = bas > 0.12 ? "fence" : "carry", fn = (c, sh) => CA.drawWorkerAct(c, sh, 0, px, py, act, 0, 0); if (fin) drawPoseHD(ctx, fin, vieux, px, py, fn, "sonne|" + act); else fn(ctx, vieux); },
       cierges: () => sharedRef.current.churchCandles | 0, allumer: lightCandle, etoiles: () => ["farmStarBlue", "farmStarRose", "farmStarWhite", "crater", "townShy", "townGreen", "evilStar"].map((id) => !!Q.starHas(sharedRef.current.star, id)), mois: () => ((E.seasonPhaseAt(Date.now()) * 3 + 2) % 12) / 12, lune: () => ((sharedRef.current.day | 0) % 14) / 14,
       nom: (p, soi, x, y) => queueNameTag(p, soi, x, y), noms: { ouvrir: openNameTags, fermer: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); flushNameTags(); }, jeter: () => { nameTagRef.current.queue = null; } }, bulle: (txt, x, y, k) => drawSpeechBubble(ctx, x, y, txt, false, k, true),
       avance: (p, dt) => { advanceRemote(p); const k = Math.min(1, dt * 22); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.animT = p.moving ? (p.animT || 0) + dt * 9 : 0; },

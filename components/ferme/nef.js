@@ -32,6 +32,9 @@ export const CHAISES = []; for (let i = 0; i < 13; i++) for (const y0 of [37.95,
 export const STALLES = [{ x: 57.2, y: 36.95, w: 8.2, h: 1.15, s: 1 }, { x: 57.2, y: 45.95, w: 8.2, h: 1.15, s: -1 }], AUTEL = { x: 68.2, y: 40.1, w: 1.7, h: 3.8 }, EMMARCHEMENT = { x: 66.2, y: 38.6, w: 5.6, h: 6.8 };
 export const PRIE = [39.4, 40.7, 43.3, 44.6].map((y) => ({ x: 63.6, y })), BRULOIR = { x: 46.7, y: 32.2, w: 2.2, h: 0.9 }, FONTS = { x: 6, y: 33.9, r: 0.85 }, LUTRIN = { x: 59.6, y: 42 }, MADONE = { x: 54.4, y: 29.6 };
 /* Ce qu'on regarde de près, sous les fenêtres du bas-côté nord et dans le déambulatoire : `k` la travée (0 à 6 : la nef ; 7 et 8 : le chœur). */
+/* 2026-12-25 — LES POINTS D'OÙ BLENDER A PEINT L'ÉGLISE (panoramas à hauteur d'yeux, sans les chaises). La vue en 3D projette les plus proches sur le vrai volume du bâtiment, puis se calcule d'où l'on est (`nefMonde.js`).
+   Un par endroit d'où l'on voit autre chose : la nef, la croisée, le chœur, puis les bas-côtés et le tour de l'autel, que les piles cachent. */
+export const YEUX = [[8.5, 42], [17.5, 42], [25.5, 42], [33, 42], [40.5, 42], [50.5, 42], [60.4, 43.2], [66.6, 45.6], [12, 33.9], [24, 33.9], [36, 33.9], [12, 50.1], [24, 50.1], [36, 50.1], [50.5, 32.8], [50.5, 52], [62, 33.9], [62, 50.1], [75.9, 42], [72.6, 34.4], [72.6, 49.6]].map(([x, y]) => [x, y, 1.95]);
 export const TRAVEE_X = (k) => (k < TRAVEES ? OUEST + (k + 0.5) * TRAVEE : CHOEUR.x0 + (k - TRAVEES + 0.5) * TRAVEE);
 export const TABLEAUX = [1, 2, 3, 4, 6, 7, 8].map((k, i) => ({ i, k, x: TRAVEE_X(k), y: COTES.n, z: 1.95, w: 1.6, h: 1.9 }));
 export const VITRAUX = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ k, x: TRAVEE_X(k), z0: 3.35, z1: 8.05, l: 2.7 })), CLOCHER = { x: TRAVEE_X(0) + 1.9, y: COTES.n };

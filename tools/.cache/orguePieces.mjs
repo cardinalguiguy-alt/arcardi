@@ -20,7 +20,7 @@ const utB = UT.map(([a]) => `${a}:2 ${a} |`).join(" ") + " c2:1 | c2:1 | c2:1 |"
 
 /* Une pièce qu'on ne déplie qu'en l'ouvrant : le cahier n'a besoin que de son titre et de sa durée. */
 function pliee(o) {
-  const P = { id: o.id, titre: o.titre, en: o.en, auteur: o.auteur, cat: o.cat, note: "", reg: o.reg, levee: o.levee || 0, ecrit: !!o.ecrit, ppq: PPQ, tempos: [[0, o.tempo]], mesures: [[0, ...o.mesure]], tons: [[0, o.ton]], parties: o.reg === "plein" ? PLENUM : TROIS, fin: o.fin * PPQ }; let N = null;
+  const P = { id: o.id, titre: o.titre, en: o.en, auteur: o.auteur, cat: o.cat, note: "", reg: o.reg, levee: o.levee || 0, ecrit: !!o.ecrit, ppq: PPQ, tempos: [[0, o.tempo]], mesures: [[0, ...o.mesure]], tons: [[0, o.ton]], parties: ["plein", "fugue", "clair"].includes(o.reg) ? PLENUM : TROIS, fin: o.fin * PPQ }; let N = null;
   const ouvre = () => { if (!N) N = piece({ ...o, parties: P.parties }); return N; }; Object.defineProperty(P, "notes", { enumerable: true, get: () => ouvre().notes }); Object.defineProperty(P, "err", { get: () => ouvre().err }); return P;
 }
 
@@ -43,7 +43,7 @@ export const PIECES = [
   piece({ id: "bwv565", titre: "Toccata en ré mineur", en: "Toccata in D minor", auteur: "J.-S. Bach", cat: "BWV 565", note: "incipit", reg: "organo", mesure: [4, 4], ton: -1, tempos: [[0, 44], [8, 40]], parties: TROIS,
     voix: [[0, 0, "a5:32 g5 a5:4 ~ a5:16 r:8 g5:32 f5 e5 d5 c#5:16. ~ c#5:32 d5:8 r:8 | r:16 r:32 a4:32 g4 a4:8 ~ a4:16 r:16 r:32 e4:16 f4 c#4 d4:4 r:8 | r:1 | r:1 | <f#4 a4 d5>:1 |"], [1, 0, "a4:32 g4 a4:4 ~ a4:16 r:8 g4:32 f4 e4 d4 c#4:16. ~ c#4:32 d4:8 r:8 | r:16 r:32 a3:32 g3 a3:8 ~ a3:16 r:16 r:32 e3:16 f3 c#3 d3:4 r:8 | a3:32 g3 a3:4 ~ a3:16 r:8 g3:32 f3 e3 d3 c#3:16. ~ c#3:32 d3:8 r:8 | r:1 | <a3 d4>:1 |"],
       [1, 1, "r:1 | r:1 | r:1 | r:4 c#3:2. ~ | d3:1 |"], [1, 2, "r:1 | r:1 | r:1 | r:4 r:8 e3:2 ~ e3:8 | r:1 |"], [1, 3, "r:1 | r:1 | r:1 | r:2 g3:2 | f#3:1 |"], [0, 1, "r:1 | r:1 | r:1 | r:2 r:8 bb3:4. ~ | r:1 |"], [0, 2, "r:1 | r:1 | r:1 | r:2. c#4:4 | r:1 |"], [0, 3, "r:1 | r:1 | r:1 | r:2. r:8 e4:8 | r:1 |"], [2, 0, "r:1 | r:1 | r:1 | d2:1 ~ | d2:1 |"]] }),
-  piece({ id: "canon", titre: "Canon en ré", en: "Canon in D", auteur: "J. Pachelbel", cat: "P. 37", note: "debut", reg: "cornet", mesure: [4, 4], ton: 2, tempo: 60, parties: TROIS,
+  piece({ id: "canon", titre: "Canon en ré", en: "Canon in D", auteur: "J. Pachelbel", cat: "P. 37", note: "debut", reg: "trio", mesure: [4, 4], ton: 2, tempo: 60, parties: TROIS,
     voix: [[0, 0, "r:1 | r:1 | f#5:4 e5 d5 c#5 | b4 a4 b4 c#5 | d5 c#5 b4 a4 | g4 f#4 g4 e4 | d5:8 f#5 a5 g5 f#5 d5 f#5 e5 | d5 b4 d5 a5 g5 b5 a5 g5 | f#5:4 r:4 r:2 | r:1 | <f#4 a4 d5>:1 |"], [0, 1, "r:1 | r:1 | r:1 | r:1 | f#4:4 e4 d4 c#4 | b3 a3 b3 c#4 | d4 c#4 b3 a3 | g3 f#3 g3 e3 | d4:8 f#4 a4 g4 f#4 d4 f#4 e4 | d4 b3 d4 a4 g4 b4 a4 g4 | r:1 |"],
       [1, 0, "r:1 | r:1 | r:1 | r:1 | r:1 | r:1 | f#4:4 e4 d4 c#4 | b3 a3 b3 c#4 | d4 c#4 b3 a3 | g3 f#3 g3 e3 | <a3 d3>:1 |"], [2, 0, "d3:4 a2 b2 f#2 | g2 d2 g2 a2 | ".repeat(5) + "d2:1 |"]] }),
   piece({ id: "anh114", titre: "Menuet en sol majeur", en: "Minuet in G major", auteur: "C. Petzold", cat: "BWV Anh. 114", reg: "trio", mesure: [3, 4], ton: 1, tempo: 116, parties: DEUX,

@@ -53,11 +53,13 @@ export function creerVisiteNef(J) {
     if (d > 1.4) { const q = Z.chemin; if (!q || now - q.t > 700 || Math.hypot(q.c[0] - c[0], q.c[1] - c[1]) > 1.6) Z.chemin = { t: now, c, P: G.chemin(x, y, c[0], c[1]).slice(1) }; const P = Z.chemin.P; while (P.length > 1 && Math.hypot(P[0][0] - x, P[0][1] - y) < 0.30) P.shift(); if (P.length > 1) w = P[0]; } else Z.chemin = null;
     const e = Math.hypot(w[0] - x, w[1] - y) || 1, v = Math.min(allure, Math.max(0.9, d * 4.2)), ux = (w[0] - x) / e, uy = (w[1] - y) / e, p = Math.min(e, v * dt), [nx, ny] = N.pas(x, y, ux * p, uy * p); place(nx, ny); m.moving = v > 0.5; m.animT = m.moving ? (m.animT || 0) + dt * 9 * clamp(v / 5, 0.6, 1.2) : 0; if (v > 0.8) m.dir = Math.abs(ux) > Math.abs(uy) * 0.8 ? (ux > 0 ? 3 : 2) : uy > 0 ? 0 : 1; return false;
   }
-  function suivre(dt, dx, dy, now) {
-    if (!dedans() || Z.v.i < 0 || S.act || S.choix) return false; if (dx || dy) { Z.flane = now; Z.chemin = null; return false; } if (now - Z.flane < 2000) return false; const m = moi(), g = guide(), r = rang(); let c;
-    if (g.la) c = G.place(Z.v.i, r); else { const t = Math.min(age(), G.leg(Z.v.de, Z.v.i).T) - 0.42 - 0.34 * r; if (t < 0) { m.vx = m.vy = 0; m.moving = false; m.animT = 0; return true; } const q = G.guideA(Z.v.de, Z.v.i, t); c = [q.x, q.y]; }
+  function suivre(dt, dx, dy, now, yeux = false) {
+    if (!dedans() || Z.v.i < 0 || (S.act && !yeux) || S.choix) return false; if (dx || dy) { Z.flane = now; Z.chemin = null; return false; } if (now - Z.flane < 2000) return false; const m = moi(), g = guide(), r = rang(); let c;
+    if (g.la) c = (yeux ? G.place3 : G.place)(Z.v.i, r); else { const t = Math.min(age(), G.leg(Z.v.de, Z.v.i).T) - 0.42 - 0.34 * r; if (t < 0) { m.vx = m.vy = 0; m.moving = false; m.animT = 0; return true; } const q = G.guideA(Z.v.de, Z.v.i, t); c = [q.x, q.y]; }
     if (versPoint(c, dt, now, 6) && g.la) { const v = G.ETAPES[Z.v.i]; m.dir = v.dir; } return true;
   }
+  /* 2026-12-25 — ce qu'on regarde quand on la suit par ses propres yeux : elle, tant qu'elle marche ; puis ce qu'elle montre. */
+  const montre = () => { if (!dedans() || Z.v.i < 0) return null; const g = guide(), [x, y] = pied(moi()); return g.la && Z.k >= 0 ? G.ETAPES[Z.v.i].vu : Math.hypot(g.x - x, g.y - y) > 0.7 ? [g.x, g.y, 1.45] : null; };
   /* Où regarde la caméra pendant qu'elle montre (en cases, déjà projeté), ou null. */
   const vise = () => { if (!dedans() || Z.v.i < 0 || Z.k < 0 || performance.now() - Z.flane < 2000) return null; const g = guide(); return g.la ? G.ETAPES[Z.v.i].voir : null; };
   /* Ce qu'il faut tenir dans l'image pendant la visite : ce qu'elle montre, et la rangée la plus basse de ceux qui écoutent. Dès qu'on marche vers l'étape. */
@@ -72,5 +74,5 @@ export function creerVisiteNef(J) {
     if (k === "visite") { S.choix = null; envoyer("demande", { seul: v === "seul" }); return true; } if (k === "visiteJoindre") { S.choix = null; envoyer("joindre"); return true; }
     if (k === "visiteSuite") { if (dedans() && Z.v.qui.filter(la)[0] === moiId() && (Z.v.i < 0 || Z.k >= 0) && performance.now() - Z.env > 500) { Z.env = performance.now(); envoyer("suite", { i: Z.v.i }); } return true; } if (k === "visiteQuitter") { if (dedans()) { envoyer("quitter"); dit(L().aurevoir); } return true; } return false;
   }
-  return { recu, pas, suivre, guide, pieces, vise, cadre, vm, act, sortir: () => { if (dedans()) envoyer("quitter"); }, dedans, enCours, Z };
+  return { recu, pas, suivre, montre, guide, pieces, vise, cadre, vm, act, sortir: () => { if (dedans()) envoyer("quitter"); }, dedans, enCours, Z };
 }

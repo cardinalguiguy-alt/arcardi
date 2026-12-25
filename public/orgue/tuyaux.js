@@ -84,6 +84,8 @@
       if (!cra) { const g = 1 / Math.sqrt(e || 1); for (let i = 0; i < N; i++) T[i] *= g; T.g = g; } else { const g = this.table(fam, f, false).g; for (let i = 0; i < N; i++) T[i] *= g; }
       T[N] = T[0]; this.tables.set(cle, T); return T;
     }
+    /* L'HARMONISATION (`orgueHarmonie.js`) : cinq valeurs en décibels le long du clavier, reliées en ligne droite. */
+    static harmonie(j, k) { const H = j.h; if (!H) return j.db || 0; const p = j.div === 3 ? 7 : 12, u = Math.max(0, Math.min(3.9999, (k - 36) / p)), i = Math.floor(u), v = H[i] + (H[i + 1] - H[i]) * (u - i); return k > 36 + 4 * p ? H[4] + (H[4] - H[3]) * Math.min(0.5, (k - 36) / p - 4) : v; }
     freq(k) { return this.la * Math.pow(2, Math.floor(k / 12) - 5 + (this.cents[k % 12] - this.cents[9]) / 1200); }
     accorde(cents, la) { if (cents) for (let i = 0; i < 12; i++) this.cents[i] = cents[i]; if (la) this.la = la; for (let v = 0; v < this.n; v++) this.vise(v); }
     /* La liste des tuyaux d'une touche pour un jeu : une rangée, ou les rangs d'une fourniture (dont la composition change avec la hauteur : les reprises). */
@@ -99,7 +101,8 @@
         const att = F.att * 0.6 * Math.max(0.30, Math.min(2.6, graves));   /* 2026-12-25, Guillaume : « une meilleure réaction du clavier ». Le tuyau parle presque deux fois plus vite ; il garde son attaque, jamais un clic */
         this.ka[v] = 1 / att; this.kc[v] = 1 / (att * 0.95); this.kr[v] = 1 / (F.ext * Math.max(0.35, Math.min(3.2, graves))); this.anche[v] = F.anche || 0;
         /* l'égalisation : l'oreille entend mal les graves et trop les aigus ; un facteur d'orgues compense par la bouche et l'embouchure. */
-        const g = db(j.db) * loud * 0.050 * (j.div === 3 ? 0.74 : 1) * Math.pow(f / 260, f < 260 ? (f < 55 ? -0.30 : -0.44) : -0.44) * Math.pow(1 + Math.pow(f / 1900, 2), -0.34) / Math.sqrt(R.length); const i = k - 36, cote = k % 2 ? 1 : -1, pan = cote * (0.16 + 0.62 * Math.max(0, 1 - i / 60)) * (j.div === 3 ? 1.15 : 0.9), P = Math.max(-0.92, Math.min(0.92, pan)), an = (P + 1) * Math.PI / 4;
+        const g = db(Orgue.harmonie(j, k)) * loud * 0.050 * (j.div === 3 ? 0.74 : 1) * Math.pow(f / 260, f < 260 ? (f < 55 ? -0.30 : -0.44) : -0.44) * Math.pow(1 + Math.pow(f / 1900, 2), -0.34) / Math.sqrt(R.length); const i = k - 36, cote = k % 2 ? 1 : -1, pan = [-0.42, 0.10, 0.44, 0][j.div] + cote * (j.div === 3 ? 0.18 + 0.60 * Math.max(0, 1 - i / 60) : 0.08 + 0.26 * Math.max(0, 1 - i / 60)),   /* 2026-12-25 : chaque clavier a SA place (le Positif à gauche, le Récit à droite) ; avant, une même voix sautait d'une oreille à l'autre à chaque demi-ton, et deux voix se confondaient */
+          P = Math.max(-0.92, Math.min(0.92, pan)), an = (P + 1) * Math.PI / 4;
         this.gl[v] = g * Math.cos(an); this.gr[v] = g * Math.sin(an); this.cra[v] = F.cra * (0.7 + 0.6 * alea()) * (f > 1600 ? 0.6 : 1); this.sou[v] = F.sou * (0.7 + 0.6 * alea()); this.res[v] = F.reste; this.air[v] = Math.pow(130 / f, 0.7) * (F.anche ? 0.7 : 1); this.der[v] = F.anche ? -9 : 0; this.cel[v] = alea() * 100;
       }
     }

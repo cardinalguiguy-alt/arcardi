@@ -13,16 +13,13 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 ### ⏭️ ACTION SUIVANTE — LE CONCERT DANS LA CATHÉDRALE (SES QUATRE RÉPONSES D'ABORD), PUIS LA MAIRIE
 
 **Le concert** : son MP3 d'un air de Bach, un petit orchestre baroque et du public, à voir en 3D. Références et plan faits, rien de codé : lire `docs/chantiers/concert.md` et lui demander ses quatre réponses, puis le lot 1.
-**L'église est faite et reprise après son premier essai** (README ferme, trois journaux du 2026-12-25). À juger par lui : les personnages de la vue en 3D ; **le son de l'orgue**, repris
-le 2026-12-25 à son oreille (moins fort, moins d'écho, basse adoucie, aigus dégagés : `LIEUX`, orgueSon.js), qu'il doit réécouter. Le cahier a maintenant sa liste de Bach (BWV 525, 526, 577, 578, 849) et La Marseillaise, que maître Augustin joue à tour de rôle : à lui de dire si les tempos, les jeux choisis et ma mise à l'orgue de La Marseillaise conviennent.
-Quatre notes douteuses à vérifier sur une partition (en tête de `tools/build-orgue-bach.py`) ; les cinq premières pièces, recopiées de mémoire, À RELIRE. Défauts au doigt de la piscine et de l'orgue, notés, pas corrigés : `docs/PROJETS.md` §3. Ensuite la mairie puis le tribunal : `docs/PROJETS.md` §19, ses réponses d'abord ; des personnages
-en 3D y sont demandés aussi, et aux plongeons de 10 m, « plus tard ». ⚠️ La mairie est le premier chantier mené selon **`docs/METHODE.md`** (décidé le 2026-12-25) : fiche, références, tournée « avant », œil neuf.
-⏰ **À LUI RAPPELER** (piscine) : les aquariums du premier étage ; le sofa rond ; le pagne. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils, un clavier MIDI ; aucun son écouté.
-**Les saccades au zoom large sont corrigées** (`docs/AUDIT-2026-12.md` §1), dessin inchangé au pixel. RESTE : la première image de la ville, un demi-seconde (les arbres et leurs ombres, fabriqués d'un coup → par
-tranches, sous le fondu). Lui demander ce que `?perf=1` affiche chez lui, et où ça saccade encore.
-
-Ensuite, l'ouverture du salon plus rapide (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
-devant. Puis : le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
+**À JUGER PAR LUI, livré le 2026-12-25 au soir** (README ferme, journal « L'ORGUE ÉQUILIBRÉ… ») : l'orgue réharmonisé note par note et jeu par jeu, chaque voix des Bach audible ; la chambre des cloches (sonner, seul ou à plusieurs, le balcon) ;
+la vue en 3D depuis l'endroit où l'on est (touche V), aussi pendant la visite de sœur Marthe ; l'orgue et les cloches, discrets depuis le parvis. ⚠️ Tout le son est MESURÉ, rien n'est écouté. Aussi : les personnages en 3D, les tempos, ma mise à l'orgue de La Marseillaise.
+Quatre notes douteuses à vérifier sur une partition (en tête de `tools/build-orgue-bach.py`) ; les cinq premières pièces, recopiées de mémoire, À RELIRE. Défauts au doigt de la piscine et de l'orgue : `docs/PROJETS.md` §3.
+**Ensuite la mairie puis le tribunal** : `docs/PROJETS.md` §19, ses réponses d'abord ; des personnages en 3D y sont demandés aussi, et aux plongeons de 10 m, « plus tard ». ⚠️ La mairie est le premier chantier mené selon **`docs/METHODE.md`** : fiche, références, tournée « avant », œil neuf.
+⏰ **À LUI RAPPELER** (piscine) : les aquariums du premier étage ; le sofa rond ; le pagne. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils, un clavier MIDI.
+**Fluidité** : reste la première image de la ville, une demi-seconde (`docs/AUDIT-2026-12.md` §1) ; lui demander ce que `?perf=1` affiche chez lui. Puis l'ouverture du salon plus rapide (S-01, S-02, W-06 du même audit).
+Sa **carte blanche graphique sur la ferme** (`docs/PROJETS.md` §18) passe devant dès qu'il la donne. Puis : le bruit qui boucle dans quatre modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
 AUTRES jeux. Le jeu d'horreur « type From » (§17) : quand IL en reparle. En attente de lui : un essai sur iPad, la séance à deux
 (https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE), jouer les services (§15, lot 3 ensuite), trancher `docs/A-JUGER.md`.
 
@@ -68,7 +65,8 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Clôtures, buis, haies | `components/ferme/clotures.js`, `buis.js` | `render-haies`, `render-buis` |
 | Génération de la ville, rues, collision, marche | `components/ferme/fermeEngine.js` ; README ferme §15 et §15 bis (pièges) | `verify-vallee`, `verify-collision`, `verify-compo`, `render-rues` |
 | Tribunal, mairie, beffroi, escaliers (à REFAIRE dedans, modèle : la cathédrale) | `docs/PROJETS.md` §19 ; README ferme §7, §22 ; `components/ferme/DESSIN.md` | `render-tribunal`, `render-mairie`, `render-eglise`, `render-beffroi`, `render-escaliers` |
-| **Cathédrale** (zone `nef` : plan, lumière des vitraux, s'asseoir et regarder, prière, cierges, labyrinthe, portraits, horloge, sœur Marthe, habitués ; images de Blender) et **orgue** (mécanique, son, partitions, console, à plusieurs) | `components/ferme/nef.js`, `nefJeu.js`, `nefArt.js`, `nefVisite.js`, `nefVisiteJeu.js`, `NefHud.js`, `sonNef.js` ; les gens en 3D : `nefFigures.js`, `tools/build-nef-gens.py` ; orgue : `orgue.js`, `orgueJeu.js`, `orgueSon.js`, `orguePartition.js`, `orguePieces.js`, `orguePiecesBach.js` (fabriqué par `tools/build-orgue-bach.py`), `orgueGravure.js`, `orgueConsole.js`, `ConsoleOrgue.js` ; `tools/blender/nef.py`, `tools/build-nef.py`, `tools/blender/console.py`, `tools/build-console.py` ; README ferme (journal 2026-12-25) | `verify-nef`, `verify-orgue`, `verify-densite` ; l'orgue seul : `app/audit-orgue` |
+| **Cathédrale** (zone `nef` : plan, lumière des vitraux, s'asseoir et regarder, prière, cierges, labyrinthe, portraits, horloge, sœur Marthe, habitués ; images de Blender) et **orgue** (mécanique, son, partitions, console, à plusieurs) | `components/ferme/nef.js`, `nefJeu.js`, `nefArt.js`, `nefVisite.js`, `nefVisiteJeu.js`, `NefHud.js`, `sonNef.js` ; la vue en 3D d'où l'on est (V) : `nefMonde.js`, `tools/build-nef-monde.py`, les gens : `nefFigures.js`, `tools/build-nef-gens.py` ; orgue : `orgue.js`, `orgueJeu.js`, `orgueSon.js`, `orgueHarmonie.js` (fabriqué par `tools/harmoniser-orgue.mjs`), `orguePartition.js`, `orguePieces.js`, `orguePiecesBach.js` (fabriqué par `tools/build-orgue-bach.py`), `orgueGravure.js`, `orgueConsole.js`, `ConsoleOrgue.js` ; `tools/blender/nef.py`, `tools/build-nef.py`, `tools/blender/console.py`, `tools/build-console.py` ; README ferme (journal 2026-12-25) | `verify-nef`, `verify-orgue`, `verify-densite` ; l'orgue seul : `app/audit-orgue` |
+| **Chambre des cloches** (même zone `nef`, x > 90 : sonner, balancement, volée, pigeons, horloge, balcon sur Valley Town ; images de Blender) | `components/ferme/clocher.js` (plan, physique), `clocherJeu.js`, `clocherArt.js`, `sonClocher.js`, `clocherCadres.js` (fabriqué) ; `tools/clocher-plan.mjs`, `tools/blender/clocher.py`, `tools/blender/ville.py`, `tools/build-clocher.py` ; README ferme (journal 2026-12-25) | `verify-clocher`, `verify-densite` |
 | Quête de l'étoile, navire | `docs/AUDIT-QUETE-2026-11.md` (l'état joué, 35 constats) ; `components/ferme/QUETE.md` (§17 d'abord), `quete.js` ; la fête finale : `components/ferme/fete.js`, `feteArt.js`, `sonFete.js` | `verify-quete`, `verify-jalons`, `verify-fete`, `render-etoile`, `render-navire` |
 | Maire, élections, audience | `components/ferme/maire.js`, `MaireScene.js`, `maireBureau.js` | `verify-maire`, `render-maire` |
 | Scierie de Tristan | `components/ferme/scierie.js`, `scierieAtelier.js`, `ScierieScene.js` | `verify-scierie`, `render-scierie` |
@@ -316,6 +314,8 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - `img.decode()` NE GARDE PAS UNE GRANDE IMAGE DÉCODÉE
 - UNE FONCTION DEVENUE GÉNÉRATEUR NE FAIT PLUS RIEN LÀ OÙ L'ON OUBLIE `yield*`
 - UN VOILE QUI ATTEND TOUTES LES IMAGES RESTE NOIR POUR TOUJOURS SI UNE SEULE ÉCHOUE
+- EN WEBGL 1, UNE TEXTURE À ÉTAGES DONT LES CÔTÉS NE SONT PAS DES PUISSANCES DE DEUX EST NOIRE, SANS ERREUR
+- UNE IMAGE LUE PAR `force-cache` NE CHANGE JAMAIS CHEZ QUI L'A DÉJÀ, TANT QUE SON NOM NE CHANGE PAS
 
 <!-- pieges:fin -->
 

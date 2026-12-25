@@ -170,6 +170,7 @@ title("1. tout bitmap passe par la table");
     ["nefArt.js", 'g.scale(-1, 1); g.imageSmoothingEnabled = true; g.drawImage(im, x0, y0, sw, sh, 0, 0, w, h);'],
     ["nefJeu.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; const bas = W > H'],
     ["nefJeu.js", 'q.xy[1] - p.xy[1]); g.imageSmoothingEnabled = true;'],
+    ["clocherArt.js", 'ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;'],      // 2026-12-25 — la campagne au loin derrière la tour : un panorama photographié, étiré plein écran
   ];
   let smoothTrue = 0, smoothOk = 0;
   const staleOk = [];

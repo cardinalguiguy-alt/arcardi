@@ -10,15 +10,15 @@
 import { audioContext, isSoundEnabled } from "@/lib/sfx";
 import { JEUX, TEMPERAMENTS } from "./orgue";
 
-const VERSION = "4";                                  // à changer quand `public/orgue/tuyaux.js` change (le navigateur le garde en cache)
-const FORCE = 0.56;                                   // le niveau général de l'orgue (0,62 jusqu'au 2026-12-25 : trop fort)
+const VERSION = "5";                                  // à changer quand `public/orgue/tuyaux.js` change (le navigateur le garde en cache)
+const FORCE = 0.47;                                   // le niveau général de l'orgue (0,62 puis 0,56 le 2026-12-25 : trop fort ; 0,47 depuis que le dessus chante, pour rester aussi doux)
 const S = { ctx: null, pret: null, n: null, file: [], etat: { n: 0, pres: [1, 1, 1, 1], reserve: 1 }, acc: {}, ou: "loin", v: 1 };
 export const orguePossible = () => typeof window !== "undefined" && typeof window.AudioWorkletNode === "function";
 /* 2026-12-25 — À L'OREILLE DE GUILLAUME : « trop forte, pas clair du tout, c'est brouhaha », « réduis un peu la réverb », « la basse manque de douceur, ça bourdonne trop », « on n'entend pas assez les registres hauts ».
    Mesuré dans la nef : l'écho couvrait le son direct de 15 à 19 dB, et la basse (sous 150 Hz) pesait autant que les mains. ⚠️ Dans la nef, le direct doit rester à quelques décibels de l'écho : c'est lui qui porte les
    doubles croches. Les graves résonnent désormais MOINS longtemps que le médium, à l'inverse de la vraie pierre : elle a raison, mais on n'y entend plus la fugue. */
 const LIEUX = {   // direct, nef, coupure des aigus (Hz), mécanique
-  console: [0.85, 0.42, 14000, 1], tribune: [0.78, 0.50, 13000, 0.3], nef: [0.80, 0.64, 12000, 0], choeur: [0.56, 0.70, 9500, 0], bascote: [0.56, 0.66, 8500, 0], clocher: [0.05, 0.35, 900, 0], parvis: [0.05, 0.22, 520, 0], loin: [0, 0, 300, 0],
+  console: [0.85, 0.42, 14000, 1], tribune: [0.78, 0.50, 13000, 0.3], nef: [0.80, 0.64, 12000, 0], choeur: [0.56, 0.70, 9500, 0], bascote: [0.56, 0.66, 8500, 0], clocher: [0.05, 0.35, 900, 0], parvis: [0.018, 0.085, 430, 0], loin: [0, 0, 300, 0],
 };
 
 async function nef(ctx) {
@@ -43,7 +43,7 @@ export function ouvrirOrgue() {
     const direct = G(0), envoi = G(0), conv = ctx.createConvolver(), aigus = ctx.createBiquadFilter(), corps = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor(), fin = G(FORCE), bruits = G(0); conv.normalize = true; conv.buffer = await nef(ctx);
     aigus.type = "lowpass"; aigus.frequency.value = 12000; aigus.Q.value = 0.3; comp.threshold.value = -20; comp.ratio.value = 2.6; comp.knee.value = 14; comp.attack.value = 0.03; comp.release.value = 0.5;
     /* chaque plan a sa place : le Positif dans le dos de l'organiste (plus près), le Récit au fond du buffet (il sonne surtout par la nef), la Pédale autour. */
-    [[1.05, 0.9], [1, 1], [0.8, 1.15], [0.70, 0.42]].forEach(([d, r], i) => { const a = G(d), b = G(r); n.connect(a, i); n.connect(b, i); a.connect(direct); b.connect(envoi); });
+    [[1.05, 0.82], [1, 0.85], [0.8, 1.05], [0.70, 0.42]].forEach(([d, r], i) => { const a = G(d), b = G(r); n.connect(a, i); n.connect(b, i); a.connect(direct); b.connect(envoi); });
     direct.connect(aigus); envoi.connect(conv); conv.connect(aigus); bruits.connect(aigus); const reste = G(0.16); bruits.connect(reste); reste.connect(conv); corps.type = "lowshelf"; corps.frequency.value = 145; corps.gain.value = -3; air.type = "highshelf"; air.frequency.value = 3600; air.gain.value = 0.5; aigus.connect(corps); corps.connect(air); air.connect(comp); comp.connect(fin); fin.connect(ctx.destination);
     Object.assign(S, { n, direct, envoi, aigus, fin, bruits, conv }); n.port.postMessage(S.file); S.file = []; const ou = S.ou; S.ou = ""; ecouter(ou); return true;
   })().catch((e) => { console.warn("orgue :", e); S.pret = null; S.ctx = null; return false; });
@@ -55,7 +55,8 @@ export const orgueHeure = () => (S.ctx ? S.ctx.currentTime : 0);
 /* Où est l'oreille. `k` : un facteur de plus (la distance dans un même lieu). */
 export function ecouter(ou, k = 1) {
   const q = LIEUX[ou] || LIEUX.loin, son = isSoundEnabled() ? 1 : 0, cle = ou + son + Math.round(k * 20); if (S.ou === cle || !S.n) { if (!S.n) S.ou = ou; return; } S.ou = cle; const t = S.ctx.currentTime, va = (p, v, d = 0.35) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, d); };
-  va(S.direct.gain, q[0] * k); va(S.envoi.gain, q[1] * Math.sqrt(k)); va(S.aigus.frequency, q[2]); va(S.bruits.gain, q[3]); va(S.fin.gain, FORCE * son, 0.05);
+  va(S.direct.gain, q[0] * k); va(S.envoi.gain, q[1] * (ou === "parvis" ? k : Math.sqrt(k)));   /* dehors, la pierre s'éteint avec les pas : à la racine, on l'entendait encore de l'autre bout de la place (2026-12-25) */
+  va(S.aigus.frequency, q[2]); va(S.bruits.gain, q[3]); va(S.fin.gain, FORCE * son, 0.05);
 }
 export function accorder(temp, la) { const T = TEMPERAMENTS.find((q) => q.id === temp) || TEMPERAMENTS[0]; orgueEnvoie({ t: "accord", cents: T.c, la }); }
 

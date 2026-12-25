@@ -119,6 +119,17 @@ def pose(modele, nom, mt):                            # une copie liée d'un gro
     for o in G[modele]: c = o.copy(); c.matrix_world = mt @ o.matrix_basis; S.objects.link(c); G.setdefault(nom, []).append(c)
 tr = lambda x, y, z=0: Matrix.Translation((x, y, z)); MIR = Matrix.Scale(-1, 4, (0, 1, 0))
 
+# 2026-12-25 — LE MÊME BÂTIMENT EN LÉGER (`maille`) : ce que le jeu garde pour calculer la vue en 3D de n'importe où (`components/ferme/nefMonde.js`). Les couleurs viennent des panoramas ; il ne
+# reste donc ici que les volumes, avec moins de facettes, et sans les ornements plus petits qu'une main.
+if MODE == "maille":
+    _tour, _boule, _lie = tour, boule, lie
+    def tour(prof, m, x=0, y=0, n=20, plis=0, k=0.0, a0=0.0, ang=TAU, ky=1.0):
+        r = max(q[0] for q in prof); return None if r < 0.05 else _tour(prof, m, x, y, min(n, 14 if r > 0.5 else 10 if r > 0.2 else 6), 0, 0.0, a0, ang, ky)
+    def boule(x, y, z, r, m, k=(1, 1, 1), n=10): return None if r * max(k) < 0.13 else _boule(x, y, z, r, m, k, 4 if r < 0.4 else 6)
+    def lie(bm, m, lisse=False, bis=0.0): return _lie(bm, m, lisse, 0.0)
+    _tube, _plaque = tube, plaque
+    def tube(Q, r, m, ferme=False, res=2): return None if r < 0.045 else _tube(Q[::2] + ([] if len(Q) % 2 or ferme else [Q[-1]]) if len(Q) > 12 else Q, r, m, ferme, 0)
+    def plaque(ext, trous, y, ep, m, bis=0.0): return _plaque(ext, trous, y, ep, m, 0.0)
 # ─── UNE TRAVÉE ──────────────────────────────────────────────────────────────
 ZI, ZA, ZB, ZT, F0, F1, ZN, ZC, ZM = Z["imposte"], Z["arc"], Z["bandeau"], Z["trif"], Z["haut0"], Z["haut1"], Z["naissance"], Z["clef"], Z["mur"]
 def travee(L=T, v=0, tri=4):                         # le mur du vaisseau : arcade, triforium, fenêtre haute ; X de 0 à L
@@ -149,7 +160,7 @@ def basse(k, tableau=False, porte=None):              # le mur du bas-côté : u
         if porte is not None: tr_.append(ogive(porte, 1.25, -0.02, 1.75, 2.55, 8))
         plaque([(0, 0), (T, 0), (T, ZA + 1), (0, ZA + 1)], tr_, 0.5, 1.0, "pierre"); carreau(m - l / 2, m + l / 2, a, b, 0.32, f"v{k}"); moulure(m, l, a, b - l * 0.8, b, -0.02, 0.10, e=0.04); moulure(m, l, a, b - l * 0.8, b, -0.04, 0.07, e=0.30); boite(m - l / 2 - 0.2, m + l / 2 + 0.2, -0.16, 0.1, a - 0.2, a, "pierre_l", 0.04); tube([(m, 0.26, a), (m, 0.26, b)], 0.045, "fer"); [tube([(m - l / 2, 0.26, a + (b - a) * q), (m + l / 2, 0.26, a + (b - a) * q)], 0.035, "fer") for q in (0.25, 0.5, 0.75)]
         boite(0, T, -0.12, 0, 0, 0.35, "pierre_l", 0.04)
-        for x in (0, T): cyl(x, -0.12, 0.3, ZI, 0.20, "pierre_l", 10); feuilles(x, -0.12, ZI - 0.5, 0.22, 7, 0.4)
+        for x, q in ((0, 1), (T, .965)): cyl(x, -0.12, 0.3, ZI, 0.20 * q, "pierre_l", 10); feuilles(x, -0.12, ZI - 0.5, 0.22 * q, 7, 0.4)      # deux travées, deux fois la même colonne au même endroit : exactement confondues, elles se faisaient de l'ombre et une facette sortait noire (2026-12-25)
         if tableau: t = PL["TABLEAUX"][0]; w, h, z = t["w"], t["h"], t["z"]; boite(m - w / 2 - .02, m + w / 2 + .02, -0.10, 0, z - h / 2, z + h / 2, "noir"); [boite(m + s * (w / 2 + 0.07) - 0.08, m + s * (w / 2 + 0.07) + 0.08, -0.2, 0, z - h / 2 - 0.12, z + h / 2 + 0.1, "or", 0.03) for s in (-1, 1)]; boite(m - w / 2 - 0.2, m + w / 2 + 0.2, -0.22, 0, z - h / 2 - 0.16, z - h / 2, "or", 0.03); moulure(m, w + 0.14, z + h / 2, z + h / 2, z + h / 2 + 0.36, -0.14, 0.055, "or"); [cyl(m + s * (w / 2 + 0.07), -0.12, z + h / 2, z + h / 2 + 0.42, 0.045, "or", 6) for s in (-1, 1)]
         if porte is not None: boite(porte - 0.62, porte + 0.62, 0.16, 0.24, 0, 2.5, "chene"); [boite(porte + q - 0.015, porte + q + 0.015, 0.13, 0.17, 0, 2.4, "noyer") for q in (-0.4, -0.2, 0, 0.2, 0.4)]; [boite(porte - 0.55, porte + 0.3, 0.11, 0.16, z, z + 0.09, "fer") for z in (0.5, 1.6)]; moulure(porte, 1.25, 0, 1.75, 2.55, -0.04, 0.08, e=0.06); boule(porte + 0.42, 0.08, 1.15, 0.06, "laiton")
     return f
@@ -344,6 +355,17 @@ if MODE != "jeu":
                 for q in range(n): bm.faces.new((V[p][q], V[p + 1][q], V[p + 1][q + 1], V[p][q + 1]))
         lie(bm, "voute"); [tube([(c.x + (a.x - c.x) * v, c.y + (a.y - c.y) * v, ZN + brise(6 * v, 12, h) - .08) for v in (j / 14 for j in range(15))], 0.17, "pierre_l") for a in AR]; boule(c.x, c.y, ZC - .2, .5, "or", (1, 1, .5)); bm = bmesh.new(); U = [[bm.verts.new((*(AR[i].lerp(AG[i], j / 6)).xy, ZI + brise((j / 6 - .5) * 4.5, 4.5, 4.4))) for j in range(7)] for i in range(6)]; [bm.faces.new((U[i][j], U[i + 1][j], U[i + 1][j + 1], U[i][j + 1])) for i in range(5) for j in range(6)]; lie(bm, "voute")
     groupe("voutes", voutes)
+    def ecoincons():                                  # 2026-12-25 — au bout de chaque bas-côté, le mur au-dessus de l'arc : sans lui, un trou noir se voyait de toute la nef, entre la voûte et le mur du bras
+        for x in (XC0, XC1):
+            for a, b in ((CN, YN), (YS, CS)): n0 = len(G.get(DANS[0], [])); l = b - a; plaque([(-l / 2, ZA + 1.2)] + [(-l / 2 + l * i / 16, ZI + brise(l * i / 16, l, 4.55)) for i in range(17)] + [(l / 2, ZA + 1.2)], [], 0, 0.98, "pierre"); [setattr(o, "matrix_world", tr(x, Y((a + b) / 2)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
+    groupe("voutes", ecoincons)
+    groupe("voutes", lambda: [boite(XC0 - .4, XC1 + .4, Y(PL["BRAS"]["n"]) + .02, Y(PL["BRAS"]["n"]) + .4, ZM - .8, ZC + 1, "pierre"), boite(XC0 - .4, XC1 + .4, Y(PL["BRAS"]["s"]) - .4, Y(PL["BRAS"]["s"]) - .02, ZM - .8, ZC + 1, "pierre"), boite(XO - .4, XO - .02, Y(YS), Y(YN), ZM - .4, ZC + 1, "pierre")])      # … et les trois pignons, au-dessus des roses, jusqu'à la voûte
+    def bouche():                                     # les bouts des bas-côtés (un mur, une niche et son saint), le dessus de leurs voûtes et du tour de l'autel, une fente dans deux colonnes : là où l'on voyait le vide
+        for a, b in ((CN, YN), (YS, CS)):
+            n0 = len(G.get(DANS[0], [])); l = b - a; ar = ogive(0, 1.9, 2.0, 5.2, 6.6, 8); plaque([(-l / 2 - .6, 0), (l / 2 + .6, 0), (l / 2 + .6, ZA + .1), (-l / 2 - .6, ZA + .1)], [ar], 0.3, 0.6, "pierre"); boite(-1.2, 1.2, 0.36, 0.48, 1.6, 7.0, "pierre_o"); moulure(0, 1.9, 2.0, 5.2, 6.6, -0.02, 0.12, e=0.08); boite(-1.25, 1.25, -0.28, 0.55, 1.75, 2.0, "pierre_l", 0.05); statue(0, 0.02, 2.0, 2.9, ailes=a == YS); [setattr(o, "matrix_world", tr(XO, Y((a + b) / 2)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
+        [boite(a, b, Y(c), Y(d), ZA + .06, ZA + .2, "voute") for a, b in ((1, XC0 - .5), (XC1 + .5, 68)) for c, d in ((YN - .1, CN - 1.1), (CS + 1.1, YS + .1))]; [boite(61.7, 62.3, Y(q) - .28 * k if k > 0 else Y(q) + .02, Y(q) - .02 if k > 0 else Y(q) + .28, 5.4, 8.6, "pierre_l") for q, k in ((CN, -1), (CS, 1))]
+        for i in range(5): bm = bmesh.new(); bm.faces.new([bm.verts.new((q.x, q.y, ZA + .1)) for q in (AR[i], AR[i + 1], AG[i + 1] + (AG[i + 1] - Vector((68, Y(AXE), 0))) * .1, AG[i] + (AG[i] - Vector((68, Y(AXE), 0))) * .1)]); lie(bm, "voute")
+    groupe("voutes", bouche)
     def toits():                                      # rien ne doit entrer que par les vitraux
         [boite(a, b, Y(c), Y(d), ZM + .5, ZM + .7, "noir") for a, b, c, d in ((1, W, YS + .62, 27), (XC0 - .5, XC1 + .5, 58.1, YS)) if MODE == "soleil"]; boite(XC0, XC1, Y(58.4), Y(58.2), 0, 7, "noir"); [boite(a, b, Y(CS + 1.2), Y(YS) - .5, ZA + 1.0, ZA + 1.2, "noir") for a, b in ((1, XC0), (XC1, 68))]
         for i in range(5):
@@ -351,9 +373,53 @@ if MODE != "jeu":
         boite(1, XO - .5, Y(CS + 1), Y(CN - 1), 0, ZM, "noir")
     groupe("voutes", toits)
 LUS = [(12, AXE), (24, AXE), (36, AXE), (50.5, AXE), (62, AXE)]
-if MODE == "pano": groupe("lustres", lambda: [lustre(x, Y(y), 11.0, 1.9 if x == 50.5 else 1.5, 16 if x == 50.5 else 12) for x, y in LUS])
+if MODE in ("pano", "maille"): groupe("lustres", lambda: [lustre(x, Y(y), 11.0, 1.9 if x == 50.5 else 1.5, 16 if x == 50.5 else 12) for x, y in LUS])
 for n, L in G.items():
     if n.startswith("_"): [setattr(o, "hide_render", True) for o in L]
+
+# ─── LA MAILLE ───────────────────────────────────────────────────────────────
+if MODE == "maille":
+    import numpy as np
+    dg = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update(); HORS = ("coupes", "sud", "pile", "pileg", "pilea"); MES, POSES, COMPTE = {}, [], {}
+    def releve(o):                                    # (sommets, triangles, matière, lisse) d'un objet, dans son repère
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); me.calc_loop_triangles(); v = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); t = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("vertices", t); m = (o.data.materials[0] or me.materials[0]).name; l = bool(len(me.polygons)) and me.polygons[0].use_smooth; ev.to_mesh_clear(); return v.reshape(-1, 3), t.reshape(-1, 3), m, l
+    mobiles = set(o.name for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["prie"])
+    for g, L in G.items():
+        if g.startswith("_") or g in HORS: continue
+        for o in L:
+            if o.name in mobiles: continue
+            k = o.data.name
+            if k not in MES: MES[k] = releve(o)
+            if not len(MES[k][1]): continue
+            POSES.append((k, np.array(o.matrix_world, np.float32)[:3])); COMPTE[g] = COMPTE.get(g, 0) + len(MES[k][1])
+    print("MAILLE triangles", sum(COMPTE.values()), COMPTE, "moules", len(MES), "triangles des moules", sum(len(q[1]) for q in MES.values()), "poses", len(POSES), flush=True)
+    noms = {k: i for i, k in enumerate(MES)}; np.savez(os.path.join(OUT, "maille.npz"), moules=np.array([(v, t, m, l) for v, t, m, l in MES.values()], dtype=object), poses=np.array([noms[k] for k, _ in POSES]), mat=np.array([q for _, q in POSES]))
+    # D'où regarder ? Pour chaque endroit de l'église, les panoramas qui voient le mieux ce qu'on y voit : on lance des rayons depuis l'œil, puis depuis chaque point de vue vers ce qu'ils touchent.
+    from mathutils.bvhtree import BVHTree
+    ks = list(MES.keys()); VV, TT, n0 = [], [], 0
+    for k, mw in POSES: v, t = MES[k][0], MES[k][1]; VV.append(v @ mw[:, :3].T + mw[:, 3]); TT.append(t + n0); n0 += len(v)
+    VV, TT = np.concatenate(VV), np.concatenate(TT); arbre = BVHTree.FromPolygons(VV.tolist(), TT.tolist()); YX = [Vector((x, Y(y), z)) for x, y, z in PL["YEUX"]]; DIRS = [Vector((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)) for z, a in ((-0.35 + 1.33 * (i + .5) / 220, i * 2.399963) for i in range(220))]
+    TOUT_B = []; GX, GY, MEILLEURS, bilan = [4 + 2 * i for i in range(38)], [29.5 + 2 * j for j in range(14)], [], []
+    for y in GY:
+        for x in GX:
+            o = Vector((x, Y(y), 1.8)); B_ = np.zeros((220, len(YX)), np.float32); nb = 0
+            for i, d in enumerate(DIRS):
+                P_, N_, _, dist = arbre.ray_cast(o, d)
+                if P_ is None or P_.z < 0.05 or dist < 0.05: B_[i] = 1; continue                                   # le pavement a sa propre image
+                nb += 1; e = max(0.05, abs(N_.dot(d))) / dist ** 2
+                for j, q in enumerate(YX):
+                    w = P_ - q; l = w.length; c = abs(N_.dot(w)) / l; h_ = arbre.ray_cast(q, w / l, l - 0.12 - 0.01 * l)[0]
+                    if h_ is None: B_[i, j] = min(1.0, math.sqrt(max(0.02, c) / l ** 2 / e))
+            TOUT_B.append(B_.copy()); choix, m, V_ = [], np.zeros(220, np.float32), np.where(B_ > 0, .6 + .4 * B_, 0)      # voir compte plus que voir finement : un endroit que personne ne voit est un aplat
+            for _ in range(4): g_ = np.maximum(V_, m[:, None]).sum(0); g_[choix] = -1; j = int(np.argmax(g_)); choix.append(j); m = np.maximum(m, V_[:, j])
+            m3 = np.max(B_[:, choix[:3]], axis=1); MEILLEURS.append(choix); bilan.append((x, y, float((m3 <= 0).mean()), float(m3.mean()), nb))
+    np.savez_compressed(os.path.join(OUT, "voit.npz"), B=np.array(TOUT_B, np.float16)); np.savez(os.path.join(OUT, "meilleurs.npz"), gx=GX, gy=GY, c=np.array(MEILLEURS), b=np.array(bilan)); ici = [q for q in bilan if 23 < q[0] < 45 and 37 < q[1] < 47]; print("REGARD parmi les chaises : trous", round(100 * sum(q[2] for q in ici) / len(ici), 1), "% finesse", round(sum(q[3] for q in ici) / len(ici), 2), flush=True)
+    META = {"couleurs": {}, "chaises": {}}
+    for g in ("chaise0", "chaise1", "prie"):           # le mobilier, vrai volume : une chaise se voit de tout près
+        META["chaises"][g] = []; base_ = C0[0] if g == "chaise0" else C0[1] if g == "chaise1" else PL["PRIE"][0]
+        for o in G[g]: v, t, m, l = releve(o); w = v @ np.array(o.matrix_world, np.float32)[:3, :3].T + np.array(o.matrix_world, np.float32)[:3, 3]; w[:, 0] -= base_["x"]; w[:, 1] = Y(base_["y"]) - w[:, 1]; META["chaises"][g].append({"v": np.round(w * 1000).astype(int).ravel().tolist(), "t": t.ravel().tolist(), "m": m, "l": l})
+        print("MOBILIER", g, sum(len(q["t"]) // 3 for q in META["chaises"][g]), "triangles", flush=True)
+    json.dump(META, open(os.path.join(OUT, "mobilier.json"), "w")); sys.exit(0)
 
 # ─── LA LUMIÈRE ──────────────────────────────────────────────────────────────
 def lampe(t, x, y, z, e, c, **k):
@@ -397,7 +463,7 @@ elif MODE == "soleil":
         if SEULS and str(h) not in SEULS: continue
         x, y, z = PL["SOLEILS"][i]; sun.data.energy = 9.0; sun.data.color = lin(C[i])[:3]; sun.rotation_euler = Vector((-x, y, -z)).normalized().to_track_quat('-Z', 'Y').to_euler(); P.exr(sc, f"soleil-{i}"); print("HEURE", h, "OK", flush=True)
 else:
-    V = {"nef": (31.0, AXE, 1.55), "croisee": (50.5, 44.5, 1.7), "orgue": (OX, YN + 1.9, 15.1), "choeur": (62.8, AXE, 1.6)}; [voir(g, True, g not in ("coupes", "sud", "pile", "pileg", "pilea")) for g in G if not g.startswith("_")]
+    V = {"nef": (31.0, AXE, 1.55), "croisee": (50.5, 44.5, 1.7), "orgue": (OX, YN + 1.9, 15.1), "choeur": (62.8, AXE, 1.6), **{f"y{i}": tuple(q) for i, q in enumerate(PL.get("YEUX", []))}}; [voir(g, True, g not in ("coupes", "sud", "pile", "pileg", "pilea")) for g in G if not g.startswith("_")]
     cd = bpy.data.cameras.new("Pano"); co = bpy.data.objects.new("Pano", cd); S.objects.link(co); sc.camera = co; cd.type = 'PANO'
     for q in (cd, getattr(cd, "cycles", None)):
         try: q.panorama_type = 'EQUIRECTANGULAR'
@@ -441,6 +507,15 @@ else:
             for b, *_ in NUIT: b.inputs['Emission Strength'].default_value = 0
             boite(1, W - 1, Y(52), Y(30), 1.19, 1.2, "blanc"); c2 = bpy.data.cameras.new("Dessus"); c2.type = 'ORTHO'; c2.ortho_scale = W; c2.clip_start = 0.01; o2 = bpy.data.objects.new("Dessus", c2); S.objects.link(o2); o2.location = (W / 2, Y(41), 1.6); sc.camera = o2; sc.render.resolution_x, sc.render.resolution_y = 1760, 484; sc.render.film_transparent = False; sc.cycles.samples = 48; sc.cycles.max_bounces = 0; sc.cycles.use_denoising = True; sc.cycles.pixel_filter_type = 'BLACKMAN_HARRIS'; sc.cycles.filter_width = 1.5; P.exr(sc, "soleil-gens"); print("PANO soleil", W, flush=True)
         sys.exit(0)
+    def lumiere_de(passe):
+        sc.view_settings.exposure = 0.45 if passe == "jour" else -0.45; nuit(passe == "nuit"); ciel((0.6, 0.7, 1.0) if passe == "jour" else (0.2, 0.27, 0.6), 0.02 if passe == "jour" else 0.004); sun.hide_render = passe == "nuit"; x, y, z = PL["SOLEILS"][2]; sun.data.energy = 14; sun.data.color = (1.0, 0.92, 0.78); sun.rotation_euler = Vector((-x, y, -z)).normalized().to_track_quat('-Z', 'Y').to_euler()
+    if SEULS == ["pave"]:                             # 2026-12-25 — LE PAVEMENT VU D'EN HAUT, éclairé, avec l'ombre des chaises et sans elles : il se voit de tout près et en biais, là où un panorama s'étire. 80 cases sur 30 (y de 28 à 58).
+        [setattr(o, "hide_render", False) for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["lustres"]]; [setattr(o, "visible_camera", False) for g in G if g != "fond" for o in G[g]]
+        c2 = bpy.data.cameras.new("Dessus"); c2.type = 'ORTHO'; c2.ortho_scale = W; c2.sensor_fit = 'HORIZONTAL'; c2.clip_start = 0.01; o2 = bpy.data.objects.new("Dessus", c2); S.objects.link(o2); o2.location = (W / 2, Y(43), 0.6); sc.camera = o2; sc.render.resolution_x, sc.render.resolution_y = FIN, FIN // 2; sc.render.pixel_aspect_y = 1.0; sc.render.pixel_aspect_x = 4 / 3
+        c2.ortho_scale = W
+        for passe in PASSES: lumiere_de(passe); sc.render.filepath = os.path.join(OUT, f"pave-{passe}.png"); bpy.ops.render.render(write_still=True); print("PANO pavé", passe, "OK", flush=True)
+        sys.exit(0)
+    sc.render.use_persistent_data = True              # une seule mise en place pour tous les points de vue
     for n in SEULS or list(V):
         co.location = (V[n][0], Y(V[n][1]), V[n][2]); co.rotation_euler = (math.pi / 2, 0, math.radians(-90))         # le milieu de l'image regarde le chœur (l'est)
         for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["lustres"]: o.hide_render = False
@@ -448,6 +523,7 @@ else:
             for o in G["repete"] + G["chaise0"] + G["chaise1"]:
                 if (o.matrix_world @ Vector(o.bound_box[0]) - co.location).xy.length < 1.1: o.hide_render = True
         if n == "orgue": [setattr(o, "hide_render", True) for o in G["garde"] + G["orgue"]]
+        if n[0] == "y": [setattr(o, "visible_camera", False) for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["prie"]]      # 2026-12-25 — les chaises : leur ombre reste, elles non ; le jeu les pose en vrai volume
         for passe in PASSES:
             sc.view_settings.exposure = 0.45 if passe == "jour" else -0.45; nuit(passe == "nuit"); ciel((0.6, 0.7, 1.0) if passe == "jour" else (0.2, 0.27, 0.6), 0.02 if passe == "jour" else 0.004); sun.hide_render = passe == "nuit"; x, y, z = PL["SOLEILS"][2]; sun.data.energy = 14; sun.data.color = (1.0, 0.92, 0.78); sun.rotation_euler = Vector((-x, y, -z)).normalized().to_track_quat('-Z', 'Y').to_euler(); B4 = os.environ.get("BORD")   # une retouche : ne recalculer qu'un bout de l'image ("x0,y0,x1,y1", en fractions, y vers le haut)
             if B4: sc.render.use_border = True; sc.render.border_min_x, sc.render.border_min_y, sc.render.border_max_x, sc.render.border_max_y = map(float, B4.split(","))

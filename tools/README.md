@@ -408,6 +408,10 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   rénovations, la prairie d'avant, une vieille sauvegarde. 30/30.
 - **`tools/verify-nef.mjs` (2026-12-25)** : la cathédrale (`components/ferme/nef.js`, `nefVisite.js`) — tout s'atteint à pied, le labyrinthe est une seule voie qui passe partout, la lumière
   se fond sans saut, sœur Marthe et les habitués ne traversent aucun mur, chaque pièce a ses images. Et, pour tout le jeu : chaque champ émis avec la position est relu à l'arrivée.
+- **`tools/verify-clocher.mjs` (2026-12-25)** : la chambre des cloches (`components/ferme/clocher.js`) — tout s'atteint à pied, une cloche tirée en rythme répond en deux ou trois secondes, sonne régulièrement puis s'arrête seule, un
+  coup de corde = un message, le son reste doux dedans et lointain dehors, toutes les images sont livrées. Les images : `tools/clocher-plan.mjs`, `tools/blender/clocher.py`, `tools/blender/ville.py`, puis `tools/build-clocher.py` (mode d'emploi en tête).
+- **`tools/build-nef-monde.py` (2026-12-25)** : la cathédrale vue de n'importe où (`components/ferme/nefMonde.js`) : le volume en léger et les vingt et un points de vue, depuis les rendus de `tools/blender/nef.py`.
+- **`tools/harmoniser-orgue.mjs` (2026-12-25)** : la force de chaque note de chaque jeu, calculée d'après l'oreille (courbes d'égale sonie), écrite dans `components/ferme/orgueHarmonie.js` ; `--verifie` dit l'écart qui reste. À relancer si l'on touche à `public/orgue/tuyaux.js`.
 - **`tools/verify-orgue.mjs` (2026-12-25)** : l'orgue (`orgue.js`, `orguePartition.js`, `orguePieces.js`) — accouplements et tirasses, touche tenue à deux, registrations qui voyagent, mesures
   justes des pièces gravées, import MIDI. Le MusicXML se lit avec l'analyseur du navigateur : il se vérifie à l'écran.
 - **`tools/verify-bains.mjs` (2026-12-24)** : l'intérieur de la piscine (`components/ferme/bains.js`, `bainsEtages.js`) — sur les quatre niveaux, tout s'atteint à pied, et les

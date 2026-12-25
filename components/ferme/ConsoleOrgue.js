@@ -141,7 +141,7 @@ export default function ConsoleOrgue({ instrument: I, L, fermer, miroir, nuit, v
       <style>{CSS}</style>
       <canvas ref={toile} onPointerDown={appuie} onPointerMove={bouge} onPointerUp={leve} onPointerCancel={leve} aria-label={L.titre} />
       <button type="button" className="sortir" onClick={fermer}>{L.quitter}</button>
-      {qs && <div className="etiquette"><strong>{qs.nom}{qs.pied ? " " + qs.pied : ""}</strong><span>{qs.fam ? L.fam[qs.db && qs.reprises ? "mixture" : (qs.rangs && qs.rangs[0] % 1 === 0 && [3, 5, 6].includes(qs.rangs[0])) ? "mutation" : qs.rangs && qs.rangs.length > 1 ? "cornet" : qs.celeste ? "celeste" : FAMILLES[qs.fam]] : qs.vers != null ? (qs.de === PED ? L.tirasse(PLANS[qs.vers].nom) : L.accouple(PLANS[qs.vers].nom, PLANS[qs.de].nom)) : L.acc[qs.id]}</span></div>}
+      {qs && <div className="etiquette"><strong>{qs.nom}{qs.pied ? " " + qs.pied : ""}</strong><span>{qs.fam ? L.fam[qs.reprises ? "mixture" : (qs.rangs && qs.rangs[0] % 1 === 0 && [3, 5, 6].includes(qs.rangs[0])) ? "mutation" : qs.rangs && qs.rangs.length > 1 ? "cornet" : qs.celeste ? "celeste" : FAMILLES[qs.fam]] : qs.vers != null ? (qs.de === PED ? L.tirasse(PLANS[qs.vers].nom) : L.accouple(PLANS[qs.vers].nom, PLANS[qs.de].nom)) : L.acc[qs.id]}</span></div>}
       {msg && <div className="avis" role="status">{msg}</div>}
       {voisins > 0 && <div className="public">{L.public(voisins)}</div>}
       {!S.vent && <button type="button" className="pompe" onClick={() => I.pomper()}><i style={{ height: Math.round((et.reserve || 0) * 100) + "%" }} />{L.pomper}</button>}
