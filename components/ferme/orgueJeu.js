@@ -29,9 +29,20 @@ export function creerInstrument(h) {
   const a = (t, f) => { const g = quand; quand = t; try { f(); } finally { quand = g; } };
   /* ── MES GESTES ── */
   const note = (ev) => { const t = maintenant(); S.dernier = t; if (S.rec) S.rec.L.push([Math.round((t - S.rec.t0) * 1000), ...ev]); if (h.entendu && h.entendu()) { if (!S.sorti.length) S.sortiT = t; S.sorti.push([Math.round((t - S.sortiT) * 1000), ...ev]); } };
-  function touche(d, k, on) {
-    if (!dansEtendue(d, k)) return; if (!M.touche(d, k, on, "moi")) return; claqueTouche(on); note([on ? 1 : 0, d * 128 + k]); if (on && S.lec) S.lec.frappe(d, k);
+  /* 2026-12-25, Guillaume : « maintenir les sons aussi longtemps qu'on veut, ad vitam s'il faut ». `sous` : ce qui appuie sur chaque touche (une lettre, un doigt, le clavier MIDI) ; elle ne remonte que quand PLUS RIEN
+     n'appuie (les deux rangées de l'ordinateur se recouvrent sur quelques notes : lever l'une coupait l'autre). `fixes` : les touches TENUES (« Tenir », Entrée), comme le plomb qu'un organiste pose sur une touche. */
+  const sous = new Map(), fixes = new Set();
+  function sonner(c, on, muet) { const d = Math.floor(c / 128), k = c % 128; if (!M.touche(d, k, on, "moi")) return; if (!muet) claqueTouche(on); note([on ? 1 : 0, c]); if (on && S.lec) S.lec.frappe(d, k); }
+  function touche(d, k, on, qui = "doigt") {
+    if (!dansEtendue(d, k)) return; const c = d * 128 + k; let Q = sous.get(c);
+    if (on) { if (!Q) sous.set(c, (Q = new Set())); if (Q.has(qui)) return; Q.add(qui); if (S.tenir && fixes.delete(c)) sonner(c, 0); else { if (S.tenir) fixes.add(c); sonner(c, 1); } }
+    else { if (!Q || !Q.delete(qui)) return; if (Q.size) return; sous.delete(c); if (!fixes.has(c)) sonner(c, 0); }
   }
+  /* Allumer « Tenir » garde aussi ce qui est déjà sous les doigts ; l'éteindre lève tout ce qu'aucun doigt n'appuie. Rejouer une note tenue la lève. */
+  function tenir(on) { on = on == null ? !S.tenir : !!on; if (on === !!S.tenir) return; S.tenir = on; if (on) for (const c of sous.keys()) fixes.add(c); else { for (const c of fixes) if (!sous.has(c)) sonner(c, 0); fixes.clear(); } claquePiston(); change(); }
+  /* On quitte la console : tout se lève, et les autres l'apprennent (avant, ils gardaient la note jusqu'au bout de leur délai). */
+  function relacher() { S.tenir = false; for (const c of new Set([...sous.keys(), ...fixes])) sonner(c, 0, true); sous.clear(); fixes.clear(); M.relacher("moi"); }
+  const tenues = () => { const L = []; M.tenues.forEach((N, d) => { for (const [k, q] of N) if (q.has("moi")) L.push(d * 128 + k); }); return L; };
   function tirer(id, on, muet) { const v = on == null ? !M.tirants.has(id) : on; if (id === "x_vent") return vent(!S.vent); if (!M.tirer(id, v)) return; if (!muet) claqueTirant(v); S.bougent.set(id, maintenant()); S.piston = -1; note([2, TIRANTS.indexOf(id) * 2 + (v ? 1 : 0)]); change(); }
   function combinaison(L, muet) { const V = L instanceof Set ? L : new Set(L), B = M.rappeler(V), t = maintenant(); B.forEach((q) => S.bougent.set(q, t)); if (B.length && !muet) { claquePiston(); B.slice(0, 6).forEach((q, i) => setTimeout(() => claqueTirant(V.has(q)), 12 + i * 17)); } if (B.length) note([3, ...coder(V)]); change(); }
   function piston(i, ecrire) { if (i === 10) { combinaison(new Set()); S.piston = -1; change(); return; } if (ecrire) { S.combi[i] = coder(M.tirants); garder("arcardi_orgue_combi", S.combi); claquePiston(); } else combinaison(decoder(S.combi[i])); S.piston = i; change(); }
@@ -87,21 +98,32 @@ export function creerInstrument(h) {
   function retirer(id) { S.pieces = S.pieces.filter((q) => q.id !== id || PIECES.includes(q)); garder("arcardi_orgue_pieces", S.pieces.filter((q) => !PIECES.includes(q)).map(emballer)); change(); }
 
   /* ── L'HORLOGE : vingt-cinq fois par seconde, tant qu'il se passe quelque chose. ── */
-  function pas() { const t = maintenant(); if (S.lec) S.lec.pas(); if (visu.length) { visu.sort((x, y) => x[0] - y[0]); while (visu.length && visu[0][0] <= t) { const [q, d, k, on] = visu.shift(); voir(d, k, on, q); } } expedier(t); }
+  function pas() { const t = maintenant(); if (S.lec) S.lec.pas(); if (visu.length) { visu.sort((x, y) => x[0] - y[0]); while (visu.length && visu[0][0] <= t) { const [q, d, k, on] = visu.shift(); voir(d, k, on, q); } } expedier(t); battre(t); }
   function tourner() { if (minuteur) return; minuteur = setInterval(pas, 40); }
   /* Un paquet : { e: [[ms depuis le début, geste…]…], a: l'âge du début en ms, r: la registration de temps en temps }. */
-  function expedier(t) { if (!S.sorti.length) return; const seul = S.lec && !S.lec.mes.size, age = t - S.sortiT; if (age < (seul ? 1.2 : 0.45) && S.sorti.length < 220) return; const e = S.sorti; S.sorti = []; if (!h.entendu || !h.entendu()) return; S.np = (S.np || 0) + 1; h.envoie({ e, a: Math.round(age * 1000), ...(S.np % 8 === 1 ? { r: coder(M.tirants), b: Math.round(S.boite * 100), c: [S.temp, S.la] } : {}) }); }
+  function expedier(t) { if (!S.sorti.length) return; const seul = S.lec && !S.lec.mes.size, age = t - S.sortiT; if (age < (seul ? 1.2 : 0.45) && S.sorti.length < 220) return; const e = S.sorti; S.sorti = []; if (!h.entendu || !h.entendu()) return; S.np = (S.np || 0) + 1; S.envoiT = t; S.confirme = true; h.envoie({ e, a: Math.round(age * 1000), ...(S.lec ? {} : { h: tenues() }), ...(S.np % 8 === 1 ? { r: coder(M.tirants), b: Math.round(S.boite * 100), c: [S.temp, S.la] } : {}) }); }
+  /* 2026-12-25 — UNE NOTE TENUE NE S'ARRÊTE PLUS CHEZ LES AUTRES (elle s'y taisait au bout de neuf secondes sans geste). Tant que quelque chose sonne : un battement toutes les neuf secondes ; après le dernier relâchement : une
+     confirmation, au cas où le paquet s'est perdu. `h` : la liste de ce que je tiens ; qui la reçoit s'y conforme. Rien ne part si personne n'écoute. */
+  const etatEntier = () => ({ e: [], a: 0, ...(S.lec ? {} : { h: tenues() }), r: coder(M.tirants), b: Math.round(S.boite * 100), c: [S.temp, S.la] });
+  function battre(t) {
+    if (S.sorti.length || t - (S.envoiT || 0) < 1.5 || !h.entendu || !h.entendu()) return; const R = S.lec; if (R && !R.mes.size && R.mode !== "rouleau") return;
+    const tient = tenues().length > 0 || (!!R && R.tenu.size > 0); if (tient ? t - (S.envoiT || 0) > 9 : S.confirme) { S.envoiT = t; S.confirme = tient; h.envoie(tient ? etatEntier() : { e: [], a: 0, ...(R ? {} : { h: [] }) }); }
+  }
+  /* Quelqu'un entre pendant que je tiens un accord : il le reçoit tout de suite. */
+  const saluer = () => { if (!S.lec && tenues().length && h.entendu && h.entendu()) { S.envoiT = maintenant(); S.confirme = true; h.envoie(etatEntier()); } };
   /* Reçu de `id`. Le retard de lecture (0,55 s) absorbe la gigue du réseau ; il est tenu tant que l'autre joue (le rythme ne bouge pas). */
   function recu(id, m) {
     ouvrirOrgue(); tourner(); const t = maintenant(), qui = "j" + id; let A = S.autres.get(id); if (!A) S.autres.set(id, (A = { t0: 0, dern: 0 }));
     if (m.p != null) { if (!m.p) { if (S.lec && S.lec.loin) arreter(true); return; } const P = pieceDe(m.p); if (!P) return; if (S.lec && !S.lec.loin) return; if (m.r) M.rappeler(decoder(m.r)); if (m.c) accorder(m.c[0], m.c[1]); jouerPiece(P, { mode: "ecoute", vite: +m.v || 1, de: +m.de || 0, garde: true, loin: true, qui: id }); return; }
     if (!Array.isArray(m.e)) return; if (m.r) { M.rappeler(decoder(m.r)); if (m.b != null) { S.boite = m.b / 100; orgueEnvoie({ t: "boite", v: S.boite }); } if (m.c) { S.temp = m.c[0]; S.la = m.c[1]; accorder(S.temp, S.la); } change(); }
-    const deb = t - (+m.a || 0) / 1000; if (t - A.dern > 3) A.d = 0.55; A.dern = t; if (deb + A.d < t - (+m.a || 0) / 1000 + 0.05) A.d = 0.55; const base = deb + A.d + 0.0; for (const e of m.e.slice(0, 600)) geste(Math.max(t, base + (e[0] | 0) / 1000), e.slice(1), qui); clearTimeout(A.fin); A.fin = setTimeout(() => { M.relacher(qui); }, 9000); S.dernier = t; change();
+    const deb = t - (+m.a || 0) / 1000; if (t - A.dern > 3) A.d = 0.55; A.dern = t; if (deb + A.d < t - (+m.a || 0) / 1000 + 0.05) A.d = 0.55; const base = deb + A.d + 0.0; for (const e of m.e.slice(0, 600)) geste(Math.max(t, base + (e[0] | 0) / 1000), e.slice(1), qui);
+    if (Array.isArray(m.h)) { const H = new Set(m.h.slice(0, 160).map(Number)), z = m.e.length ? m.e[Math.min(599, m.e.length - 1)][0] | 0 : 0, fin = Math.max(t, base + z / 1000 + 0.01); a(fin, () => { M.tenues.forEach((N, d) => { for (const [k, q] of [...N]) if (q.has(qui) && !H.has(d * 128 + k)) M.touche(d, k, 0, qui); }); for (const c of H) if (c >= 0 && c < 512) M.touche(Math.floor(c / 128), c % 128, 1, qui); }); }
+    clearTimeout(A.fin); A.fin = setTimeout(() => { M.relacher(qui); }, 24000);   /* deux battements manqués : il est parti */ S.dernier = t; change();
   }
   const parti = (id) => { M.relacher("j" + id); if (S.lec && S.lec.loin && S.lec.qui === id) arreter(true); };
   /* La console s'ouvre : l'instrument reprend l'état du dernier organiste (les tirants restent où on les laisse). */
   function ouvrir() { tourner(); return ouvrirOrgue().then((ok) => { if (ok) { orgueEnvoie(M.tout()); accorder(S.temp, S.la); orgueEnvoie([{ t: "boite", v: S.boite }, { t: "vent", moteur: S.vent, souplesse: S.souplesse }]); } if (!M.tirants.size) combinaison(registration("fonds"), true); S.piston = 0; change(); return ok; }); }
   const sonne = () => maintenant() - S.dernier < 6 || !!S.lec || M.etat().some((x) => x.size);
   function dormir() { if (sonne()) return; clearInterval(minuteur); minuteur = null; }
-  return { S, M, registre: () => coder(M.tirants), touche, tirer, combinaison, piston, boite, vent, pomper, accord, souplesse, jouerPiece, arreter, pause, allerA, enregistrer, rejouer, jeter, ajouter, retirer, recu, parti, ouvrir, sonne, dormir, ecouter, etat: orgueEtat, relacher: () => { M.relacher("moi"); }, barres, voyants: { JEUX, ACCOUPLEMENTS, ACCESSOIRES, PED } };
+  return { S, M, registre: () => coder(M.tirants), touche, tirer, combinaison, piston, boite, vent, pomper, accord, souplesse, jouerPiece, arreter, pause, allerA, enregistrer, rejouer, jeter, ajouter, retirer, recu, parti, ouvrir, sonne, dormir, ecouter, etat: orgueEtat, relacher, tenir, saluer, barres, voyants: { JEUX, ACCOUPLEMENTS, ACCESSOIRES, PED } };
 }

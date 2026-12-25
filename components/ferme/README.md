@@ -14,6 +14,11 @@ de 3 kHz) ressortent de 7 à 12 dB de plus par rapport à l'ensemble. Réglages 
 Soubasse, tirée presque partout, une centaine d'aigus égaux. Corrigé (de 1 à 4 kHz, la pédale perd 21 à 23 dB en trio et en fonds, 10 en plein-jeu ; les mains ne bougent pas), avec un principal plus rond sous 100 Hz, un souffle lu sans paliers, et la
 Bombarde et la Trompette de pédale arrondies. Il l'entendait au clavier du bas (Positif) ET au pédalier : le Bourdon du Positif avait la même faute, et le Cromorne y couvrait tout le grave (3 dB de moins, plus rond sous 200 Hz). ⚠️ Changer `tuyaux.js` oblige à changer `VERSION` (`orgueSon.js`).
 
+**La réaction et la tenue** (« une meilleure réaction du clavier, et maintenir les sons aussi longtemps qu'on veut, ad vitam s'il faut »). Le tuyau parle presque deux fois plus vite (90 % du son en 27 à 84 ms, au lieu de 43 à 141 ; l'appui, lui,
+arrive au son en moins d'une milliseconde). « Tenir » (bouton, ou Entrée) garde les notes sans les doigts ; rejouer une note la lève, Entrée lève tout, se lever du banc aussi. Une touche ne remonte que quand plus rien ne l'appuie (`sous`,
+`orgueJeu.js`). Chez les autres, une note tenue se taisait au bout de neuf secondes sans geste : un battement toutes les neuf secondes la garde (`battre`), une confirmation rattrape un paquet perdu, et qui entre pendant un accord le reçoit
+(`saluer`). Rien ne part si personne n'écoute. Vu à deux (`app/audit-duo`), dans les deux sens. L'autre joueur entend avec un peu plus d'une demi-seconde de retard (0,55 s de réserve, plus le réseau) : c'est ce qui garde le rythme exact.
+
 ## 2026-12-25 (fin) — L'ORGUE : LA LISTE DE GUILLAUME, LA MARSEILLAISE, ET PLUS DE DIX NOTES
 
 Guillaume : « je veux que t'ajoutes les pièces de cette liste » (BWV 578, 577, 525, 526), « il faut que ce soit joué parfois dans l'église », « permettre une polyphonie de plus de 10 notes simultanées », « et la
