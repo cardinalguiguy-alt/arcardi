@@ -6,7 +6,7 @@
    oeil-<i>-<passe>.webp les panoramas peints depuis `YEUX` (components/ferme/nef.js), sans les chaises.
    verres.webp           tous les vitraux, en une planche (`verres` de monde.json dit où est chacun) : le jeu les pose lui-même, nets de tout près et d'où qu'on soit.
    pave-<passe>.webp     le pavement éclairé, vu d'en haut : 80 cases sur 30, y de 28 à 58.
- USAGE : python3 tools/build-nef-monde.py <dossier> [maille] [images]
+ USAGE : python3 tools/build-nef-monde.py <dossier> [maille] [images] [retouche=<dossier des grandes images d'avant>]
  AVANT : node tools/nef-plan.mjs <dossier>/plan.json, puis blender -b -P tools/blender/nef.py -- <dossier> maille 64 1 ; … pano 4096 32 y0,y1,… jour,nuit ; … pano 4096 64 pave jour,nuit
 """
 import sys, os, re, json, numpy as np
@@ -16,6 +16,7 @@ if "maille" in QUOI:
     H = json.load(open(os.path.join(D, "plan.json")))["H"]; a = np.load(os.path.join(D, "maille.npz"), allow_pickle=True); src = open(os.path.join(ICI, "blender", "nef.py"), encoding="utf8").read()
     lin = lambda h: [((c / 12.92) if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))]; coul = {}
     for n, c, reste in re.findall(r'mat\("(\w+)", "(#\w{6})"([^;\n]*)', src): c2 = re.search(r'c2="(#\w{6})"', reste); q = lin(c); q = [(u + v) / 2 for u, v in zip(q, lin(c2.group(1)))] if c2 else q; coul[n] = [round(v, 3) for v in q]
+    for n, c, d in re.findall(r'\("(\w+)", "(#\w{6})", "(#\w{6})"\)', src): coul["p_" + n] = [round(.75 * u + .25 * v, 3) for u, v in zip(lin(c), lin(d))]      # 2026-12-26 — les peintures, nommées dans une boucle : oubliées, elles prenaient le beige par défaut, et l'on voyait des silhouettes grises derrière les figures
     for f in os.listdir(os.path.join(D, "v")): n = f[:-4]; coul.setdefault(n, [round(float(v), 3) for v in ((np.asarray(Image.open(os.path.join(D, "v", f)).convert("RGB"), np.float32) / 255) ** 2.2).mean((0, 1))])
     noms, lots, Vx, T, sauve = [], [], [[], [], []], [], 0
     for v, t, m, l in a["moules"]:
@@ -35,11 +36,21 @@ if "maille" in QUOI:
     for i in range(3): range_(f"h{i}", 2416 + i * 330, 842, 322, 1186)
     range_("petite", 3408, 842, 480, 480); PL_.resize((3072, 1536), Image.LANCZOS).save(os.path.join(SORTIE, "verres.webp"), quality=66, method=6); print("verres.webp", os.path.getsize(os.path.join(SORTIE, "verres.webp")) // 1024, "ko")
     f = os.path.join(SORTIE, "monde.json"); json.dump(o, open(f, "w"), separators=(",", ":")); import gzip; print("monde.json", os.path.getsize(f) // 1024, "ko,", len(gzip.compress(open(f, "rb").read())) // 1024, "ko sur le réseau ;", len(lots), "moules,", len(P), "poses,", len(U), "places,", sum(l[1] for l in lots), "triangles à lire", noms)
+AV = next((q[9:] for q in QUOI if q.startswith("retouche=")), None)
+if AV:                                                # 2026-12-26 — recoudre les bouts rendus par `RETOUCHE=1` (nef.py) dans les grandes images d'avant : un fondu de quatorze pixels sur les bords, et l'écart de couture mesuré
+    for v, L in json.load(open(os.path.join(D, "retouche.json"))).items():
+        for p in ("jour", "nuit"):
+            if not os.path.exists(os.path.join(D, f"bout-{v}-0-{p}.png")): continue
+            a = np.asarray(Image.open(os.path.join(AV, f"pano-{v}-{p}.png")).convert("RGB")).astype(np.float32).copy(); H_, W_ = a.shape[:2]; pire = 0
+            for k, (x0, y0, x1, _) in enumerate(L):
+                b = np.asarray(Image.open(os.path.join(D, f"bout-{v}-{k}-{p}.png")).convert("RGB")).astype(np.float32); h, w = b.shape[:2]; X, Y = int(x0 * W_), H_ - int(y0 * H_) - h; g = lambda n, bas, haut: np.minimum(np.minimum((np.arange(n) + 1) / 14, 1) if bas else np.ones(n), np.minimum((n - np.arange(n)) / 14, 1) if haut else np.ones(n))
+                m = (g(h, Y > 0, Y + h < H_)[:, None] * g(w, X > 0, X + w < W_ - 1)[None])[..., None]; z = a[Y:Y + h, X:X + w]; e = np.abs(np.asarray(Image.fromarray(np.clip(z - b + 128, 0, 255).astype(np.uint8)).resize((max(1, w // 8), max(1, h // 8)), Image.BOX)).astype(float) - 128).max(2); pire = max(pire, float(np.median(np.concatenate([e[0], e[-1], e[:, 0], e[:, -1]])))); a[Y:Y + h, X:X + w] = z * (1 - m) + b * m
+            Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)).save(os.path.join(D, f"pano-{v}-{p}.png")); print("cousu", v, p, len(L), "bouts, écart au bord", round(pire, 1), "sur 255")
 if "images" in QUOI:
     for f in sorted(os.listdir(D)):
-        m = re.match(r"pano-y(\d+)-(jour|nuit)\.png$", f); q = re.match(r"pave-(jour|nuit)\.png$", f)
+        m = re.match(r"pano-y(\d+)-(jour|nuit)\.png$", f); q = re.match(r"(?:pave|cloture-\d)-(jour|nuit)\.png$", f)
         if not m and not q: continue
-        n = f"oeil-{m.group(1)}-{m.group(2)}.webp" if m else f"pave-{q.group(1)}.webp"; s = os.path.join(SORTIE, n)
+        n = f"oeil-{m.group(1)}-{m.group(2)}.webp" if m else f[:-4] + ".webp"; s = os.path.join(SORTIE, n)
         if os.path.exists(s) and os.path.getmtime(s) > os.path.getmtime(os.path.join(D, f)): continue
         im = Image.open(os.path.join(D, f)).convert("RGB"); im.save(s, quality=78 if m else 82, method=6); print(n, im.size, os.path.getsize(s) // 1024, "ko")
 # La version des images : elle voyage dans monde.json, que le navigateur revérifie toujours ; les images, elles, se gardent sans rien redemander, et changent de nom quand elles changent.

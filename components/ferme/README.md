@@ -1,5 +1,23 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-26 — LA CATHÉDRALE : DEUX STATUES PEINTES, ET LA CLÔTURE DU CHŒUR
+
+Guillaume : « peindre quelques statues avec parcimonie, je ne veux pas que tout soit peint dans l'église, prendre le modèle de la nouvelle Notre-Dame de Paris », « la couleur déjà présente est bonne, j'aime bien la clarté ». Deux maquettes
+montrées d'abord, approuvées telles quelles. La pierre, sa teinte et la lumière n'ont PAS changé.
+- **Deux statues peintes, pas une de plus** : la Vierge reine et le Christ, aux deux piles du chœur (`COULS`, nef.py). Les apôtres et les prophètes restent en pierre.
+- **La clôture du chœur** (`CLOTURE`, `SCENES`, nef.js ; `cloture()`, nef.py ; les figures : `tools/blender/cloture.py`) : au dos des stalles du nord, où l'on longeait un grand panneau de bois vide, cinq scènes de la vie du Christ sous des arcs
+  dorés, lues de gauche à droite : Nativité, mages, Baptême, Entrée à Jérusalem, Cène. Le modèle est celle de Notre-Dame, quatorze scènes au nord (base Palissy, PM75000695) ; la notice ne décrit pas les poses, prises à l'usage du temps.
+  AU NORD SEULEMENT : au sud les stalles sont basses, une clôture boucherait la vue. Le pan de l'est s'arrête où finissent les stalles, pour laisser passer du chœur au bas-côté. Ses lampes n'éclairent qu'elle (`light_linking`).
+- **« E : regarder la clôture du chœur »** (interrupteur `nefCloture`) : une scène à la fois, une phrase, les flèches ou « Scène suivante ». ⚠️ Nécessaire : la vue du dessus la cache derrière les stalles.
+- **Retoucher sans tout recalculer** : `RETOUCHE=1` (nef.py) cherche quels bouts de quelles vues montrent ce qui a changé et ne rend qu'eux ; `build-nef-monde.py … retouche=<dossier d'avant>` les recoud. 32 images en cinq minutes au lieu
+  de cinquante (une image entière : une minute quarante) ; écart au bord : 4 niveaux sur 255 au pire. Il faut avoir gardé les grands PNG. Deux points de vue neufs, en face de la clôture (`YEUX`, 16 déplacé et 22).
+- ⚠️ **Vue de biais, à un mètre** : ce qu'aucun panorama ne voit y sautait aux yeux (silhouettes grises, arc doré dessiné deux fois sur le fond). Trois causes : les peintures, nommées dans une boucle, n'étaient pas lues par `build-nef-monde.py`
+  et prenaient le beige par défaut ; la tolérance de `voit` dépassait la profondeur d'une niche ; et le choix des points de vue ignorait un objet si petit. La peinture a sa nature (3,6, `natureDe`), sa règle dans `MONDE_F`, et la clôture passe
+  d'abord dans `meilleurs.npz` (nef.py).
+**Fluidité**, l'ancienne version et la nouvelle mesurées le même soir au même endroit (Mac, Chrome, quatre secondes) : 251 images et 251 ; 95e centile 22,6 à 22,9 ms puis 23,6 à 24,1 ; pire 24,2 à 24,8 puis 24,4 à 25,3 ; ouverture 1,13 à 1,21 s, pareille.
+Vu en jeu de jour, de nuit, et aux tailles d'un téléphone et d'une tablette simulées. Jamais essayé : un vrai iPad, Safari.
+⚠️ **La vue du DESSUS garde ses images d'avant** : sur la pile du chœur, elle montre encore un ancien ange au lieu de la Vierge, et rien n'y est peint.
+
 ## 2026-12-25 (tard) — LA CATHÉDRALE : LA LUMIÈRE DES VITRAUX, LA PIERRE, LES STATUES, ET UNE PIÈCE À LA DEMANDE
 
 Guillaume : « améliorer le détail de l'intérieur de la cathédrale. Les rayons de lumière à travers les vitraux. Plus de grain, de détail dans les pierres », « art gothique, digne et beau », « iconographie cohérente bibliquement et

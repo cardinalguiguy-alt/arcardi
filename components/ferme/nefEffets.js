@@ -15,7 +15,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /* De quoi est fait chaque matière : 0 pierre, 1 bois, 2 métal, 3 étoffe ou peinture, 4 rien. */
 const NATURES = [/^(pierre|voute|statue|coupe|ardoise)/, /^(chene|noyer|paille)/, /^(or|laiton|etain|fer|bronze|plomb)$/, /^(bleu|azur|rouge|tapis|vert)/];      // la cire et le marbre (`blanc`) sont lisses : coups de ciseau et trame de tissu s'y voyaient comme des hachures
-export const natureDe = (nom) => { const i = NATURES.findIndex((r) => r.test(nom || "")); return i < 0 ? 4 : i; };
+export const natureDe = (nom) => { if (/^p_(?!or)/.test(nom || "")) return 3.6;      /* 2026-12-26 — la peinture : se lit comme « rien de spécial » (4), sauf pour MONDE_F, qui la distingue de la pierre claire là où aucun panorama ne porte */
+  const i = NATURES.findIndex((r) => r.test(nom || "")); return i < 0 ? 4 : i; };
 
 /* ── LA PLANCHE DU GRAIN ── un mètre de côté, qui se répète. R : la pierre, éclairée de biais ; V : le bois, fil vertical ; B : des nuages (patine, fumée). Moyenne : 128, pour qu'au loin il n'en reste rien. */
 export function* grain(N = 512) {

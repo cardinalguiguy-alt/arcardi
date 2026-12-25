@@ -43,8 +43,8 @@ const Sonner = ({ v, C, act }) => (
 );
 /* La légende sous ce qu'on regarde ; le livre, lui, porte sa phrase sur la page. */
 function Legende({ vm, B, act }) {
-  const T = vm.haut && vm.v != null ? B.vitraux[vm.v] : vm.quoi === "portrait" ? (vm.vu ? B.soeurs[vm.i] : B.voile) : vm.quoi === "vitrail" ? B.vitraux[vm.v] : B[vm.quoi] || B.clocher[vm.quoi]; if (!T) return null;
-  return (<div className={"nef-legende" + (vm.fin ? " fin" : "")} key={T[0]}>{vm.quoi === "livre" && <blockquote>{tient(B.pages[vm.jour % B.pages.length])}</blockquote>}<div><h3>{tient(T[0])}</h3>{T[1] && <p>{tient(T[1])}</p>}<div className="choix">{vm.quoi === "portrait" && <button type="button" onClick={() => act("haut")}>{vm.haut ? B.voirBas : B.voirHaut}</button>}<button type="button" className="or" onClick={() => act("fermer")}>{B.fermer}</button></div></div></div>);
+  const T = vm.haut && vm.v != null ? B.vitraux[vm.v] : vm.quoi === "portrait" ? (vm.vu ? B.soeurs[vm.i] : B.voile) : vm.quoi === "vitrail" ? B.vitraux[vm.v] : vm.quoi === "cloture" ? B.cloture[vm.n] : B[vm.quoi] || B.clocher[vm.quoi]; if (!T) return null;
+  return (<div className={"nef-legende" + (vm.fin ? " fin" : "")} key={T[0]}>{vm.quoi === "livre" && <blockquote>{tient(B.pages[vm.jour % B.pages.length])}</blockquote>}<div><h3>{tient(T[0])}</h3>{T[1] && <p>{tient(T[1])}</p>}<div className="choix">{vm.quoi === "portrait" && <button type="button" onClick={() => act("haut")}>{vm.haut ? B.voirBas : B.voirHaut}</button>}{vm.quoi === "cloture" && <button type="button" onClick={() => act("suivante")}>{B.sceneSuivante}</button>}<button type="button" className="or" onClick={() => act("fermer")}>{B.fermer}</button></div></div></div>);
 }
 
 export default function NefHud({ getVM, L, act, tirer, nef }) {

@@ -55,6 +55,10 @@ def mat(nom, c, rug=0.85, metal=0.0, c2=None, bloc=None, ech=1.0, relief=0.0, em
         L.new(col, b.inputs['Base Color'])
         if relief and not genre: bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = relief; bp.inputs['Distance'].default_value = 0.05; n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 7; L.new(g.outputs['Position'], n2.inputs['Vector']); L.new(n2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
     return m
+# 2026-12-26 — LA PEINTURE, sur deux statues et sur la clôture du chœur, nulle part ailleurs (« avec parcimonie ») : des teintes un peu passées, que la pierre reprend par endroits.
+for n_, c_, d_ in (("chair", "#ecd0b2", "#e6d5bd"), ("brun", "#7a5436", "#9a7c5c"), ("blanc", "#f1e8d6", "#e2d5bb"), ("azur", "#355a90", "#7f8fa0"), ("rouge", "#97382f", "#b98672"), ("vert", "#4f7551", "#93a183"), ("ocre", "#c89b4c", "#d9c295"), ("gris", "#8d8579", "#aaa294"), ("eau", "#5f8f98", "#93adac"), ("ombre", "#7d6440", "#6a5334")): mat("p_" + n_, c_, 0.8, c2=d_, ech=5, genre="peint")
+mat("p_or", "#d9a441", 0.45, 0.45, c2="#c5a468", ech=5, genre="peint")
+PEINTS = ["p_chair", "p_brun", "p_or", "p_blanc", "p_azur", "p_rouge", "p_vert", "p_ocre", "p_gris", "p_eau"]      # le même ordre que `NOMS`, cloture.py
 VERRES = []
 def verre(nom, im, jour=1.5, nuit=0.10):      # le vitrail : il brille pour l'œil, et il laisse passer le soleil en le teignant
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear(); m.pass_index = len(M) + 1; M[nom] = m; ID[nom] = m.pass_index
@@ -211,8 +215,9 @@ def colonne():                                        # au droit d'une pile : le
     for d, r in ((0, 0.20), (-0.34, 0.12), (0.34, 0.12)): cyl(d, -0.66 - (0.10 if not d else 0), ZI, ZN - 0.5, r, "pierre_l", 10)
     for d, r in ((0, 0.26), (-0.34, 0.17), (0.34, 0.17)): feuilles(d, -0.70, ZN - 0.72, r, 7, 0.4)
     for s in (-1, 0, 1): tube([(s * 0.3, -0.8, ZN - 0.2), (s * 0.42, -0.86, ZN + 1.2), (s * 0.7, -0.98, ZN + 2.6)], 0.15, "pierre_l")
+COULS = {("n", 62): {0: "p_rouge", 1: "p_chair", 2: "p_blanc", 3: "p_azur", 4: "p_or", 5: "p_brun"}, ("s", 62): {0: "p_blanc", 1: "p_chair", 2: "p_blanc", 3: "p_rouge", 4: "p_or", 5: "p_brun"}}      # les deux seules statues peintes : la Vierge reine et le Christ, de part et d'autre de l'autel
 def saint(k):                                         # au sud, tout le pilier est posé en miroir : la figure, elle, garde sa bonne main (`mir`)
-    def f(): socle(0, -1.18, ZI + 1.4, 0.44); statue(0, -1.20, ZI + 1.4, 2.35, APOTRES[k], mir=k[0] == "s"); dais(0, -1.14, ZI + 4.15, 0.46, 2.3)
+    def f(): socle(0, -1.18, ZI + 1.4, 0.44); statue(0, -1.20, ZI + 1.4, 2.35, APOTRES[k], COULS.get(k), mir=k[0] == "s"); dais(0, -1.14, ZI + 4.15, 0.46, 2.3)
     return f
 def basse(k, tableau=False, porte=None):              # le mur du bas-côté : une verrière de la vallée, ce qu'on y accroche dessous
     def f():
@@ -368,6 +373,25 @@ for v in range(3): groupe(f"_ab{v}", travee(3.7, v, 2))
 abside("abside", (0, 1)); abside("sud_haut", (2, 3, 4))
 for k in range(9): pose(f"_b{k}", "fond", tr(XB[k], Y(CN))); pose(f"_b{(k * 4 + 2) % 9 if k not in (0, 5) else 8 - k // 5}", "sud_haut", tr(XB[k], Y(CS)) @ MIR)
 for i in range(5): pose(f"_b{(1, 2, 3, 4, 6)[i]}", "fond" if i < 2 else "sud_haut", segment(AG[i], AG[i + 1]))
+def scene_(nom, x, y, z, k):                            # une scène de la clôture (cloture.py), à l'échelle k
+    a = np.load(os.path.join(OUT, "st", f"cloture-{nom}.npz")); q = "b" if MODE == "maille" else "h"
+    for i, m in enumerate(PEINTS):
+        t = a[q + "t"][a[q + "m"] == i]
+        if not len(t): continue
+        u, inv = np.unique(t, return_inverse=True); me = bpy.data.meshes.new(f"cl-{nom}-{m}"); me.from_pydata(a[q + "v"][u].tolist(), [], inv.reshape(-1, 3).tolist()); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.append(M[m]); o = ajoute(bpy.data.objects.new("cl", me)); o.matrix_basis = tr(x, y, z) @ Matrix.Scale(k, 4)
+def cloture(l, scenes):                               # 2026-12-26 — un pan de la clôture du chœur : un mur bas à arcature aveugle, les scènes peintes sous des arcs dorés, une corniche à crochets. X de 0 à l, −Y vers le bas-côté
+    def f():
+        n = len(scenes); e = l / n; z0, z1 = 1.46, 2.78; na = round(l / .47); a = l / na; arc = lambda i: [((i + .5) * e + (e / 2 - .04) * q, 2.24 + .50 * (math.sqrt(4.04 - (abs(q) + 1) ** 2) - .2) / 1.5436) for q in np.linspace(-1, 1, 21)]      # un arc brisé plus large que haut : `brise` et `ogive` n'en font pas, leur pointe se creusait
+        boite(0, l, -.04, .30, 0, 1.36, "pierre_l"); boite(0, l, -.20, .30, 0, .13, "pierre_l", .03); boite(0, l, -.25, .30, 1.32, z0, "pierre_l", .03); plaque([(0, .10), (l, .10), (l, 1.34), (0, 1.34)], [ogive((i + .5) * a, a - .10, .20, .86, 1.22, 7) for i in range(na)], -.10, .10, "pierre_l")
+        [moulure((i + .5) * a, a - .10, .20, .86, 1.22, -.155, .016) for i in range(na)]; boite(0, l, .20, .30, z0, z1 + .1, "p_azur"); boite(0, l, -.25, .30, z1, z1 + .15, "pierre_l", .03); boite(0, l, -.20, .30, z1 + .15, z1 + .20, "pierre_l", .02)
+        cr = "p_ombre" if MODE == "maille" else "pierre_l"; bord = [(0, 2.24), (0, z1 + .02), (l, z1 + .02), (l, 2.24)] + [q for i in range(n - 1, -1, -1) for q in arc(i)[::-1]]      # ⚠️ dans le volume du jeu, le creux des niches est d'une matière à part, sombre : vu de biais, là où aucun panorama ne porte, il prenait la clarté de la pierre au soleil
+        [plaque(bord, [], a_, b_, m_) for a_, b_, m_ in ([(-.19, -.17, "pierre_l"), (-.17, .05, cr)] if MODE == "maille" else [(-.19, .05, "pierre_l")])]; [boite(x, x + .05, -.16, .22, z0, z1, cr) for x in (0, l - .05)]; MODE == "maille" and boite(.05, l - .05, .05, .20, z1 - .01, z1, cr)      # les deux bouts fermés : on y voyait au travers
+        for i in range(n + 1): x = min(max(i * e, .03), l - .03); (_tour if MODE == "maille" else tour)([(.050, z0), (.050, z0 + .04), (.024, z0 + .08), (.024, 2.17), (.052, 2.23), (.055, 2.27)], "p_or", x, -.20, 5 if MODE == "maille" else 10)      # ⚠️ gardées dans le volume du jeu, qui jette les pièces plus fines que la main : sans elles, leur or se peindrait sur les gens de derrière
+        [tube([(p, -.225, q) for p, q in arc(i)], .020, "p_or") for i in range(n)]
+        if MODE != "maille": [fleuron(tr((i + .5) * a / 2, -.20, z1 + .20), .075, "pierre_l", 5) for i in range(2 * na)]
+        [scene_(s, (i + .5) * e, -.015, z0, e / 2.69) for i, s in enumerate(scenes)]
+    return f
+for i, c in enumerate(PL["CLOTURE"]): groupe(f"_cl{i}", cloture(c["w"], c["scenes"])); pose(f"_cl{i}", "cloture", tr(c["x"] + c["w"], Y(c["y"] + c["h"]) + .30) @ Matrix.Rotation(math.pi, 4, 'Z'))
 def pavement():                                       # le pavement, taillé au plan : dehors, rien
     for c in ([(XO, CS), (68, CS), (68, CN), (XO, CN)], [(XC0, 58), (XC1, 58), (XC1, CS), (XC0, CS)], [(XC0, CN), (XC1, CN), (XC1, 28), (XC0, 28)], [(68, CN), (68, CS)] + PL["ABSIDE_R"][::-1][1:-1], [(0, AXE + 2.6), (XO, AXE + 2), (XO, AXE - 2), (0, AXE - 2.6)]):   # le dernier : ce qu'on voit du parvis par la porte ouverte
         bm = bmesh.new(); uv = bm.loops.layers.uv.new("uv"); f = bm.faces.new([bm.verts.new((x, Y(y), 0)) for x, y in c]); [setattr(l[uv], "uv", (l.vert.co.x / W, l.vert.co.y / H)) for l in f.loops]
@@ -487,7 +511,11 @@ if MODE == "maille":
                     w = P_ - q; l = w.length; c = abs(N_.dot(w)) / l; h_ = arbre.ray_cast(q, w / l, l - 0.12 - 0.01 * l)[0]
                     if h_ is None: B_[i, j] = min(1.0, math.sqrt(max(0.02, c) / l ** 2 / e))
             TOUT_B.append(B_.copy()); choix, m, V_ = [], np.zeros(220, np.float32), np.where(B_ > 0, .6 + .4 * B_, 0)      # voir compte plus que voir finement : un endroit que personne ne voit est un aplat
-            for _ in range(4): g_ = np.maximum(V_, m[:, None]).sum(0); g_[choix] = -1; j = int(np.argmax(g_)); choix.append(j); m = np.maximum(m, V_[:, j])
+            # 2026-12-26 — la clôture peinte passe d'abord : d'où l'on aperçoit une de ses scènes, le point de vue qui les montre le mieux est du nombre (elle tient peu de place dans l'église, et l'on venait du fond du bas-côté vers des figures sans lumière)
+            if y < 36.4:
+                sc_ = [Vector((c_["x"] + c_["w"] - (i + .5) * c_["w"] / len(c_["scenes"]), Y(c_["y"] - .06), z)) for c_ in PL["CLOTURE"] for i in range(len(c_["scenes"])) for z in (1.75, 2.15)]; libre = lambda a_, p_: arbre.ray_cast(a_, (p_ - a_).normalized(), (p_ - a_).length - .1)[0] is None; vus = [p_ for p_ in sc_ if (p_ - o).length < 11 and libre(o, p_)]
+                if vus: no_ = [sum(max(0.05, abs((p_ - q).normalized().y)) / (p_ - q).length for p_ in vus if (p_ - q).length < 6 and libre(q, p_)) for q in YX]; j = int(np.argmax(no_)); choix.append(j); m = V_[:, j].copy()
+            for _ in range(4 - len(choix)): g_ = np.maximum(V_, m[:, None]).sum(0); g_[choix] = -1; j = int(np.argmax(g_)); choix.append(j); m = np.maximum(m, V_[:, j])
             m3 = np.max(B_[:, choix[:3]], axis=1); MEILLEURS.append(choix); bilan.append((x, y, float((m3 <= 0).mean()), float(m3.mean()), nb))
     np.savez_compressed(os.path.join(OUT, "voit.npz"), B=np.array(TOUT_B, np.float16)); np.savez(os.path.join(OUT, "meilleurs.npz"), gx=GX, gy=GY, c=np.array(MEILLEURS), b=np.array(bilan)); ici = [q for q in bilan if 23 < q[0] < 45 and 37 < q[1] < 47]; print("REGARD parmi les chaises : trous", round(100 * sum(q[2] for q in ici) / len(ici), 1), "% finesse", round(sum(q[3] for q in ici) / len(ici), 2), flush=True)
     META = {"couleurs": {}, "chaises": {}}
@@ -509,6 +537,10 @@ def nuit(on):
     for b, x, y in NUIT: b.inputs['Emission Strength'].default_value = y if on else x
     for L, v in ((LN, on), (LJ, not on)): [setattr(o, "hide_render", not v) for o in L]
 feux()
+if MODE == "pano":                                    # 2026-12-26 — la clôture a ses propres lampes, qui n'éclairent qu'elle : le bas-côté garde son ombre, et rien d'autre n'est à recalculer
+    sur = bpy.data.collections.new("cloture"); [sur.objects.link(o) for o in G["cloture"]]
+    for c in PL["CLOTURE"]:
+        for L_, z, e, c_ in ((LJ, 3.9, 25 * c["w"], (1.0, 0.90, 0.74)), (LN, 3.6, 5.5 * c["w"], (1.0, 0.70, 0.40))): a = lampe('AREA', c["x"] + c["w"] / 2, c["y"] - 2.9, z, e, c_, shape='RECTANGLE', size=c["w"], size_y=.5); a.rotation_euler = (math.radians(-56), 0, 0); a.visible_camera = False; a.light_linking.receiver_collection = sur; L_.append(a)
 voir = lambda n, v=True, r=True: [(setattr(o, "visible_camera", v), setattr(o, "hide_render", not r)) for o in G.get(n, [])]
 if MODE == "jeu":
     a = lampe('AREA', 38, 58, 34, 11500, (1.0, 0.95, 0.85), shape='RECTANGLE', size=80, size_y=26); a.rotation_euler = (math.radians(34), 0, 0); LJ.append(a); a = lampe('AREA', 38, 44, 30, 2600, (0.80, 0.88, 1.0), shape='RECTANGLE', size=80, size_y=16); LJ.append(a); sun.hide_render = True
@@ -592,6 +624,12 @@ else:
         c2.ortho_scale = W
         for passe in PASSES: lumiere_de(passe); sc.render.filepath = os.path.join(OUT, f"pave-{passe}.png"); bpy.ops.render.render(write_still=True); print("PANO pavé", passe, "OK", flush=True)
         sys.exit(0)
+    if SEULS == ["cloture"]:                          # 2026-12-26 — LA CLÔTURE DE FACE, un pan par image, pour la regarder de près dans le jeu (« E ») : `… pano <pixels par case> 48 cloture jour,nuit`
+        c2 = bpy.data.cameras.new("Face"); c2.type = 'ORTHO'; c2.sensor_fit = 'HORIZONTAL'; c2.clip_start = 0.01; o2 = bpy.data.objects.new("Face", c2); S.objects.link(o2); sc.camera = o2; [setattr(o, "visible_camera", False) for g in G if g not in ("cloture", "stalle_n") for o in G[g]]
+        for i, c in enumerate(PL["CLOTURE"]):
+            o2.location = (c["x"] + c["w"] / 2, Y(c["y"] - 2.4), 2.21); o2.rotation_euler = (math.pi / 2, 0, math.pi); c2.ortho_scale = c["w"]; sc.render.resolution_x, sc.render.resolution_y = round(c["w"] * FIN), round(1.82 * FIN)
+            for passe in PASSES: lumiere_de(passe); sc.render.filepath = os.path.join(OUT, f"cloture-{i}-{passe}.png"); bpy.ops.render.render(write_still=True); print("PANO clôture", i, passe, "OK", flush=True)
+        sys.exit(0)
     sc.render.use_persistent_data = True              # une seule mise en place pour tous les points de vue
     if os.environ.get("PRES"):                        # DE PRÈS, à l'œil nu : `PRES="x,y,z,lacet,tangage,champ;…" … pano 960 24 pres jour` (lacet 0 = l'est, +π/2 = le sud). C'est ainsi qu'on juge un chapiteau ou un visage, sans calculer un panorama
         cd.type = 'PERSP'; sc.render.resolution_y = int(FIN * .7)
@@ -599,7 +637,25 @@ else:
             x, y, z, l, t, ch = map(float, q.split(",")); co.location = (x, Y(y), z); cd.angle = ch; co.rotation_euler = Vector((math.cos(t) * math.cos(l), -math.cos(t) * math.sin(l), math.sin(t))).to_track_quat('-Z', 'Y').to_euler()
             for passe in PASSES: lumiere_de(passe); sc.render.filepath = os.path.join(OUT, f"pres-{i}-{passe}.png"); bpy.ops.render.render(write_still=True); print("PRÈS", i, passe, "OK", flush=True)
         sys.exit(0)
-    for n in SEULS or list(V):
+    # 2026-12-26 — UNE RETOUCHE : `RETOUCHE=1 … pano 4096 32 y0,y1,… jour,nuit` ne recalcule, dans chaque vue, que les bouts où se voit ce qui a changé (la clôture, les deux statues peintes) ; `tools/build-nef-monde.py … retouche` les recoud.
+    RET = {}
+    if os.environ.get("RETOUCHE"):
+        from mathutils.bvhtree import BVHTree
+        dg = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update()
+        QUOI = {f"cl{i}": [o for o in G["cloture"] if c["x"] - .1 < o.matrix_world.translation.x < c["x"] + c["w"] + .1] for i, c in enumerate(PL["CLOTURE"])}
+        for k, (s_, x) in enumerate(COULS): QUOI[f"st{k}"] = [o for g in ("mur2", "abside", "sud_haut", "mur1") for o in G.get(g, []) if o.data.name.startswith("st-") and (o.matrix_world.translation.xy - Vector((x, Y(PL["VAISSEAU"][s_])))).length < 2.2]
+        for q, L_ in QUOI.items():
+            P_ = [o.matrix_world @ Vector(c) for o in L_ for c in o.bound_box]; lo, hi = [min(p[i] for p in P_) for i in range(3)], [max(p[i] for p in P_) for i in range(3)]; print("RETOUCHE", q, len(L_), "pièces", [round(v, 2) for v in lo], [round(v, 2) for v in hi], flush=True); pts = [Vector((lo[0] + (hi[0] - lo[0]) * i / 14, lo[1] + (hi[1] - lo[1]) * j / 3, lo[2] + (hi[2] - lo[2]) * k / 8)) for i in range(15) for j in range(4) for k in range(9)]
+            for n in SEULS or list(V):
+                o_ = Vector((V[n][0], Y(V[n][1]), V[n][2])); vus = 0
+                for p in pts:
+                    d = p - o_; ok, h_, *_ = sc.ray_cast(dg, o_, d.normalized(), distance=max(.01, d.length - .30)); vus += not ok
+                if not vus: continue
+                uv = [((math.atan2(-(p - o_).y, (p - o_).x) / TAU + .5) % 1, math.asin((p - o_).normalized().z) / math.pi + .5) for p in pts]; us = sorted(u for u, _ in uv); trou = max(range(len(us)), key=lambda i: (us[(i + 1) % len(us)] - us[i]) % 1 if len(us) > 1 else 0); u0, u1 = us[(trou + 1) % len(us)], us[trou]; v0, v1 = min(v for _, v in uv), max(v for _, v in uv); m = .006; bouts = [(u0 - m, u1 + m)] if u0 <= u1 else [(u0 - m, 1), (0, u1 + m)]
+                RET.setdefault(n, []).extend((max(0, a), max(0, v0 - 2 * m), min(1, b), min(1, v1 + 2 * m)) for a, b in bouts)
+        json.dump(RET, open(os.path.join(OUT, "retouche.json"), "w")); print("RETOUCHE", {n: [round((c - a) * (d - b) * 100, 1) for a, b, c, d in L_] for n, L_ in RET.items()}, flush=True)
+        if os.environ["RETOUCHE"] == "voir": sys.exit(0)
+    for n in (list(RET) if os.environ.get("RETOUCHE") else SEULS or list(V)):
         co.location = (V[n][0], Y(V[n][1]), V[n][2]); co.rotation_euler = (math.pi / 2, 0, math.radians(-90))         # le milieu de l'image regarde le chœur (l'est)
         for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["lustres"]: o.hide_render = False
         if n == "nef":
@@ -610,4 +666,8 @@ else:
         for passe in PASSES:
             sc.view_settings.exposure = 0.45 if passe == "jour" else -0.45; nuit(passe == "nuit"); ciel((0.6, 0.7, 1.0) if passe == "jour" else (0.2, 0.27, 0.6), 0.02 if passe == "jour" else 0.004); sun.hide_render = passe == "nuit"; x, y, z = PL["SOLEILS"][2]; sun.data.energy = 14; sun.data.color = (1.0, 0.92, 0.78); sun.rotation_euler = Vector((-x, y, -z)).normalized().to_track_quat('-Z', 'Y').to_euler(); B4 = os.environ.get("BORD")   # une retouche : ne recalculer qu'un bout de l'image ("x0,y0,x1,y1", en fractions, y vers le haut)
             if B4: sc.render.use_border = True; sc.render.border_min_x, sc.render.border_min_y, sc.render.border_max_x, sc.render.border_max_y = map(float, B4.split(","))
+            if n in RET:
+                sc.render.use_border = sc.render.use_crop_to_border = True
+                for k, (a, b, c, d) in enumerate(RET[n]): sc.render.border_min_x, sc.render.border_min_y, sc.render.border_max_x, sc.render.border_max_y = a, b, c, d; sc.render.filepath = os.path.join(OUT, f"bout-{n}-{k}-{passe}.png"); bpy.ops.render.render(write_still=True)
+                print("PANO retouche", n, passe, "OK", flush=True); continue
             sc.render.filepath = os.path.join(OUT, f"pano-{n}-{passe}{'-bord' if B4 else ''}.png"); bpy.ops.render.render(write_still=True); print("PANO", n, passe, "OK", flush=True)
