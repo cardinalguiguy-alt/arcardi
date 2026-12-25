@@ -27,14 +27,16 @@
   /* LES TIMBRES : le niveau de l'harmonique h d'un tuyau de fréquence f. Un tuyau aigu est plus pauvre qu'un grave (la taille ne suit pas la longueur). */
   const formant = (f, F, largeur) => Math.exp(-Math.pow(Math.log2(f / F) / largeur, 2));
   const SPECTRE = {
-    principal: (h, f) => { const p = 1.42 + 0.24 * Math.max(0, Math.log2(f / 130)); return Math.pow(h, -p) * (h === 1 ? 1.05 : h === 2 ? 1.05 : 1) * Math.exp(-h * f / 5200); },
+    principal: (h, f) => { const p = 1.42 + 0.24 * Math.max(0, Math.log2(f / 130)) + 0.30 * Math.max(0, Math.log2(100 / f)); /* sous 100 Hz, un gros tuyau de bois ou d'étain est rond : sans ce terme, la Contrebasse frôlait la dent de scie */ return Math.pow(h, -p) * (h === 1 ? 1.05 : h === 2 ? 1.05 : 1) * Math.exp(-h * f / 5200); },
     flute: (h, f) => (h === 1 ? 1 : h === 2 ? 0.17 : h === 3 ? 0.055 : 0.028 * Math.pow(h / 4, -2.4)) * Math.exp(-h * f / 5200),
-    bourdon: (h, f) => (h === 1 ? 1 : h % 2 ? (h === 3 ? 0.155 : h === 5 ? 0.045 : 0.018 * Math.pow(h / 7, -2)) : 0.013) * Math.exp(-h * f / 6500),
+    /* ⚠️ 2026-12-25, Guillaume : « un buzzing sound, on dirait un mauvais synthé qui grésille, qui gâche les basses ». Les harmoniques PAIRES valaient 0,013 quel que soit leur rang : au seize pieds, une centaine
+       d'aigus égaux, donc un train d'impulsions, sous presque toutes les pièces. TOUT terme d'un spectre doit décroître avec `h`. */
+    bourdon: (h, f) => (h === 1 ? 1 : h % 2 ? (h === 3 ? 0.155 : h === 5 ? 0.045 : 0.018 * Math.pow(h / 7, -2)) : 0.013 * Math.pow(h / 2, -2)) * Math.exp(-h * f / 6500),
     cheminee: (h, f) => (h === 1 ? 1 : h === 2 ? 0.05 : h === 3 ? 0.15 : h === 5 ? 0.085 : h === 6 ? 0.03 : 0.018 * Math.pow(h / 4, -1.8)) * Math.exp(-h * f / 7500),
     gambe: (h, f) => (h === 1 ? 0.80 : h === 2 ? 0.85 : 0.85 * Math.pow(h / 2, -1.25)) * Math.exp(-h * f / 5000),
     trompette: (h, f) => { const q = h * f; return (h === 1 ? 0.62 : 1) / Math.sqrt(1 + Math.pow(q / 1020, 3.6)) * (1 + 0.35 * formant(q, 900, 0.7)); },
-    bombarde: (h, f) => { const q = h * f; return (h === 1 ? 0.8 : 1) / Math.sqrt(1 + Math.pow(q / 460, 3.3)) * (1 + 0.35 * formant(q, 420, 0.8)); },
-    cromorne: (h, f) => { const q = h * f; return (h % 2 ? 1 : 0.22) / Math.sqrt(1 + Math.pow(q / 900, 3.2)) * (1 + 0.55 * formant(q, 850, 0.6)); },
+    bombarde: (h, f) => { const q = h * f; return (h === 1 ? 0.8 : 1) / Math.sqrt(1 + Math.pow(q / 320, 3.7)) * (1 + 0.35 * formant(q, 420, 0.8)); },
+    cromorne: (h, f) => { const q = h * f, F = 900 * Math.min(1, Math.pow(f / 200, 0.45)); return (h % 2 ? 1 : 0.22) / Math.sqrt(1 + Math.pow(q / F, 3.2)) * (1 + 0.55 * formant(q, F * 0.95, 0.6)); },   // 2026-12-25 : plus rond sous 200 Hz, où il couvrait tout le clavier du bas
     hautbois: (h, f) => { const q = h * f; return (h === 1 ? 0.42 : 1) * (0.16 * Math.pow(h, -0.6) + 1.0 * formant(q, 1180, 0.55) + 0.14 * formant(q, 2700, 0.4)); },
     voix: (h, f) => { const q = h * f; return (h === 1 ? 0.35 : 1) * (0.08 * Math.pow(h, -0.5) + 1.0 * formant(q, 640, 0.33) + 0.62 * formant(q, 1080, 0.22) + 0.12 * formant(q, 2500, 0.24)); },
   };
@@ -135,7 +137,7 @@
         this.der[v] *= Math.exp(-dt * 26); this.cel[v] += dt; const vie = 0.55 * Math.sin(this.cel[v] * 2.1 + v) + 0.35 * Math.sin(this.cel[v] * 5.3 + 2 * v), cents = (P - 1) * (an ? 34 : 62) + this.der[v] + vie - (P < 0.6 ? (0.6 - P) * 420 : 0), inc = this.inc[v] * (1 + cents * 0.00057779), st = this.st[v], sa = this.sa[v], B = this.bruit, gl = this.gl[v], gr = this.gr[v], L = S[d][0], Rr = S[d][1];
         let ph = this.ph[v], pb = this.pb[v]; const ib = inc * NB / PER, k = 1 / n, da = (a1 - a0) * k, dc = (c1 - c0) * k, ds = (s1 - s0) * k, craque = c0 + c1 > 1e-5, incN = inc * N; ph *= N;
         for (let i = 0; i < n; i++) {
-          const j = ph | 0, f = ph - j; let y = (st[j] + (st[j + 1] - st[j]) * f) * a0; if (craque) y += (sa[j] + (sa[j + 1] - sa[j]) * f) * c0; y += B[pb | 0] * s0; L[i] += y * gl; Rr[i] += y * gr;
+          const j = ph | 0, f = ph - j; let y = (st[j] + (st[j + 1] - st[j]) * f) * a0; if (craque) y += (sa[j] + (sa[j + 1] - sa[j]) * f) * c0; const q = pb | 0; y += (B[q] + (B[q + 1] - B[q]) * (pb - q)) * s0;   /* 2026-12-25 : lu entre deux valeurs ; par paliers, le souffle d'un seize pieds crépitait */ L[i] += y * gl; Rr[i] += y * gr;
           a0 += da; c0 += dc; s0 += ds; ph += incN; if (ph >= N) ph -= N; pb += ib; if (pb >= NB) pb -= NB;
         }
         this.ph[v] = ph / N; this.pb[v] = pb;

@@ -10,7 +10,7 @@
 import { audioContext, isSoundEnabled } from "@/lib/sfx";
 import { JEUX, TEMPERAMENTS } from "./orgue";
 
-const VERSION = "2";                                  // à changer quand `public/orgue/tuyaux.js` change (le navigateur le garde en cache)
+const VERSION = "3";                                  // à changer quand `public/orgue/tuyaux.js` change (le navigateur le garde en cache)
 const FORCE = 0.56;                                   // le niveau général de l'orgue (0,62 jusqu'au 2026-12-25 : trop fort)
 const S = { ctx: null, pret: null, n: null, file: [], etat: { n: 0, pres: [1, 1, 1, 1], reserve: 1 }, acc: {}, ou: "loin", v: 1 };
 export const orguePossible = () => typeof window !== "undefined" && typeof window.AudioWorkletNode === "function";

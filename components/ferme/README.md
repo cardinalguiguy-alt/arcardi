@@ -10,6 +10,10 @@ et de la piscine) et `PiscineAnnonce.js`, qui se passent d'une image manquée.
 **L'orgue.** « Trop forte, pas clair, brouhaha », « la basse bourdonne », « pas assez les registres hauts ». Mesuré à l'entrée de la nef, sur BWV 578 et BWV 525 : l'écho couvrait le direct de 19 dB, il est à égalité ; les aigus (au-dessus
 de 3 kHz) ressortent de 7 à 12 dB de plus par rapport à l'ensemble. Réglages : `FORCE`, `LIEUX`, les bandes de `nef()` et `corps` / `air`, tous dans `orgueSon.js`. ⚠️ Mesuré, pas écouté.
 
+**Le grésillement des basses** (« on dirait un mauvais synthé qui grésille », le reste jugé « très bien »). La faute : dans `SPECTRE.bourdon` (`public/orgue/tuyaux.js`), les harmoniques paires valaient 0,013 quel que soit leur rang ; à la
+Soubasse, tirée presque partout, une centaine d'aigus égaux. Corrigé (de 1 à 4 kHz, la pédale perd 21 à 23 dB en trio et en fonds, 10 en plein-jeu ; les mains ne bougent pas), avec un principal plus rond sous 100 Hz, un souffle lu sans paliers, et la
+Bombarde et la Trompette de pédale arrondies. Il l'entendait au clavier du bas (Positif) ET au pédalier : le Bourdon du Positif avait la même faute, et le Cromorne y couvrait tout le grave (3 dB de moins, plus rond sous 200 Hz). ⚠️ Changer `tuyaux.js` oblige à changer `VERSION` (`orgueSon.js`).
+
 ## 2026-12-25 (fin) — L'ORGUE : LA LISTE DE GUILLAUME, LA MARSEILLAISE, ET PLUS DE DIX NOTES
 
 Guillaume : « je veux que t'ajoutes les pièces de cette liste » (BWV 578, 577, 525, 526), « il faut que ce soit joué parfois dans l'église », « permettre une polyphonie de plus de 10 notes simultanées », « et la

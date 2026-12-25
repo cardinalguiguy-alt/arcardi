@@ -32,7 +32,7 @@ export const JEUX = [
   { id: "p_tierce", div: 0, nom: "Tierce", pied: "1 ⅗", fam: "flute", db: -9, rangs: [5] },
   { id: "p_larigot", div: 0, nom: "Larigot", pied: "1 ⅓", fam: "flute", db: -9, rangs: [6] },
   { id: "p_plein", div: 0, nom: "Plein-Jeu", pied: "III", fam: "principal", db: -7, reprises: PP },
-  { id: "p_cromorne", div: 0, nom: "Cromorne", pied: "8", fam: "cromorne", db: -1, rangs: [1] },
+  { id: "p_cromorne", div: 0, nom: "Cromorne", pied: "8", fam: "cromorne", db: -4, rangs: [1] },
   // ── II. GRAND-ORGUE
   { id: "g_bourdon16", div: 1, nom: "Bourdon", pied: "16", fam: "bourdon", db: -3, rangs: [0.5] },
   { id: "g_montre", div: 1, nom: "Montre", pied: "8", fam: "principal", db: 0, rangs: [1] },
@@ -60,8 +60,8 @@ export const JEUX = [
   { id: "q_basse", div: 3, nom: "Basse", pied: "8", fam: "principal", db: -0.5, rangs: [1] },
   { id: "q_bourdon", div: 3, nom: "Bourdon", pied: "8", fam: "bourdon", db: -1, rangs: [1] },
   { id: "q_flute", div: 3, nom: "Flûte", pied: "4", fam: "flute", db: -3, rangs: [2] },
-  { id: "q_bombarde", div: 3, nom: "Bombarde", pied: "16", fam: "bombarde", db: 3.5, rangs: [0.5] },
-  { id: "q_trompette", div: 3, nom: "Trompette", pied: "8", fam: "trompette", db: 1.5, rangs: [1] },
+  { id: "q_bombarde", div: 3, nom: "Bombarde", pied: "16", fam: "bombarde", db: 2.5, rangs: [0.5] },
+  { id: "q_trompette", div: 3, nom: "Trompette", pied: "8", fam: "trompette", db: -1.5, rangs: [1] },
   { id: "q_clairon", div: 3, nom: "Clairon", pied: "4", fam: "trompette", db: -1, rangs: [2] },
 ];
 export const NJ = JEUX.length, INDEX = Object.fromEntries(JEUX.map((j, i) => [j.id, i]));
