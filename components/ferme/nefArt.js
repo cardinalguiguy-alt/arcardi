@@ -14,7 +14,12 @@ const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v
 
 /* ── LES IMAGES ── une par pièce, par cran, de jour et de nuit ; on ne charge que ce qu'on voit, et on prépare ce qui est autour. */
 const IMG = new Map(), pret = (i) => i.complete && i.naturalWidth > 0;
-export function image(nom) { let i = IMG.get(nom); if (!i) { i = new Image(); i.decoding = "async"; i.src = `/town/nef/${nom}.webp`; IMG.set(nom, i); } return i; }
+/* 2026-12-25 — UNE IMAGE MANQUÉE SE REDEMANDE (Guillaume : « écran noir, j'ai les sons mais plus l'image »). Reproduit : une seule en échec (réseau coupé un instant, serveur qui redémarre), et l'église restait noire
+   jusqu'au rechargement de la page. On la redemande après 1, 2, 4 puis 8 secondes, sous une adresse neuve (`?r=`) : le navigateur peut avoir gardé l'échec en mémoire. */
+export function image(nom) {
+  let i = IMG.get(nom); if (i) return i; i = new Image(); i.decoding = "async"; let n = 0; const j = i;
+  j.addEventListener("error", () => { if (!n) console.warn("[NEF] image manquée, redemandée :", nom); const r = ++n; setTimeout(() => { j.src = `/town/nef/${nom}.webp?r=${r}`; }, 1000 * Math.min(8, 2 ** (r - 1))); }); j.src = `/town/nef/${nom}.webp`; IMG.set(nom, j); return j;
+}
 /* 2026-12-25 — LES TRÈS GRANDES (la vue, sa distance) SE DÉCODENT HORS DU FIL DU JEU, à partir du fichier. ⚠️ Mesuré : `img.decode()` ne sert à rien, le navigateur oublie l'image et la redécode à la première recopie (100 ms de gel) ;
    `createImageBitmap(img)` la décode sur place ; `createImageBitmap(blob)`, seul, ne gèle rien. Le fichier (moins d'un mégaoctet) reste en mémoire, l'image décodée (cinquante) se ferme aussitôt donnée à la carte graphique. */
 const FICHIERS = new Map(), fichier = (nom) => { let f = FICHIERS.get(nom); if (!f) { f = fetch(`/town/nef/${nom}.webp`).then((r) => { if (!r.ok) throw new Error(nom + " " + r.status); return r.blob(); }); FICHIERS.set(nom, f); f.catch(() => FICHIERS.delete(nom)); } return f; };

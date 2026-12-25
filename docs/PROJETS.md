@@ -819,32 +819,7 @@ Si deux sessions travaillent en même temps, une seule touche `FermeGame.js` ; l
 3. **Le mariage** : la salle refaite maintenant, la cérémonie après la séance à deux ?
 4. **Le tribunal** : supprimer les bureaux vides, et faire du procès du jour son activité ?
 
-## 20. LE CONCERT DANS LA CATHÉDRALE (demandé le 2026-12-25 — rien de codé, SES RÉPONSES D'ABORD)
+## 20. LE CONCERT DANS LA CATHÉDRALE (demandé le 2026-12-25 — références et plan faits, rien de codé, SES QUATRE RÉPONSES D'ABORD)
 
-**Sa demande** : sa propre transcription de l'air « Himmel reiße, Welt erbebe » (BWV 245a, Passion selon saint Jean, version de 1725), « qui ne se jouera pas à l'orgue mais au concert de l'église » : « ajouter un peu
-de reverb », « un orchestre baroque », « le son restera le même », « les chanteurs et musiciens élégants et du public », « regardable en 3D », « mouvements cohérents avec les voix utilisées, je pense au rythme de la
-viole, et des chanteurs et chœurs aigus (la voix soprano peut être représentée par un petit chœur de jeunes chanteurs) ».
-
-**Les fichiers** (dans `~/Downloads`, PAS copiés dans le dépôt) : `j-s-bach-johannes-passion-bwv-245a-aria-himmel-reisse-welt-erbebe` en `.mp3` (3 min 44, stéréo, 128 kbit/s, 3,6 Mo : c'est LUI le son), `.mid` et
-`.mscz` (sa partition MuseScore : ne jamais y toucher).
-
-**Mesuré** : le MIDI suit le MP3 du début à la fin, 0,08 s plus tôt, sans dériver : il ne sert qu'aux GESTES (chaque coup d'archet, chaque souffle, chaque entrée). Qui joue quand, en secondes :
-
-| Partie du MIDI | Dans l'église | Joue |
-|---|---|---|
-| Flute, Flute (225 et 214 notes) | deux flûtes traversières en bois | 34-97, 114-200, 202-210 |
-| Soprano (53 notes longues : le choral) | le petit chœur de jeunes chanteurs | huit phrases : 33-42, 52-59, 76-83, 87-94, 114-122, 129-137, 153-161, 174-181 |
-| Baritone (541 notes) | le soliste | 14-17, 22-97, 103-210 |
-| Reed Organ | un petit orgue positif | surtout 2-57, 96-104, 198-219 |
-| Violoncello (1 012 notes) | la viole (il l'appelle ainsi) | sans arrêt, 1-219 |
-
-**Ce qui existe déjà** : la vue assise en 3D et ses figurines qui plient (`nefFigures.js`), trois vues rendues (`nef`, `choeur`, `orgue`), la croisée libre devant les chaises, un programme déduit de l'heure sans aucun
-message (`organisteA`, nefVisite.js). ⚠️ Une minute du jeu dure 0,8 s : le concert occupe 4 h 40 du village ; maître Augustin ne doit pas répéter ces soirs-là.
-
-**Questions posées le 2026-12-25, il répondra « après »** (ma recommandation en premier) :
-1. Quand : un soir sur trois à 20 h ; ou le même, plus à la demande sur une affiche ; ou tous les soirs ; ou seulement à la demande.
-2. Les habits : Leipzig 1725 ; ou la tenue de concert d'aujourd'hui ; ou un mélange, le petit chœur en aubes.
-3. Qui : une troupe invitée avec Augustin au positif et les enfants du village au chœur ; ou seulement des habitants ; ou seulement une troupe.
-4. La vue : de sa chaise, puis deux vues proches (chanteurs ; viole et flûtes) ; ou de sa chaise seulement ; ou une vue qui passe seule d'un musicien à l'autre.
-
-Ensuite `docs/METHODE.md` : la fiche, puis des références réelles (tenue de la viole et de l'archet, flûte traversière baroque, positif) avant de dessiner.
+Son MP3 de l'air « Himmel reiße, Welt erbebe » (BWV 245a), joué un soir par onze musiciens et chanteurs, à regarder en 3D. Tout est dans la fiche de chantier : `docs/chantiers/concert.md`
+(sa demande, les mesures de la musique, les références, la place de chacun, trois lots, les pièges, les quatre questions). Une session neuve repart d'elle seule.
