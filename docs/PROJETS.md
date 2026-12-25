@@ -721,6 +721,15 @@ Il a dit « faisons l'église », Reims ou Strasbourg, un orgue jouable, du recu
 - **Le poids** : 17 Mo, pas 50 : une seule palette, le WebP, les pièces répétées (piles, chaises) rendues une fois.
 - **Pas faits** : les deux cloches à tirer en rythme, le chœur du soir, les verrières qui s'allument par exploit (les portraits en tiennent lieu). Le mariage : sa décision.
 
+### ⏭️ Des personnages en 3D détaillés et animés, ailleurs que dans la cathédrale (demandé le 2026-12-25, « à voir plus tard »)
+
+> « revoir le style des personnages détaillés et animés avec précision dans les modélisations 3d, bonne idée. Au tribunal nous ferons aussi cela, et à la piscine aussi pour les plongeons à 10m. »
+
+Rien n'est codé hors de l'église. Ce qui se réemploie : `components/ferme/nefFigures.js` sculpte n'importe quelle apparence du jeu (`sculpter`, `peinture`), la pose (`corps`, `port`) et l'éclaire (`creerScene`). Ce qu'il
+faut à un lieu nouveau : une vue peinte à 360°, sa carte de profondeur et sa lumière (`tools/blender/nef.py` avec `GENS=…`, `tools/build-nef-gens.py`).
+- **Tribunal** : avec son intérieur neuf (ci-dessous) ; des gestes à écrire (plaider, se lever, prêter serment).
+- **Plongeons à 10 m** : la caméra bouge, donc une vraie scène et non une vue peinte ; un corps qui vrille et se groupe, l'eau, la gerbe. À chiffrer avant de promettre.
+
 ### Constat (vu en jeu cette nuit-là, à 13 h, à côté de la piscine)
 
 - **Le dessin** est celui de l'audit d'octobre (`docs/AUDIT-2026-10.md`, partie 2, I-01 à I-07, D-01 à D-05, T-01 à T-04) : murs sans hauteur, portes en trous, tapis en

@@ -8,11 +8,13 @@
 import * as V from "./bainsVisite";
 import * as N from "./nef";
 export const APPEL = V.APPEL, PATIENCE = V.PATIENCE, MAX = V.MAX, ALLURE = 4.2, duree = V.duree, phrases = V.phrases, tire = V.tire;   // elle marche un peu moins vite que l'hôtesse de la piscine
-/* Sa place, près de l'entrée ; les étapes : `p` où elle s'arrête, `dir` où elle regarde (0 vers nous, 1 le mur du fond, 2 l'ouest, 3 l'est), `voir` ce que la caméra montre. */
-export const SEUIL = [53.4, 52.6];
+/* Sa place, près de l'entrée ; les étapes : `p` où elle s'arrête, `dir` où elle regarde (0 vers nous, 1 le mur du fond, 2 l'ouest, 3 l'est), `voir` ce que la caméra montre ([x, y, demi-hauteur], déjà projeté). */
+export const SEUIL = [8.3, 45.6];
 export const ETAPES = [
-  { id: "rose", p: [50.5, 46.0], dir: 1, voir: [50.5, 11] }, { id: "nef", p: [43.8, 42.1], dir: 2, voir: [36, 24] }, { id: "orgue", p: [36.0, 42.1], dir: 1, voir: [36, 25] }, { id: "laby", p: [21.7, 42.1], dir: 2, voir: [16, 40] },
-  { id: "fonts", p: [8.7, 34.5], dir: 2, voir: [7.6, 30] }, { id: "vitraux", p: [18.0, 33.8], dir: 1, voir: [18, 28] }, { id: "portraits", p: [30.0, 33.6], dir: 1, voir: [30, 28.5] }, { id: "horloge", p: [50.5, 32.0], dir: 1, voir: [50.5, 23.5] },
+  /* 2026-12-25 — dans l'ordre où l'on avance depuis le grand portail : l'eau du baptême à l'entrée, le labyrinthe, le bas-côté, l'orgue, la nef, puis la rose à la croisée.
+     Devant l'orgue et la rose, on se tient près du mur : ce qui est haut et ceux qui écoutent tiennent alors dans la même image, même sur un écran d'iPad. */
+  { id: "fonts", p: [8.7, 34.5], dir: 2, voir: [7.6, 30] }, { id: "laby", p: [21.7, 42.1], dir: 2, voir: [16, 40] }, { id: "vitraux", p: [18.0, 33.8], dir: 1, voir: [18, 28] }, { id: "portraits", p: [30.0, 33.6], dir: 1, voir: [30, 28.5] },
+  { id: "orgue", p: [36.0, 36.5], dir: 1, voir: [36, 23, 7] }, { id: "nef", p: [43.8, 42.1], dir: 2, voir: [36, 23, 6] }, { id: "rose", p: [50.5, 38.5], dir: 1, voir: [50.5, 9, 6.2] }, { id: "horloge", p: [50.5, 32.0], dir: 1, voir: [50.5, 23.5, 6] },
   { id: "choeur", p: [61.4, 42.0], dir: 3, voir: [65, 38] }, { id: "cierges", p: [48.2, 34.6], dir: 1, voir: [48, 32] },
 ];
 export const FIN = ETAPES.length, etapeNo = (id) => ETAPES.findIndex((e) => e.id === id), arret = (i) => (i < 0 || i >= FIN ? SEUIL : ETAPES[i].p);

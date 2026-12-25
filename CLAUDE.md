@@ -10,16 +10,14 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### ⏭️ ACTION SUIVANTE — SES RETOURS SUR LA CATHÉDRALE, PUIS LA MAIRIE (demande de la nuit du 24 au 25 décembre 2026)
+### ⏭️ ACTION SUIVANTE — SES RETOURS SUR LA CATHÉDRALE, PUIS LA MAIRIE
 
-**L'église est faite** (README ferme, journal 2026-12-25), à juger par lui : le son de l'orgue (aucune oreille ne l'a écouté) et les cinq pièces, recopiées de mémoire, À RELIRE sur sa partition.
-Il a promis des Bach (MusicXML ou MIDI : ils s'importent à la console). Ensuite la mairie puis le tribunal, sur le même modèle : `docs/PROJETS.md` §19, ses réponses d'abord.
+**L'église est faite et reprise après son premier essai** (README ferme, deux journaux du 2026-12-25 : entrée par la façade, zoom, gens en volume dans la vue en 3D). À juger par lui : ces personnages ; le son de l'orgue (aucune
+oreille ne l'a écouté) ; les cinq pièces, recopiées de mémoire, À RELIRE. Il a promis des Bach (MusicXML ou MIDI). Ensuite la mairie puis le tribunal : `docs/PROJETS.md` §19, ses réponses d'abord ; des personnages
+en 3D y sont demandés aussi, et aux plongeons de 10 m, « plus tard ».
 ⏰ **À LUI RAPPELER** (piscine) : les aquariums du premier étage ; le sofa rond ; le pagne. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils, un clavier MIDI ; aucun son écouté.
-### PUIS, URGENT : LES SACCADES (Guillaume, 2026-12-24 : « urgent mais pas pour aujourd'hui »)
-
-**Mesuré, rien de codé** (`docs/AUDIT-2026-12.md` §1, « Les saccades ») : l'image n'est pas trop lourde (4 ms sur 16 en ville), ce sont des travaux faits d'un coup. Dans l'ordre :
-(1) l'arrivée en ville, 0,4 s de gel : les arbres et leurs ombres se fabriquent tous à la première image → les préparer par tranches sous le fondu ; (2) le sol cuit par blocs
-(`townGroundFrame`) pendant la marche et le zoom → un bloc par image, en avance dans le sens de la marche ; (3) les déchets de mémoire du chargement. Dessin inchangé au pixel. Lui demander ce que `?perf=1` affiche chez lui, et où.
+**Les saccades au zoom large sont corrigées** (`docs/AUDIT-2026-12.md` §1), dessin inchangé au pixel. RESTE : la première image de la ville, un demi-seconde (les arbres et leurs ombres, fabriqués d'un coup → par
+tranches, sous le fondu). Lui demander ce que `?perf=1` affiche chez lui, et où ça saccade encore.
 
 Ensuite, l'ouverture du salon plus rapide (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
 devant. Puis : le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
@@ -68,7 +66,7 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Clôtures, buis, haies | `components/ferme/clotures.js`, `buis.js` | `render-haies`, `render-buis` |
 | Génération de la ville, rues, collision, marche | `components/ferme/fermeEngine.js` ; README ferme §15 et §15 bis (pièges) | `verify-vallee`, `verify-collision`, `verify-compo`, `render-rues` |
 | Tribunal, mairie, beffroi, escaliers (à REFAIRE dedans, modèle : la cathédrale) | `docs/PROJETS.md` §19 ; README ferme §7, §22 ; `components/ferme/DESSIN.md` | `render-tribunal`, `render-mairie`, `render-eglise`, `render-beffroi`, `render-escaliers` |
-| **Cathédrale** (zone `nef` : plan, lumière des vitraux, s'asseoir et regarder, prière, cierges, labyrinthe, portraits, horloge, sœur Marthe, habitués ; images de Blender) et **orgue** (mécanique, son, partitions, console, à plusieurs) | `components/ferme/nef.js`, `nefJeu.js`, `nefArt.js`, `nefVisite.js`, `nefVisiteJeu.js`, `NefHud.js`, `sonNef.js` ; orgue : `orgue.js`, `orgueJeu.js`, `orgueSon.js`, `orguePartition.js`, `orguePieces.js`, `orgueGravure.js`, `orgueConsole.js`, `ConsoleOrgue.js` ; `tools/blender/nef.py`, `tools/build-nef.py`, `tools/blender/console.py`, `tools/build-console.py` ; README ferme (journal 2026-12-25) | `verify-nef`, `verify-orgue`, `verify-densite` ; l'orgue seul : `app/audit-orgue` |
+| **Cathédrale** (zone `nef` : plan, lumière des vitraux, s'asseoir et regarder, prière, cierges, labyrinthe, portraits, horloge, sœur Marthe, habitués ; images de Blender) et **orgue** (mécanique, son, partitions, console, à plusieurs) | `components/ferme/nef.js`, `nefJeu.js`, `nefArt.js`, `nefVisite.js`, `nefVisiteJeu.js`, `NefHud.js`, `sonNef.js` ; les gens en 3D : `nefFigures.js`, `tools/build-nef-gens.py` ; orgue : `orgue.js`, `orgueJeu.js`, `orgueSon.js`, `orguePartition.js`, `orguePieces.js`, `orgueGravure.js`, `orgueConsole.js`, `ConsoleOrgue.js` ; `tools/blender/nef.py`, `tools/build-nef.py`, `tools/blender/console.py`, `tools/build-console.py` ; README ferme (journal 2026-12-25) | `verify-nef`, `verify-orgue`, `verify-densite` ; l'orgue seul : `app/audit-orgue` |
 | Quête de l'étoile, navire | `docs/AUDIT-QUETE-2026-11.md` (l'état joué, 35 constats) ; `components/ferme/QUETE.md` (§17 d'abord), `quete.js` ; la fête finale : `components/ferme/fete.js`, `feteArt.js`, `sonFete.js` | `verify-quete`, `verify-jalons`, `verify-fete`, `render-etoile`, `render-navire` |
 | Maire, élections, audience | `components/ferme/maire.js`, `MaireScene.js`, `maireBureau.js` | `verify-maire`, `render-maire` |
 | Scierie de Tristan | `components/ferme/scierie.js`, `scierieAtelier.js`, `ScierieScene.js` | `verify-scierie`, `render-scierie` |
@@ -84,7 +82,7 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Mieux travailler avec Claude (atelier de réglage, planche photo, images d'abord : proposé, pas validé) | `docs/PROJETS.md` §16 | — |
 | « Reprends le travail » / choisir un chantier | le bloc REPRISE ci-dessus, puis `docs/A-JUGER.md` ; les projets décidés pas commencés : `docs/PROJETS.md` | — |
 | **Skatepark** (relief, collision, dessin, montures, corps des riders, figures, grinds, chutes, commandes clavier/tactiles et « ? », cabane et échange, sons) | `components/ferme/skatepark.js`, `monture.js`, `skateparkArt.js`, `montureArt.js`, `sonPark.js`, `SkateHelp.js` ; `rideStepMe`, `rideDrawOf` dans FermeGame.js ; `resolveRentRide` dans fermeEngine.js ; README ferme (journaux 2026-10-11, 2026-10-14 et 2026-10-15 suite) | `verify-skatepark`, `verify-monture`, `render-skatepark` ; les poses : `app/audit-riders` (navigateur) |
-| **Fluidité de la ville** (sol cuit par blocs, coût par image, mesure et comparaison au pixel au navigateur) | `TOWN_GROUND`, `paintTownGroundTile`, `townGroundFrame` dans FermeGame.js (`node tools/doc-index.mjs components/ferme/FermeGame.js townGround`) ; `app/audit-tmp` (`?raf=real`, `__ft`) ; README ferme (journal 2026-10-15) | aucun banc : `__arcardiGround.off` au navigateur |
+| **Fluidité de la ville** (sol cuit par blocs, coût par image, mesure et comparaison au pixel au navigateur) | `TOWN_GROUND`, `FERME_SOL`, `tempsLibre`, `townGroundFrame` dans FermeGame.js (`node tools/doc-index.mjs components/ferme/FermeGame.js townGround`) ; `components/ferme/solHD.worker.js` ; `docs/AUDIT-2026-12.md` §1 ; `app/audit-tmp` (`?raf=real`, `__ft`) ; README ferme (journal 2026-10-15) | aucun banc : `__arcardiGround.off` au navigateur |
 | **Chantier de la place** (horloge de Paris, script des ouvriers, engins, barrière, glace qui fond, sons ; l'équipe à resservir) | `components/ferme/chantier.js`, `chantierArt.js`, `sonChantier.js` ; « LE CHANTIER DE LA PLACE » dans FermeGame.js ; README ferme (journal 2026-10-12) | `verify-chantier`, `verify-pluie` |
 | **Intérieurs des maisons** (zone « home » : plan, carte à ×2 du personnage — `HOME_K`, collision, escalier, murs coupés, lumière, mode déco, équipements — `homeFixes` ; meubles rendus par Blender à 64 px par case ; cotes d'usage ÷ K : `ECHELLE_USAGE`, `ECHELLE_Z` ; catalogue et cartons : `HOME_CATALOGUE` ; appliques : `homeAppliques` ; ombres portées : `components/ferme/ombresMaison.js` ; interrupteurs, lampes, feu, objets de mur, revente : section « LOT 2c » de `maison.js`, `homeUseTarget` ; rideaux et teinture de Colette : section « LOT 2d », passes `tools/blender/rendre_teintes.py`, `maisonArt.teindrePx` ; sonnette, doubles, s'asseoir : « LOT 4 », `homeVisitReq` ; à venir : rares, dressing) | `docs/PROJETS.md` §6 ; `components/ferme/maison.js`, `components/ferme/maisonArt.js` ; `drawHomeFrame`, `updateMeHome`, `getCamHome`, `homeFrameNow` dans FermeGame.js ; `tools/blender/studio.py`, `tools/blender/meubles.py`, `tools/blender/rendre_meubles.py` ; README ferme (journaux du 2026-10-16) | `verify-maison`, `render-maison` ; les sprites : Blender `-b -P tools/blender/rendre_meubles.py` |
 | **Piscine : le dossier chez le maire** (qui signe, couleurs, nom, horaires, rénovations, champagne, maquette 3D) | `components/ferme/piscineProjet.js` (règles, en-tête), `MairePiscine.js`, `champagne.js`, `maquettePiscine.js`, `maireBureau.js` ; `docs/PROJETS.md` §5 | `verify-piscine-projet`, `verify-maire`, `verify-strings` |
@@ -110,8 +108,6 @@ arbitrage se fait contre ce chiffre — **2 joueurs, occasionnellement 3**.
 3. **Rien ne doit casser pour les autres.** Le multijoueur est fragile et l'architecture doit rester
    durablement gratuite : un quota peut interrompre le service, jamais déclencher une facturation.
 
----
-
 ## 1. Le projet
 
 Next.js 14 (App Router, **JavaScript pur, pas de TypeScript**) + Supabase (auth, Postgres,
@@ -121,8 +117,6 @@ Realtime) + Vercel. Salons à code partagé, 23 jeux, scores synchronisés.
 **Valley Town** en est la seconde carte, multijoueur, atteinte par le train ; **l'intérieur du
 tribunal** en est la troisième. **`candyluge`** est une descente 3D solo en three.js.
 **`crystal`** est un jeu narratif solo à rastériseur logiciel.
-
----
 
 ## 2. Travailler avec Guillaume
 
@@ -261,6 +255,7 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - UN TIRAGE AU SORT RELANCÉ À CHAQUE IMAGE FINIT TOUJOURS PAR RÉUSSIR : ON TIRE UNE FOIS PAR OCCASION
 - UNE PIÈCE RENDUE À PART GARDE LE NOIR DE CE QUI ÉTAIT ENFERMÉ DANS SA VOISINE
 - DEUX FICHIERS QUI NE DIFFÈRENT QUE PAR UNE MAJUSCULE N'EN FONT QU'UN SUR CE MAC, ET DEUX EN LIGNE
+- UN TRAVAIL DE FOND RELANCÉ PAR `setTimeout(…, 0)` PREND TOUT LE TEMPS LIBRE DU JEU, MÊME DÉCOUPÉ
 
 **JavaScript / three.js / canevas**
 
@@ -316,6 +311,8 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - UN GÉNÉRATEUR ÉCRIT `(g * 1103515245 + 12345) & 0x7fffffff` BOUCLE AU BOUT DE QUELQUES MILLIERS DE TIRAGES : LE PRODUIT PASSE PAR `Math.imul`
 - UNE LUEUR AJOUTÉE APRÈS LA NUIT SE PEINT PAR-DESSUS QUI SE TIENT DEVANT
 - UN RÉGLAGE DE LISSAGE LAISSÉ SUR « HAUT » S'APPLIQUE À TOUTE L'IMAGE SUIVANTE ET GÈLE LA CARTE GRAPHIQUE
+- `img.decode()` NE GARDE PAS UNE GRANDE IMAGE DÉCODÉE
+- UNE FONCTION DEVENUE GÉNÉRATEUR NE FAIT PLUS RIEN LÀ OÙ L'ON OUBLIE `yield*`
 
 <!-- pieges:fin -->
 

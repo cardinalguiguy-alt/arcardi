@@ -638,3 +638,15 @@ dépôt.
   de réductions à chaque dessin. Aucune erreur, aucun temps passé en JavaScript (les mesures disaient « rien de lent ») : la page se figeait au bout de deux secondes.
   Chaque dessin, isolé, allait à pleine vitesse. La parade : le rendre (`"low"`) aussitôt après, ou `save`/`restore` autour. *Un état du contexte se rend là où on l'a
   pris ; et une lenteur qui ne se voit pas dans le code se cherche dans ce qu'on a laissé réglé.*
+
+- ⚠️ **UN TRAVAIL DE FOND RELANCÉ PAR `setTimeout(…, 0)` PREND TOUT LE TEMPS LIBRE DU JEU, MÊME DÉCOUPÉ** (2026-12-25, le dallage de la place). Des tranches de 6 ms, chacune sous le budget
+  d'une image ; mais rien ne les sépare : deux ou trois passent entre deux images, et chacune en fait sauter une. Quinze secondes à 30 images par seconde, sans une seule fonction « lente ». La parade :
+  un calcul pur va sur un fil à part (`solHD.worker.js`) ; ce qui doit rester ici ne prend que le temps qui reste (`tempsLibre`). *Un budget se compte par image, pas par tranche.*
+
+- ⚠️ **`img.decode()` NE GARDE PAS UNE GRANDE IMAGE DÉCODÉE** (2026-12-25, la vue de la cathédrale, 5120 points de large). Le navigateur l'oublie, et la première recopie la redécode : 100 ms de gel, que
+  le profileur range sous `texSubImage2D` ou `save`. `createImageBitmap(img)` décode sur place, même gel. Seul `createImageBitmap(blob)`, à partir du fichier, ne gèle rien ; et il se ferme (`close`) dès qu'il a
+  servi. Mesuré : `nefArt.js`, `decoder`. *« Prête » veut dire arrivée, pas décodée.*
+
+- ⚠️ **UNE FONCTION DEVENUE GÉNÉRATEUR NE FAIT PLUS RIEN LÀ OÙ L'ON OUBLIE `yield*`** (2026-12-25, les gens de la cathédrale). En découpant une peinture en tranches, un appel sur six est resté `deroule(…)` : il
+  fabrique un générateur que personne ne déroule. Aucune erreur ; un torse vide. La parade : comparer le résultat à l'ancien, octet par octet, et un banc qui vérifie que tout est peint (`verify-nef`).
+  *Découper un calcul se prouve par l'égalité, pas par l'absence d'erreur.*

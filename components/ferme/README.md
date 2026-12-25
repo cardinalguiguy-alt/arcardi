@@ -1,5 +1,25 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-25 (suite) — LA CATHÉDRALE APRÈS SON PREMIER ESSAI : L'ENTRÉE, LE ZOOM, DES GENS EN VOLUME ; ET LES SACCADES AU ZOOM LARGE
+
+Guillaume : « l'entrée dans l'église se fait par sa façade et on entre par l'aile à l'intérieur » ; « saccade général niveau de zoom large », « aucune perte visuelle ou d'effets » ; « attention aux
+réglages de zoom aussi pendant la visite et la déambulation » ; puis « la vue 3d de la cathédrale est superbe mais l'intégration des personnages est catastrophique ».
+
+- **L'entrée** : par le grand portail OUEST, celui de la façade, dans l'axe ; la visite de sœur Marthe suit cet ordre. **Le zoom** de la cathédrale lui appartient (il ne lit plus celui de la ville et ne l'écrit plus).
+- **Les gens dans la vue en 3D** (`nefFigures.js`) : chacun est un volume sculpté dans les trois vues de sa feuille (tête et coiffure en surface, corps en tubes et drapés), avec sa vraie peau, ses cheveux, sa barbe, son
+  habit. Ils sont peints par WebGL DANS la vue : cachés par les chaises et les piles (carte de profondeur `prof-*.webp`), éclairés par la lumière du lieu où ils se tiennent (`lumiere-gens.json`) et par les vitraux
+  (`soleil-gens.webp`), avec une ombre de contact. Assis, à genoux, debout, en marche, au balai, endormi ; ils respirent, clignent, et tournent la tête vers qui les regarde. Les trois fichiers viennent de Blender :
+  `GENS=profondeur,lumiere,soleil` dans `tools/blender/nef.py`, puis `tools/build-nef-gens.py`. Sans WebGL, la vue s'affiche sans personne.
+- **Leur coût** : douze personnes, 17,5 → 1,3 ms par image. Un corps ne se refait que s'il bouge ; la tête, elle, tourne à chaque image (une matrice). Assis, on attendait 367 ms à la première vue : tout se prépare maintenant par
+  tranches, dès qu'on approche d'une chaise, et les grandes images se décodent hors du fil du jeu. Plus aucune image sautée, et la vue s'ouvre plus tôt (0,94 s au lieu de 1,2).
+- **Les saccades** (chiffres : `docs/AUDIT-2026-12.md` §1) : pendant un fondu de zoom, le sol se repeignait entier à chaque image ; il est maintenant cuit au cran d'arrivée d'avance. Sol et neige de la ferme par blocs
+  (`FERME_SOL`), parcelles de neige et de pluie lues par tranches et d'avance, murs enneigés et tapis de feuilles peints une fois. Ce qui se prépare d'avance ne prend que le temps qui reste (`COUT`, `tempsLibre`). Le dallage de la
+  place se fabrique sur un fil à part (`solHD.worker.js`), au même octet.
+- **Le dessin est inchangé au pixel**, comparé sur la même image dans les deux cartes, sous la neige et la pluie, aux trois crans : `window.__arcardiFermeSol.off = true` rend l'ancien chemin. Seul écart de calcul : sur des murs enneigés,
+  quelques dizaines de points à 1 ou 2 sur 255 (un arrondi de transparence, invisible). Une exception, voulue : la teinte d'un
+  tapis de feuilles mortes dépendait du premier arbre entré dans la vue ; elle ne dépend plus que de son arbre.
+- Bancs : `verify-nef` (68, dont sept sur les gens). **Pas vu** : un vrai iPad, Safari, deux vrais joueurs. **Reste** : la première image de la ville, un demi-seconde.
+
 ## 2026-12-25 — LA CATHÉDRALE ET SON ORGUE
 
 « Faisons l'église. Là encore surprends-moi […] j'aimerais que tu fasses de l'orgue un vrai instrument jouable […] Fidélité au mécanisme réel » ; « ça doit être sublime, inspire-toi de
@@ -7,7 +27,7 @@ la cathédrale de Reims ou Strasbourg » ; « et des activités à l'intérieur,
 de l'église par une sœur ». Reims donne la pierre blonde, l'élévation et le labyrinthe ; Strasbourg, l'orgue accroché au mur et l'horloge astronomique.
 
 - **Le lieu** : une zone neuve, `nef` (80 × 58,5 cases, `nef.js`), un seul volume. `C.NEF_NEUVE = false` (fermeConstants.js) rend l'ancienne église, restée entière dans la zone `court`. Le
-  beffroi, lui, n'a pas bougé : la petite porte ouest y monte, et l'on redescend dans la nef. On entre par le portail SUD du transept, face à l'horloge.
+  beffroi, lui, n'a pas bougé : la petite porte ouest y monte, et l'on redescend dans la nef. On entre par le grand portail, à l'ouest (corrigé le jour même : l'entrée ci-dessus).
 - **Les images** viennent de Blender (`tools/blender/nef.py`, plan écrit par `tools/nef-plan.mjs`) : un fond, vingt-deux pièces triées avec les personnages, de jour et de nuit, à quatre tailles
   (`tools/build-nef.py` écrit `nefCadres.js` et `public/town/nef/`). ⚠️ Deux morceaux de mur qui se touchent sont rendus ENSEMBLE à leur jointure (`AVEC`, `LARGE`, `COUPE`), sinon une
   couture noire. Les vitraux sont dessinés en SVG (`tools/nef-vitraux.mjs`), les portraits aussi (`tools/nef-portraits.mjs`).

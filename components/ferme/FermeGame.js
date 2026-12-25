@@ -396,6 +396,11 @@ function perfDevSet(t) {
   if (t == null) { P.forced = false; P.lock = false; P.tier = 0; P._chg = 0; P._before = 0; P._probe = false; P._slowN = 0; return; }
   P.forced = true; P.lock = true; P.tier = t;
 }
+/* 2026-12-25 — CE QU'ON PRÉPARE D'AVANCE (sol cuit, neige) NE PREND QUE LE TEMPS QUI RESTE : `COUT.v`, le calcul des dernières images (ms, lissé) ; au-delà de 12 ms,
+   une petite tranche une image sur quatre. Sans cela, l'avance prise pour ne pas sauter une image en faisait sauter une. */
+const COUT = { v: 8, n: 0 };
+const coutMesure = (t0) => queueMicrotask(() => { COUT.v += (performance.now() - t0 - COUT.v) * 0.25; COUT.n++; });   // la microtâche passe quand toute l'image est calculée
+const tempsLibre = (ms) => (COUT.v < 12 ? Math.max(0.4, Math.min(ms, 12.5 - COUT.v)) : COUT.n & 3 ? 0 : 0.4);
 const PERF_SLOW_MS = 26, PERF_FAST_MS = 18, PERF_WARMUP_MS = 5000, PERF_WINDOW_MS = 3000, PERF_RETRY_MS = 90000, PERF_PROBE_MS = 15000, PERF_MAX_TIER = 2, PERF_MIN_GAIN = 0.05;
 function perfTick(rawMs, now) {
   const P = PERF;
@@ -550,11 +555,42 @@ const SUN_SHADOW = { buf: null, bitmaps: new Map() };
    · LA CLÉ (`sig`, plus l'identité du monde de saison, des sprites et de la cuisson de l'eau) : le cran, la saison (les massifs),
      la neige au sol et le sol mouillé (les cases lentes en dépendent), les atlas du dallage HD du cran. Qu'elle change, et tout se jette.
    · Qu'un bloc manque à l'image : le chemin LENT pour toute l'image (jamais un sol à moitié cuit), et la cuisson avance de `budget` ms.
-   · ⚠️ Rien n'est cuit tant que l'eau ne l'est pas (son repli bouge avec `now`), ni pendant un fondu de zoom (échelle fractionnaire).
+   · ⚠️ Rien n'est cuit tant que l'eau ne l'est pas (son repli bouge avec `now`).
+   · 2026-12-25 — PENDANT UN FONDU DE ZOOM AUSSI (avant : tout le sol repeint case par case pendant près de trois secondes, 30 à 38 ms par image, une image sur
+     deux sautée). `etats` : un jeu de blocs PAR CRAN ; on pose celui du cran le plus proche (`Math.round`, celui que le dallage HD choisissait déjà), bords calés
+     sur des pixels entiers, et le cran suivant se prépare pendant le glissement. Au repos il n'en reste qu'un.
+   · 2026-12-25 — UN BLOC DE LA COURONNE SE CUIT PAR TRANCHES (`job`, `tranche` ms par image) : d'un coup, il en coûtait 5 à 8 au milieu d'une marche.
    · `window.__arcardiGround` : l'état (blocs, temps de cuisson, images rapides / lentes) ; `off = true` rend le chemin lent — c'est
      ainsi que les deux chemins se comparent au pixel. */
-const TOWN_GROUND = { off: false, tw: null, sprites: null, bake: null, sig: "", zm: 0, B: 0, maxE: 0, snowOn: false, dynOn: false, blocks: new Map(),
-  view: [0, -1, 0, -1], budget: 5, built: 0, bakeMs: 0, fast: 0, slow: 0, _exposed: false };
+const TOWN_GROUND = { off: false, etats: new Map(), budget: 5, tranche: 2, built: 0, bakeMs: 0, fast: 0, slow: 0, _exposed: false,
+  get blocks() { let b = null; for (const G of this.etats.values()) if (!b || G.blocks.size > b.size) b = G.blocks; return b || new Map(); } };   // `blocks` : pour regarder depuis la console
+/* ╔══════════════════════════════════════════════════════════════════════════════════════════════════
+   ║ 2026-12-25 — LE SOL DE LA FERME PAR BLOCS, ET LA NEIGE PAR PARCELLES (Guillaume : « problème de saccade général niveau de zoom large »).
+   ╚══════════════════════════════════════════════════════════════════════════════════════════════════
+   Mesuré (1728 × 1000, M4, hiver) : au cran 1 la ferme montre sept mille cases, chacune posée deux fois à chaque image (son sol, puis sa neige) ; 23 ms par image,
+   deux images sur trois sautées, contre aucune aux crans 2 et 3. La ville avait déjà son sol cuit (`TOWN_GROUND`), pas sa neige : 20 ms.
+   · À LA FERME, un bloc de `N` × `N` cases est une image à l'échelle de l'ART (l'agrandissement est au plus proche : identique au pixel) ; un bloc qui a de l'eau en
+     a deux, une par temps de l'eau. Une case qui change (labour, pavage, arrosage) se repeint seule dans son bloc : `farmGroundFrame` compare le sol à sa copie.
+   · LA NEIGE se pose par parcelle entière (`NG.CH` : 8 × 8 cases) : à la ferme toujours (rien ne monte, chaque sol tient dans sa case) ; en ville là où la parcelle est
+     plate (`townFlatParcels`) — ailleurs, case par case comme avant, à cause des terrasses qui recouvrent la neige d'en dessous.
+   · `window.__arcardiFermeSol.off = true` rend le chemin d'avant sur les DEUX cartes : c'est ainsi qu'on les compare au pixel. */
+const FERME_SOL = { off: false, N: 16, w: null, sprites: null, blocks: new Map(), tick: 0, built: 0, retouches: 0 };
+if (typeof window !== "undefined") window.__arcardiFermeSol = FERME_SOL;
+/* Les parcelles de neige de la ville dont toutes les cases ont la même altitude, sans pont ni grand escalier : [table, colonnes]. Une fois par carte. */
+const FLAT_PARCELS = new WeakMap();
+function townFlatParcels(tw) {
+  let F = FLAT_PARCELS.get(tw); if (F) return F;
+  const K = NG.CH / C.TILE, nx = Math.ceil(tw.w / K), ny = Math.ceil(tw.h / K), t = new Uint8Array(nx * ny);
+  for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
+    const e = tw.elev[cy * K * tw.w + cx * K]; let ok = 1;
+    for (let y = cy * K; ok && y < Math.min(tw.h, (cy + 1) * K); y++) for (let x = cx * K; x < Math.min(tw.w, (cx + 1) * K); x++) {
+      const i = y * tw.w + x;
+      if (tw.elev[i] !== e || tw.ground[i] === C.G_BRIDGE || C.townGrandFlightCell(x, y) || C.townOverpassCell(x, y)) { ok = 0; break; }
+    }
+    t[cy * nx + cx] = ok;
+  }
+  F = { t, nx, K }; FLAT_PARCELS.set(tw, F); return F;
+}
 /* 2026-10-05 (nuit) — l'insistance au portillon de la patinoire (`rinkGateHold`) : le temps poussé, le dernier message.
    LOCAL, et de module (aucun hook de plus). */
 const RINK_INSIST = { t: 0, toast: 0 };
@@ -2976,6 +3012,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
      comprise) au lieu d'écrire une seconde copie qui diverge au premier
      réglage. */
   function changeZoomBy(delta) {
+    if (meRef.current && meRef.current.zone === "nef" && nefRef.current) { nefRef.current.zoomer(delta); return; }   // 2026-12-25 — la cathédrale a son propre zoom, qui ne touche pas à celui de la ville
     const i = ZOOM_LEVELS.indexOf(manualZoomRef.current);
     const ni = Math.max(0, Math.min(ZOOM_LEVELS.length - 1, (i < 0 ? ZOOM_LEVELS.indexOf(ZOOM) : i) + delta));
     manualZoomRef.current = ZOOM_LEVELS[ni];
@@ -2985,6 +3022,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   // seul geste qui rend exactement le cran du milieu, sans repasser par tous
   // les crans intermédiaires un par un.
   function resetZoom() {
+    if (meRef.current && meRef.current.zone === "nef" && nefRef.current) { nefRef.current.zoomer(0); return; }
     manualZoomRef.current = ZOOM;
     try { window.localStorage.setItem("ferme_zoom_level", String(ZOOM)); } catch (e) { /* localStorage indispo */ }
   }
@@ -3049,7 +3087,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        sortant. */
     if (meRef.current && meRef.current.zone === "home") want = homeFitZoom(homeFrameNow());
     if (meRef.current && meRef.current.zone === "bains" && bainsRef.current && bainsRef.current.cran) return (viewZoomRef.current = bainsRef.current.cran(want));   // 2026-12-24 — à la piscine, le recul dépend du lieu (`BNS.CADRAGE`)
-    if (meRef.current && meRef.current.zone === "nef" && nefRef.current) return (viewZoomRef.current = nefRef.current.cran(want));
+    if (meRef.current && meRef.current.zone === "nef" && nefRef.current) return (viewZoomRef.current = nefRef.current.cran(want, dt));
     if (!viewZoomRef.current) { viewZoomRef.current = want; return want; }
     const k = Math.min(1, (dt || 0.016) / C.TOWN_ZOOM_MS * 1000);
     let v = viewZoomRef.current + (want - viewZoomRef.current) * k;
@@ -4089,7 +4127,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     setSpritesReady(true);
     // AUDIT 2026-10 (FIX-004) : le dallage civique haute résolution se fabrique par tranches dès maintenant
     // (solHD.js) — prêt bien avant qu'on arrive sur la place ; l'ancienne tuile en attendant.
-    HD.civicHDPrewarm(spritesRef.current.townRoad && spritesRef.current.townRoad.flag);
+    HD.civicHDPrewarm(spritesRef.current.townRoad && spritesRef.current.townRoad.flag, () => new Worker(new URL("./solHD.worker.js", import.meta.url)));   // 2026-12-25 : sur un fil à part, il prenait tout le temps libre des quinze premières secondes
     /* 2026-09-25 (phase 4) — LA CARTE DE LA VILLE EST TIRÉE ICI, AU CHARGEMENT
        (≈ 70 ms, noyés dans celui des sprites) et plus au premier pas en ville :
        l'eau cuite au pixel (`eau.js`) peut alors cuire par tranches pendant
@@ -21158,7 +21196,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       raf = requestAnimationFrame(loop);
       const now = performance.now();
       const epochNow = Date.now(); // pousse/arrosage/production animale sont en temps réel (horloge murale)
-      perfTick(now - last, now);   // 2026-10-11 : qualité adaptative (voir PERF, en tête de fichier)
+      coutMesure(now); perfTick(now - last, now);   // 2026-10-11 : qualité adaptative (voir PERF, en tête de fichier)
       // 2026-10-12 — le chantier ne s'entend plus quand on ne le dessine plus (on a quitté la ville, le chantier est fini)
       { const cs = chantierSndRef.current; if (cs.at && now - cs.at > 300) { chantierSoundStop(); cs.at = 0; cs.mt = null; } }
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -21533,7 +21571,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           fSnowF.setMelts(melts);
         }
         fSnowF.view(x0, y0, x1, y1);
-        fSnowF.update(6, () => performance.now());
+        if (!fSnowF.update(6, () => performance.now())) snowAhead(fSnowF, meRef.current, cam, { w: C.MAP_W, h: C.MAP_H });
         const sfNow = fSnowF;
         charSnowAt = (p) => sfNow.depthAt(C.footX(p.x) * T, C.footY(p.y) * T);
         charSnowZone = "farm";
@@ -21561,8 +21599,24 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          une seule relecture (docs/AUDIT-2026-10.md, FIX-001). */
       const zmFracF = Math.abs(zmF - Math.round(zmF)) > 1e-6;
       const camSxF = Math.round(cam.x * zmF), camSyF = Math.round(cam.y * zmF);
+      /* 2026-12-25 — LE SOL PAR BLOCS, LA NEIGE PAR PARCELLES (`FERME_SOL`, en tête du module). Les coins de chaque carré sont calés sur des pixels d'écran entiers :
+         pendant un fondu de zoom, pas de couture (FIX-001) ; à échelle entière, c'est la transformation commune. */
+      const solFerme = !FERME_SOL.off;
+      const poseCarre = (img, sx, sy, n, wx, wy) => {
+        if (!zmFracF) { ctx.drawImage(img, sx, sy, n, n, wx, wy, n, n); return; }
+        const L = Math.round(wx * zmF) - camSxF, R = Math.round((wx + n) * zmF) - camSxF, Tp = Math.round(wy * zmF) - camSyF, B = Math.round((wy + n) * zmF) - camSyF;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, sx, sy, n, n, L, Tp, R - L, B - Tp);
+      };
+      if (solFerme) {
+        farmGroundFrame(w, sprites, x0, y0, x1, y1, waterFrame, poseCarre);
+        if (fSnowF) for (let cy = Math.floor(y0 * T / NG.CH); cy <= Math.floor(y1 * T / NG.CH); cy++) for (let cx = Math.floor(x0 * T / NG.CH); cx <= Math.floor(x1 * T / NG.CH); cx++) {
+          const q = fSnowF.parcelle(cx, cy); if (q) poseCarre(q.img, q.sx, q.sy, NG.CH, cx * NG.CH, cy * NG.CH);
+        }
+      }
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const i = idxOf(x, y), g = w.ground[i];
+        // Une case nue est finie : il ne reste à passer que celles qui portent un voile, une culture ou un objet.
+        if (solFerme && !w.objects[i] && g !== C.G_DARK_PASSAGE && g !== C.G_GRASS_GROWING && g !== C.G_BRIDGE_CLOSED && g !== C.G_BRIDGE_STONE_CLOSED && !w.crops.has(i)) continue;
         if (zmFracF) {
           const px = x * T, py = y * T;
           const L = Math.round(px * zmF) - camSxF, R = Math.round((px + T) * zmF) - camSxF;
@@ -21570,22 +21624,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           const sx = (R - L) / T, sy = (B - Tp) / T;
           ctx.setTransform(sx, 0, 0, sy, L - px * sx, Tp - py * sy);
         }
-        let img;
-        if (g === C.G_GRASS) img = sprites.grass[(x * 7 + y * 13) % 3];
-        else if (g === C.G_TILLED) img = sprites.tilled;
-        else if (g === C.G_WATERED) img = sprites.watered;
-        else if (g === C.G_WATER) img = sprites.water[waterFrame];
-        else if (g === C.G_SAND) img = sprites.sand;
-        else if (g === C.G_BRIDGE) img = sprites.bridge;
-        else if (g === C.G_BRIDGE_CLOSED) img = sprites.bridge;
-        else if (g === C.G_BRIDGE_STONE) img = sprites.bridgeStoneSprite;
-        else if (g === C.G_BRIDGE_STONE_CLOSED) img = sprites.bridgeStoneSprite;
-        else if (g === C.G_BRIDGE_SITE) img = sprites.bridgeRuin;
-        else if (g === C.G_GRASS_GROWING) img = sprites.tilled;
-        else if (g === C.G_DARK_PASSAGE) img = sprites.grass[0];
-        else img = sprites.path;
-        ctx.drawImage(img, x * T, y * T);
-        if (fSnowF) farmSnowCell(x, y);   // 2026-09-29 — la neige de la case (voir plus haut)
+        if (!solFerme) {
+          ctx.drawImage(farmGroundImg(sprites, g, x, y, waterFrame), x * T, y * T);
+          if (fSnowF) farmSnowCell(x, y);   // 2026-09-29 — la neige de la case (voir plus haut)
+        }
         if (g === C.G_DARK_PASSAGE) {
           // Passage sombre (chantier 2026-07, demande Guillaume) : voile
           // violine pulsant, pour être repéré de loin sans être un simple
@@ -26050,6 +26092,46 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        de milliseconde), et ne rebâtit que les parcelles qui touchent une case
        changée — l'abri des arbres est refait quand un OBJET a changé. Ses propres
        marcheurs : un pas sur la ferme ne se pose jamais dans la neige de la ville. */
+    /* 2026-12-25 — l'image du sol d'une case (la boucle de la ferme et la cuisson des blocs lisent la même). */
+    function farmGroundImg(sprites, g, x, y, waterFrame) {
+      if (g === C.G_GRASS) return sprites.grass[(x * 7 + y * 13) % 3];
+      if (g === C.G_TILLED) return sprites.tilled;
+      if (g === C.G_WATERED) return sprites.watered;
+      if (g === C.G_WATER) return sprites.water[waterFrame];
+      if (g === C.G_SAND) return sprites.sand;
+      if (g === C.G_BRIDGE || g === C.G_BRIDGE_CLOSED) return sprites.bridge;
+      if (g === C.G_BRIDGE_STONE || g === C.G_BRIDGE_STONE_CLOSED) return sprites.bridgeStoneSprite;
+      if (g === C.G_BRIDGE_SITE) return sprites.bridgeRuin;
+      if (g === C.G_GRASS_GROWING) return sprites.tilled;
+      if (g === C.G_DARK_PASSAGE) return sprites.grass[0];
+      return sprites.path;
+    }
+    /* Pose les blocs de la vue (`pose(img, sx, sy, côté, x, y)`, en px du monde), après avoir repeint les cases qui ont changé. */
+    function farmGroundFrame(w, sprites, x0, y0, x1, y1, waterFrame, pose) {
+      const F = FERME_SOL, N = F.N, S = N * T;
+      const jette = (b) => { for (const c of b.c) if (c) { c.width = 0; c.height = 0; } };
+      if (F.w !== w || F.sprites !== sprites) { for (const b of F.blocks.values()) jette(b); F.blocks.clear(); F.w = w; F.sprites = sprites; }
+      F.tick++;
+      for (let by = Math.floor(y0 / N); by <= Math.floor(y1 / N); by++) for (let bx = Math.floor(x0 / N); bx <= Math.floor(x1 / N); bx++) {
+        const k = by * 1024 + bx; let b = F.blocks.get(k);
+        if (!b) { b = { g: new Uint8Array(N * N).fill(255), eau: 0, c: [null, null], use: 0 }; F.blocks.set(k, b); }
+        b.use = F.tick;
+        const X1 = Math.min(N, w.w - bx * N), Y1 = Math.min(N, w.h - by * N); let change = null;
+        for (let j = 0; j < Y1; j++) { const o = (by * N + j) * w.w + bx * N; for (let i = 0; i < X1; i++) if (w.ground[o + i] !== b.g[j * N + i]) (change || (change = [])).push(j * N + i); }
+        if (change) for (const q of change) { const i = q % N, j = (q - i) / N, g = w.ground[(by * N + j) * w.w + bx * N + i]; if (b.g[q] === C.G_WATER) b.eau--; if (g === C.G_WATER) b.eau++; b.g[q] = g; }
+        // une toile par temps de l'eau ; la seconde n'existe que si le bloc a de l'eau, et se peint en entier quand elle arrive
+        for (let f = 0; f < 2; f++) {
+          if (f && !b.eau) { if (b.c[1]) { b.c[1].width = 0; b.c[1].height = 0; b.c[1] = null; } break; }
+          let c = b.c[f]; const entier = !c; if (entier) { c = b.c[f] = document.createElement("canvas"); c.width = S; c.height = S; b["x" + f] = c.getContext("2d"); F.built++; }
+          if (!entier && !change) continue; const g2 = b["x" + f]; g2.imageSmoothingEnabled = false;
+          const peint = (i, j) => { const x = bx * N + i, y = by * N + j; if (!entier) g2.clearRect(i * T, j * T, T, T); g2.drawImage(farmGroundImg(sprites, b.g[j * N + i], x, y, f), i * T, j * T); };
+          if (entier) { for (let j = 0; j < Y1; j++) for (let i = 0; i < X1; i++) peint(i, j); } else { F.retouches += change.length; for (const q of change) peint(q % N, Math.floor(q / N)); }
+        }
+        pose(b.c[b.eau ? waterFrame : 0], 0, 0, S, bx * S, by * S);
+      }
+      // ce qui est sorti de la vue depuis une seconde rend sa mémoire (WebKit compte les canevas)
+      if (F.blocks.size > 90) for (const [k, b] of F.blocks) if (b.use < F.tick - 60) { jette(b); F.blocks.delete(k); }
+    }
     function farmSnowField(w) {
       const cur = farmSnowFieldRef.current;
       if (cur && cur.w === w) return cur;
@@ -26128,7 +26210,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       if (cur && cur.tw === tw && cur.sf === sf) return cur.layer;
       const layer = PL.makeWetLayer(tw, {
         makeCanvas: (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; },
-        staticOf: (cx, cy) => sf.staticOf(cx, cy),
+        staticOf: (cx, cy) => sf.staticOf(cx, cy), staticPret: (cx, cy, ms, now) => sf.staticPret(cx, cy, ms, now),
       });
       wetLayerRef.current = { tw, sf, layer };
       return layer;
@@ -26167,10 +26249,18 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        encore), donc rien à refaire à l'arrivée.
        ⚠️ Un fondu d'entrée vers la ville, et seulement lui : la position d'arrivée vient de la
        destination (`townArrivalOf`). Sans neige (été), rien n'est construit. */
+    /* 2026-12-25 — LA NEIGE D'AVANCE, quand l'image n'avait rien à refaire : une parcelle de marge autour de la vue (vers où l'on marche), et tout ce que montrerait
+       le cran le plus large (on recule le zoom d'un coup de molette). 1,5 ms par image, les plus proches d'abord ; rien au palier 2 de `PERF`. */
+    function snowAhead(f, m, cam, w) {
+      const ms = tempsLibre(1.5); if (!ms || PERF.tier >= 2 || FERME_SOL.off) return; const x = m.x + 0.5, y = m.y + 0.5, K = NG.CH / T, hw = canvas.width / T / 2 + 2, hh = canvas.height / T / 2 + 2;
+      const l = Math.max(0, w.w - 1), b = Math.max(0, w.h - 1), cx = Math.max(Math.min(hw, w.w / 2), Math.min(w.w - Math.min(hw, w.w / 2), x)), cy = Math.max(Math.min(hh, w.h / 2), Math.min(w.h - Math.min(hh, w.h / 2), y));   // la caméra s'arrête aux bords de la carte
+      f.ahead(Math.max(0, Math.min(cam.x / T - K, cx - hw)), Math.max(0, Math.min(cam.y / T - K, cy - hh)), Math.min(l, Math.max((cam.x + cam.vw) / T + K, cx + hw)), Math.min(b, Math.max((cam.y + cam.vh) / T + K, cy + hh + 6)), x, y, ms, () => performance.now());
+    }
     function townArrivalOf(zt, m) {
       if (!zt || !zt.active || zt.swapped) return null;
       if (zt.dest === "town" || zt.dest === "dev:town") return { x: C.TOWN_SPAWN.x, y: C.TOWN_SPAWN.y };
       if (zt.dest === "townFromCourt" && typeof m.townX === "number") return { x: m.townX, y: m.townY };
+      if (zt.dest === "townFromNef") return typeof m.townX === "number" ? { x: m.townX, y: m.townY } : civicParvisPos("church");   // 2026-12-25
       return null;
     }
     function prewarmTownSnow() {
@@ -26202,6 +26292,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        la case lente (`townGroundSlow`), ou se peint après, avec la neige — sinon elle se fige dans le bloc, sans erreur. Une
        grandeur qui change rarement (une saison, un réglage) entre dans la clé de `townGroundFrame`.
        ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+    const townWallSnowLvl = (snowF, x, y) => { const wm = NG.depthSnowMix(snowF.depthAt(x * T + 8, y * T + 8), (NG.h32(x, y, 9) % 100) / 100); return wm.k > 0.5 ? wm.b : wm.a; };   // la neige du chaperon : 0, 1 ou 2
     function paintTownGroundTile(ctx, tw, sprites, x, y, i, g, e, px, py, now, elAt, dyn) {
       const EP = C.TOWN_ELEV_PX;
       const snowF = dyn ? dyn.snowF : null, iceNow = dyn ? dyn.iceNow : null, meltWet = dyn ? dyn.meltWet : null;
@@ -26448,8 +26539,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         else A.drawTownWallDress(ctx, tw, x, y, px, py, fh);
         // 2026-09-28 (phase 12a) — la neige du chaperon (et du nez de la marche), selon l'épaisseur sur la terrasse.
         if (snowF) {
-          const wm = NG.depthSnowMix(snowF.depthAt(x * T + 8, y * T + 8), (NG.h32(x, y, 9) % 100) / 100);
-          const lv = wm.k > 0.5 ? wm.b : wm.a;
+          const lv = townWallSnowLvl(snowF, x, y);
           if (lv) A.drawTownWallSnow(ctx, x, y, px, py, fh, lv, surMarche);
         }
       }
@@ -26553,87 +26643,153 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       return dynOn && ((e * C.TOWN_ELEV_PX) % 1 !== 0 || (g === C.G_BRIDGE && archPxTown(tw, x, y) % 1 !== 0));
     }
     const townGroundKey = (bx, by) => (by + 64) * 4096 + (bx + 64);
-    function townGroundReset(G, tw, sprites, bake, sig, zm, snowOn, dynOn) {
-      for (const c of G.blocks.values()) { c.width = 0; c.height = 0; }   // la mémoire rendue tout de suite (WebKit compte les canevas)
-      G.blocks.clear();
+    function townGroundJette(G) { if (G.murs) { for (const c of G.murs.pages) { c.width = 0; c.height = 0; } G.murs = null; } if (G.job) { G.job.c.width = 0; G.job.c.height = 0; G.job = null; } for (const c of G.blocks.values()) { c.width = 0; c.height = 0; } G.blocks.clear(); }   // la mémoire rendue tout de suite (WebKit compte les canevas)
+    /* Les blocs du cran `q`, neufs si ce qu'ils peignent a changé. */
+    function townGroundEtat(R, q, tw, sprites, bake, snowOn, dynOn) {
+      const flag = sprites.townRoad && sprites.townRoad.flag, hc = HD.civicHD.on ? HD.civicHDCost(flag) : null;
+      // Le dallage HD se fabrique par atlas, un par cran : seuls ceux du cran courant changent ce qui se peint ici.
+      const hdN = hc ? hc.atlases.filter((k) => k.endsWith("-" + q) || k === "h" + q || k === "v" + q).length : -1;
+      const sig = q + "|" + E.seasonOf().key + "|" + (snowOn ? 1 : 0) + (dynOn ? 1 : 0) + "|" + (HD.civicHD.on ? hdN : "off") + "|" + (tw.pool ? piscineEtape() : 0);
+      let G = R.etats.get(q); if (!G) R.etats.set(q, G = { blocks: new Map(), view: [0, -1, 0, -1], job: null });
+      if (G.tw === tw && G.sprites === sprites && G.bake === bake && G.sig === sig) return G;
+      townGroundJette(G);
       let mx = 0;
       for (let k = 0; k < tw.elev.length; k++) if (tw.elev[k] > mx) mx = tw.elev[k];
-      Object.assign(G, { tw, sprites, bake, sig, zm, snowOn, dynOn, maxE: mx, B: Math.max(4, Math.round(16 / zm)) });
+      return Object.assign(G, { tw, sprites, bake, sig, zm: q, snowOn, dynOn, maxE: mx, B: Math.max(4, Math.round(16 / q)) });
     }
     /* Un bloc : les cases dont le DESSIN peut y tomber, dans l'ordre de la boucle (rangée par rangée), le canevas découpant le
        reste — deux cases s'y recouvrent donc exactement comme à l'écran. Une case haute se peint plus haut que sa rangée
        (`e × EP`, 48 px par unité) : les rangées SOUS le bloc y montent, d'où la marge du bas (l'altitude la plus haute du monde,
        plus une case pour le dos d'âne d'un pont) ; une falaise, elle, ne descend jamais sous la rangée naturelle de sa case. Une
        colonne et une rangée de garde de chaque côté. */
-    function townGroundBake(G, tw, sprites, bx, by) {
-      const t0 = performance.now();
+    function townGroundOuvre(G, tw, bx, by) {
       const zm = G.zm, B = G.B, S = B * T * zm, EP = C.TOWN_ELEV_PX;
       const c = document.createElement("canvas"); c.width = S; c.height = S;
       const g2 = c.getContext("2d"); g2.imageSmoothingEnabled = false;
       g2.setTransform(zm, 0, 0, zm, -bx * S, -by * S);
+      const y = Math.max(0, by * B - 1);
+      return { k: townGroundKey(bx, by), c, g2, y, yb: Math.min(tw.h - 1, (by + 1) * B + Math.ceil((G.maxE * EP + T) / T)), xa: Math.max(0, bx * B - 1), xb: Math.min(tw.w - 1, (bx + 1) * B) };
+    }
+    /* Peint les rangées d'un bloc, dans l'ordre, jusqu'à la fin ou jusqu'à `ms` ; rend vrai quand il est fini (et rangé). */
+    function townGroundPeint(G, tw, sprites, J, ms) {
+      const t0 = performance.now(), EP = C.TOWN_ELEV_PX;
       const elAt = (xx, yy) => (xx < 0 || yy < 0 || xx >= tw.w || yy >= tw.h ? 0 : tw.elev[yy * tw.w + xx]);
-      const xa = Math.max(0, bx * B - 1), xb = Math.min(tw.w - 1, (bx + 1) * B);
-      const ya = Math.max(0, by * B - 1), yb = Math.min(tw.h - 1, (by + 1) * B + Math.ceil((G.maxE * EP + T) / T));
-      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-        if (C.townGrandFlightCell(x, y) && !C.townOverpassCell(x, y)) continue;   // la volée du grand escalier se peint d'un tenant (voir la boucle)
-        const i = y * tw.w + x, e = tw.elev[i];
-        if (townGroundSlow(tw, x, y, tw.ground[i], e, elAt, G.snowOn, G.dynOn)) continue;
-        paintTownGroundTile(g2, tw, sprites, x, y, i, tw.ground[i], e, x * T, y * T + -e * EP, 0, elAt, null);
+      while (J.y <= J.yb) {
+        const y = J.y++;
+        for (let x = J.xa; x <= J.xb; x++) {
+          if (C.townGrandFlightCell(x, y) && !C.townOverpassCell(x, y)) continue;   // la volée du grand escalier se peint d'un tenant (voir la boucle)
+          const i = y * tw.w + x, e = tw.elev[i];
+          if (townGroundSlow(tw, x, y, tw.ground[i], e, elAt, G.snowOn, G.dynOn)) continue;
+          paintTownGroundTile(J.g2, tw, sprites, x, y, i, tw.ground[i], e, x * T, y * T + -e * EP, 0, elAt, null);
+        }
+        if (performance.now() - t0 >= ms) break;
       }
-      G.built++; G.bakeMs += performance.now() - t0;
-      return c;
+      TOWN_GROUND.bakeMs += performance.now() - t0;
+      if (J.y <= J.yb) return false;
+      G.blocks.set(J.k, J.c); J.g2 = null; if (G.job === J) G.job = null; TOWN_GROUND.built++;
+      return true;
+    }
+    /* Les blocs d'un rectangle du monde (px) dont il manque l'image : on avance celui qui est commencé, puis les autres, jusqu'à `ms`. Rend vrai s'il n'en manque plus. */
+    function townGroundPrepare(G, tw, sprites, x0, y0, w, h, ms) {
+      const BW = G.B * T, t0 = performance.now(), reste = () => ms - (performance.now() - t0);
+      if (G.job) { if (!townGroundPeint(G, tw, sprites, G.job, ms)) return false; }
+      for (let by = Math.max(0, Math.floor(y0 / BW)); by * BW < Math.min(y0 + h, tw.h * T); by++) for (let bx = Math.max(0, Math.floor(x0 / BW)); bx * BW < Math.min(x0 + w, tw.w * T); bx++) {
+        if (G.blocks.has(townGroundKey(bx, by))) continue;
+        if (reste() <= 0) return false;
+        G.job = townGroundOuvre(G, tw, bx, by); if (!townGroundPeint(G, tw, sprites, G.job, reste())) return false;
+      }
+      return true;
     }
     /* L'image : les blocs que la vue touche, cuits au besoin dans le budget ; `null` s'il en manque un (le chemin lent). S'il reste
-       du temps, UN bloc de la couronne autour de la vue (celui vers lequel on marche sera prêt avant qu'on y arrive) ; et l'oubli de
+       du temps, une tranche de la couronne autour de la vue (le bloc vers lequel on marche sera prêt avant qu'on y arrive) ; et l'oubli de
        ce qui sort de la couronne. ⚠️ LA MÉMOIRE (iPad : WebKit plafonne le total des canevas, sans erreur — VERIFICATION.md §10) :
        des blocs de ~256 px d'écran (`B`), la vue et UNE couronne — ≈ 17 Mo au cran 1 sur 1600 × 1000, ≈ 14 Mo sur un iPad de
        1180 × 820. Des blocs deux fois plus grands en coûtaient le double pour la même vue. */
     function townGroundFrame(tw, sprites, zm, snowOn, dynOn, cam) {
-      const G = TOWN_GROUND;
-      if (!G._exposed) { G._exposed = true; try { window.__arcardiGround = G; } catch (e) { /* hors navigateur */ } }
-      const bake = EAU.townWaterBakeReady(tw);
-      if (G.off || !bake || !sprites || zm < 1) { G.slow++; return null; }
-      const flag = sprites.townRoad && sprites.townRoad.flag, hc = HD.civicHD.on ? HD.civicHDCost(flag) : null;
-      // Le dallage HD se fabrique par atlas, un par cran : seuls ceux du cran courant changent ce qui se peint ici.
-      const hdN = hc ? hc.atlases.filter((k) => k.endsWith("-" + zm) || k === "h" + zm || k === "v" + zm).length : -1;
-      const sig = zm + "|" + E.seasonOf().key + "|" + (snowOn ? 1 : 0) + (dynOn ? 1 : 0) + "|" + (HD.civicHD.on ? hdN : "off") + "|" + (tw.pool ? piscineEtape() : 0);
-      if (G.tw !== tw || G.sprites !== sprites || G.bake !== bake || G.sig !== sig) townGroundReset(G, tw, sprites, bake, sig, zm, snowOn, dynOn);
+      const R = TOWN_GROUND;
+      if (!R._exposed) { R._exposed = true; try { window.__arcardiGround = R; } catch (e) { /* hors navigateur */ } }
+      const bake = EAU.townWaterBakeReady(tw), q = Math.max(1, Math.round(zm)), fondu = Math.abs(zm - q) > 1e-6;
+      if (R.off || !bake || !sprites || zm < 1 || (fondu && FERME_SOL.off)) { R.slow++; return null; }
+      const G = townGroundEtat(R, q, tw, sprites, bake, snowOn, dynOn);
       const BW = G.B * T;
       const bx0 = Math.floor(cam.x / BW), bx1 = Math.floor((cam.x + cam.vw - 0.001) / BW);
       const by0 = Math.floor(cam.y / BW), by1 = Math.floor((cam.y + cam.vh - 0.001) / BW);
       G.view = [bx0, bx1, by0, by1];
-      const t0 = performance.now();
+      const t0 = performance.now(), but = Math.round(townZoomTarget(meRef.current).zoom) || q, budget = fondu ? 1e9 : R.budget;   // en fondu, finir le bloc qui manque coûte toujours moins que tout repeindre
       let ready = true;
       for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
         const k = townGroundKey(bx, by);
         if (G.blocks.has(k)) continue;
-        if (performance.now() - t0 < G.budget) G.blocks.set(k, townGroundBake(G, tw, sprites, bx, by));
+        if (performance.now() - t0 < budget) { const J = G.job && G.job.k === k ? G.job : townGroundOuvre(G, tw, bx, by); townGroundPeint(G, tw, sprites, J, 1e9); }
         else ready = false;
       }
-      if (ready && performance.now() - t0 < G.budget / 2) {
-        ring: for (let by = by0 - 1; by <= by1 + 1; by++) for (let bx = bx0 - 1; bx <= bx1 + 1; bx++) {
-          if (bx < 0 || by < 0 || bx * BW >= tw.w * T || by * BW >= tw.h * T) continue;   // hors de la carte : rien à cuire
-          const k = townGroundKey(bx, by);
-          if (!G.blocks.has(k)) { G.blocks.set(k, townGroundBake(G, tw, sprites, bx, by)); break ring; }
-        }
+      const libre = fondu ? R.tranche : tempsLibre(R.tranche);
+      if (ready && libre && performance.now() - t0 < R.budget / 2) {
+        if (fondu || but !== q) {
+          /* Ce que l'image montrera bientôt : au cran d'arrivée, sa vue entière ; sinon le cran suivant, à la moitié du chemin (là où l'on en changera). */
+          const p = q + Math.sign(but - q), zc = but === q ? q : (q + p) / 2, P = but === q ? G : townGroundEtat(R, p, tw, sprites, bake, snowOn, dynOn);
+          const w = cam.vw * zm / zc, h = cam.vh * zm / zc, cale = (c, v, m) => (m <= v ? (m - v) / 2 : Math.max(0, Math.min(m - v, c - v / 2)));
+          townGroundPrepare(P, tw, sprites, cale(cam.x + cam.vw / 2, w, tw.w * T), cale(cam.y + cam.vh / 2, h, tw.h * T), w, h, R.tranche + 1);
+        } else townGroundPrepare(G, tw, sprites, (bx0 - 1) * BW, (by0 - 1) * BW, (bx1 - bx0 + 3) * BW - 0.001, (by1 - by0 + 3) * BW - 0.001, libre);
       }
-      if (G.blocks.size > (bx1 - bx0 + 3) * (by1 - by0 + 3)) {
+      for (const [z, A2] of R.etats) if (z !== q && z !== q + Math.sign(but - q)) { townGroundJette(A2); R.etats.delete(z); }   // en fondu, ce cran et le suivant ; arrivé, un seul en mémoire
+      if (!fondu && G.blocks.size > (bx1 - bx0 + 3) * (by1 - by0 + 3)) {
         for (const [k, c] of G.blocks) {
           const bx = (k % 4096) - 64, by = Math.floor(k / 4096) - 64;
           if (bx < bx0 - 1 || bx > bx1 + 1 || by < by0 - 1 || by > by1 + 1) { c.width = 0; c.height = 0; G.blocks.delete(k); }
         }
       }
-      if (ready) G.fast++; else G.slow++;
+      if (ready) R.fast++; else R.slow++;
       return ready ? G : null;
+    }
+    /* 2026-12-25 — UN MUR SOUS LA NEIGE SE PEINT UNE FOIS. Ces cases-là restent hors des blocs (la neige du chaperon passe au milieu de leur dessin), et une centaine
+       d'entre elles coûtaient à elles seules huit mille petits rectangles par image au zoom large : le lierre, la mousse, les coulures, pixel par pixel. Leur dessin
+       ne dépend pourtant que du niveau de neige (0, 1, 2) : on le garde, peint par la même fonction, à la même phase de pixel d'écran, dans des pages de 1024 px
+       (`G.murs`, jetées avec les blocs). La patinoire, elle, bouge vraiment : toujours peinte. */
+    function townGroundMur(ctx, G, tw, sprites, x, y, i, g, e, px, py, fh, elAt, dyn, lv, zm, camSx, camSy) {
+      const q = G.zm, M = 8, w = (T + 2 * M) * q, h = Math.ceil((T + 2 * M + fh) * q) + 1, P = 1024, X = Math.floor(px * q) - M * q, Y = Math.floor(py * q) - M * q;
+      const A2 = G.murs || (G.murs = { pages: [], cases: new Map(), x: 0, y: 0, h: 0 }); let c = A2.cases.get(i);
+      if (!c) {
+        if (w > P || h > P) return false; if (A2.x + w > P) { A2.x = 0; A2.y += A2.h; A2.h = 0; } if (!A2.pages.length || A2.y + h > P) { const cv = document.createElement("canvas"); cv.width = P; cv.height = P; A2.pages.push(cv); A2.x = A2.y = A2.h = 0; }
+        A2.cases.set(i, c = { cv: A2.pages[A2.pages.length - 1], x: A2.x, y: A2.y, lv: -1 }); A2.x += w; A2.h = Math.max(A2.h, h);
+      }
+      if (c.lv !== lv) {
+        const g2 = c.cv.getContext("2d"); g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(c.x, c.y, w, h); g2.save(); g2.beginPath(); g2.rect(c.x, c.y, w, h); g2.clip(); g2.imageSmoothingEnabled = false;
+        g2.setTransform(q, 0, 0, q, c.x - X, c.y - Y); paintTownGroundTile(g2, tw, sprites, x, y, i, g, e, px, py, 0, elAt, dyn); g2.restore(); c.lv = lv;
+      }
+      if (zm === q) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.cv, c.x, c.y, w, h, X - camSx, Y - camSy, w, h); ctx.setTransform(zm, 0, 0, zm, -camSx, -camSy); }
+      else ctx.drawImage(c.cv, c.x, c.y, w, h, X / q, Y / q, w / q, h / q);   // en fondu, sous la transformation de la case
+      return true;
+    }
+    /* 2026-12-25 — LE TAPIS DE FEUILLES D'UN ARBRE, PEINT UNE FOIS. Trois mille rectangles d'un point repartaient à chaque image au zoom large, pour un tapis qui ne change que quelques fois par jour de jeu. Il se garde au
+       pixel du monde (les feuilles tombent sur des coordonnées entières) et se recopie agrandi, sans lissage : la même image, point pour point, à un cran de zoom entier. En fondu de zoom ou sous une neige qui le voile
+       (`a` < 1, où les feuilles se superposent en transparence), l'ancien chemin garde la main. Refait quand une feuille de plus tombe ou qu'une couleur bascule : `lo`, `hi`, `bl`, `bh` sont les bornes exactes entre lesquelles rien ne change. */
+    let litGarde = null;
+    function litterGarde(ctx, tw, i, lp, rx, ry, cx, cy, lvl, brownK, leaves, peint) {
+      if (!litGarde || litGarde.tw !== tw) litGarde = { tw, pages: [], cases: new Map(), x: 0, y: 0, h: 0 };
+      const G = litGarde, P = 1024, w = rx * 2 + 4, h = ry * 2 + 3; let c = G.cases.get(i);
+      if (!c || c.w !== w || c.h !== h) {
+        if (w > P || h > P) return false; if (G.x + w > P) { G.x = 0; G.y += G.h; G.h = 0; } if (!G.pages.length || G.y + h > P) { if (G.pages.length >= 6) { litGarde = null; return false; } const cv = document.createElement("canvas"); cv.width = P; cv.height = P; G.pages.push(cv); G.x = G.y = G.h = 0; }
+        G.cases.set(i, c = { cv: G.pages[G.pages.length - 1], x: G.x, y: G.y, w, h, pal: null }); G.x += w; G.h = Math.max(G.h, h);
+      }
+      const X = cx - rx - 1, Y = cy - ry - 1;
+      if (c.pal !== lp.pal || lvl <= c.lo || lvl > c.hi || brownK <= c.bl || brownK >= c.bh) {
+        let lo = -1, hi = 9, bl = -9, bh = 9; for (const L of leaves) { if (L.o >= lvl) { if (L.o < hi) hi = L.o; continue; } if (L.o > lo) lo = L.o; const v = brownK + L.d * 0.25, f = Math.round(Math.min(1, v) * 10); bl = Math.max(bl, (f - 0.5) / 10 - L.d * 0.25); if (f < 10) bh = Math.min(bh, (f + 0.5) / 10 - L.d * 0.25); }
+        const g = c.cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(c.x, c.y, w, h); g.setTransform(1, 0, 0, 1, c.x - X, c.y - Y); peint(g); Object.assign(c, { pal: lp.pal, lo, hi, bl, bh });
+      }
+      ctx.drawImage(c.cv, c.x, c.y, w, h, X, Y, w, h); return true;
     }
     /* La copie des blocs de la vue, au pixel d'écran (transformation neutre : le bloc est déjà à l'échelle, rien ne se rééchantillonne),
        puis la transformation commune rendue. */
-    function townGroundBlit(ctx, G, camSx, camSy) {
-      const [bx0, bx1, by0, by1] = G.view, zm = G.zm, S = G.B * T * zm;
+    function townGroundBlit(ctx, G, zm, camSx, camSy) {   // `zm` : l'échelle de l'image, celle des blocs (`G.zm`) hors fondu
+      const [bx0, bx1, by0, by1] = G.view, BW = G.B * T;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
         const c = G.blocks.get(townGroundKey(bx, by));
-        if (c) ctx.drawImage(c, bx * S - camSx, by * S - camSy);
+        if (!c) continue;
+        if (zm === G.zm) { ctx.drawImage(c, bx * BW * zm - camSx, by * BW * zm - camSy); continue; }
+        const X = Math.round(bx * BW * zm), Y = Math.round(by * BW * zm);   // les bords calés comme ceux des cases (la note du trait vert)
+        ctx.drawImage(c, X - camSx, Y - camSy, Math.round((bx + 1) * BW * zm) - X, Math.round((by + 1) * BW * zm) - Y);
       }
       ctx.setTransform(zm, 0, 0, zm, -camSx, -camSy);
     }
@@ -26644,16 +26800,16 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        couche mobile a déjà été peinte dans sa colonne plus bas que son sommet (`gDyn`), on recopie depuis le bloc le rectangle
        qu'elle peint — sa case et sa falaise —, puis sa propre neige vient dessus, comme avant. Le rectangle est arrondi au pixel
        d'écran vers l'extérieur (une altitude fractionnaire tombe entre deux pixels). Sans neige ni pluie, `gDyn` reste vide : rien. */
-    function townGroundReblit(ctx, G, rx, ry, rw, rh, camSx, camSy) {
-      const zm = G.zm, S = G.B * T * zm;
+    function townGroundReblit(ctx, G, zm, rx, ry, rw, rh, camSx, camSy) {
+      const S = G.B * T * zm;
       const X0 = Math.floor(rx * zm), Y0 = Math.floor(ry * zm), X1 = Math.ceil((rx + rw) * zm), Y1 = Math.ceil((ry + rh) * zm);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (let by = Math.floor(Y0 / S); by <= Math.floor((Y1 - 1) / S); by++) for (let bx = Math.floor(X0 / S); bx <= Math.floor((X1 - 1) / S); bx++) {
         const c = G.blocks.get(townGroundKey(bx, by));
         if (!c) continue;
-        const ox = bx * S, oy = by * S;
-        const a = Math.max(X0, ox), b = Math.max(Y0, oy), a2 = Math.min(X1, ox + S), b2 = Math.min(Y1, oy + S);
-        if (a2 > a && b2 > b) ctx.drawImage(c, a - ox, b - oy, a2 - a, b2 - b, a - camSx, b - camSy, a2 - a, b2 - b);
+        const ox = Math.round(bx * S), oy = Math.round(by * S), ex = Math.round((bx + 1) * S), ey = Math.round((by + 1) * S), kx = c.width / (ex - ox), ky = c.height / (ey - oy);   // hors fondu : 1
+        const a = Math.max(X0, ox), b = Math.max(Y0, oy), a2 = Math.min(X1, ex), b2 = Math.min(Y1, ey);
+        if (a2 > a && b2 > b) ctx.drawImage(c, (a - ox) * kx, (b - oy) * ky, (a2 - a) * kx, (b2 - b) * ky, a - camSx, b - camSy, a2 - a, b2 - b);
       }
       ctx.setTransform(zm, 0, 0, zm, -camSx, -camSy);
     }
@@ -26866,7 +27022,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           snowF.setMelts(meltL);
         }
         snowF.view(xL, Math.max(0, y0 - 1), xR, yBot);
-        snowF.update(6, () => performance.now());
+        if (!snowF.update(6, () => performance.now())) snowAhead(snowF, m, cam, tw);
         const sfNow = snowF;
         /* 2026-10-06 (soir) : la glace entretenue n'a pas de neige (la classe NONE du champ) — on n'y enfonce pas les patins. */
         charSnowAt = (p) => (tw.rink && C.rinkInside(C.footX(p.x), C.footY(p.y)) ? 0 : sfNow.depthAt(C.footX(p.x) * T, C.footY(p.y) * T));
@@ -26908,7 +27064,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           const cur = meltWetRef.current;
           if (!cur || cur.tw !== tw) {
             const sfm = townSnowField(tw);
-            meltWetRef.current = { tw, layer: PL.makeWetLayer(tw, { atlas: 512, makeCanvas: (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }, staticOf: (cx, cy) => sfm.staticOf(cx, cy) }) };
+            meltWetRef.current = { tw, layer: PL.makeWetLayer(tw, { atlas: 512, makeCanvas: (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }, staticOf: (cx, cy) => sfm.staticOf(cx, cy), staticPret: (cx, cy, ms, now) => sfm.staticPret(cx, cy, ms, now) }) };
           }
           meltWet = meltWetRef.current.layer;
           meltWet.setParams({ wet, pud, run: 0, sky: PL.skyReflect(wxFrame().dark) });
@@ -27007,11 +27163,27 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       };
       /* 2026-10-14 — LE SOL CUIT PAR BLOCS : cette image en a-t-elle tous les blocs (sinon le chemin lent, et la cuisson avance
          d'un pas) ? `gDyn` : par colonne, le bas de la dernière couche MOBILE peinte (neige, sol mouillé, case lente) — ce qu'une
-         case haute plus au sud doit recouvrir. Pendant un fondu de zoom (échelle fractionnaire), toujours le chemin lent. */
+         case haute plus au sud doit recouvrir. 2026-12-25 : pendant un fondu de zoom aussi (voir `TOWN_GROUND`). */
       const gDynIn = { snowF, iceNow, meltWet };
-      const TGf = zmFrac ? null : townGroundFrame(tw, sprites, zm, !!snowF, !!(snowF || wetF), cam);
+      const TGf = townGroundFrame(tw, sprites, zm, !!snowF, !!(snowF || wetF), cam);
       const gDyn = TGf ? new Float64Array(xR - xL + 1).fill(-Infinity) : null;
-      if (TGf) townGroundBlit(ctx, TGf, camSx, camSy);
+      if (TGf) townGroundBlit(ctx, TGf, zm, camSx, camSy);
+      /* 2026-12-25 — UNE PARCELLE PLATE SE POSE D'UN COUP (`townFlatParcels`, `FERME_SOL`), à sa dernière case en vue : rien d'autre ne se peint dans ses colonnes
+         entre sa première et sa dernière rangée, l'ordre est donc celui d'avant. Le sol mouillé, puis la neige. */
+      const PLAT = (wetF || snowF) && !FERME_SOL.off ? townFlatParcels(tw) : null, PK = NG.CH / T;
+      const poseParcelle = (F, cx, cy, oy) => {
+        const q = F.parcelle(cx, cy); if (!q) return; const wx = cx * NG.CH, wy = cy * NG.CH + oy;
+        if (!zmFrac) { ctx.drawImage(q.img, q.sx, q.sy, NG.CH, NG.CH, wx, wy, NG.CH, NG.CH); return; }
+        const L = Math.round(wx * zm) - camSx, R = Math.round((wx + NG.CH) * zm) - camSx, Tp = Math.round(wy * zm) - camSy, B = Math.round((wy + NG.CH) * zm) - camSy;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(q.img, q.sx, q.sy, NG.CH, NG.CH, L, Tp, R - L, B - Tp);
+      };
+      /* La transformation d'une case pendant un fondu : ses bords sur des pixels entiers (la note du trait vert), `o` pixels plus large de chaque côté. */
+      const caleCase = (px, py, o) => {
+        const L = Math.round(px * zm) - camSx - o, R = Math.round((px + T) * zm) - camSx + o;
+        const Tp = Math.round(py * zm) - camSy - o, B = Math.round((py + T) * zm) - camSy + o;
+        const sx = (R - L) / T, sy = (B - Tp) / T;
+        ctx.setTransform(sx, 0, 0, sy, L - px * sx, Tp - py * sy);
+      };
       for (let y = yR0; y <= yBot; y++) for (let x = xL; x <= xR; x++) {
         const i = y * tw.w + x, g = tw.ground[i];
         /* 2026-09-27 (nuit) — LA VOLÉE DU GRAND ESCALIER EST PEINTE D'UN TENANT
@@ -27021,12 +27193,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         if (C.townGrandFlightCell(x, y) && !C.townOverpassCell(x, y)) continue;
         const e = tw.elev[i], oy = -e * EP;
         const px = x * T, py = y * T + oy;
-        if (zmFrac) {
-          const L = Math.round(px * zm) - camSx, R = Math.round((px + T) * zm) - camSx;
-          const Tp = Math.round(py * zm) - camSy, B = Math.round((py + T) * zm) - camSy;
-          const sx = (R - L) / T, sy = (B - Tp) / T;
-          ctx.setTransform(sx, 0, 0, sy, L - px * sx, Tp - py * sy);
-        }
+        if (zmFrac) caleCase(px, py, 0);
         /* ⚠️⚠️ 2026-10-14 — LE SOL CUIT PAR BLOCS (`TOWN_GROUND`, voir `paintTownGroundTile`). Chemin lent (`!TGf`) :
            exactement le dessin d'avant, case par case. Chemin rapide : le décor fixe est déjà à l'écran (recopié des blocs avant
            la boucle) ; ici ne restent que les cases LENTES, peintes en entier à leur tour, et la RE-COPIE d'une case haute qui
@@ -27036,21 +27203,29 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           const dropF = e - elAt(x, y + 1);
           const faceF = dropF > 0.01 && !C.townGrandFlightCell(x, y + 1) ? dropF * EP : 0;
           if (townGroundSlow(tw, x, y, g, e, elAt, !!snowF, !!(snowF || wetF))) {
-            paintTownGroundTile(ctx, tw, sprites, x, y, i, g, e, px, py, now, elAt, gDynIn);
+            if (zmFrac) caleCase(px, py, 1);   // le trou d'un bloc mis à l'échelle peut déborder d'un pixel : la case le couvre
+            const glace = tw.rink && x >= C.TOWN_RINK.x0 && x <= C.TOWN_RINK.x1 && y >= C.TOWN_RINK.y0 && y <= C.TOWN_RINK.y1;
+            if (glace || FERME_SOL.off || !townGroundMur(ctx, TGf, tw, sprites, x, y, i, g, e, px, py, faceF, elAt, gDynIn, snowF && faceF ? townWallSnowLvl(snowF, x, y) : 0, zm, camSx, camSy)) paintTownGroundTile(ctx, tw, sprites, x, y, i, g, e, px, py, now, elAt, gDynIn);
+            if (zmFrac) caleCase(px, py, 0);
             if (gDyn[x - xL] < py + T + faceF) gDyn[x - xL] = py + T + faceF;
           } else {
             const liftF = g === C.G_BRIDGE ? archPxTown(tw, x, y) : 0;
-            if ((e > 0.01 || liftF > 0) && gDyn[x - xL] > py - liftF) townGroundReblit(ctx, TGf, px, py - liftF, T, liftF + T + faceF, camSx, camSy);
+            if ((e > 0.01 || liftF > 0) && gDyn[x - xL] > py - liftF) { townGroundReblit(ctx, TGf, zm, px, py - liftF, T, liftF + T + faceF, camSx, camSy); if (zmFrac) caleCase(px, py, 0); }
           }
         }
         /* 2026-09-29 (phase 12b) — le sol mouillé de cette case, sous la neige. */
-        if (wetF && y >= y0 - 1) {
+        const plate = !!PLAT && y >= y0 - 1 && PLAT.t[Math.floor(y / PK) * PLAT.nx + Math.floor(x / PK)] === 1;
+        if (plate) {
+          if (gDyn && gDyn[x - xL] < py + T) gDyn[x - xL] = py + T;
+          if ((x % PK === PK - 1 || x === xR) && (y % PK === PK - 1 || y === yBot)) { const cx = Math.floor(x / PK), cy = Math.floor(y / PK); if (wetF) poseParcelle(wetF, cx, cy, oy); if (snowF) poseParcelle(snowF, cx, cy, oy); }
+        }
+        if (!plate && wetF && y >= y0 - 1) {
           const wc = wetF.cell(x, y);
           if (wc) { ctx.drawImage(wc.img, wc.sx, wc.sy, T, T, px, g === C.G_BRIDGE ? py - archPxTown(tw, x, y) : py, T, T); if (gDyn && gDyn[x - xL] < py + T) gDyn[x - xL] = py + T; }
         }
         /* 2026-09-28 (phase 12a) — la neige de cette case (voir plus haut). Le
            tablier d'un pont en arc monte avec son dos d'âne : sa neige aussi. */
-        if (snowF && y >= y0 - 1) {
+        if (!plate && snowF && y >= y0 - 1) {
           const sc = snowF.cell(x, y);
           if (sc) { ctx.drawImage(sc.img, sc.sx, sc.sy, T, T, px, g === C.G_BRIDGE ? py - archPxTown(tw, x, y) : py, T, T); if (gDyn && gDyn[x - xL] < py + T) gDyn[x - xL] = py + T; }
         }
@@ -31053,11 +31228,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const leafSeason = snowSeason;
       const leafSrc = [], leafLift = [];
       if (leafSeason === "autumn" || leafSeason === "winter") {
-        const litCol = new Map();
+        const litCol = new Map();   // 2026-12-25 : une table par palette, et la teinte calculée au dixième de brun qui fait la clé. Sans l'une ni l'autre, un tapis prenait les couleurs du premier arbre entré dans la vue, et en changeait quand on marchait
         const colOf = (pal, ci, brown, j) => {
-          const key = ci * 1000 + Math.round(brown * 10) * 10 + (j % 3);
-          let c = litCol.get(key);
-          if (!c) { const q = FL.leafColor(pal[ci], brown, j); c = `rgb(${q[0]},${q[1]},${q[2]})`; litCol.set(key, c); }
+          let M = litCol.get(pal); if (!M) litCol.set(pal, M = new Map()); const key = ci * 1000 + Math.round(brown * 10) * 10 + (j % 3);
+          let c = M.get(key);
+          if (!c) { const q = FL.leafColor(pal[ci], Math.round(brown * 10) / 10, j); c = `rgb(${q[0]},${q[1]},${q[2]})`; M.set(key, c); }
           return c;
         };
         const brownK = FL.litterBrown(leafSeason, leafP);
@@ -31083,14 +31258,16 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           if (a <= 0.02) continue;
           if (lvl > 0.3 && a > 0.8) leafLift.push({ x: cx, y: cy, pal: lp.pal });
           const leaves = FL.litterLeaves(rx, ry, EAU.waterHash(x, y) % 24, lp.pal.length);
-          if (a < 1) ctx.globalAlpha = a;
-          for (const L of leaves) {
+          const peint = (g) => { for (const L of leaves) {
             if (L.o >= lvl) continue;
             const lx = cx + L.x, ly = cy + L.y, gx = (lx / T) | 0, gy = ((ly + (tw.elev[i] || 0) * EP) / T) | 0;
             if (gx >= 0 && gy >= 0 && gx < tw.w && gy < tw.h && tw.ground[gy * tw.w + gx] === C.G_WATER) continue;
-            ctx.fillStyle = colOf(lp.pal, L.c, Math.min(1, brownK + L.d * 0.25), L.c + (L.x & 3));
-            ctx.fillRect(lx, ly, L.sz === 2 ? 2 : 1, 1);
-          }
+            g.fillStyle = colOf(lp.pal, L.c, Math.min(1, brownK + L.d * 0.25), L.c + (L.x & 3));
+            g.fillRect(lx, ly, L.sz === 2 ? 2 : 1, 1);
+          } };
+          if (a >= 1 && !zmFrac && !FERME_SOL.off && litterGarde(ctx, tw, i, lp, rx, ry, cx, cy, lvl, brownK, leaves, peint)) continue;
+          if (a < 1) ctx.globalAlpha = a;
+          peint(ctx);
           if (a < 1) ctx.globalAlpha = 1;
         }
       }

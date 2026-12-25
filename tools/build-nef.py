@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 DIR, PORT = sys.argv[1], sys.argv[2]; QUOI = sys.argv[3:] or ["pieces", "soleil", "vues", "images"]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); OUT = os.path.join(ROOT, "public/town/nef"); os.makedirs(OUT, exist_ok=True); CRANS = [1, 2, 3, 4]
 # la ligne de tri : là où la pièce touche le sol, au plus près de nous (en cases). Les pièces répétées (piles, chaises, prie-dieu) la donnent pour leur premier exemplaire.
-TRI = dict(mur0=36.9, mur1=36.9, mur2=36.9, abside=37.7, bras=28.7, horloge=29.7, orgue=37.0, garde=38.4, sud=99, pile=48.45, pileg=48.7, pilea=40.6, chaise0=38.22, chaise1=39.17, stalle_n=38.1, stalle_s=47.1, autel=43.9, prie=39.82, bruloir=33.1, fonts=34.75, lutrin=42.3, madone=30.2)
+TRI = dict(mur0=36.9, mur1=36.9, mur2=36.9, abside=37.7, bras=28.7, horloge=29.7, orgue=37.0, garde=38.4, sud=99, pile=48.45, pileg=48.7, pilea=40.6, chaise0=38.22, chaise1=39.17, stalle_n=38.1, stalle_s=47.1, autel=43.9, prie=39.82, bruloir=33.1, fonts=34.75, lutrin=42.3, madone=30.2, vantail_n=40.1, vantail_s=44.06)
 JOUR, NUIT = np.array([0.86, 0.85, 0.87]), np.array([1.0, 1.0, 1.0])            # la pierre du jour, un peu dans l'ombre : c'est ce qui fait chanter les taches des vitraux
 f_cadres = os.path.join(ROOT, "components/ferme/nefCadres.js"); cadres = {}
 if os.path.exists(f_cadres): cadres = {m[1]: json.loads(re.sub(r"(\w+):", r'"\1":', m[2])) for m in re.finditer(r"^  (\w+): (\{.*?\}),$", open(f_cadres).read(), re.M)}

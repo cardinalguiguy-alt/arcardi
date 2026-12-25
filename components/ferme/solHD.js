@@ -302,7 +302,9 @@ function makeVein(seed) {
 }
 
 /* Lanczos-3, périodique (le tore), séparable : N → n. */
-export function lanczosPeriodic(src, N, n) {
+/* 2026-12-25 — EN TRANCHES : d'un bloc, chaque réduction prenait 30 à 180 ms pendant les premières secondes de jeu, quinze fois de suite, alors que le maître, lui, était déjà découpé. */
+export function lanczosPeriodic(src, N, n) { const g = lanczosPas(src, N, n); let r; do r = g.next(); while (!r.done); return r.value; }
+function* lanczosPas(src, N, n) {
   const a = 3, scale = N / n, support = a * scale;
   const L = (t) => { if (t === 0) return 1; if (Math.abs(t) >= a) return 0; const p = Math.PI * t; return a * Math.sin(p) * Math.sin(p / a) / (p * p); };
   const taps = [];
@@ -313,13 +315,14 @@ export function lanczosPeriodic(src, N, n) {
     taps.push({ idx, wts: wts.map((w) => w / sum) });
   }
   const tmp = new Float32Array(n * N * 3);
-  for (let y = 0; y < N; y++) for (let i = 0; i < n; i++) {
+  for (let y = 0; y < N; y++) { if ((y & 7) === 7) yield; for (let i = 0; i < n; i++) {
     const { idx, wts } = taps[i]; let r = 0, g = 0, b = 0;
     for (let q = 0; q < idx.length; q++) { const o = (y * N + idx[q]) * 3, w = wts[q]; r += src[o] * w; g += src[o + 1] * w; b += src[o + 2] * w; }
     const o2 = (y * n + i) * 3; tmp[o2] = r; tmp[o2 + 1] = g; tmp[o2 + 2] = b;
-  }
+  } }
   const dst = new Uint8ClampedArray(n * n * 4);
   for (let j = 0; j < n; j++) {
+    if ((j & 7) === 7) yield;
     const { idx, wts } = taps[j];
     for (let x = 0; x < n; x++) {
       let r = 0, g = 0, b = 0;
@@ -331,13 +334,13 @@ export function lanczosPeriodic(src, N, n) {
      images des maisons sont des peintures à arêtes franches, réduites ; le maître procédural est
      plus doux qu'une peinture, et ce dernier geste lui rend le « pixel qui accroche ». */
   const src2 = dst.slice(), K1 = 0.35;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+  for (let y = 0; y < n; y++) { if ((y & 15) === 15) yield; for (let x = 0; x < n; x++) {
     const o = (y * n + x) * 4, yu = ((y - 1 + n) % n) * n, yd = ((y + 1) % n) * n, xl = (x - 1 + n) % n, xr = (x + 1) % n;
     for (let c = 0; c < 3; c++) {
       const blur = (src2[(yu + x) * 4 + c] + src2[(yd + x) * 4 + c] + src2[(y * n + xl) * 4 + c] + src2[(y * n + xr) * 4 + c] + src2[o + c] * 4) / 8;
       dst[o + c] = src2[o + c] + (src2[o + c] - blur) * K1 * 2;
     }
-  }
+  } }
   return dst;
 }
 
@@ -378,14 +381,31 @@ export function makeBorderArt(vertical) {
    les sprites sont prêts) ; tant qu'un cran n'est pas fait, la case garde l'ancienne tuile — on
    n'arrive jamais sur la place avant qu'elle soit prête, sauf à s'y téléporter dans la seconde. */
 const cache = new WeakMap();
-export function civicHDPrewarm(art) {
+/* 2026-12-25 — SUR UN FIL À PART. Par tranches de 6 ms enchaînées sans pause (`setTimeout` à zéro : deux ou trois par image), la fabrication prenait tout le temps libre du jeu pendant ses quinze premières secondes : 30 images
+   par seconde pour qui entrait en ville tout de suite. C'est un calcul pur (des pixels et une liste de pierres) : `solHD.worker.js` le fait ailleurs, avec ces mêmes fonctions, au même octet. `ouvrier` : ce qui ouvre ce fil,
+   donné par le jeu ; sans lui, ou s'il échoue, le chemin d'avant, sur place, par tranches. */
+export function fabriquer(q, rendu) {
+  const g = buildMasterGen({ width: q.A, getContext: () => ({ getImageData: () => ({ data: q.data }) }) }, q.stones, q.v); let r = g.next(); while (!r.done) r = g.next();
+  for (let zi = 1; zi <= 5; zi++) { const n = q.A * zi; rendu(zi, n, lanczosPeriodic(r.value.out, r.value.N, n)); }
+}
+export function civicHDPrewarm(art, ouvrier = null) {
   if (typeof document === "undefined" || typeof setTimeout === "undefined" || !art || !art.stones || !art.getContext) return;
   if (cache.has(art)) return;
   const e = { z: new Map(), ms: 0, done: false };
   cache.set(art, e);
   // Dans cet ordre : la tuile d'abord (le repli de tout le reste), les bordures, puis les deux variantes.
   const jobs = [{ key: "tile0-", art, v: 0 }, { key: "h", art: makeBorderArt(false), v: 0 }, { key: "v", art: makeBorderArt(true), v: 0 }, { key: "tile1-", art, v: 1 }, { key: "tile2-", art, v: 2 }];
-  let ji = 0, gen = null, master = null, zi = 1;
+  const pose = (cle, n, px) => { const c = document.createElement("canvas"); c.width = n; c.height = n; c.getContext("2d").putImageData(new ImageData(px, n, n), 0, 0); e.z.set(cle, c); };
+  let w = null; try { w = ouvrier && ouvrier(); } catch (err) { w = null; }
+  if (w) {
+    let fini = false; const repli = () => { if (fini) return; fini = true; try { w.terminate(); } catch (err) { /* déjà arrêté */ } surPlace(); };
+    w.onerror = repli; w.onmessage = ({ data: d }) => { if (fini) return; if (d.fin) { fini = true; e.done = true; e.ms = d.ms; e.fil = true; w.terminate(); } else pose(d.cle, d.n, d.px); };
+    try { w.postMessage(jobs.map((j) => ({ key: j.key, v: j.v, A: j.art.width, stones: j.art.stones.map(({ x, y, w: l, h }) => ({ x, y, w: l, h })), data: j.art.getContext("2d").getImageData(0, 0, j.art.width, j.art.width).data }))); } catch (err) { repli(); }
+    return;
+  }
+  surPlace();
+  function surPlace() {
+  let ji = 0, gen = null, master = null, zi = 1, red = null;
   const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
   const step = () => {
     const t0 = now();
@@ -395,10 +415,10 @@ export function civicHDPrewarm(art) {
       if (!master) {
         while (now() - t0 < 6) { const r = gen.next(); if (r.done) { master = r.value; break; } }
       } else {
-        const n = job.art.width * zi, px = lanczosPeriodic(master.out, master.N, n);
-        const c = document.createElement("canvas"); c.width = n; c.height = n;
-        c.getContext("2d").putImageData(new ImageData(px, n, n), 0, 0);
-        e.z.set(job.key + zi, c);
+        const n = job.art.width * zi; if (!red) red = lanczosPas(master.out, master.N, n); let px = null;
+        while (now() - t0 < 6) { const r = red.next(); if (r.done) { px = r.value; red = null; break; } }
+        if (!px) { e.ms += now() - t0; setTimeout(step, 0); return; }
+        pose(job.key + zi, n, px);
         if (++zi > 5) { ji++; gen = null; master = null; zi = 1; }   // le maître (12 Mo de flottants) se jette
       }
     } catch (err) { e.done = true; e.err = String(err); return; }
@@ -407,6 +427,7 @@ export function civicHDPrewarm(art) {
     setTimeout(step, 0);
   };
   setTimeout(step, 0);
+  }
 }
 /* ⚠️ NE LANCE JAMAIS LA FABRICATION : seul le jeu la lance (`civicHDPrewarm`, au chargement des sprites).
    Un banc (faux canevas, `lib-canvas.mjs`) qui dessine une case civique doit retomber sur l'ancienne

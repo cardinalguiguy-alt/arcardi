@@ -36,7 +36,7 @@ function installHelpers() {
   // rAF par worker (VERIFICATION.md) : une file, vidée à 16 ms ; __paused fige l'image sans rien perdre.
   const q = [];
   if (!realRaf) window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
-  window.cancelAnimationFrame = () => {};
+  if (!realRaf) window.cancelAnimationFrame = () => {};   // 2026-12-25 — en `raf=real`, l'annulation reste la vraie : neutralisée, chaque effet React remonté laissait sa boucle tourner (290 au bout de dix minutes) et faussait la mesure
   const w = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16);"])));
   window.__frames = 0;
   window.__ft = window.__ft || []; // MESURE DE FLUIDITÉ (2026-10-14) : en mode worker aussi, la durée de chaque image (volet masqué : le vrai rAF s’arrête)

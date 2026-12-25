@@ -6,7 +6,9 @@
    LE PARTI (demandé : « inspire-toi de Reims ou de Strasbourg ») : la nef court de gauche (l'ouest) à droite (le chœur), pour qu'on voie de FACE son mur nord,
    de bas en haut : les grandes arcades, le triforium, les fenêtres hautes. De Reims : la pierre blonde, le remplage à deux lancettes et une rose, le labyrinthe
    (perdu en 1779) ; de Strasbourg : l'orgue en nid d'hirondelle et l'horloge astronomique. Tout ce qui est au sud du vaisseau est COUPÉ BAS, sinon on ne verrait rien.
-   On entre par le bras SUD du transept, face à la grande rose du bras nord : la porte est en bas de l'image, comme partout dans le jeu.
+   On entre par le grand portail de la FAÇADE, à l'ouest (à gauche), dans l'axe : le labyrinthe, l'allée, puis le chœur au bout. ⚠️ 2026-12-25 : la première version
+   faisait entrer par le bras sud (« la porte est en bas de l'image, comme partout ») ; dehors, on pousse la porte de la façade, et l'on se retrouvait dans une aile.
+   Le portail du bras sud existe toujours, fermé.
    ========================================================================== */
 export const W = 80, H = 58.5, AXE = 42;
 export const VAISSEAU = { n: 36, s: 48 }, COTES = { n: 31.5, s: 52.5 }, OUEST = 3, TRAVEE = 6, TRAVEES = 7, CROISEE = { x0: 45, x1: 56 }, BRAS = { n: 28, s: 57 }, CHOEUR = { x0: 56, x1: 68 }, ABSIDE = { x: 68, r: 6, R: 10.5 };
@@ -14,7 +16,9 @@ export const VAISSEAU = { n: 36, s: 48 }, COTES = { n: 31.5, s: 52.5 }, OUEST = 
 export const Z = { imposte: 7.6, arc: 12.3, bandeau: 13.2, trif: 16.2, haut0: 17, haut1: 26, naissance: 19, clef: 30, mur: 27.6, coupe: 1.05, bas: 12.4 };
 /* ⚠️ LES ARCADES MONTENT À 12,3 : le mur du bas-côté est quatre cases et demie derrière, on n'en voit au travers que ce qui est sous 12,3 − 4,5. Plus basses, elles
    cachaient les verrières. Les vraies de Reims font presque la moitié de l'élévation. */
-export const PORTE = { x: 50.5, y: 56.6, l: 3.2 }, ARRIVEE = { x: 50.5, y: 55.2 };
+export const PORTE = { x: OUEST, y: AXE, l: 4, mur: 1.2 }, ARRIVEE = { x: 4.7, y: AXE + 0.35 }, PORTE_SUD = { x: 50.5, y: BRAS.s, l: 3.2 };
+/* Les deux vantaux, ouverts vers la nef et rabattus à presque angle droit : le jeu les trie chacun à sa ligne (`vantail_n`, `vantail_s`), ils arrêtent le pas. */
+export const VANTAUX = [{ x: OUEST, y: AXE - 2.06, l: 1.75, e: 0.16 }, { x: OUEST, y: AXE + 1.90, l: 1.75, e: 0.16 }];
 /* Les piles : (x, y). Celles du sud sont coupées ; celles de la croisée sont plus fortes. */
 const file = (y) => { const L = []; for (let k = 0; k <= TRAVEES; k++) L.push([OUEST + k * TRAVEE, y]); for (let k = 0; k <= 2; k++) L.push([CHOEUR.x0 + k * TRAVEE, y]); return L; };
 export const PILES_N = file(VAISSEAU.n), PILES_S = file(VAISSEAU.s), estCroisee = (x) => x === CROISEE.x0 || x === CROISEE.x1, rayonPile = (x) => (estCroisee(x) ? 1.25 : 0.85);
@@ -34,8 +38,9 @@ export const VITRAUX = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ k, x: TRAVEE_X(
 
 /* ── LA COLLISION ── un point (les pieds) et sa marge. */
 const R0 = 0.28, dansR = (R, x, y, m) => x > R.x - m && x < R.x + R.w + m && y > R.y - m && y < R.y + R.h + m;
-const BLOCS = [...STALLES, AUTEL, BRULOIR, { x: LUTRIN.x - 0.35, y: LUTRIN.y - 0.3, w: 0.7, h: 0.6 }, { x: HORLOGE.x - 2.7, y: HORLOGE.y, w: 5.4, h: 1.7 }, { x: MADONE.x - 0.7, y: MADONE.y - 0.6, w: 1.4, h: 0.9 }, ...PRIE.map((p) => ({ x: p.x + 0.15, y: p.y - 0.42, w: 0.62, h: 0.84 }))], CH = CHAISES.map((c) => ({ x: c.x - 0.36, y: c.y - 0.36, w: 0.72, h: 0.72 }));
+const BLOCS = [...VANTAUX.map((v) => ({ x: v.x, y: v.y, w: v.l, h: v.e })), ...STALLES, AUTEL, BRULOIR, { x: LUTRIN.x - 0.35, y: LUTRIN.y - 0.3, w: 0.7, h: 0.6 }, { x: HORLOGE.x - 2.7, y: HORLOGE.y, w: 5.4, h: 1.7 }, { x: MADONE.x - 0.7, y: MADONE.y - 0.6, w: 1.4, h: 0.9 }, ...PRIE.map((p) => ({ x: p.x + 0.15, y: p.y - 0.42, w: 0.62, h: 0.84 }))], CH = CHAISES.map((c) => ({ x: c.x - 0.36, y: c.y - 0.36, w: 0.72, h: 0.72 }));
 export function dedans(x, y, m = R0) {
+  if (Math.abs(y - PORTE.y) < PORTE.l / 2 - 0.1 - m && x > PORTE.x - PORTE.mur && x < PORTE.x + 1) return true;   // le seuil du grand portail, dans l'épaisseur du mur
   if (x >= CROISEE.x0 + 0.5 + m && x <= CROISEE.x1 - 0.5 - m && y >= BRAS.n + 0.75 + m && y <= BRAS.s - 0.25 - m) return true; if (y < COTES.n + 0.55 + m || y > COTES.s - 0.3 - m || x < OUEST + 0.35 + m) return false;
   return x <= ABSIDE.x ? true : Math.hypot(x - ABSIDE.x, y - AXE) < ABSIDE.R * 0.951 - 0.35 - m;
 }

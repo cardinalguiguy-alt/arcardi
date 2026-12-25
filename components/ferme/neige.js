@@ -566,7 +566,10 @@ const DEBRIS = ["", "#3d3029", "#584536", "#83582f", "#a37744", "#2a4030", "#3c5
    couverture) — ni ombres portées, ni arbres, qui ne dépendent que des OBJETS. C'est
    ce qui rend le labour sous la neige gratuit sur la ferme : rebâtir une parcelle
    coûte 14 à 80 ms (mesuré), la lecture d'une case et de ses voisines quelques-unes. */
-export function buildChunkStatic(tw, cx, cy, env, only) {
+export function buildChunkStatic(tw, cx, cy, env, only) { const g = chunkStaticSteps(tw, cx, cy, env, only); for (;;) { const q = g.next(); if (q.done) return q.value; } }
+/* 2026-12-25 — LA MÊME, PAR TRANCHES (une rangée ou deux de pixels par `next`) : d'un bloc, une parcelle neuve coûtait 5 à 15 ms au milieu d'une marche, et il en
+   entre une dizaine d'un coup au zoom large. Le calcul est celui d'avant, à la virgule près : le générateur ne fait que rendre la main. */
+export function* chunkStaticSteps(tw, cx, cy, env, only) {
   const W = tw.w, H = tw.h, NP = SZ * SZ;
   const P0 = only ? only.st : null;
   const cls = P0 ? P0.cls : new Uint8Array(NP), recv = P0 ? P0.recv : new Uint8Array(NP), shade = P0 ? P0.shade : new Uint8Array(NP), aux = P0 ? P0.aux : new Uint8Array(NP);
@@ -611,7 +614,7 @@ export function buildChunkStatic(tw, cx, cy, env, only) {
   };
   const pyA = only ? Math.max(0, only.py0) : 0, pyB = only ? Math.min(SZ - 1, only.py1) : SZ - 1;
   const pxA = only ? Math.max(0, only.px0) : 0, pxB = only ? Math.min(SZ - 1, only.px1) : SZ - 1;
-  for (let py = pyA; py <= pyB; py++) for (let px = pxA; px <= pxB; px++) {
+  for (let py = pyA; py <= pyB; py++) { if (!only && !(py & 1)) yield; for (let px = pxA; px <= pxB; px++) {
     const wx = ox + px, wy = oy + py, o = py * SZ + px;
     const x = Math.floor(wx / T), y = Math.floor(wy / T);
     if (only) { gut[o] = 0; aux[o] = 0; }
@@ -779,7 +782,7 @@ export function buildChunkStatic(tw, cx, cy, env, only) {
        bosses percent les dernières ; à la pluie, les bosses sèchent d'abord, le creux en dernier. Les grandes plaques du pré
        (au banc : un camouflage sur la piste humide) n'y sont plus qu'un tiers. */
     if (sandCm !== null) cov[o] = Math.round(Math.max(0, Math.min(1, 0.5 + Math.max(-1, Math.min(1, sandCm / 2.5)) * 0.4 + (ramp - 0.5) * 0.25 + (BN[(wy & 63) * 64 + (wx & 63)] / 256 - 0.5) * 0.3)) * 255);
-  }
+  } }
   if (only) return P0;
   /* ── LES OMBRES PORTÉES ET L'OCCLUSION ──────────────────────────────────
      La hauteur de ce qui se dresse, sur la parcelle et ses marges (au
@@ -791,14 +794,14 @@ export function buildChunkStatic(tw, cx, cy, env, only) {
   const cH = new Uint8Array(GW * GH);
   let anyC = false;
   if (env.casterAt) {
-    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    for (let y = 0; y < GH; y++) { if (!(y & 7)) yield; for (let x = 0; x < GW; x++) {
       const v = env.casterAt(gx0 + x, gy0 + y);
       if (v) { cH[y * GW + x] = v; anyC = true; }
-    }
+    } }
   }
   if (anyC) {
     const TMAX = Math.ceil(40 * K) + 2;
-    for (let py = 0; py < SZ; py++) for (let px = 0; px < SZ; px++) {
+    for (let py = 0; py < SZ; py++) { if (!(py & 3)) yield; for (let px = 0; px < SZ; px++) {
       const gx = px + MG, gy = py + MG, o = py * SZ + px;
       if (cH[gy * GW + gx]) continue;                       // sous l'ouvrage même
       let s = 0;
@@ -820,7 +823,7 @@ export function buildChunkStatic(tw, cx, cy, env, only) {
         if (v > a) a = v;
       }
       cast[o] = Math.round(s * 255); ao[o] = Math.round(a * 255);
-    }
+    } }
   }
   /* ── LES ARBRES : leur ombre, leurs débris, les cratères de leurs paquets. */
   const cxw = cx * CH, cyw = cy * CH;
@@ -828,6 +831,7 @@ export function buildChunkStatic(tw, cx, cy, env, only) {
     const R = (t.r || TREE_CANOPY_R[t.size] || 1.4) * T * 0.95;
     const tx = t.x * T + 8, ty = t.y * T + 14;
     if (tx + 70 < cxw - 1 || tx - R - 2 > cxw + CH + 1 || ty + 50 < cyw - 1 || ty - R - 2 > cyw + CH + 1) continue;
+    yield;
     const sh = env.treeShadow ? env.treeShadow(t, K, KY) : null;
     if (sh) {
       const sx0 = t.x * T + sh.ox - ox, sy0 = t.y * T + sh.oy - oy;
@@ -1569,15 +1573,21 @@ export function makeSnowField(tw, env) {
       return a[(ly < 0 ? ly + CH : ly >= CH ? ly - CH : ly) * CH + (lx < 0 ? lx + CH : lx >= CH ? lx - CH : lx)];
     };
   };
+  /* Avance le statique d'une parcelle pendant `ms` au plus (une tranche au moins) ; vrai quand il est fini. */
+  const avance = (ch, ms, now) => {
+    if (ch.st) return true; if (!ch.gen) ch.gen = chunkStaticSteps(tw, ch.cx, ch.cy, envS); const t0 = now();
+    do { const q = ch.gen.next(); if (q.done) { ch.st = q.value; ch.gen = null; return true; } } while (now() - t0 < ms);
+    return false;
+  };
   const renderOne = (cx, cy, ch) => {
     ensureAtlas();
-    if (!ch.st) ch.st = buildChunkStatic(tw, cx, cy, envS);
+    if (!ch.st) avance(ch, Infinity, () => 0);
     if (ch.slot < 0) {
       if (!free.length) {
         // La plus ancienne parcelle invisible rend sa place.
         let worst = null;
-        for (const c2 of chunks.values()) if (c2.slot >= 0 && c2.use < frame - 1 && (!worst || c2.use < worst.use)) worst = c2;
-        if (!worst) return false;
+        for (const c2 of chunks.values()) if (c2.slot >= 0 && c2.use < frame - 1 && (!worst || vu(c2) < vu(worst))) worst = c2;
+        if (!worst || (ch.use < frame && vu(worst) >= frame - 1)) return false;   // une parcelle d'avance ne prend jamais la place d'une autre
         free.push(worst.slot); worst.slot = -1; worst.ver = 0;
       }
       ch.slot = free.pop();
@@ -1587,9 +1597,10 @@ export function makeSnowField(tw, env) {
     ch.ver = ver; ch.dirty = false;
     return true;
   };
+  const vu = (c2) => Math.max(c2.use, c2.pre || 0);   // la dernière image où cette parcelle a servi, ou a été gardée d'avance (`ahead`)
   const evict = () => {
     if (chunks.size > 140) {
-      const old = [...chunks.values()].filter((c2) => c2.use < frame - 60).sort((p, q) => p.use - q.use);
+      const old = [...chunks.values()].filter((c2) => vu(c2) < frame - 60).sort((p, q) => vu(p) - vu(q));
       for (const c2 of old.slice(0, chunks.size - 140)) { if (c2.slot >= 0) free.push(c2.slot); chunks.delete(key(c2.cx, c2.cy)); }
     }
   };
@@ -1643,17 +1654,40 @@ export function makeSnowField(tw, env) {
            `ch.at` vaut 0 quand il ne faut pas attendre (jamais rendue, sol changé, bancs dont l'horloge est figée à 0). */
         else if (ch.dirty && !(ch.at > 0 && t0 >= ch.at && t0 - ch.at < DIRTY_MS)) todo.push(ch);
       }
-      todo.sort((p, q) => (p.slot < 0 ? 0 : 1) - (q.slot < 0 ? 0 : 1));
+      /* 2026-12-25 : entre deux périmées, la plus anciennement rendue d'abord — aucune n'attend plus d'un tour, même quand il neige — et la moitié du budget leur suffit
+         (un cran vaut 0,4 à 2 mm : personne ne voit qu'une parcelle a une demi-seconde de retard, tout le monde voit une image sauter). */
+      todo.sort((p, q) => (p.slot < 0 ? 0 : 1) - (q.slot < 0 ? 0 : 1) || (p.slot < 0 ? 0 : (p.at || 0) - (q.at || 0)));
       for (const ch of todo) {
+        const B = ch.slot < 0 ? budgetMs : budgetMs / 2;
+        if (!avance(ch, B - (now() - t0), now)) break;
         if (!renderOne(ch.cx, ch.cy, ch)) break;
         ch.at = t0;
-        if (now() - t0 > budgetMs) break;
+        if (now() - t0 > B) break;
       }
       evict();
+      return todo.length;
+    },
+    /* 2026-12-25 — DE L'AVANCE : les parcelles d'un rectangle (cases) qu'on ne voit pas encore, les plus proches de (x, y) d'abord, dans `ms`. Appelé quand `update`
+       n'avait rien à faire : on ne découvre plus la neige en y arrivant, ni en reculant le zoom. Ce rectangle est gardé (`pre`) tant qu'on le redemande. */
+    ahead(x0, y0, x1, y1, x, y, ms, now) {
+      const a = Math.max(0, Math.floor(x0 * T / CH)), b = Math.min(NX - 1, Math.floor((x1 + 1) * T / CH)), c = Math.max(0, Math.floor(y0 * T / CH)), d = Math.min(NY - 1, Math.floor((y1 + 1) * T / CH));
+      if ((b - a + 1) * (d - c + 1) > NSLOT - 16) return; const px = x * T / CH - 0.5, py = y * T / CH - 0.5; let best = null, bd = 1e9;
+      for (let cy = c; cy <= d; cy++) for (let cx = a; cx <= b; cx++) {
+        const ch = chunks.get(key(cx, cy)); if (ch) { ch.pre = frame; if (ch.slot >= 0) continue; }
+        const q = (cx - px) * (cx - px) + (cy - py) * (cy - py); if (q < bd) { bd = q; best = [cx, cy, ch]; }
+      }
+      if (!best) return; let ch = best[2]; if (!ch) { ch = { st: null, slot: -1, ver: 0, dirty: true, glints: [], use: frame - 1, pre: frame, cx: best[0], cy: best[1] }; chunks.set(key(best[0], best[1]), ch); }
+      const pretDeja = !!ch.st; if (avance(ch, ms, now) && pretDeja) renderOne(ch.cx, ch.cy, ch);   // le statique une image, le rendu une autre
     },
     /* Les parcelles invisibles oublient leur statique au-delà de cent quarante
        (appelé par `update`, et par `pluie.js` quand la neige ne tourne pas). */
     evict() { evict(); },
+    /* 2026-12-25 — LA PARCELLE ENTIÈRE (8 × 8 cases) dans l'atlas, ou null : là où rien ne se glisse entre ses cases, un seul `drawImage` au lieu de
+       soixante-quatre (au cran 1, sept mille cases en vue : c'était la saccade du zoom large). */
+    parcelle(cx, cy) {
+      const ch = chunks.get(key(cx, cy));
+      return !ch || ch.slot < 0 ? null : { img: atlas, sx: (ch.slot % PER) * CH, sy: Math.floor(ch.slot / PER) * CH };
+    },
     /* La cellule de la case (x, y) dans l'atlas, ou null. */
     cell(x, y) {
       const cx = Math.floor(x * T / CH), cy = Math.floor(y * T / CH);
@@ -1688,7 +1722,7 @@ export function makeSnowField(tw, env) {
       const c = Math.max(0, Math.floor((y0 - M) * T / CH)), d = Math.min(NY - 1, Math.floor((y1 + M + 1) * T / CH));
       for (let cy = c; cy <= d; cy++) for (let cx = a; cx <= b; cx++) {
         const ch = chunks.get(key(cx, cy));
-        if (ch) { ch.st = null; ch.dirty = true; ch.at = 0; }
+        if (ch) { ch.st = null; ch.gen = null; ch.dirty = true; ch.at = 0; }
       }
     },
     /* ╔══════════════════════════════════════════════════════════════════════
@@ -1721,6 +1755,7 @@ export function makeSnowField(tw, env) {
       const c = Math.max(0, Math.floor((Y0 - 1) / CH)), d = Math.min(NY - 1, Math.floor((Y1 + 1) / CH));
       for (let cy = c; cy <= d; cy++) for (let cx = a; cx <= b; cx++) {
         const ch = chunks.get(key(cx, cy));
+        if (ch) ch.gen = null;   // commencée sur l'ancien sol : elle se refera
         if (!ch || !ch.st) continue;
         const ox = cx * CH - 1, oy = cy * CH - 1;
         buildChunkStatic(tw, cx, cy, envS, { st: ch.st, px0: X0 - ox, py0: Y0 - oy, px1: X1 - ox, py1: Y1 - oy });
@@ -1731,7 +1766,7 @@ export function makeSnowField(tw, env) {
       if (env.refresh) env.refresh();
       FIELD_MEMO.delete(tw);
       fields = snowTileFields(tw, env.trees || [], env.tall || (() => false));
-      envS.fields = fields; envS.trees = env.trees; api.fields = fields;
+      envS.fields = fields; envS.trees = env.trees; api.fields = fields; for (const ch of chunks.values()) ch.gen = null;
     },
     /* 2026-09-29 (phase 12b) — LA PLUIE LIT LE MÊME SOL : ce que la parcelle sait de chaque pixel
        (sa classe, ses joints, ses ornières, ses creux, l'ombre qu'elle reçoit) ne dépend pas
@@ -1741,9 +1776,15 @@ export function makeSnowField(tw, env) {
       const k = key(cx, cy);
       let ch = chunks.get(k);
       if (!ch) { ch = { st: null, slot: -1, ver: 0, dirty: true, glints: [], use: frame, cx, cy }; chunks.set(k, ch); }
-      if (!ch.st) ch.st = buildChunkStatic(tw, cx, cy, envS);
+      if (!ch.st) avance(ch, Infinity, () => 0);
       ch.use = frame;
       return ch.st;
+    },
+    /* 2026-12-25 — la même, sans dépasser `ms` : faux tant qu'elle n'est pas finie (la pluie passe à l'image suivante). */
+    staticPret(cx, cy, ms, now) {
+      const k = key(cx, cy); let ch = chunks.get(k);
+      if (!ch) { ch = { st: null, slot: -1, ver: 0, dirty: true, glints: [], use: frame, cx, cy }; chunks.set(k, ch); }
+      ch.use = frame; return avance(ch, ms, now);
     },
     chunkCount: () => ({ nx: NX, ny: NY }),
     /* Creuse une empreinte (§7). `frac` : la fraction du manteau (0..1). */

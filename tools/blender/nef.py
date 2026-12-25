@@ -285,7 +285,7 @@ abside("abside", (0, 1)); abside("sud_haut", (2, 3, 4))
 for k in range(9): pose(f"_b{k}", "fond", tr(XB[k], Y(CN))); pose(f"_b{(k * 4 + 2) % 9 if k not in (0, 5) else 8 - k // 5}", "sud_haut", tr(XB[k], Y(CS)) @ MIR)
 for i in range(5): pose(f"_b{(1, 2, 3, 4, 6)[i]}", "fond" if i < 2 else "sud_haut", segment(AG[i], AG[i + 1]))
 def pavement():                                       # le pavement, taillé au plan : dehors, rien
-    for c in ([(XO, CS), (68, CS), (68, CN), (XO, CN)], [(XC0, 58), (XC1, 58), (XC1, CS), (XC0, CS)], [(XC0, CN), (XC1, CN), (XC1, 28), (XC0, 28)], [(68, CN), (68, CS)] + PL["ABSIDE_R"][::-1][1:-1]):
+    for c in ([(XO, CS), (68, CS), (68, CN), (XO, CN)], [(XC0, 58), (XC1, 58), (XC1, CS), (XC0, CS)], [(XC0, CN), (XC1, CN), (XC1, 28), (XC0, 28)], [(68, CN), (68, CS)] + PL["ABSIDE_R"][::-1][1:-1], [(0, AXE + 2.6), (XO, AXE + 2), (XO, AXE - 2), (0, AXE - 2.6)]):   # le dernier : ce qu'on voit du parvis par la porte ouverte
         bm = bmesh.new(); uv = bm.loops.layers.uv.new("uv"); f = bm.faces.new([bm.verts.new((x, Y(y), 0)) for x, y in c]); [setattr(l[uv], "uv", (l.vert.co.x / W, l.vert.co.y / H)) for l in f.loops]
         if f.normal.z < 0: pass
         o = lie(bm, "sol")
@@ -300,24 +300,31 @@ OX = PL["ORGUE"]["x"]; en(tr(OX, Y(YN)), "orgue", lambda: (orgue(), buffet())); 
 # le sud coupé : les pieds des piles, le bas des murs, leur tranche brune
 def bas(z=Z["coupe"]):
     def f():
-        for x in (XO,): boite(x - 1.2, x, Y(CS + 1), Y(AXE + 2), 0, z, "pierre"); boite(x - 1.2, x, Y(AXE - 2), Y(CN - .5), 0, z, "pierre"); boite(x - 1.15, x - .05, Y(CS + 1) + .05, Y(AXE + 2) - .05, z, z + .04, "coupe"); boite(x - 1.15, x - .05, Y(AXE - 2) + .05, Y(CN - .5) - .05, z, z + .04, "coupe"); boite(x - .9, x - .5, Y(AXE + 2), Y(AXE - 2), 0, z * .9, "chene")
+        for x in (XO,): boite(x - 1.2, x, Y(CS + 1), Y(AXE + 2), 0, z, "pierre"); boite(x - 1.2, x, Y(AXE - 2), Y(CN - .5), 0, z, "pierre"); boite(x - 1.15, x - .05, Y(CS + 1) + .05, Y(AXE + 2) - .05, z, z + .04, "coupe"); boite(x - 1.15, x - .05, Y(AXE - 2) + .05, Y(CN - .5) - .05, z, z + .04, "coupe"); boite(x - 1.2, x + .06, Y(AXE + 2), Y(AXE - 2), -.02, 0.035, "pierre_l", 0.02); [cyl(x - q, Y(AXE + s * (2 - .13 + .06 * k)), 0, z, .13, "pierre_l", 12) for s in (-1, 1) for k, q in enumerate((.28, .66, 1.04))]; [cyl(x - q, Y(AXE + s * (2 - .13 + .06 * k)), z, z + .04, .11, "coupe", 12) for s in (-1, 1) for k, q in enumerate((.28, .66, 1.04))]   # 2026-12-25 — le grand portail, OUVERT : le seuil et ses colonnettes
         for a, b in ((XO - 1.2, XC0 - .5), (XC1 + .5, PL["ABSIDE"]["x"])): boite(a, b, Y(CS + 1), Y(CS), 0, z, "pierre"); boite(a + .05, b - .05, Y(CS + 1) + .05, Y(CS) - .05, z, z + .04, "coupe")
         for x in (XC0, XC1): s = 1 if x == XC0 else -1; boite(x - .5, x + .5, Y(PL["BRAS"]["s"] + 1), Y(CS), 0, z, "pierre"); boite(x - .45, x + .45, Y(PL["BRAS"]["s"] + 1) + .05, Y(CS) - .05, z, z + .04, "coupe")
-        p = PL["PORTE"]; yb = PL["BRAS"]["s"]
+        p = PL["PORTE_SUD"]; yb = PL["BRAS"]["s"]
         for a, b in ((XC0 - .5, p["x"] - p["l"] / 2), (p["x"] + p["l"] / 2, XC1 + .5)): boite(a, b, Y(yb + 1), Y(yb), 0, z, "pierre"); boite(a + .05, b - .05, Y(yb + 1) + .05, Y(yb) - .05, z, z + .04, "coupe")
+        p = PL["PORTE_SUD"]; boite(p["x"] - p["l"] / 2, p["x"] + p["l"] / 2, Y(yb + .72), Y(yb + .42), 0, z * .92, "chene"); boite(p["x"] - p["l"] / 2, p["x"] + p["l"] / 2, Y(yb + .74), Y(yb + .40), .28, .36, "fer"); boite(p["x"] - .03, p["x"] + .03, Y(yb + .74), Y(yb + .40), 0, z * .92, "noyer")   # le portail du bras sud, fermé
         for i in range(2, 5):
             a, b = AG[i], AG[i + 1]; d = (b - a).normalized(); n = Vector((-d.y, d.x, 0)); q = [a, b, b + n, a + n]
             for z0, z1, m in ((0, z, "pierre"), (z, z + .04, "coupe")):
                 bm = bmesh.new(); lo = [bm.verts.new((v.x, v.y, z0)) for v in q]; hi = [bm.verts.new((v.x, v.y, z1)) for v in q]; bm.faces.new(lo[::-1]); bm.faces.new(hi); [bm.faces.new((lo[j], lo[(j + 1) % 4], hi[(j + 1) % 4], hi[j])) for j in range(4)]; lie(bm, m)
     return f
 groupe("sud", bas())
+def vantail(i):                                       # un vantail du grand portail, rabattu dans la nef : les planches, deux pentures, un anneau
+    def f():
+        v = PL["VANTAUX"][i]; x0, x1, y0, y1 = v["x"], v["x"] + v["l"], Y(v["y"] + v["e"]), Y(v["y"]); h = Z["coupe"]; boite(x0, x1, y0, y1, 0.05, h, "chene", 0.02); boite(x0 + .02, x1 - .02, y0 + .02, y1 - .02, h, h + .03, "coupe"); [boite(x0 + v["l"] * k / 5 - .012, x0 + v["l"] * k / 5 + .012, y0 - .012, y1 + .012, .06, h - .02, "noyer") for k in range(1, 5)]
+        [boite(x0, x1 - .22, y0 - .03, y1 + .03, q, q + .1, "fer") for q in (.22, .72)]; [boule(x1 - .22, y0 - .03, q + .05, .09, "fer") for q in (.22, .72)]; tour([(.10, .52), (.13, .55), (.10, .58)], "laiton", x1 - .32, y0 - .06, 10)
+    return f
+groupe("vantail_n", vantail(0)); groupe("vantail_s", vantail(1))
 def pile_coupee(x, y, r):
     def f(): base(x, y, r); z = Z["coupe"]; cyl(x, y, 0.8, z, r * .74, "pierre_l", 18); [cyl(x + r * .8 * math.cos(a), y + r * .8 * math.sin(a), 0.8, z, r * .25, "pierre_l", 10) for a in (i * math.pi / 2 for i in range(4))]; cyl(x, y, z, z + .03, r * .70, "coupe", 18); [cyl(x + r * .8 * math.cos(a), y + r * .8 * math.sin(a), z, z + .03, r * .22, "coupe", 10) for a in (i * math.pi / 2 for i in range(4))]
     return f
 groupe("pile", pile_coupee(XO + T, Y(YS), 0.85)); groupe("pileg", pile_coupee(XC0, Y(YS), 1.25)); groupe("pilea", pile_coupee(AR[2].x, AR[2].y, 0.68))
 C0 = PL["CHAISES"]; groupe("chaise0", lambda: chaise(C0[0]["x"], Y(C0[0]["y"]))); groupe("chaise1", lambda: chaise(C0[1]["x"], Y(C0[1]["y"]), m="chene"))
 groupe("stalle_n", stalles(1)); groupe("stalle_s", stalles(-1)); groupe("autel", autel); groupe("prie", prie(PL["PRIE"][0])); groupe("bruloir", bruloir); groupe("fonts", fonts); groupe("lutrin", lutrin); groupe("madone", madone)
-PIECES = ["mur0", "mur1", "mur2", "abside", "bras", "horloge", "orgue", "garde", "sud", "pile", "pileg", "pilea", "chaise0", "chaise1", "stalle_n", "stalle_s", "autel", "prie", "bruloir", "fonts", "lutrin", "madone"]
+PIECES = ["mur0", "mur1", "mur2", "abside", "bras", "horloge", "orgue", "garde", "sud", "pile", "pileg", "pilea", "chaise0", "chaise1", "stalle_n", "stalle_s", "autel", "prie", "bruloir", "fonts", "lutrin", "madone", "vantail_n", "vantail_s"]
 # ce que le jeu répète lui-même : posé ici pour l'ombre, le soleil et les panoramas
 for i, c in enumerate(C0[2:]): pose(f"chaise{(i * 7) % 3 // 2}", "repete", tr(c["x"] - C0[(i * 7) % 3 // 2]["x"], C0[(i * 7) % 3 // 2]["y"] - c["y"]))
 for p in PL["PRIE"][1:]: pose("prie", "repete", tr(0, PL["PRIE"][0]["y"] - p["y"]))
@@ -399,6 +406,41 @@ else:
     for x, y, z, e, s in ((22, AXE, 26, 1500, 40), (50.5, AXE, 27, 700, 9), (62, AXE, 26, 700, 14)): a = lampe('AREA', x, y, z, e, (1.0, 0.93, 0.82), shape='RECTANGLE', size=s, size_y=9); a.visible_camera = False; a.data.energy *= 1.3; LJ.append(a)
     for x, l, e in ((22, 38, 1500), (50.5, 9, 700), (62, 12, 500)): a = lampe('AREA', x, AXE, 11.5, e, (1.0, 0.92, 0.80), shape='RECTANGLE', size=l, size_y=6); a.rotation_euler = (math.pi, 0, 0); a.visible_camera = False; LJ.append(a)
     
+    if os.environ.get("GENS"):                        # 2026-12-25 — DE QUOI POSER LES GENS DANS LA VUE : `GENS=1 … pano 5120 1`. Voir `tools/build-nef-gens.py` et `components/ferme/nefFigures.js`.
+        import numpy as np
+        chaises = G["repete"] + G["chaise0"] + G["chaise1"]; [setattr(o, "hide_render", False) for o in chaises + G["lustres"]]; vl = bpy.context.view_layer; f = sc.render.image_settings
+        def soleil(on):
+            x, y, z = PL["SOLEILS"][2]; sun.hide_render = not on; sun.data.energy = 14; sun.data.color = (1.0, 0.92, 0.78); sun.rotation_euler = Vector((-x, y, -z)).normalized().to_track_quat('-Z', 'Y').to_euler()
+        # 1. LA PROFONDEUR : à quelle distance de l'œil est chaque point de la vue. Un rayon par pixel, en son milieu : une moyenne de deux distances n'est la distance de rien.
+        for n in ("nef", "choeur", "orgue") if "profondeur" in os.environ["GENS"] else ():
+            co.location = (V[n][0], Y(V[n][1]), V[n][2]); co.rotation_euler = (math.pi / 2, 0, math.radians(-90)); etat = [(o, o.hide_render) for g in ("repete", "chaise0", "chaise1", "garde", "orgue") for o in G[g]]
+            if n == "nef": [setattr(o, "hide_render", True) for o in chaises if (o.matrix_world @ Vector(o.bound_box[0]) - co.location).xy.length < 1.1]
+            if n == "orgue": [setattr(o, "hide_render", True) for o in G["garde"] + G["orgue"]]; sc.render.resolution_x, sc.render.resolution_y = 2048, 1024
+            else: sc.render.resolution_x, sc.render.resolution_y = FIN, FIN // 2
+            vl.use_pass_z = True; sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0; sc.cycles.pixel_filter_type = 'BOX'; sc.cycles.filter_width = 0.01; nuit(False); soleil(False); P.exr(sc, f"prof-{n}"); print("PANO profondeur", n, flush=True); [setattr(o, "hide_render", h) for o, h in etat]
+        # 2. LA LUMIÈRE À L'ENDROIT OÙ L'ON SE TIENT : de toutes petites boules blanches sur une grille, à hauteur de hanche et de visage ; on lit ce que chacune reçoit, de tous les côtés.
+        GX = [3 + 2 * i for i in range(38)]; GY = [31.2, 33.6, 36.0, 38.4, 40.2, 42.0, 43.8, 45.6, 48.0, 50.4]; GZ = [0.95, 1.75]
+        if "lumiere" in os.environ["GENS"]:
+            bm = bmesh.new()
+            for z in GZ:
+                for y in GY:
+                    for x in GX: bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.03, matrix=Matrix.Translation((x, Y(y), z)))
+            me = bpy.data.meshes.new("sondes"); bm.to_mesh(me); [setattr(q, "use_smooth", True) for q in me.polygons]; so = bpy.data.objects.new("sondes", me); S.objects.link(so); m = bpy.data.materials.new("sonde"); m.use_nodes = True; bs = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); bs.inputs['Base Color'].default_value = (1, 1, 1, 1); bs.inputs['Roughness'].default_value = 1; me.materials.append(m)
+            ca = me.color_attributes.new("l", 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = ca; me.attributes.active_color_name = "l"; bpy.ops.object.select_all(action='DESELECT'); so.select_set(True); bpy.context.view_layer.objects.active = so; sc.render.bake.target = 'VERTEX_COLORS'; sc.cycles.samples = 192; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 6
+            N0 = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("normal", N0); out = {"nor": N0.reshape(-1, 3)[:42], "gx": np.array(GX), "gy": np.array(GY), "gz": np.array(GZ)}
+            for passe in ("jour", "nuit"):
+                nuit(passe == "nuit"); ciel((0.6, 0.7, 1.0) if passe == "jour" else (0.2, 0.27, 0.6), 0.02 if passe == "jour" else 0.004); T_ = 0
+                for quoi, s_ in (({'DIRECT'}, False), ({'INDIRECT'}, passe == "jour")):       # le soleil direct est à part (3) : seul son renvoi compte ici
+                    soleil(s_); bpy.ops.object.bake(type='DIFFUSE', pass_filter=quoi); L_ = np.zeros(len(me.vertices) * 4, np.float32); me.color_attributes["l"].data.foreach_get("color", L_); T_ = T_ + L_.reshape(-1, 4)[:, :3].reshape(len(GZ), len(GY), len(GX), 42, 3)
+                out[passe] = T_; print("PANO lumière", passe, float(T_.mean()), flush=True)
+            np.savez(os.path.join(OUT, "sondes.npz"), **out); so.hide_render = True
+        # 3. LE SOLEIL À TRAVERS LES VITRAUX : ses couleurs sur un plan à hauteur de poitrine ; de là on les suit le long du rayon, vers le haut et vers le bas.
+        if "soleil" in os.environ["GENS"]:
+            nuit(False); [setattr(o, "hide_render", True) for o in LJ + LN + chaises]; ciel((0, 0, 0), 0); soleil(True)
+            for e, *_ in VERRES: e.inputs[1].default_value = 0
+            for b, *_ in NUIT: b.inputs['Emission Strength'].default_value = 0
+            boite(1, W - 1, Y(52), Y(30), 1.19, 1.2, "blanc"); c2 = bpy.data.cameras.new("Dessus"); c2.type = 'ORTHO'; c2.ortho_scale = W; c2.clip_start = 0.01; o2 = bpy.data.objects.new("Dessus", c2); S.objects.link(o2); o2.location = (W / 2, Y(41), 1.6); sc.camera = o2; sc.render.resolution_x, sc.render.resolution_y = 1760, 484; sc.render.film_transparent = False; sc.cycles.samples = 48; sc.cycles.max_bounces = 0; sc.cycles.use_denoising = True; sc.cycles.pixel_filter_type = 'BLACKMAN_HARRIS'; sc.cycles.filter_width = 1.5; P.exr(sc, "soleil-gens"); print("PANO soleil", W, flush=True)
+        sys.exit(0)
     for n in SEULS or list(V):
         co.location = (V[n][0], Y(V[n][1]), V[n][2]); co.rotation_euler = (math.pi / 2, 0, math.radians(-90))         # le milieu de l'image regarde le chœur (l'est)
         for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["lustres"]: o.hide_render = False

@@ -406,6 +406,7 @@ export function makeWetLayer(tw, env) {
       for (const ch of chunks.values()) if (ch.use === frame && (ch.slot < 0 || ch.ver !== ver)) todo.push(ch);
       todo.sort((p, q) => (p.slot < 0 ? 0 : 1) - (q.slot < 0 ? 0 : 1));
       for (const ch of todo) {
+        if (env.staticPret && !env.staticPret(ch.cx, ch.cy, budgetMs - (now() - t0), now)) break;   // 2026-12-25 : une parcelle neuve se lit par tranches (`chunkStaticSteps`)
         if (!renderOne(ch)) break;
         if (now() - t0 > budgetMs) break;
       }
@@ -413,6 +414,12 @@ export function makeWetLayer(tw, env) {
         const old = [...chunks.values()].filter((c2) => c2.use < frame - 60).sort((p, q) => p.use - q.use);
         for (const c2 of old.slice(0, chunks.size - 160)) { if (c2.slot >= 0) free.push(c2.slot); chunks.delete(key(c2.cx, c2.cy)); }
       }
+    },
+    /* 2026-12-25 — LA PARCELLE ENTIÈRE (8 × 8 cases) dans l'atlas, ou null : là où rien ne se glisse entre ses cases, un seul `drawImage` au lieu de
+       soixante-quatre (au cran 1, sept mille cases en vue : c'était la saccade du zoom large). */
+    parcelle(cx, cy) {
+      const ch = chunks.get(key(cx, cy));
+      return !ch || ch.slot < 0 ? null : { img: atlas, sx: (ch.slot % PER) * CH, sy: Math.floor(ch.slot / PER) * CH };
     },
     /* La cellule de la case (x, y) dans l'atlas, ou null. */
     cell(x, y) {

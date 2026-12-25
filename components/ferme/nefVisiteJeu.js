@@ -60,6 +60,8 @@ export function creerVisiteNef(J) {
   }
   /* Où regarde la caméra pendant qu'elle montre (en cases, déjà projeté), ou null. */
   const vise = () => { if (!dedans() || Z.v.i < 0 || Z.k < 0 || performance.now() - Z.flane < 2000) return null; const g = guide(); return g.la ? G.ETAPES[Z.v.i].voir : null; };
+  /* Ce qu'il faut tenir dans l'image pendant la visite : ce qu'elle montre, et la rangée la plus basse de ceux qui écoutent. Dès qu'on marche vers l'étape. */
+  const cadre = () => { if (!dedans() || Z.v.i < 0 || performance.now() - Z.flane < 2000) return null; const E = G.ETAPES[Z.v.i]; return { voir: E.voir, y: E.p[1] + (E.dir < 2 ? 1 : 0.6) }; };
   function pieces(D, now) { const g = guide(), b = X.parle("marthe", now); D.push({ y: g.y, fn: () => A.soeur(h.ctx, g.x, g.y, S.salut && now - S.salut < 1400 ? 0 : g.dir, g.moving, now, b) }); }
   function vm(o) {
     const v = Z.v; if (!permis()) return o; o.visitable = { peut: !enCours() ? "demande" : v.seul || v.qui.length >= G.MAX || dedans() ? null : "joindre", moi: dedans() }; if (!enCours()) return o; const presents = v.qui.filter(la), chef = presents[0] === moiId(), now = performance.now();
@@ -70,5 +72,5 @@ export function creerVisiteNef(J) {
     if (k === "visite") { S.choix = null; envoyer("demande", { seul: v === "seul" }); return true; } if (k === "visiteJoindre") { S.choix = null; envoyer("joindre"); return true; }
     if (k === "visiteSuite") { if (dedans() && Z.v.qui.filter(la)[0] === moiId() && (Z.v.i < 0 || Z.k >= 0) && performance.now() - Z.env > 500) { Z.env = performance.now(); envoyer("suite", { i: Z.v.i }); } return true; } if (k === "visiteQuitter") { if (dedans()) { envoyer("quitter"); dit(L().aurevoir); } return true; } return false;
   }
-  return { recu, pas, suivre, guide, pieces, vise, vm, act, sortir: () => { if (dedans()) envoyer("quitter"); }, dedans, enCours, Z };
+  return { recu, pas, suivre, guide, pieces, vise, cadre, vm, act, sortir: () => { if (dedans()) envoyer("quitter"); }, dedans, enCours, Z };
 }
