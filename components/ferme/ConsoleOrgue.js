@@ -17,8 +17,9 @@ import { graver, peindrePage, tete } from "./orgueGravure";
 import { horloge, lireFichier } from "./orguePartition";
 import { SOURCE_BACH } from "./orguePiecesBach";
 import { feuille } from "./orgueSon";
+import { imageTenace } from "./bitmapAssets";
 
-const IMG = {}; const image = (n) => { let i = IMG[n]; if (!i) { i = IMG[n] = new Image(); i.decoding = "async"; i.src = `/orgue/${n}.webp`; } return i; }, prete = (i) => i.complete && i.naturalWidth > 0;
+const IMG = {}; const image = (n) => { let i = IMG[n]; if (!i) i = IMG[n] = imageTenace(`/orgue/${n}.webp`); return i; }, prete = (i) => i.complete && i.naturalWidth > 0;
 export const prechargerConsole = () => ["console-petite", "console", "touches", "pedales", "tirants"].forEach(image);
 const [PX0, PY0, PX1, PY1] = K.pages, [MX, MY, MRX, MRY] = K.miroir, LP = 86, HP = LP * ((PY1 - PY0) * K.H) / ((PX1 - PX0) / 2 * K.W);
 const REGARDS = { jeu: [PX0 - 0.03, PY0 - 0.075, PX1 + 0.03, 0.665], tout: [0, 0, 1, 1], pupitre: [PX0 - 0.005, PY0 - 0.02, PX1 + 0.005, PY1 + 0.03], gauche: [0.10, 0.2, 0.32, 0.675], droite: [0.68, 0.2, 0.90, 0.675], pieds: [0.20, 0.60, 0.80, 1], miroir: [MX - MRX * 1.5, 0, MX + MRX * 1.5, MY + MRY * 1.6] };

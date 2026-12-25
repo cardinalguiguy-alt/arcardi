@@ -65,7 +65,7 @@ import { buildSprites, charPalette, drawBridgeTile, drawBridgeOverlay, drawCandy
 const STAR_LEAN_MEM = new Map();
 let SK_REFL_CV = null;   // 2026-10-07 : canevas de travail du reflet du patineur (dégradé) — voir `REFL_LEN`
 const FIND_ME_MS = 2600;   // 2026-09-27 (phase 11) : durée du repère de la touche L
-import { loadBitmap, peekBitmap } from "./bitmapAssets";
+import { loadBitmap, peekBitmap, bitmapTarde } from "./bitmapAssets";
 /* ⚠️ 2026-09-27 (phase 11) — L'UNIQUE CHARGEMENT DES TOUFFES D'HERBE HAUTE
    (famille `tallGrass` de `TOWN_BITMAPS`, noms dans `A.TALLGRASS_VARIANTS`).
    La « petite sœur » de la phase 10 avait recopié le chemin sous un autre nom
@@ -467,6 +467,8 @@ function screenBitmapPick(SB, zoom, key = "day") {   // `key` : "glow" pour la l
     if (zOther !== zWant) loadBitmap(C.townBitmapMip(SB, zOther)[key]);
   }
   if (img) return { mip: want, img, exact };
+  // 2026-12-25 — réseau lent : après une seconde et demie, on demande aussi le plus petit cran (trois à dix fois plus léger). Un bâtiment un peu flou vaut mieux qu'un trou.
+  if (zWant !== zs[0] && bitmapTarde(want[key], 1500)) { const petit = zs[0]; loadBitmap(C.townBitmapMip(SB, petit)[key]); }
   // En attendant : le cran déjà chargé le plus proche (le plus grand à égalité).
   const order = zs.filter(z => z !== zWant).sort((a, b) => Math.abs(a - zWant) - Math.abs(b - zWant) || b - a);
   for (const z of order) {
@@ -32424,7 +32426,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        devenir l'hôte ne coupe pas la musique. */
     nefRef.current = creerNef({
       C, ctx, canvas, avant: nefRef.current, L: () => L.nef, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom, jour: () => sharedRef.current.day | 0, sprites: () => spritesRef.current, fin: persoHdOn,
-      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), parvis: nefParvis, auClocher: nefAuClocher,
+      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher,
       cierges: () => sharedRef.current.churchCandles | 0, allumer: lightCandle, etoiles: () => ["farmStarBlue", "farmStarRose", "farmStarWhite", "crater", "townShy", "townGreen", "evilStar"].map((id) => !!Q.starHas(sharedRef.current.star, id)), mois: () => ((E.seasonPhaseAt(Date.now()) * 3 + 2) % 12) / 12, lune: () => ((sharedRef.current.day | 0) % 14) / 14,
       nom: (p, soi, x, y) => queueNameTag(p, soi, x, y), noms: { ouvrir: openNameTags, fermer: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); flushNameTags(); }, jeter: () => { nameTagRef.current.queue = null; } }, bulle: (txt, x, y, k) => drawSpeechBubble(ctx, x, y, txt, false, k, true),
       avance: (p, dt) => { advanceRemote(p); const k = Math.min(1, dt * 22); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.animT = p.moving ? (p.animT || 0) + dt * 9 : 0; },

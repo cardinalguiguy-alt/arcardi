@@ -4,23 +4,27 @@
    Le son lui-même est calculé dans `public/orgue/tuyaux.js`. Ici : quatre plans sonores → un son direct et une nef (convolution) → l'oreille.
    L'OREILLE SE DÉPLACE (`ecouter`) : à la console on entend les soupapes et les tuyaux tout près ; de la nef, le direct s'efface et la pierre
    répond ; du parvis, il ne passe plus que les graves à travers les portes.
-   ⚠️ La nef est une réponse FABRIQUÉE (bruit filtré, éteint plus vite dans l'aigu : 7,4 s en bas, 1,1 s en haut), calculée hors ligne par le
+   ⚠️ La nef est une réponse FABRIQUÉE (bruit filtré, éteint plus vite dans l'aigu : 3,8 s dans le médium, 2,6 s en bas, 1,1 s en haut), calculée hors ligne par le
    navigateur : aucun fichier à télécharger. ⚠️ Le contexte et la préférence du site (`lib/sfx.js`) : son coupé, rien ne sonne.
    ========================================================================== */
 import { audioContext, isSoundEnabled } from "@/lib/sfx";
 import { JEUX, TEMPERAMENTS } from "./orgue";
 
 const VERSION = "2";                                  // à changer quand `public/orgue/tuyaux.js` change (le navigateur le garde en cache)
+const FORCE = 0.56;                                   // le niveau général de l'orgue (0,62 jusqu'au 2026-12-25 : trop fort)
 const S = { ctx: null, pret: null, n: null, file: [], etat: { n: 0, pres: [1, 1, 1, 1], reserve: 1 }, acc: {}, ou: "loin", v: 1 };
 export const orguePossible = () => typeof window !== "undefined" && typeof window.AudioWorkletNode === "function";
+/* 2026-12-25 — À L'OREILLE DE GUILLAUME : « trop forte, pas clair du tout, c'est brouhaha », « réduis un peu la réverb », « la basse manque de douceur, ça bourdonne trop », « on n'entend pas assez les registres hauts ».
+   Mesuré dans la nef : l'écho couvrait le son direct de 15 à 19 dB, et la basse (sous 150 Hz) pesait autant que les mains. ⚠️ Dans la nef, le direct doit rester à quelques décibels de l'écho : c'est lui qui porte les
+   doubles croches. Les graves résonnent désormais MOINS longtemps que le médium, à l'inverse de la vraie pierre : elle a raison, mais on n'y entend plus la fugue. */
 const LIEUX = {   // direct, nef, coupure des aigus (Hz), mécanique
-  console: [0.80, 0.62, 13000, 1], tribune: [0.6, 0.70, 11000, 0.3], nef: [0.36, 0.95, 8500, 0], choeur: [0.20, 1.08, 6500, 0], bascote: [0.22, 1.0, 5500, 0], clocher: [0.05, 0.35, 900, 0], parvis: [0.05, 0.22, 520, 0], loin: [0, 0, 300, 0],
+  console: [0.85, 0.42, 14000, 1], tribune: [0.78, 0.50, 13000, 0.3], nef: [0.80, 0.64, 12000, 0], choeur: [0.56, 0.70, 9500, 0], bascote: [0.56, 0.66, 8500, 0], clocher: [0.05, 0.35, 900, 0], parvis: [0.05, 0.22, 520, 0], loin: [0, 0, 300, 0],
 };
 
 async function nef(ctx) {
-  const sr = ctx.sampleRate, dur = 7.2, O = new OfflineAudioContext(2, Math.round(sr * dur), sr);
+  const sr = ctx.sampleRate, dur = 4.6, O = new OfflineAudioContext(2, Math.round(sr * dur), sr);
   /* une bande de bruit par registre, chacune avec sa durée : la pierre rend les graves, l'air mange les aigus. */
-  const B = [[62, 0.9, 7.4, 1.05], [150, 0.8, 7.2, 1.05], [340, 0.8, 6.6, 0.95], [780, 0.8, 5.6, 0.78], [1700, 0.8, 4.2, 0.50], [3600, 0.8, 2.4, 0.24], [7500, 0.7, 1.1, 0.08]];
+  const B = [[62, 0.9, 2.6, 0.30], [150, 0.8, 3.0, 0.48], [340, 0.8, 3.7, 0.80], [780, 0.8, 3.8, 0.80], [1700, 0.8, 3.2, 0.62], [3600, 0.8, 2.1, 0.36], [7500, 0.7, 1.1, 0.13]];
   const b = O.createBuffer(2, sr * dur, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   for (const [f, q, rt, g] of B) { const s = O.createBufferSource(), F = O.createBiquadFilter(), G = O.createGain(); s.buffer = b; s.loop = true; F.type = "bandpass"; F.frequency.value = f; F.Q.value = q; G.gain.setValueAtTime(0, 0); G.gain.setValueAtTime(0.0001, 0.030); G.gain.linearRampToValueAtTime(g * 0.8, 0.145); G.gain.exponentialRampToValueAtTime(g * 0.8 * Math.pow(10, -3 * (dur - 0.15) / rt), dur - 0.02); s.connect(F); F.connect(G); G.connect(O.destination); s.start(0, Math.random() * dur); }
   const R = await O.startRendering();
@@ -36,11 +40,11 @@ export function ouvrirOrgue() {
     await ctx.audioWorklet.addModule(`/orgue/tuyaux.js?v=${VERSION}`);
     const n = new AudioWorkletNode(ctx, "orgue", { numberOfInputs: 0, numberOfOutputs: 4, outputChannelCount: [2, 2, 2, 2], processorOptions: { jeux: JEUX } });
     n.port.onmessage = (e) => { S.etat = e.data; }; const G = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
-    const direct = G(0), envoi = G(0), conv = ctx.createConvolver(), aigus = ctx.createBiquadFilter(), corps = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor(), fin = G(0.62), bruits = G(0); conv.normalize = true; conv.buffer = await nef(ctx);
+    const direct = G(0), envoi = G(0), conv = ctx.createConvolver(), aigus = ctx.createBiquadFilter(), corps = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor(), fin = G(FORCE), bruits = G(0); conv.normalize = true; conv.buffer = await nef(ctx);
     aigus.type = "lowpass"; aigus.frequency.value = 12000; aigus.Q.value = 0.3; comp.threshold.value = -20; comp.ratio.value = 2.6; comp.knee.value = 14; comp.attack.value = 0.03; comp.release.value = 0.5;
     /* chaque plan a sa place : le Positif dans le dos de l'organiste (plus près), le Récit au fond du buffet (il sonne surtout par la nef), la Pédale autour. */
-    [[1.05, 0.9], [1, 1], [0.8, 1.15], [0.95, 1.05]].forEach(([d, r], i) => { const a = G(d), b = G(r); n.connect(a, i); n.connect(b, i); a.connect(direct); b.connect(envoi); });
-    direct.connect(aigus); envoi.connect(conv); conv.connect(aigus); bruits.connect(aigus); const reste = G(0.16); bruits.connect(reste); reste.connect(conv); corps.type = "lowshelf"; corps.frequency.value = 145; corps.gain.value = 2.4; air.type = "highshelf"; air.frequency.value = 3600; air.gain.value = -4; aigus.connect(corps); corps.connect(air); air.connect(comp); comp.connect(fin); fin.connect(ctx.destination);
+    [[1.05, 0.9], [1, 1], [0.8, 1.15], [0.70, 0.42]].forEach(([d, r], i) => { const a = G(d), b = G(r); n.connect(a, i); n.connect(b, i); a.connect(direct); b.connect(envoi); });
+    direct.connect(aigus); envoi.connect(conv); conv.connect(aigus); bruits.connect(aigus); const reste = G(0.16); bruits.connect(reste); reste.connect(conv); corps.type = "lowshelf"; corps.frequency.value = 145; corps.gain.value = -3; air.type = "highshelf"; air.frequency.value = 3600; air.gain.value = 0.5; aigus.connect(corps); corps.connect(air); air.connect(comp); comp.connect(fin); fin.connect(ctx.destination);
     Object.assign(S, { n, direct, envoi, aigus, fin, bruits, conv }); n.port.postMessage(S.file); S.file = []; const ou = S.ou; S.ou = ""; ecouter(ou); return true;
   })().catch((e) => { console.warn("orgue :", e); S.pret = null; S.ctx = null; return false; });
   return S.pret;
@@ -51,7 +55,7 @@ export const orgueHeure = () => (S.ctx ? S.ctx.currentTime : 0);
 /* Où est l'oreille. `k` : un facteur de plus (la distance dans un même lieu). */
 export function ecouter(ou, k = 1) {
   const q = LIEUX[ou] || LIEUX.loin, son = isSoundEnabled() ? 1 : 0, cle = ou + son + Math.round(k * 20); if (S.ou === cle || !S.n) { if (!S.n) S.ou = ou; return; } S.ou = cle; const t = S.ctx.currentTime, va = (p, v, d = 0.35) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, d); };
-  va(S.direct.gain, q[0] * k); va(S.envoi.gain, q[1] * Math.sqrt(k)); va(S.aigus.frequency, q[2]); va(S.bruits.gain, q[3]); va(S.fin.gain, 0.62 * son, 0.05);
+  va(S.direct.gain, q[0] * k); va(S.envoi.gain, q[1] * Math.sqrt(k)); va(S.aigus.frequency, q[2]); va(S.bruits.gain, q[3]); va(S.fin.gain, FORCE * son, 0.05);
 }
 export function accorder(temp, la) { const T = TEMPERAMENTS.find((q) => q.id === temp) || TEMPERAMENTS[0]; orgueEnvoie({ t: "accord", cents: T.c, la }); }
 

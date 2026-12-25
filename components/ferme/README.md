@@ -1,5 +1,15 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-25 (soir) — LES IMAGES QUI NE VENAIENT PLUS, ET L'ORGUE TROP FORT
+
+**Les images.** Église noire, puis église et maisons absentes : le Wi-Fi de Guillaume perdait des requêtes (8 à 16 ko/s), et une image manquée n'était jamais redemandée. `imageTenace` (`bitmapAssets.js`) sert maintenant la ville,
+la cathédrale, la console de l'orgue et la piscine : copie du navigateur d'abord, puis nouveaux essais (1, 2, puis 4 s), sans renoncer. En ville, la plus petite taille est demandée après une seconde et demie. Dans la cathédrale : petites
+images d'abord, une seule version (jour ou nuit) pour ouvrir, « La cathédrale se charge… » après 2,5 s, et une salle ouverte ne redevient plus noire. Mesuré à 40 ko/s, de nuit : ouverte en 9,5 s. Pas repris : `facades.js` (paysages du train
+et de la piscine) et `PiscineAnnonce.js`, qui se passent d'une image manquée.
+
+**L'orgue.** « Trop forte, pas clair, brouhaha », « la basse bourdonne », « pas assez les registres hauts ». Mesuré à l'entrée de la nef, sur BWV 578 et BWV 525 : l'écho couvrait le direct de 19 dB, il est à égalité ; les aigus (au-dessus
+de 3 kHz) ressortent de 7 à 12 dB de plus par rapport à l'ensemble. Réglages : `FORCE`, `LIEUX`, les bandes de `nef()` et `corps` / `air`, tous dans `orgueSon.js`. ⚠️ Mesuré, pas écouté.
+
 ## 2026-12-25 (fin) — L'ORGUE : LA LISTE DE GUILLAUME, LA MARSEILLAISE, ET PLUS DE DIX NOTES
 
 Guillaume : « je veux que t'ajoutes les pièces de cette liste » (BWV 578, 577, 525, 526), « il faut que ce soit joué parfois dans l'église », « permettre une polyphonie de plus de 10 notes simultanées », « et la

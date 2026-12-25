@@ -13,8 +13,8 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 ### ⏭️ ACTION SUIVANTE — LE CONCERT DANS LA CATHÉDRALE (SES QUATRE RÉPONSES D'ABORD), PUIS LA MAIRIE
 
 **Le concert** : son MP3 d'un air de Bach, un petit orchestre baroque et du public, à voir en 3D. Références et plan faits, rien de codé : lire `docs/chantiers/concert.md` et lui demander ses quatre réponses, puis le lot 1.
-**L'église est faite et reprise après son premier essai** (README ferme, trois journaux du 2026-12-25). À juger par lui : les personnages de la vue en 3D ; **le son de l'orgue** (aucune
-oreille ne l'a écouté). Le cahier a maintenant sa liste de Bach (BWV 525, 526, 577, 578, 849) et La Marseillaise, que maître Augustin joue à tour de rôle : à lui de dire si les tempos, les jeux choisis et ma mise à l'orgue de La Marseillaise conviennent.
+**L'église est faite et reprise après son premier essai** (README ferme, trois journaux du 2026-12-25). À juger par lui : les personnages de la vue en 3D ; **le son de l'orgue**, repris
+le 2026-12-25 à son oreille (moins fort, moins d'écho, basse adoucie, aigus dégagés : `LIEUX`, orgueSon.js), qu'il doit réécouter. Le cahier a maintenant sa liste de Bach (BWV 525, 526, 577, 578, 849) et La Marseillaise, que maître Augustin joue à tour de rôle : à lui de dire si les tempos, les jeux choisis et ma mise à l'orgue de La Marseillaise conviennent.
 Quatre notes douteuses à vérifier sur une partition (en tête de `tools/build-orgue-bach.py`) ; les cinq premières pièces, recopiées de mémoire, À RELIRE. Défauts au doigt de la piscine et de l'orgue, notés, pas corrigés : `docs/PROJETS.md` §3. Ensuite la mairie puis le tribunal : `docs/PROJETS.md` §19, ses réponses d'abord ; des personnages
 en 3D y sont demandés aussi, et aux plongeons de 10 m, « plus tard ». ⚠️ La mairie est le premier chantier mené selon **`docs/METHODE.md`** (décidé le 2026-12-25) : fiche, références, tournée « avant », œil neuf.
 ⏰ **À LUI RAPPELER** (piscine) : les aquariums du premier étage ; le sofa rond ; le pagne. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils, un clavier MIDI ; aucun son écouté.

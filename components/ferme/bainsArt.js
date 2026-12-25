@@ -8,6 +8,7 @@
    ⚠️ AUCUNE RÈGLE DE JEU ICI (`bains.js`), aucun message : ce fichier peint ce qu'on lui donne.
    ⚠️ LES CORPS SONT LA FEUILLE DU PERSONNAGE, découpée et tournée : la coupe, la peau et le maillot de chacun restent les siens.
    ========================================================================== */
+import { imageTenace } from "./bitmapAssets";
 import { dansTube as tubeHD } from "./bainsTube";
 import * as B from "./bains";
 import { CADRES, CRANS } from "./bainsCadres";
@@ -26,7 +27,7 @@ const COMMUN = /^[ets]_/;   // l'étage, le toit, la serre : les mêmes images p
 const cleDe = (nom, nuit, z) => `${PAL && !COMMUN.test(nom) ? PAL + "/" : ""}${nom}-${nuit ? "nuit" : "jour"}-z${z}`;
 function image(nom, nuit, z) {
   const k = cleDe(nom, nuit, z); let i = IMG.get(k);
-  if (!i) { i = new Image(); i.decoding = "async"; i.src = `/town/bains/${k}.png`; IMG.set(k, i); }
+  if (!i) { i = imageTenace(`/town/bains/${k}.png`); IMG.set(k, i); }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
   return i;
 }
 const pret = (i) => i.complete && i.naturalWidth > 0;

@@ -4546,7 +4546,7 @@ export const FERME_STR = {
     },
     /* 2026-12-25 — LA CATHÉDRALE (`nefJeu.js`). Sœur Marthe parle à quelqu'un : des phrases entières, ses goûts, ses manies, un peu d'humour ; jamais un cartel de musée. */
     nef: {
-      bienvenue: "⛪ La cathédrale de Valley Town", dehors: "⛪ Te revoilà sur le parvis.", pasDeCarte: "Pas de plan ici : lève plutôt les yeux.",
+      bienvenue: "⛪ La cathédrale de Valley Town", charge: "La cathédrale se charge…", dehors: "⛪ Te revoilà sur le parvis.", pasDeCarte: "Pas de plan ici : lève plutôt les yeux.",
       invites: { nefSortir: "E : sortir sur le parvis", nefSoeur: "E : parler à sœur Marthe", nefAsseoir: "E : s’asseoir et lever les yeux", nefPrier: "E : s’agenouiller", nefLever: "E : se relever", nefOrgue: "E : monter à l’orgue", nefClocher: "E : monter au clocher", nefCierge: "E : allumer un cierge", nefPortrait: "E : regarder de près", nefVitrail: "E : regarder le vitrail", nefHorloge: "E : regarder l’horloge", nefRose: "E : contempler la rose", nefLaby: "E : suivre le labyrinthe", nefFonts: "E : tremper les doigts dans l’eau", nefLutrin: "E : lire le grand livre" },
       accueil: { jour: ["Bonjour ! Entrez, il fait bon ici.", "Bonjour. Prenez votre temps, personne n’est pressé, ici.", "Ah, de la visite ! Installez-vous où vous voulez."], nuit: ["Bonsoir. C’est encore ouvert, entrez donc.", "Bonsoir. Le soir, j’allume tout, c’est mon moment préféré.", "Bonsoir ! Vous allez avoir toute l’église pour vous."] },
       orguePris: (n) => `🎹 ${n} est déjà au clavier. Installe-toi dans la nef : c’est là qu’on entend le mieux.`, place: "🎹 Maître Augustin te laisse le banc : « Il est chaud. »", centre: "✨ Tu es au centre. On dit qu’il faut y penser à quelqu’un.",
@@ -7430,7 +7430,7 @@ export const FERME_STR = {
       regard: { jeu: "Keyboards", pupitre: "Music desk", gauche: "Left stops", droite: "Right stops", pieds: "Pedals", tout: "Whole view" },
     },
     nef: {
-      bienvenue: "⛪ The cathedral of Valley Town", dehors: "⛪ Back on the forecourt.", pasDeCarte: "No map in here: look up instead.",
+      bienvenue: "⛪ The cathedral of Valley Town", charge: "The cathedral is loading…", dehors: "⛪ Back on the forecourt.", pasDeCarte: "No map in here: look up instead.",
       invites: { nefSortir: "E: go out to the forecourt", nefSoeur: "E: talk to Sister Marthe", nefAsseoir: "E: sit down and look up", nefPrier: "E: kneel", nefLever: "E: stand up", nefOrgue: "E: climb to the organ", nefClocher: "E: climb the bell tower", nefCierge: "E: light a candle", nefPortrait: "E: look closer", nefVitrail: "E: look at the window", nefHorloge: "E: look at the clock", nefRose: "E: gaze at the rose", nefLaby: "E: walk the labyrinth", nefFonts: "E: dip your fingers in", nefLutrin: "E: read the great book" },
       accueil: { jour: ["Hello! Come in, it’s nice in here.", "Hello. Take your time, nobody’s in a hurry here.", "Ah, visitors! Sit wherever you like."], nuit: ["Good evening. We’re still open, do come in.", "Good evening. I light everything at night, it’s my favourite time.", "Good evening! You’ll have the whole church to yourself."] },
       orguePris: (n) => `🎹 ${n} is already at the keys. Take a seat in the nave: that’s where it sounds best.`, place: "🎹 Master Augustin gives you the bench: “It’s warm.”", centre: "✨ You’ve reached the centre. They say you should think of someone here.",

@@ -9,20 +9,16 @@
    ========================================================================== */
 import * as N from "./nef.mjs";
 import { CADRES, CRANS } from "./nefCadres.mjs";
+import { imageTenace, chercherFichier } from "./bitmapAssets.mjs";
 import * as FG from "./nefFigures.mjs";   // 2026-12-25 — les gens en volume dans la vue à 360°
 const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), h1 = (n) => { let h = Math.imul(n | 0, 0x27d4eb2d) ^ 0x165667b1; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
 /* ── LES IMAGES ── une par pièce, par cran, de jour et de nuit ; on ne charge que ce qu'on voit, et on prépare ce qui est autour. */
 const IMG = new Map(), pret = (i) => i.complete && i.naturalWidth > 0;
-/* 2026-12-25 — UNE IMAGE MANQUÉE SE REDEMANDE (Guillaume : « écran noir, j'ai les sons mais plus l'image »). Reproduit : une seule en échec (réseau coupé un instant, serveur qui redémarre), et l'église restait noire
-   jusqu'au rechargement de la page. On la redemande après 1, 2, 4 puis 8 secondes, sous une adresse neuve (`?r=`) : le navigateur peut avoir gardé l'échec en mémoire. */
-export function image(nom) {
-  let i = IMG.get(nom); if (i) return i; i = new Image(); i.decoding = "async"; let n = 0; const j = i;
-  j.addEventListener("error", () => { if (!n) console.warn("[NEF] image manquée, redemandée :", nom); const r = ++n; setTimeout(() => { j.src = `/town/nef/${nom}.webp?r=${r}`; }, 1000 * Math.min(8, 2 ** (r - 1))); }); j.src = `/town/nef/${nom}.webp`; IMG.set(nom, j); return j;
-}
+export function image(nom) { let i = IMG.get(nom); if (!i) { i = imageTenace(`/town/nef/${nom}.webp`); IMG.set(nom, i); } return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
 /* 2026-12-25 — LES TRÈS GRANDES (la vue, sa distance) SE DÉCODENT HORS DU FIL DU JEU, à partir du fichier. ⚠️ Mesuré : `img.decode()` ne sert à rien, le navigateur oublie l'image et la redécode à la première recopie (100 ms de gel) ;
    `createImageBitmap(img)` la décode sur place ; `createImageBitmap(blob)`, seul, ne gèle rien. Le fichier (moins d'un mégaoctet) reste en mémoire, l'image décodée (cinquante) se ferme aussitôt donnée à la carte graphique. */
-const FICHIERS = new Map(), fichier = (nom) => { let f = FICHIERS.get(nom); if (!f) { f = fetch(`/town/nef/${nom}.webp`).then((r) => { if (!r.ok) throw new Error(nom + " " + r.status); return r.blob(); }); FICHIERS.set(nom, f); f.catch(() => FICHIERS.delete(nom)); } return f; };
+const FICHIERS = new Map(), fichier = (nom) => { let f = FICHIERS.get(nom); if (!f) { f = chercherFichier(`/town/nef/${nom}.webp`, 5); FICHIERS.set(nom, f); f.catch(() => FICHIERS.delete(nom)); } return f; };
 /* Rend tout de suite un objet qui se remplira : `im` (null si l'image ne viendra pas), `fait`, et `ferme()`. */
 function decoder(nom, brut) {
   const o = { im: null, fait: false, mort: false, ferme() { o.mort = true; if (o.im && o.im.close) o.im.close(); o.im = null; } }, pose = (im) => { if (o.mort) { if (im && im.close) im.close(); } else { o.im = im; o.fait = true; } }, repli = () => { const i = image(nom), f = () => pose(i.naturalWidth ? i : null); if (i.complete) f(); else { i.addEventListener("load", f); i.addEventListener("error", f); } };
@@ -30,17 +26,25 @@ function decoder(nom, brut) {
 }
 const cranDe = (zoom) => CRANS.find((z) => z >= zoom - 0.01) || CRANS[CRANS.length - 1], touche = (c, v, m) => c.x < v.x1 + m && c.x + c.w > v.x0 - m && c.y < v.y1 + m && c.y + c.h > v.y0 - m;
 const REPETE = /^(pile|pileg|pilea|chaise0|chaise1|prie)$/;
+const uneLa = (n, p) => CRANS.some((q) => { const i = IMG.get(`${n}-${p}-z${q}`); return i && pret(i); });   // cette pièce, à un cran quelconque
+/* Rend 2 quand tout ce qu'on voit est là, net ; 1 quand il y en a au moins une version (un autre cran, ou le jour pour la nuit : `piece` s'en sert) ; sinon la part (moins de 1) des pièces vues qui sont là.
+   2026-12-25 — RÉSEAU LENT : les plus petites images d'abord (la salle entière en 0,4 Mo), puis celles du cran, puis ce qui est autour. Demandées toutes ensemble, elles se partageaient un filet de réseau et rien n'arrivait. */
 export function charger(zoom, nk, vue) {
-  const z = cranDe(zoom); let ok = true; for (const [n, c] of Object.entries(CADRES)) { const vu = REPETE.test(n) || touche(c, vue, 0.5); if (!vu && !touche(c, vue, 12)) continue; for (const p of nk < 0.01 ? ["jour"] : nk > 0.99 ? ["nuit"] : ["jour", "nuit"]) if (!pret(image(`${n}-${p}-z${z}`)) && vu && !CRANS.some((q) => { const i = IMG.get(`${n}-${p}-z${q}`); return i && pret(i); })) ok = false; } return ok;   // un autre cran déjà là suffit (`piece` s'en sert) : sinon chaque zoom passait par le noir
+  const z = cranDe(zoom), P = nk < 0.01 ? ["jour"] : nk > 0.99 ? ["nuit"] : ["jour", "nuit"], vus = [], pres = [];
+  for (const [n, c] of Object.entries(CADRES)) { if (REPETE.test(n) || touche(c, vue, 0.5)) vus.push(n); else if (touche(c, vue, 12)) pres.push(n); }
+  const petit = (n, p) => image(`${n}-${p}-z${CRANS[0]}`), nues = vus.filter((n) => !uneLa(n, "jour") && !uneLa(n, "nuit")); if (nues.length) { for (const n of nues) petit(n, nk > 0.5 ? "nuit" : "jour"); return 1 - nues.length / vus.length; }   // une version d'abord, celle de l'heure
+  const manque = vus.flatMap((n) => P.filter((p) => !uneLa(n, p)).map((p) => [n, p])); if (manque.length) { for (const [n, p] of manque) petit(n, p); return 1; }
+  let net = true; for (const n of vus) for (const p of P) if (!pret(image(`${n}-${p}-z${z}`))) net = false; if (!net) return 1; for (const n of pres) for (const p of P) image(`${n}-${p}-z${z}`); return 2;
 }
 /* `dx`, `dy` : le décalage, en cases, pour une pièce répétée ; `coupe` : [x0, x1], n'en peindre qu'une tranche. */
 export function piece(ctx, nom, zoom, nk, dx = 0, dy = 0, coupe = null) {
   const c = CADRES[nom]; if (!c) return; const z = cranDe(zoom), net = Math.abs(z - zoom) < 0.01 && Number.isInteger(dx * T * zoom) && Number.isInteger(dy * T * zoom), S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !net;
-  const pose = (p, a) => { let i = image(`${nom}-${p}-z${z}`); if (!pret(i)) { i = CRANS.map((v) => IMG.get(`${nom}-${p}-z${v}`)).find((v) => v && pret(v)); if (!i) return; } const g = ctx.globalAlpha; ctx.globalAlpha = g * a;
+  const pose = (p, a) => { let i = IMG.get(`${nom}-${p}-z${z}`); if (!i || !pret(i)) {   /* ⚠️ le dessin ne DEMANDE rien : `charger` seul décide de l'ordre. Sinon les grandes images barrent la route aux petites */
+     i = CRANS.map((v) => IMG.get(`${nom}-${p}-z${v}`)).find((v) => v && pret(v)); if (!i) return; } const g = ctx.globalAlpha; ctx.globalAlpha = g * a;
     // 2026-12-25 — pendant un fondu de zoom, les bords de chaque image se calent sur des pixels d'écran entiers : sinon une couture sombre court entre deux dalles du fond
     const cale = Math.abs(zoom - Math.round(zoom)) > 1e-6, trace = (sx, sw, x, y, w, h) => { if (!cale) { ctx.drawImage(i, sx, 0, sw, i.height, x, y, w, h); return; } const M = ctx.getTransform(), X = Math.round(M.a * x + M.e), Y = Math.round(M.d * y + M.f), X1 = Math.round(M.a * (x + w) + M.e), Y1 = Math.round(M.d * (y + h) + M.f); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(i, sx, 0, sw, i.height, X, Y, X1 - X, Y1 - Y); ctx.setTransform(M); };
     if (coupe) { const a0 = Math.max(0, (coupe[0] - c.x) / c.w), a1 = Math.min(1, (coupe[1] - c.x) / c.w); if (a1 > a0) trace(a0 * i.width, (a1 - a0) * i.width, (c.x + dx + a0 * c.w) * T, (c.y + dy) * T, (a1 - a0) * c.w * T, c.h * T); } else trace(0, i.width, (c.x + dx) * T, (c.y + dy) * T, c.w * T, c.h * T); ctx.globalAlpha = g; };
-  if (nk < 0.99) pose("jour", 1); if (nk > 0.01) pose("nuit", nk < 0.99 ? nk : 1); ctx.imageSmoothingEnabled = S;
+  const jr = uneLa(nom, "jour"); if (nk < 0.99 || !uneLa(nom, "nuit")) pose("jour", 1); if (nk > 0.01 || !jr) pose("nuit", nk < 0.99 && jr ? nk : 1);   // 2026-12-25 : tant qu'une des deux manque, l'autre la remplace ctx.imageSmoothingEnabled = S;
 }
 const voit = (n, vue, dx = 0, dy = 0) => { const c = CADRES[n]; return c && c.x + dx < vue.x1 && c.x + dx + c.w > vue.x0 && c.y + dy < vue.y1 && c.y + dy + c.h > vue.y0; };
 export function fond(ctx, zoom, nk, vue) { for (const [n, c] of Object.entries(CADRES)) if (c.tri == null && voit(n, vue)) piece(ctx, n, zoom, nk); if (voit("autel", vue)) piece(ctx, "autel", zoom, nk); }
