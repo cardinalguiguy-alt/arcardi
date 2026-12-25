@@ -16,21 +16,23 @@ function finit(P) { trie(P.notes); P.fin = P.notes.reduce((m, n) => Math.max(m, 
 /* ── LA PETITE ÉCRITURE (les pièces livrées avec le jeu) ───────────────────
    « c4:4 e g | <c4 e4>:2. r:4 ~ » : note, dièse # ou bémol b, octave (gardée si elle manque), durée après « : » (gardée), « . » pointée, « t » triolet,
    « ~ » lie à la note suivante, « | » vérifie que la mesure est pleine (une faute de copie se voit tout de suite). `v` : la voix. */
+const ALTERE = { "#": 1, "##": 2, b: -1, bb: -2 };
+/* `q` : la place du nom écrit sur la ligne des quintes (do = 0, do dièse = 7). `piece` ne la garde que si la pièce est `ecrit` : ailleurs les noms sont de commodité. */
 export function lireTexte(src, p, mesure, v = 0, t0 = 0) {
   let t = t0, oct = 4, dur = PPQ, lie = null, bar = t0; const N = [], err = [], long = PPQ * 4 * mesure[0] / mesure[1];
   const duree = (s) => { const m = /^(\d+)(\.*)(t?)$/.exec(s); let d = PPQ * 4 / +m[1]; let a = d; for (const _ of m[2]) { a /= 2; d += a; } return m[3] ? d * 2 / 3 : d; };
-  const note = (s) => { const m = /^([a-g])([#b]?)(\d?)$/.exec(s); if (!m) throw new Error("note illisible : " + s); if (m[3]) oct = +m[3]; return 12 * (oct + 1) + LETTRE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); };
+  const note = (s) => { const m = /^([a-g])(##|bb|[#b])?(\d?)$/.exec(s); if (!m) throw new Error("note illisible : " + s); if (m[3]) oct = +m[3]; return 12 * (oct + 1) + LETTRE[m[1]] + (ALTERE[m[2]] || 0); }, quinte = (s) => "fcgdaeb".indexOf(s[0]) - 1 + 7 * (ALTERE[s.slice(1).replace(/\d/, "")] || 0);
   for (const mot of src.replace(/</g, " <").replace(/>/g, ">").match(/<[^>]*>(?::[\d.t]+)?(?:!\w)?|\S+/g) || []) {
     if (mot === "|") { if (Math.abs(t - bar - long) > 1) err.push(`mesure à ${(bar - t0) / long + 1} : ${(t - bar) / PPQ} noires`); bar = t; continue; } if (mot === "~") { lie = N.filter((n) => Math.abs(n.t + n.d - t) < 1); continue; }
     let s = mot, o = null; const e = /!(\w)$/.exec(s); if (e) { o = e[1]; s = s.slice(0, -2); } const i = s.lastIndexOf(":"); if (i > 0) { dur = duree(s.slice(i + 1)); s = s.slice(0, i); }
-    if (s !== "r") for (const q of s[0] === "<" ? s.slice(1, -1).trim().split(/\s+/) : [s]) { const k = note(q), L = lie && lie.find((n) => n.k === k); if (L) L.d += dur; else N.push({ t, d: dur, k, p, v, ...(o ? { o } : {}) }); }
+    if (s !== "r") for (const q of s[0] === "<" ? s.slice(1, -1).trim().split(/\s+/) : [s]) { const k = note(q), L = lie && lie.find((n) => n.k === k); if (L) L.d += dur; else N.push({ t, d: dur, k, p, v, q: quinte(q), ...(o ? { o } : {}) }); }
     lie = null; t += dur;
   }
   return { notes: N, fin: t, err };
 }
 export function piece(o) {   // { titre…, mesure: [4,4], ton, tempo, voix: [[portée, voix, texte, départ?]…] }
-  const notes = [], err = []; for (const [p, v, s, t0] of o.voix) { const r = lireTexte(s, p, o.mesure, v, (t0 || 0) * PPQ); notes.push(...r.notes); err.push(...r.err.map((e) => `portée ${p}, voix ${v}, ${e}`)); }
-  return finit({ id: o.id, titre: o.titre, auteur: o.auteur, cat: o.cat || "", note: o.note || "", reg: o.reg, levee: o.levee || 0, ppq: PPQ, tempos: (o.tempos || [[0, o.tempo]]).map(([t, b]) => [t * PPQ, b]), mesures: [[0, ...o.mesure]], tons: [[0, o.ton || 0]], parties: o.parties, notes, err });
+  const notes = [], err = []; for (const [p, v, s, t0] of o.voix) { const r = lireTexte(s, p, o.mesure, v, (t0 || 0) * PPQ); if (!o.ecrit) for (const n of r.notes) delete n.q; notes.push(...r.notes); err.push(...r.err.map((e) => `portée ${p}, voix ${v}, ${e}`)); }
+  return finit({ id: o.id, titre: o.titre, en: o.en || "", auteur: o.auteur, cat: o.cat || "", note: o.note || "", reg: o.reg, levee: o.levee || 0, ecrit: !!o.ecrit, ppq: PPQ, tempos: (o.tempos || [[0, o.tempo]]).map(([t, b]) => [t * PPQ, b]), mesures: [[0, ...o.mesure]], tons: [[0, o.ton || 0]], parties: o.parties, notes, err });
 }
 
 /* ── MIDI ─────────────────────────────────────────────────────────────────── */
@@ -130,7 +132,8 @@ export function horloge(P, vite = 1) {
 /* Les barres de mesure, de la levée à la fin. */
 export function barres(P) { const B = [0], L = P.mesures; let t = 0, i = 0; const long = (k) => P.ppq * 4 * L[k][1] / L[k][2]; if (P.levee) { t = P.levee * P.ppq; B.push(t); } while (t < P.fin - 1 && B.length < 4000) { while (i + 1 < L.length && L[i + 1][0] <= t + 1) i++; t += long(i); B.push(t); } return B; }
 /* Ce que l'orgue joue vraiment : les ornements réalisés (depuis la note réelle pour le mordant, la note du dessus pour le tremblement), et un
-   cheveu d'air entre deux notes répétées (sans lui, une touche d'orgue qui rejoue la même note ne se détache pas). */
+   cheveu d'air entre deux notes répétées (sans lui, une touche d'orgue qui rejoue la même note ne se détache pas). Compté par CLAVIER et non par main :
+   dans une fugue à deux mains sur le Grand-Orgue, l'une rend souvent la touche que l'autre reprend aussitôt. */
 export function execution(P) {
   const E = [], par = new Map(), ton = (t) => { let f = 0; for (const [a, b] of P.tons) if (a <= t) f = b; return new Set([0, 2, 4, 5, 7, 9, 11].map((x) => (((x + 7 * f) % 12) + 12) % 12)); };
   for (const n of P.notes) {
@@ -138,7 +141,12 @@ export function execution(P) {
     if (n.o && n.d >= u * 3) { const L = n.o === "t" ? (() => { const c = Math.max(4, 2 * Math.floor(Math.min(n.d * 0.75, P.ppq * 3) / u / 2)); return Array.from({ length: c }, (_, i) => (i % 2 ? n.k : haut)); })() : n.o === "m" ? [n.k, bas] : [n.k, haut]; L.forEach((k, i) => E.push({ ...n, t: n.t + i * u, d: u * 0.94, k })); const r = L.length * u; E.push({ ...n, t: n.t + r, d: Math.max(u, n.d - r) }); }
     else E.push({ ...n });
   }
-  E.sort((a, b) => a.t - b.t); for (const n of E) { const c = n.p * 200 + n.k, a = par.get(c); if (a && a.t + a.d > n.t - P.ppq / 16 && n.t > a.t) a.d = Math.max(P.ppq / 24, Math.min(a.d, n.t - a.t - Math.min(P.ppq / 14, (n.t - a.t) * 0.3))); par.set(c, n); }
+  E.sort((a, b) => a.t - b.t); for (const n of E) {
+    const c = (P.parties[n.p] ? P.parties[n.p].plan : n.p) * 200 + n.k, L = par.get(c), a = L && L[0]; if (!a) { par.set(c, [n]); continue; }
+    /* Deux voix sur UNE touche (2026-12-25, la fugue à cinq voix) : frappées ensemble, elle tient autant que la plus longue ; reprise pendant que l'autre la tient, elle rejoue et tient jusqu'à la fin de l'autre. */
+    if (n.t === a.t) { L.push(n); const d = Math.max(a.d, n.d); for (const x of L) x.d = d; continue; }
+    if (a.t + a.d > n.t - P.ppq / 16) { n.d = Math.max(n.d, a.t + a.d - n.t); const d = Math.max(P.ppq / 24, Math.min(a.d, n.t - a.t - Math.min(P.ppq / 14, (n.t - a.t) * 0.3))); for (const x of L) x.d = d; } par.set(c, [n]);
+  }
   return E;
 }
 /* Une pièce importée voyage et se garde en une ligne de nombres (écarts de départ, durées, hauteurs). */

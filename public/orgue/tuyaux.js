@@ -17,7 +17,11 @@
    ========================================================================== */
 (function () {
   "use strict";
-  const N = 2048, MASQUE = N - 1, NB = 16384, PER = 64, TAU = Math.PI * 2, DIVS = 4, NMAX = 760;
+  const N = 2048, MASQUE = N - 1, NB = 16384, PER = 64, TAU = Math.PI * 2, DIVS = 4;
+  /* COMBIEN DE TUYAUX À LA FOIS (2026-12-25, Guillaume : « plus de dix notes simultanées »). Dix notes au tutti en ouvrent 329, vingt-quatre 780 : à 760, les dernières
+     notes d'un grand accord à deux se taisaient. 1400 tient trente-quatre notes avec TOUT tiré (1292). Au-delà de `DENSE`, un tuyau qu'on a lâché est rendu dès qu'il est
+     couvert par les autres (−46 dB au lieu de −74) : c'est ce qui garde le calcul léger quand on joue vite et fort. */
+  const NMAX = 1400, DENSE = 520;
   let graine = 20261225; const alea = () => { graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0; return graine / 4294967296; };
   const db = (d) => Math.pow(10, d / 20);
   /* LES TIMBRES : le niveau de l'harmonique h d'un tuyau de fréquence f. Un tuyau aigu est plus pauvre qu'un grave (la taille ne suit pas la longueur). */
@@ -88,7 +92,7 @@
       for (let r = 0; r < R.length; r++) {
         const id = (ji << 11) | (k << 3) | r; let v = this.lieu.get(id);
         if (v !== undefined) { if (!this.on[v]) { this.on[v] = 1; this.age[v] = 0; this.der[v] = F.anche ? -9 : 0; } continue; }
-        if (this.n >= NMAX) return; v = this.n++; this.id[v] = id; this.lieu.set(id, v); const f = this.vise(v), graves = Math.pow(220 / f, 0.62), loud = this.force[ji][k * 8 + r];
+        if (this.n >= NMAX && !this.cede()) return; v = this.n++; this.id[v] = id; this.lieu.set(id, v); const f = this.vise(v), graves = Math.pow(220 / f, 0.62), loud = this.force[ji][k * 8 + r];
         this.div[v] = j.div; this.ph[v] = alea(); this.pb[v] = alea() * NB; this.st[v] = this.table(j.fam, f, false); this.sa[v] = this.table(j.fam, f, true); this.a[v] = 0; this.c[v] = 0; this.s[v] = 0; this.niv[v] = 1; this.on[v] = 1; this.age[v] = -Math.min(0.03, 0.0022 * graves) * (0.6 + alea());
         const att = F.att * Math.max(0.30, Math.min(3.4, graves)); this.ka[v] = 1 / att; this.kc[v] = 1 / (att * 0.95); this.kr[v] = 1 / (F.ext * Math.max(0.35, Math.min(3.2, graves))); this.anche[v] = F.anche || 0;
         /* l'égalisation : l'oreille entend mal les graves et trop les aigus ; un facteur d'orgues compense par la bouche et l'embouchure. */
@@ -96,6 +100,8 @@
         this.gl[v] = g * Math.cos(an); this.gr[v] = g * Math.sin(an); this.cra[v] = F.cra * (0.7 + 0.6 * alea()) * (f > 1600 ? 0.6 : 1); this.sou[v] = F.sou * (0.7 + 0.6 * alea()); this.res[v] = F.reste; this.air[v] = Math.pow(130 / f, 0.7) * (F.anche ? 0.7 : 1); this.der[v] = F.anche ? -9 : 0; this.cel[v] = alea() * 100;
       }
     }
+    /* Plus de place : le tuyau lâché le plus éteint laisse la sienne. Jamais un tuyau qu'on tient : rend faux si tous sont tenus. */
+    cede() { let q = -1, m = Infinity; for (let v = 0; v < this.n; v++) if (!this.on[v]) { const x = this.a[v] * (this.gl[v] + this.gr[v]); if (x < m) { m = x; q = v; } } if (q < 0) return false; this.retire(q); return true; }
     tait(ji, k) { const R = this.rangs(this.jeux[ji], k); for (let r = 0; r < R.length; r++) { const v = this.lieu.get((ji << 11) | (k << 3) | r); if (v !== undefined) this.on[v] = 0; } }
     touche(d, k, on) { if (!!this.bas[d][k] === !!on) return; this.bas[d][k] = on ? 1 : 0; this.jeux.forEach((j, ji) => { if (j.div === d && this.tire[ji]) { if (on) this.parle(ji, k); else this.tait(ji, k); } }); }
     jeu(ji, on) { if (!this.jeux[ji] || this.tire[ji] === !!on) return; this.tire[ji] = !!on; const B = this.bas[this.jeux[ji].div]; for (let k = 0; k < 128; k++) if (B[k]) { if (on) this.parle(ji, k); else this.tait(ji, k); } }
@@ -118,13 +124,13 @@
     }
     /* `S` : quatre sorties stéréo [Positif, Grand-Orgue, Récit, Pédale], chacune [gauche, droite]. */
     rend(S, n) {
-      const dt = n / this.sr; while (this.file.length && this.file[0].at <= this.t + dt * 0.5) this.ordre(this.file.shift()); this.vent(dt);
+      const dt = n / this.sr, fini = this.n > DENSE ? 5e-3 : 2e-4; while (this.file.length && this.file[0].at <= this.t + dt * 0.5) this.ordre(this.file.shift()); this.vent(dt);
       for (let v = this.n - 1; v >= 0; v--) {
         const d = this.div[v], tr = this.tremV[d] * Math.sin(this.tremP), P = this.pres[d] * (1 + 0.055 * tr), an = this.anche[v], on = this.on[v]; this.age[v] += dt; let a0 = this.a[v], c0 = this.c[v], s0 = this.s[v], a1, c1, s1;
         /* la pression : une anche se tait d'un coup sous un certain vent, une bouche s'étouffe peu à peu. */
         const F = P <= 0.02 ? 0 : an ? (P < 0.34 ? 0 : Math.pow(P, 0.7)) : Math.pow(P, 1.15);
         if (on && this.age[v] > 0) { const u = this.age[v]; a1 = a0 + (F - a0) * Math.min(1, dt * this.ka[v] * (an ? 2.2 : 1.5)); const env = Math.exp(-u * this.kc[v]) * (1 - Math.exp(-u * this.ka[v] * 4)); c1 = this.cra[v] * env * F * 1.6; s1 = (this.res[v] + this.sou[v] * env * 2.2) * F; }
-        else if (on) { a1 = a0; c1 = c0; s1 = s0; } else { const r = Math.exp(-dt * this.kr[v]); a1 = a0 * r; c1 = c0 * r * r; s1 = s0 * r; if (a1 < 2e-4 && s1 < 2e-4 && c1 < 2e-4) { this.retire(v); continue; } }
+        else if (on) { a1 = a0; c1 = c0; s1 = s0; } else { const r = Math.exp(-dt * this.kr[v]); a1 = a0 * r; c1 = c0 * r * r; s1 = s0 * r; if (a1 < fini && s1 < fini && c1 < fini) { this.retire(v); continue; } }
         this.a[v] = a1; this.c[v] = c1; this.s[v] = s1; if (a0 + a1 + c0 + c1 < 1e-6 && s0 + s1 < 1e-6) continue;
         this.der[v] *= Math.exp(-dt * 26); this.cel[v] += dt; const vie = 0.55 * Math.sin(this.cel[v] * 2.1 + v) + 0.35 * Math.sin(this.cel[v] * 5.3 + 2 * v), cents = (P - 1) * (an ? 34 : 62) + this.der[v] + vie - (P < 0.6 ? (0.6 - P) * 420 : 0), inc = this.inc[v] * (1 + cents * 0.00057779), st = this.st[v], sa = this.sa[v], B = this.bruit, gl = this.gl[v], gr = this.gr[v], L = S[d][0], Rr = S[d][1];
         let ph = this.ph[v], pb = this.pb[v]; const ib = inc * NB / PER, k = 1 / n, da = (a1 - a0) * k, dc = (c1 - c0) * k, ds = (s1 - s0) * k, craque = c0 + c1 > 1e-5, incN = inc * N; ph *= N;

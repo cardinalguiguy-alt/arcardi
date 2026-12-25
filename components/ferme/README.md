@@ -1,5 +1,31 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-25 (fin) — L'ORGUE : LA LISTE DE GUILLAUME, LA MARSEILLAISE, ET PLUS DE DIX NOTES
+
+Guillaume : « je veux que t'ajoutes les pièces de cette liste » (BWV 578, 577, 525, 526), « il faut que ce soit joué parfois dans l'église », « permettre une polyphonie de plus de 10 notes simultanées », « et la
+marseillaise ça tourne », « il faudra bien le titre ».
+
+- **Le cahier passe de cinq à quinze pièces.** Huit des neuf Bach (15 200 notes) viennent des MIDI de Tobis Notenarchiv (`refs/orgue/LISEZ-MOI.md` : licence, NON COMMERCIAL), convertis par `tools/build-orgue-bach.py` en
+  `orguePiecesBach.js` : 72 ko de petite écriture, dépliés pièce par pièce à la première ouverture (moins de 10 ms). Le script retrouve ce qu'un MIDI ne dit pas : durées, trilles, voix et mains des deux fugues (une main ne
+  s'ouvre jamais au-delà de la neuvième). IMSLP demande un contrôle « humain » : on n'y télécharge pas à la place de Guillaume.
+- **Les fautes de la source.** La sonate nº 1 existe en deux copies, accordées à 97 % ; chaque désaccord est tranché d'après l'harmonie. Un sol sous le pédalier (BWV 526, I) est remonté d'une octave. Deux notes restent
+  douteuses, laissées telles quelles et nommées en tête du script.
+- **La fugue en ut dièse mineur, BWV 849** (« ajouter la fugue en Do diese mineur de bach du clavier bien tempéré volume 1 ») : cinq voix, 1 321 notes, d'après la partition en texte de Mutopia (domaine public),
+  comparée à une seconde copie : cinq désaccords, deux notes encore douteuses (en tête du script). Jouée au plein-jeu : les quatre voix du haut aux mains, partagées de bout en bout pour qu'aucune ne dépasse l'octave
+  (`deux_mains`), la plus grave au pédalier. Elle garde l'orthographe de sa partition (`ecrit`, champ `q` des notes).
+- **Deux voix sur une même touche** (`execution`) : la première qui la lâchait faisait taire l'autre. Elle tient maintenant jusqu'à la fin de la plus longue. Vaut pour toutes les pièces, celles des joueurs comprises.
+- **La gravure à plusieurs voix** (orgueGravure.js) : deux voix au même endroit s'écartent d'une largeur de tête, chacune avec sa hampe ; les altérations serrées se rangent en colonnes ; le double dièse et le double
+  bémol ont leur signe ; dans une pièce `ecrit`, une durée qui demande deux signes s'écrit en deux notes liées.
+- **La Marseillaise** (`rouget`) : l'air d'aujourd'hui, vérifié mesure par mesure sur un fichier CC0 ; l'harmonie et la mise au grand jeu sont écrites ici (un couplet, le refrain).
+- **Maître Augustin** (`organisteA`, `PROGRAMMES`, nefVisite.js) : dix programmes, deux par jour, donc cinq jours du jeu avant la même séance ; La Marseillaise y est deux fois. Une pièce commencée va jusqu'au bout. Il joue
+  54 % du temps (36 au départ). Son programme se prend dans `PIECES`, plus dans les cinq premières du cahier du joueur.
+- **Plus de dix notes** : le moteur n'a jamais compté les notes, mais les tuyaux : au-delà de 760, la dernière touche restait muette (vingt-quatre notes au tutti). La limite est à 1 400 (trente-quatre notes avec tout tiré), un
+  tuyau éteint cède sa place, un tuyau tenu jamais. Ce qui limite ensuite est dehors : les claviers d'ordinateur ordinaires ne transmettent pas toutes les touches à la fois, un iPad suit une dizaine de doigts. Un clavier
+  MIDI n'a pas de limite.
+- **Les titres** : en français et en anglais (`en`, `L.orgue.piece`), avec le numéro d'œuvre, sur un cartouche lisible devant les vitraux, à gauche de la cloche des nouvelles.
+- **Dièse ou bémol** (`orthographe`, orgueGravure.js) : une note étrangère au ton s'écrit d'après ce qui l'entoure et là où elle va. Avant, do dièse sortait en ré bémol en sol mineur. Vaut aussi pour les MIDI apportés.
+- Bancs : `verify-orgue` (104), `verify-nef` (70). **Pas vu** : le son n'a été écouté par personne, seulement mesuré ; ni vrai iPad, ni clavier MIDI, ni deux vrais joueurs.
+
 ## 2026-12-25 (suite) — LA CATHÉDRALE APRÈS SON PREMIER ESSAI : L'ENTRÉE, LE ZOOM, DES GENS EN VOLUME ; ET LES SACCADES AU ZOOM LARGE
 
 Guillaume : « l'entrée dans l'église se fait par sa façade et on entre par l'aile à l'intérieur » ; « saccade général niveau de zoom large », « aucune perte visuelle ou d'effets » ; « attention aux

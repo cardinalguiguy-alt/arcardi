@@ -53,8 +53,16 @@ export function gensA(e, s) {
 }
 /* Qui est là à cette minute du jeu : la nuit, l'église reste ouverte et presque vide (Eulalie y reste tard). */
 export const gensLa = (min) => (min >= 450 && min < 1230 ? GENS : min >= 1230 && min < 1380 ? GENS.filter((e) => e.id === "eulalie" || e.id === "dort") : []);
-/* L'ORGANISTE, maître Augustin, répète le matin et en fin d'après-midi. Rend { n : le rang du morceau, s : les secondes depuis qu'il a commencé } ou null.
-   ⚠️ Une minute du jeu dure 0,8 seconde (`secMin`) : trois heures de répétition, c'est deux minutes et demie de musique. */
-export const REPETE = [[570, 780], [1005, 1230]];
-export function organisteA(min, jour, secMin) { for (let i = 0; i < REPETE.length; i++) if (min >= REPETE[i][0] && min < REPETE[i][1]) return { n: jour * 2 + i, s: (min - REPETE[i][0]) * secMin }; return null; }
+/* L'ORGANISTE, maître Augustin, répète le matin et en fin d'après-midi, un programme différent à chaque fois (Guillaume, 2026-12-25 : sa liste de Bach « jouée parfois dans
+   l'église », La Marseillaise « ça tourne »). Dix séances, donc cinq jours, avant de réentendre la même ; tout le cahier y passe.
+   ⚠️ Une minute du jeu dure 0,8 seconde (`secMin`) : une séance ne se mesure pas en heures du village. Il commence à l'heure dite et joue son programme JUSQU'AU BOUT ; le plus
+   long (l'Adagio de la première sonate, six minutes) est un soir : il finit bien avant l'aube, sans mordre sur la séance d'après (`verify-nef`).
+   Tout se déduit de l'heure et du jour : chacun l'entend chez soi au même endroit du même morceau, sans un message. */
+export const REPETE = [570, 1005], PAUSE = 8;
+export const PROGRAMMES = [["canon", "bwv578"], ["bwv525b"], ["rouget", "bwv577"], ["bwv526a"], ["bwv565", "bwv525a"], ["bwv526b", "rouget"], ["bwv582", "bwv846", "anh114"], ["bwv525c"], ["bwv849"], ["bwv526c"]];
+/* `duree(id)` en secondes. Rend { no : le numéro de ce morceau-là, ce jour-là ; id ; s : les secondes depuis qu'il l'a commencé, la pause d'après comprise } ou null. */
+export function organisteA(min, jour, secMin, duree) {
+  for (let i = REPETE.length - 1; i >= 0; i--) if (min >= REPETE[i]) { const n = jour * REPETE.length + i, L = PROGRAMMES[((n % PROGRAMMES.length) + PROGRAMMES.length) % PROGRAMMES.length]; let s = (min - REPETE[i]) * secMin; for (let k = 0; k < L.length; k++) { const d = duree(L[k]) + (k < L.length - 1 ? PAUSE : 2); if (s < d) return { no: n * 10 + k, id: L[k], s }; s -= d; } return null; }
+  return null;
+}
 export const VITRAIL_CHIEN = 3;

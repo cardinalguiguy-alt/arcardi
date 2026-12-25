@@ -10,7 +10,7 @@ import { fileURLToPath } from "url";
 import { installFakeDOM, loadFerme } from "./lib-canvas.mjs";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 installFakeDOM();
-const { nef: N, nefVisite: V, nefCadres: K } = await loadFerme(ROOT, ["nef", "nefVisite", "nefCadres"]);
+const { nef: N, nefVisite: V, nefCadres: K, orguePieces: OP, orguePartition: PA } = await loadFerme(ROOT, ["nef", "nefVisite", "nefCadres", "orguePieces", "orguePartition"]);
 const CH = (await loadFerme(ROOT, ["fermeStrings"])).fermeStrings;
 let fail = 0, nOk = 0; const ok = (c, l, d) => { console.log((c ? "  OK   " : "  FAIL ") + l + (d ? "  —  " + d : "")); c ? nOk++ : fail++; };
 
@@ -40,7 +40,11 @@ console.log("\n=== sœur Marthe ===\n");
 { let marche = 0; for (let i = 0; i < V.FIN; i++) { const L = V.leg(i - 1, i), e = V.ETAPES[i]; marche += L.T; ok(N.libre(...e.p) && [0, 1, 2, 3, 4, 5].every((r) => N.libre(...V.place(i, r))), `« ${e.id} » : elle et six visiteurs tiennent`, L.T.toFixed(1) + " s de marche"); } ok(marche < 60, "la marche ne fait pas la visite", marche.toFixed(0) + " s en tout"); ok(N.libre(...V.SEUIL), "elle attend près de la porte, pas dedans");
   let mur = 0, saut = 0; for (let i = 0; i <= V.FIN; i++) { const L = V.leg(i - 1, i); let av = null; for (let t = 0; t <= L.T + 0.5; t += 0.05) { const g = V.guideA(i - 1, i, t); if (!N.libre(g.x, g.y)) mur++; if (av && Math.hypot(g.x - av.x, g.y - av.y) > V.ALLURE * 0.05 * 1.6) saut++; av = g; } } ok(!mur, "elle ne traverse rien"); ok(!saut, "elle ne saute pas"); }
 for (const e of V.GENS) { let mur = 0, saut = 0, av = null; for (let s = 0; s < 500; s += 0.1) { const q = V.gensA(e, s); if (e.siege == null && !N.libre(q.x, q.y)) mur++; if (av && Math.hypot(q.x - av.x, q.y - av.y) > 0.32) saut++; av = q; } ok(!mur && !saut, `${e.id} : ni mur, ni saut`); }
-ok(V.gensLa(12 * 60).length === V.GENS.length && V.gensLa(2 * 60).length === 0, "à midi tout le monde est là, à deux heures du matin personne"); { let c = 0; for (let m = 0; m < 1440; m++) if (V.organisteA(m, 3, 0.8)) c++; ok(c > 240 && c < 600, "maître Augustin répète, sans tenir l'orgue toute la journée", c + " min par jour"); ok(!V.organisteA(500, 1, 0.8) && !V.organisteA(900, 1, 0.8), "et le laisse libre entre les deux"); }
+ok(V.gensLa(12 * 60).length === V.GENS.length && V.gensLa(2 * 60).length === 0, "à midi tout le monde est là, à deux heures du matin personne"); 
+{ const duree = (id) => { const p = OP.pieceDe(id); return p ? PA.horloge(p).sec(p.fin) : NaN; }, secMin = 0.8, D0 = 360, D1 = 1560, entendues = new Set(); let joue = 0, tot = 0, court = Infinity, coupe = 0;   // le jour du jeu va de 6 h à 2 h, une minute en 0,8 s
+  ok(V.PROGRAMMES.flat().every((id) => duree(id) > 5) && OP.PIECES.every((p) => V.PROGRAMMES.flat().includes(p.id)), "maître Augustin a tout le cahier de l'église à son programme", V.PROGRAMMES.length + " séances, " + OP.PIECES.length + " pièces");
+  for (let j = 0; j < V.PROGRAMMES.length / V.REPETE.length; j++) { let vide = 0; for (let m = D0; m < D1; m += 0.25) { const q = V.organisteA(m, j, secMin, duree); tot++; if (q) { joue++; entendues.add(q.id); if (vide) court = Math.min(court, vide); vide = 0; } else vide += 0.25; } if (V.organisteA(D1 - 0.25, j, secMin, duree)) coupe++; court = Math.min(court, vide); }
+  ok(entendues.size === OP.PIECES.length && !coupe, "chaque pièce est jouée jusqu'au bout, aucune n'est coupée par le changement de jour", "un programme tourne sur " + V.PROGRAMMES.length / V.REPETE.length + " jours"); ok(joue / tot > 0.3 && joue / tot < 0.55, "il répète sans tenir l'orgue toute la journée", Math.round(joue / tot * 100) + " % du temps"); ok(court >= 25, "et laisse le banc entre deux séances", court + " min du jeu au moins"); }
 
 { let pire = 0, qui = ""; for (const e of V.ETAPES) { const h = (e.p[1] + (e.dir < 2 ? 1 : 0.6) + 2.2 - (e.voir[1] - (e.voir[2] || 3.2))) * 16 + 150; if (h > pire) { pire = h; qui = e.id; } } ok(pire < 790, "au plus large, ce qu'elle montre et ceux qui écoutent tiennent dans un écran d'iPad", `${Math.round(pire)} px pour « ${qui} »`); }   // 2026-12-25 : le zoom de la visite (`but`, nefJeu.js)
 

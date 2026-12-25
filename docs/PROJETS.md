@@ -114,7 +114,7 @@ est-elle ignorable (la valeur par défaut serait la peau actuelle) ; la coupe se
 
 ---
 
-## 3. Tests iPad des fonctionnalités et des nouveautés (à faire, jamais fait)
+## 3. Tests iPad des fonctionnalités et des nouveautés (deux passages simulés, jamais un vrai iPad)
 
 **Demande (2026-10-06)** : « il faudra faire des tests pour iPad sur les fonctionnalités, les nouveautés, etc. **Le menu dev n'est pas important pour
 les utilisateurs iPad.** » Donc : le menu développeur (⌘⇧X, clavier) est HORS PÉRIMÈTRE — ni à tester, ni à rendre tactile.
@@ -148,6 +148,16 @@ lisibilité des textes, taille des cibles tactiles.
 | Mémoire | 905 canevas vivants, 89 Mo en ville (825 / 50 Mo à la ferme) — nombre, pas verdict |
 | Patinoire, marché, panneaux, réseau | **pas vu** |
 Reste vrai : un M4 est bien plus rapide qu'un iPad ordinaire (A14 ≈ 0,55 × en monocœur), et WebKit coûte plus cher par appel canevas ; **le zoom 1 serait à ~25 images/s sur un iPad d'entrée de gamme**, extrapolation et non mesure.
+
+**Deuxième passage SANS iPad (2026-12-25 : piscine et cathédrale, Chrome sans tête, 1180 × 746 et 820 × 1106, vrais appuis à plusieurs doigts ; ni Safari, ni iPad)** :
+tout se joue au doigt (entrée, cabine, 100 m, plongeoir de 3 m, toboggan, ascenseur, palets, bal, volley ; s'asseoir, regarder, livre, labyrinthe, orgue à trois doigts),
+aucune erreur, 1,5 à 2,3 ms par image sur le M4, aucune image sautée. **Défauts trouvés, RIEN N'EST CORRIGÉ**, du plus gênant au moins gênant :
+1. Toboggan : le pouce encore posé à la sortie du tube, la direction reste coincée (`S.tx` reste à 1, `bainsJeu.js`) ; la longue-vue dérive ensuite toute seule.
+2. Longue-vue : impossible à viser au doigt (flèches seulement). 3. Plongeoirs : une fois en haut, rien au doigt pour marcher ni redescendre ; pendant la course, aucun bouton pour
+   abandonner (lu dans le code). 4. Orgue en paysage : touches blanches de 15 px, trop fines, et le pincement ne zoome pas ; en portrait, elles sont bien.
+5. « Partitions » en paysage : « Jouer » et « Écouter » sous le bord (il faut faire défiler). 6. Bouton d'action coupé à 22 lettres (« s'asseoir et lever les »).
+7. Superpositions : jauge d'énergie sur les boutons de droite, bandeau des épreuves sur le panneau d'infos, « Frapper » sur le zoom, tchat sous le pavé, « E : … » encore affiché.
+**Pas essayé** : thermes, gym, massages, visites guidées, sœur Marthe, plongeoir de 10 m.
 
 **Pas fait** : la séance sur un vrai iPad. Premier pas raisonnable : vingt minutes pour classer les lignes ci-dessus en « marche / gêne / cassé » ; décisions en attente : zoom 1 plafonné au tactile, pavé et boutons remontés, invite « E : » cachée au tactile, chaussée cuite dans l'atlas.
 
@@ -808,3 +818,33 @@ Si deux sessions travaillent en même temps, une seule touche `FermeGame.js` ; l
 2. **L'orgue** : un orgue de synthèse qu'on joue vraiment ? (Revient sur sa décision du zip 441 : « un vrai morceau ». Son fichier garderait sa place.)
 3. **Le mariage** : la salle refaite maintenant, la cérémonie après la séance à deux ?
 4. **Le tribunal** : supprimer les bureaux vides, et faire du procès du jour son activité ?
+
+## 20. LE CONCERT DANS LA CATHÉDRALE (demandé le 2026-12-25 — rien de codé, SES RÉPONSES D'ABORD)
+
+**Sa demande** : sa propre transcription de l'air « Himmel reiße, Welt erbebe » (BWV 245a, Passion selon saint Jean, version de 1725), « qui ne se jouera pas à l'orgue mais au concert de l'église » : « ajouter un peu
+de reverb », « un orchestre baroque », « le son restera le même », « les chanteurs et musiciens élégants et du public », « regardable en 3D », « mouvements cohérents avec les voix utilisées, je pense au rythme de la
+viole, et des chanteurs et chœurs aigus (la voix soprano peut être représentée par un petit chœur de jeunes chanteurs) ».
+
+**Les fichiers** (dans `~/Downloads`, PAS copiés dans le dépôt) : `j-s-bach-johannes-passion-bwv-245a-aria-himmel-reisse-welt-erbebe` en `.mp3` (3 min 44, stéréo, 128 kbit/s, 3,6 Mo : c'est LUI le son), `.mid` et
+`.mscz` (sa partition MuseScore : ne jamais y toucher).
+
+**Mesuré** : le MIDI suit le MP3 du début à la fin, 0,08 s plus tôt, sans dériver : il ne sert qu'aux GESTES (chaque coup d'archet, chaque souffle, chaque entrée). Qui joue quand, en secondes :
+
+| Partie du MIDI | Dans l'église | Joue |
+|---|---|---|
+| Flute, Flute (225 et 214 notes) | deux flûtes traversières en bois | 34-97, 114-200, 202-210 |
+| Soprano (53 notes longues : le choral) | le petit chœur de jeunes chanteurs | huit phrases : 33-42, 52-59, 76-83, 87-94, 114-122, 129-137, 153-161, 174-181 |
+| Baritone (541 notes) | le soliste | 14-17, 22-97, 103-210 |
+| Reed Organ | un petit orgue positif | surtout 2-57, 96-104, 198-219 |
+| Violoncello (1 012 notes) | la viole (il l'appelle ainsi) | sans arrêt, 1-219 |
+
+**Ce qui existe déjà** : la vue assise en 3D et ses figurines qui plient (`nefFigures.js`), trois vues rendues (`nef`, `choeur`, `orgue`), la croisée libre devant les chaises, un programme déduit de l'heure sans aucun
+message (`organisteA`, nefVisite.js). ⚠️ Une minute du jeu dure 0,8 s : le concert occupe 4 h 40 du village ; maître Augustin ne doit pas répéter ces soirs-là.
+
+**Questions posées le 2026-12-25, il répondra « après »** (ma recommandation en premier) :
+1. Quand : un soir sur trois à 20 h ; ou le même, plus à la demande sur une affiche ; ou tous les soirs ; ou seulement à la demande.
+2. Les habits : Leipzig 1725 ; ou la tenue de concert d'aujourd'hui ; ou un mélange, le petit chœur en aubes.
+3. Qui : une troupe invitée avec Augustin au positif et les enfants du village au chœur ; ou seulement des habitants ; ou seulement une troupe.
+4. La vue : de sa chaise, puis deux vues proches (chanteurs ; viole et flûtes) ; ou de sa chaise seulement ; ou une vue qui passe seule d'un musicien à l'autre.
+
+Ensuite `docs/METHODE.md` : la fiche, puis des références réelles (tenue de la viole et de l'archet, flûte traversière baroque, positif) avant de dessiner.

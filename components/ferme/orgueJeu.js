@@ -73,7 +73,7 @@ export function creerInstrument(h) {
   }
   /* Les notes que l'orgue joue pour moi partent aussi, par gros paquets, avec leur avance. */
   function duo(ev, t) { if (!h.entendu || !h.entendu()) return; if (!S.sorti.length) S.sortiT = maintenant(); S.sorti.push([Math.round((t - S.sortiT) * 1000), ...ev]); }
-  function arreter(change2) { const R = S.lec; if (!R) return; S.lec = null; orgueEnvoie({ t: "oublie" }); visu = []; M.relacher("piece"); if (!change2) S.fini = R.mes.size ? { titre: R.P.titre, juste: R.juste, faux: R.faux, rate: R.rate } : null; if (!R.loin && PIECES.includes(R.P) && R.mode === "ecoute" && h.entendu && h.entendu()) h.envoie({ p: "" }); change(); }
+  function arreter(change2) { const R = S.lec; if (!R) return; S.lec = null; orgueEnvoie({ t: "oublie" }); visu = []; M.relacher("piece"); if (!change2) S.fini = R.mes.size ? { titre: R.P.titre, en: R.P.en, juste: R.juste, faux: R.faux, rate: R.rate } : null; if (!R.loin && PIECES.includes(R.P) && R.mode === "ecoute" && h.entendu && h.entendu()) h.envoie({ p: "" }); change(); }
   function pause() { const R = S.lec; if (!R) return; R.pause = !R.pause; if (R.pause) { orgueEnvoie({ t: "oublie" }); visu = []; M.relacher("piece"); R.rep = [...R.tenu.keys()]; } else { R.t = maintenant(); for (const c of R.rep || []) M.touche(Math.floor(c / 128), c % 128, 1, "piece"); } change(); }
   function allerA(bat) { const R = S.lec; if (!R) return; jouerPiece(R.P, { mode: R.mode, mes: [...R.mes], plans: R.plans, vite: R.vite, garde: true, de: Math.max(0, bat), nu: false }); }
 

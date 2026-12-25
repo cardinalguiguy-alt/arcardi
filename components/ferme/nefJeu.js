@@ -14,6 +14,7 @@ import * as A from "./nefArt";
 import { nefSon, nefFond, nefSilence } from "./sonNef";
 import { creerVisiteNef } from "./nefVisiteJeu";
 import { creerInstrument } from "./orgueJeu";
+import { PIECES, pieceDe } from "./orguePieces";
 import { horloge as tempo } from "./orguePartition";
 import { ecouter } from "./orgueSon";
 import * as FG from "./nefFigures";
@@ -34,19 +35,19 @@ export function creerNef(h) {
   const entendu = () => { for (const p of h.players().values()) if (!p.sleeping && (p.zone === "nef" || (p.zone === "town" && h.parvis(p) > 0) || (p.zone === "court" && h.auClocher(p)))) return true; return false; };
   const I = (h.avant && h.avant.I) || creerInstrument({ entendu: () => S.entendu && S.entendu(), envoie: (m) => S.envoie && S.envoie(m) }); S.entendu = entendu; S.envoie = (m) => h.demande({ kind: "nef", act: "orgue", m });   // l'effet du jeu se remonte quand on devient l'hôte : l'instrument, lui, continue
   const auBanc = () => autres().find((p) => p.ne && p.ne[0] === "o") || null, joueurA = () => (S.act && S.act.k === "orgue" ? moi() : auBanc());
-  /* MAÎTRE AUGUSTIN répète à ses heures, tant que personne ne veut le banc. Chacun le joue chez soi, au même endroit du même morceau. */
+  /* MAÎTRE AUGUSTIN répète à ses heures, tant que personne ne veut le banc. Chacun le joue chez soi, au même endroit du même morceau : son programme se prend donc dans les pièces
+     de l'église (`PIECES`), jamais dans le cahier du joueur, où chacun a pu ajouter les siennes. */
+  const durees = new Map(), duree = (id) => { let d = durees.get(id); if (d == null) { const P = pieceDe(id); d = P ? tempo(P, 1).sec(P.fin) : 0; durees.set(id, d); } return d; };
   function augustin(now) {
-    const a = h.ambiance(), pris = !!joueurA(); if (pris) S.prisT = now; const q = !pris && now - (S.prisT || -1e9) > 25000 && (!h.ajout || h.ajout("nefOrganiste") !== false) ? G.organisteA(a.min, h.jour(), C.DAY_REAL_MS / 1000 / (C.DAY_END_MIN - C.DAY_START_MIN)) : null;
+    const a = h.ambiance(), pris = !!joueurA(); if (pris) S.prisT = now; const q = !pris && now - (S.prisT || -1e9) > 25000 && (!h.ajout || h.ajout("nefOrganiste") !== false) ? G.organisteA(a.min, h.jour(), C.DAY_REAL_MS / 1000 / (C.DAY_END_MIN - C.DAY_START_MIN), duree) : null;
     S.augustin = !!q; if (!q) { if (S.benoit != null) { S.benoit = null; if (I.S.lec && I.S.lec.qui === "augustin") I.arreter(true); } return; }
-    if (I.S.lec && I.S.lec.qui !== "augustin") return; const L0 = I.S.pieces.filter((p) => p.reg).slice(0, 5); if (!L0.length) return;
-    let t = q.s, i = 0, P = null, H = null; for (; i < 60; i++) { P = L0[(q.n + i) % L0.length]; H = tempo(P, 1); const d = H.sec(P.fin); if (t < d + 8) break; t -= d + 8; }   // un morceau après l'autre, huit secondes entre deux
-    const no = q.n * 100 + i; if (S.benoit === no) return; S.benoit = no; if (t > H.sec(P.fin) - 4) return; let lo = 0, hi = P.fin; for (let k = 0; k < 24; k++) { const mi = (lo + hi) / 2; if (H.sec(mi) < t) lo = mi; else hi = mi; }
-    I.ouvrir(); I.jouerPiece(P, { mode: "ecoute", vite: 1, de: t < 3 ? 0 : lo, loin: true, qui: "augustin" });
+    if (I.S.lec && I.S.lec.qui !== "augustin") return; if (S.benoit === q.no) return; const P = pieceDe(q.id); if (!P) return;
+    S.benoit = q.no; if (q.s > duree(q.id) - 4) return; I.ouvrir(); I.jouerPiece(P, { mode: "ecoute", vite: 1, de: q.s < 3 ? 0 : tempo(P, 1).bat(q.s), loin: true, qui: "augustin" });
   }
   const organiste = () => !!S.augustin && !joueurA();
   /* La musique d'un autre : reçue de l'hôte. Une pièce lancée ne vient qu'une fois ; qui arrive au milieu la reçoit du joueur (`rejoindre`). */
   function musique(q) { const m = moi(); if (!q || String(q.de) === String(m.id)) return; if (m.zone !== "nef" && !(m.zone === "town" && h.parvis(m) > 0) && !(m.zone === "court" && h.auClocher(m))) return; if (S.benoit != null && I.S.lec && I.S.lec.qui === "augustin") { I.arreter(true); S.benoit = null; } S.prisT = performance.now(); I.recu(String(q.de), q.m || {}); oreille(performance.now(), true); }
-  function rejoindre() { const l = [...h.players().values()].filter((p) => p.zone === "nef" || (p.zone === "town" && h.parvis(p) > 0)).map((p) => p.id).sort().join(","); if (l === S.autresLa) return; const neuf = l.split(",").some((id) => id && !S.autresLa.split(",").includes(id)); S.autresLa = l; const R = I.S.lec; if (neuf && R && !R.loin && R.mode === "ecoute" && !R.pause) { let lo = 0, hi = R.P.fin; for (let i = 0; i < 24; i++) { const mi = (lo + hi) / 2; if (R.H.sec(mi) < R.pos + 0.35) lo = mi; else hi = mi; } if (I.S.pieces.slice(0, 5).includes(R.P)) h.demande({ kind: "nef", act: "orgue", m: { p: R.P.id, v: R.vite, de: Math.round(lo), r: I.registre() } }); } }
+  function rejoindre() { const l = [...h.players().values()].filter((p) => p.zone === "nef" || (p.zone === "town" && h.parvis(p) > 0)).map((p) => p.id).sort().join(","); if (l === S.autresLa) return; const neuf = l.split(",").some((id) => id && !S.autresLa.split(",").includes(id)); S.autresLa = l; const R = I.S.lec; if (neuf && R && !R.loin && R.mode === "ecoute" && !R.pause) { let lo = 0, hi = R.P.fin; for (let i = 0; i < 24; i++) { const mi = (lo + hi) / 2; if (R.H.sec(mi) < R.pos + 0.35) lo = mi; else hi = mi; } if (PIECES.includes(R.P)) h.demande({ kind: "nef", act: "orgue", m: { p: R.P.id, v: R.vite, de: Math.round(lo), r: I.registre() } }); } }
   /* D'où l'on écoute : quatre fois par seconde. */
   function oreille(now, force) { if (!force && now - S.sonT < 250) return; S.sonT = now; const m = moi(); if (m.zone === "nef") { if (S.act && S.act.k === "orgue") ecouter("console", 1); else ecouter(...N.oreille(...pied(m))); } else if (m.zone === "court") ecouter("clocher", 1); else { const k = m.zone === "town" ? h.parvis(m) : 0; if (k > 0) ecouter("parvis", k); else ecouter("loin", 1); } }
   /* Hors de l'église : l'orgue à travers les murs, si l'on est sur le parvis. Appelé par la boucle de la ville. */
@@ -212,7 +213,7 @@ const feuille = (p, l) => { const sp = h.sprites(), f = h.fin() && sp.getCharHD 
   /* ── L'ÉCRAN ── */
   function vm() {
     const m = moi(); if (!m || m.zone !== "nef") return null; const a = S.act, now = performance.now(), o = { act: a ? a.k : null, choix: S.choix, console: S.console && !S.monte, u: a ? a.u : 0 }; if (a && a.k === "voir") Object.assign(o, { quoi: a.quoi, i: a.i, v: a.v, haut: !!a.haut || a.quoi === "vitrail", vu: a.i != null ? !!h.etoiles()[a.i] : true, fin: !!a.fin }); if (a && a.k === "laby") o.laby = Math.round(S.fil / N.longueurFil() * 100); if (S.offert && now - S.offert < 60000) o.offert = true;
-    const j = joueurA(), R = I.S.lec, au = !!R && R.qui === "augustin"; if (!S.console && R && R.P && (j || au)) o.musique = { titre: R.P.titre, auteur: R.P.auteur, qui: au ? null : j && String(j.id) !== String(m.id) ? j.name : "moi" }; else if (!S.console && j && I.sonne() && String(j.id) !== String(m.id)) o.musique = { qui: j.name }; else if (!S.console && R && R.P && !R.loin) o.musique = { titre: R.P.titre, auteur: R.P.auteur, qui: "moi", stop: true }; o.jour = h.jour(); return VI.vm(o);
+    const j = joueurA(), R = I.S.lec, au = !!R && R.qui === "augustin"; if (!S.console && R && R.P && (j || au)) o.musique = { titre: R.P.titre, en: R.P.en, auteur: R.P.auteur, cat: R.P.cat, qui: au ? null : j && String(j.id) !== String(m.id) ? j.name : "moi" }; else if (!S.console && j && I.sonne() && String(j.id) !== String(m.id)) o.musique = { qui: j.name }; else if (!S.console && R && R.P && !R.loin) o.musique = { titre: R.P.titre, en: R.P.en, auteur: R.P.auteur, cat: R.P.cat, qui: "moi", stop: true }; o.jour = h.jour(); return VI.vm(o);
   }
   function act(k, v) { if (VI.act(k, v)) return; if (k === "fermer") { if (S.choix) S.choix = null; else if (S.act && S.act.k === "voir") fermer(); else if (S.act && (S.act.k === "assis" || S.act.k === "genou")) lever(); else if (S.act && S.act.k === "laby") quitterLaby(); } else if (k === "haut") { const a = S.act; if (a && a.k === "voir") { a.haut = !a.haut; a.hautT = performance.now(); } } else if (k === "demander") { const r = L().reponses[v]; S.choix = null; if (r) dit("marthe", typeof r === "function" ? r({ soeurs: h.etoiles().filter(Boolean).length, cierges: h.cierges() }) : r); } else if (k === "descendre") redescendre(); else if (k === "taire") I.arreter(); }
   const NF = { S, RG, I, entrer, sortir, update, frame, touche, tirer, E, pub, cle, vm, act, cran, zoomer, musique, dehors, miroir, visite: VI.recu, etoiles: () => h.etoiles(), nuit: () => h.ambiance().nuit > 0.5, parti: (id) => I.parti(String(id)), assis: () => !!S.act && (S.act.k === "assis" || S.act.k === "genou"), occupe: () => !!S.act || !!S.choix || !!S.monte };

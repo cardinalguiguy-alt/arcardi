@@ -47,7 +47,7 @@ export default function NefHud({ getVM, L, act, tirer, nef }) {
       {vm.choix === "soeur" && <Soeur B={B} vis={vm.visitable} act={act} />}
       {vm.visite && !(vm.visite.k === "appel" && vm.visite.seul) && !vm.choix && !regard && vm.act !== "voir" && <Visite v={vm.visite} V={B.visite} act={act} />}
       {vm.offert && !vm.act && !vm.visite && <div className="nef-note">{B.offert}</div>}
-      {vm.musique && !vm.choix && vm.act !== "voir" && <div className="nef-musique">{vm.musique.titre && <strong>{B.musique(vm.musique.titre)}</strong>}{vm.musique.auteur && <em>{vm.musique.auteur}</em>}<small>{vm.musique.qui == null ? B.augustin : vm.musique.qui === "moi" ? B.tuJoues : B.joueePar(vm.musique.qui)}</small>{vm.musique.stop && <button type="button" onClick={() => act("taire")}>{B.taire}</button>}</div>}
+      {vm.musique && !vm.choix && vm.act !== "voir" && <div className="nef-musique">{vm.musique.titre && <strong>{B.musique(L.orgue.piece(vm.musique))}</strong>}{vm.musique.auteur && <em>{[vm.musique.auteur, vm.musique.cat].filter(Boolean).join(", ")}</em>}<small>{vm.musique.qui == null ? B.augustin : vm.musique.qui === "moi" ? B.tuJoues : B.joueePar(vm.musique.qui)}</small>{vm.musique.stop && <button type="button" onClick={() => act("taire")}>{B.taire}</button>}</div>}
     </div>
   );
 }

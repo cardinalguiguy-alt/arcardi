@@ -455,6 +455,7 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   reconstruction (falsifié : 2 784 écarts) ; la fontaine de la ville absente du pré de la ferme ; un cratère
   chaud qui fond (et la neige qui revient) ; un arbre abattu qui n'abrite plus. ⚠️ Le faux canevas ignore
   `globalAlpha` dans `drawImage` : les chapeaux n'y sont posés que s'ils dominent.
+- **`tools/build-orgue-bach.py`** (2026-12-25) convertit les MIDI et la partition LilyPond de `refs/orgue/` en `components/ferme/orguePiecesBach.js` (les Bach du cahier de l'orgue). Python seul, aucune dépendance, une seconde. Puis `verify-orgue`.
 - **`tools/build-lampadaires.mjs`** (2026-10-02) fabrique les images « grille écran » des deux lampadaires par rang
   (`C.TOWN_LAMP_BITMAPS`, `public/town/lampadaire-*`) ; `tools/lib-planche3.mjs` porte la segmentation de
   `import-planche3.mjs` (`classify`, `cutObject`) et la boîte de chaque lampadaire, pour que les deux scripts
