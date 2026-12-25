@@ -123,6 +123,11 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
 
 ## Ce qui existe
 
+- **`tools/tournee.mjs` — LA TOURNÉE (2026-12-25) : pas un banc de règles, un passage en jeu.** Trois Chrome sans fenêtre visitent tous les arrêts de `DEV_TELEPORTS`
+  (crans de zoom, jour, nuit, pluie, neige), franchissent quatre portes à pied, puis un seul mesure les images sautées. Rend des planches à LIRE, un rapport, et avec `--contre`
+  la planche avant | après. Première tournée entière : 163 photos, 4 portes, 12 mesures en 370 s. Éprouvée par deux pannes provoquées (une image de bâtiment bloquée, un à-coup
+  de 60 ms toutes les vingt images) : les deux sortent. Trois pièges payés à l'écriture : une photo prise avant la fin de la cuisson du sol montre une neige à moitié posée ; quatre jeux à
+  soixante images par seconde saturent la machine (`FREIN`) ; un onglet qu'on ferme ne répond pas toujours, donc toute attente a une fin. Usage : `docs/METHODE.md` §3.
 - **`tools/verify-ousthat.mjs` — 183/183 au 2026-12-22 (44 à sa création, 2026-09-06).** Depuis : tracé de la carte,
   cadrage du panorama, départ calé sur la connexion, lieu passé, mise en page. À sa création : le duel de
   géolocalisation est mesuré sur ses vraies règles pures : Haversine (Paris–Londres,

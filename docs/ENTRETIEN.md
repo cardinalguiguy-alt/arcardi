@@ -8,7 +8,8 @@
 
 > **Régime depuis le 2026-10-03.** Un piège neuf : récit dans `docs/PIEGES.md` + titre dans le §4 du noyau. Le bloc REPRISE reste dans le
 > noyau (il se REMPLACE) ; la liste « Toujours ouvert » est dans `docs/A-JUGER.md`. Les `docs/*.md` ne grossissent pas par livraison (on y
-> range, on n'y raconte pas) ; ils se taillent comme les README, à la mesure (leçon n°6).
+> range, on n'y raconte pas) ; ils se taillent comme les README, à la mesure (leçon n°6). Les fiches de `docs/chantiers/` (`docs/METHODE.md` §1)
+> vivent le temps du chantier : fini, leur récit va dans le README du module et la fiche s'efface.
 
 ## 14. Comment maintenir ce fichier
 

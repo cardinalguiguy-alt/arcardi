@@ -14,7 +14,7 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 **L'église est faite et reprise après son premier essai** (README ferme, deux journaux du 2026-12-25 : entrée par la façade, zoom, gens en volume dans la vue en 3D). À juger par lui : ces personnages ; le son de l'orgue (aucune
 oreille ne l'a écouté) ; les cinq pièces, recopiées de mémoire, À RELIRE. Il a promis des Bach (MusicXML ou MIDI). Ensuite la mairie puis le tribunal : `docs/PROJETS.md` §19, ses réponses d'abord ; des personnages
-en 3D y sont demandés aussi, et aux plongeons de 10 m, « plus tard ».
+en 3D y sont demandés aussi, et aux plongeons de 10 m, « plus tard ». ⚠️ La mairie est le premier chantier mené selon **`docs/METHODE.md`** (décidé le 2026-12-25) : fiche, références, tournée « avant », œil neuf.
 ⏰ **À LUI RAPPELER** (piscine) : les aquariums du premier étage ; le sofa rond ; le pagne. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils, un clavier MIDI ; aucun son écouté.
 **Les saccades au zoom large sont corrigées** (`docs/AUDIT-2026-12.md` §1), dessin inchangé au pixel. RESTE : la première image de la ville, un demi-seconde (les arbres et leurs ombres, fabriqués d'un coup → par
 tranches, sous le fondu). Lui demander ce que `?perf=1` affiche chez lui, et où ça saccade encore.
@@ -77,9 +77,9 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Personnages : le TRAIT SIMPLE (style par défaut : l'ancien peint à ×2, signes du vêtement, marche au demi-pas ; style partagé `PERSO_HD`, `applyPersoStyle`), le détaillé en 32 × 48, visages et expressions automatiques | trait simple : `components/ferme/persoSimpleArt.js`, `makeCharSimple` et `drawCharFrame` (fermeArt.js), `docs/PROJETS.md` §12 ; détaillé : `components/ferme/persoHdArt.js`, `components/ferme/expressions.js` ; `getCharHD` (fermeArt.js), `drawCharacter`, `drawCharHD`, `drawPoseHD` (FermeGame.js) ; README ferme (journaux des 2026-10-23, 24 et 31) | `verify-perso-simple`, `render-perso-simple`, `verify-expressions`, `render-perso-hd`, `render-pnj-hd`, `render-garderobe-hd`, `render-poses-hd` (`STYLE=simple`) |
 | Dessin procédural d'un sprite | `components/ferme/DESSIN.md`, `fermeArt.js` | le `render-*` du sujet |
 | Autres jeux | `components/ousthat/README.md` (Where's that), `components/chess/`, `components/PetitsChevaux.js` + `ludoBot.js`, `public/candyluge/README.md` | `verify-echecs`, `verify-ludo`, `verify-ousthat` |
-| Jouer / vérifier à l'écran | `docs/VERIFICATION.md` (§10) | — |
+| Jouer / vérifier à l'écran ; tout photographier et mesurer d'un coup : `node tools/tournee.mjs` (mode d'emploi en tête du fichier) | `docs/VERIFICATION.md` (§10) | `tools/tournee.mjs` |
 | Quel banc pour ceci ? | `node tools/doc-index.mjs tools/README.md <mot>` | — |
-| Mieux travailler avec Claude (atelier de réglage, planche photo, images d'abord : proposé, pas validé) | `docs/PROJETS.md` §16 | — |
+| **Mener un chantier** (fiche, dossier de références, tournée avant / après, œil neuf) ; atelier de réglage (proposé, pas commencé) : `docs/PROJETS.md` §16 | `docs/METHODE.md` | `tools/tournee.mjs` |
 | « Reprends le travail » / choisir un chantier | le bloc REPRISE ci-dessus, puis `docs/A-JUGER.md` ; les projets décidés pas commencés : `docs/PROJETS.md` | — |
 | **Skatepark** (relief, collision, dessin, montures, corps des riders, figures, grinds, chutes, commandes clavier/tactiles et « ? », cabane et échange, sons) | `components/ferme/skatepark.js`, `monture.js`, `skateparkArt.js`, `montureArt.js`, `sonPark.js`, `SkateHelp.js` ; `rideStepMe`, `rideDrawOf` dans FermeGame.js ; `resolveRentRide` dans fermeEngine.js ; README ferme (journaux 2026-10-11, 2026-10-14 et 2026-10-15 suite) | `verify-skatepark`, `verify-monture`, `render-skatepark` ; les poses : `app/audit-riders` (navigateur) |
 | **Fluidité de la ville** (sol cuit par blocs, coût par image, mesure et comparaison au pixel au navigateur) | `TOWN_GROUND`, `FERME_SOL`, `tempsLibre`, `townGroundFrame` dans FermeGame.js (`node tools/doc-index.mjs components/ferme/FermeGame.js townGround`) ; `components/ferme/solHD.worker.js` ; `docs/AUDIT-2026-12.md` §1 ; `app/audit-tmp` (`?raf=real`, `__ft`) ; README ferme (journal 2026-10-15) | aucun banc : `__arcardiGround.off` au navigateur |
@@ -120,8 +120,8 @@ tribunal** en est la troisième. **`candyluge`** est une descente 3D solo en thr
 
 ## 2. Travailler avec Guillaume
 
-- **Avant toute production créative, poser des questions.** C'est la consigne la plus souvent
-  oubliée. Pour tout changement important, **LISTER les décisions structurantes et ATTENDRE**.
+- **Avant toute production créative, poser des questions**, et regarder des RÉFÉRENCES réelles
+  plutôt que d'inventer de mémoire (`docs/METHODE.md` §2). C'est la consigne la plus souvent oubliée. Pour tout changement important, **LISTER les décisions structurantes et ATTENDRE**.
 - **Il aide volontiers si on demande** (il a installé `node` en cours de session au 425).
   **Demander tôt plutôt que de contourner.**
 - ⚠️ **NE PAS SAISIR SES IDENTIFIANTS**, même proposés. Ils ne débloquent d'ailleurs rien en

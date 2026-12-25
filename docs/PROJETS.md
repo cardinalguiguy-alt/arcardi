@@ -663,17 +663,21 @@ du coin de Toinou ; d'autres donneurs (Tristan à la scierie, Colette, Carla et 
 
 ---
 
-## 16. MIEUX TRAVAILLER ENSEMBLE — ce qui démultiplierait Claude (relecture des sessions du 2026-12-21 ; PROPOSÉ, rien de codé, rien de validé)
+## 16. MIEUX TRAVAILLER ENSEMBLE — ce qui démultiplierait Claude (relecture des sessions du 2026-12-21 ; la planche photo est FAITE le 2026-12-25, le reste proposé)
 
 Guillaume a demandé « ce qui pourrait faire exploser ton efficacité », pas ce qui ralentit. Conclusions tirées des transcriptions
 (295 sessions Arcardi). **La réflexion continue** : compléter cette section avec lui, et ne lancer un levier qu'à son accord.
 
-1. **L'atelier de réglage (recommandé en premier).** Des curseurs dans le menu dev, un bouton avant/après, « copier mes réglages » :
+**Le 2026-12-25, passe d'optimisation (son « allons-y »)** : le levier 2 est fait (`tools/tournee.mjs`), avec la fiche de chantier, le dossier de références
+(l'idée d'un ami à lui) et l'œil neuf ; tout est dans `docs/METHODE.md`. Le levier 1 attend le prochain réglage de SENSATION : ses derniers retours portaient
+sur des défauts visibles, pas sur des réglages.
+
+1. **L'atelier de réglage.** Des curseurs dans le menu dev, un bouton avant/après, « copier mes réglages » :
    il règle en jouant, Claude fixe les valeurs dans le code. Pourquoi : au moins six messages le 2026-10-24 sur la seule marche ;
    plusieurs sur la vitesse des escaliers et les gerbes de patin. Existant : les interrupteurs `AJOUTS` de `FermeGame.js`, aucun
    curseur dans la ferme. Premier lot : bras, tête et cadence de la marche ; escaliers ; gerbes. Pièges : un réglage visuel n'entre
    pas dans la collision ; une vitesse changée ne doit pas désynchroniser une partie à deux ; un dessin en cache est à régénérer.
-2. **La planche photo en une commande.** Les mêmes lieux de jour, de nuit, sous la pluie et sous la neige, avant et après un
+2. **La planche photo en une commande — FAITE.** Les mêmes lieux de jour, de nuit, sous la pluie et sous la neige, avant et après un
    changement, sur UNE image. Pourquoi : environ 4 200 captures ou zooms, presque toujours un par un. Existant : `tools/cdp.mjs`
    (Chrome sans fenêtre) et `__scene`, `__setHour` de `app/audit-tmp`.
 3. **Partir d'une image forte.** Pour un grand décor, 3 ou 4 directions en images avant de coder, et une planche de ce qu'il a validé
