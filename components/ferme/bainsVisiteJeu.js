@@ -25,10 +25,16 @@ export function creerVisite(J) {
   const guide = () => (Z.v ? G.guideA(Z.v.de, Z.v.i, age()) : null), envoyer = (quoi, q = {}) => h.demande({ kind: "bains", act: "visite", quoi, ...q });
   const dit = (txt) => { S.caisse = { t: performance.now(), txt }; };
 
+  const STAFF = ["jeanmi", "barman", "tisane", "vendeur", "guet", "menage1", "menage2"], presentsIci = () => B.habituesA(h.ambiance().min, S.V, h.ambiance().pluie > 0.1 || h.ambiance().sol > 1);
+  /* 2026-12-25 — ELLE CONNAÎT TOUT LE MONDE : en marchant, un mot à qui elle croise (trois par visite au plus, une personne sur deux). La réponse vient après. */
+  function croiser(g, now) {
+    if (Z.reponse && now > Z.reponse.t) { X.dit(Z.reponse.qui, Z.reponse.txt); Z.reponse = null; Z.motT = now + 2600; } if (Z.reponse || now < (Z.motT || 0)) return; if (Z.croiseN !== Z.v.n) { Z.croiseN = Z.v.n; Z.croises = new Set(); } if (Z.croises.size >= 3) return;
+    const C = L().croises || {}, s = Date.now() / 1000, N = B.niveauA(g.y).id; for (const id of Object.keys(C)) { if (Z.croises.has(id) || G.tire(Z.v.n, "c" + id) > 0.55) continue; const o = X.ouEst(id, s); if (!o || o[2] !== N || Math.hypot(o[0] - g.x, o[1] - g.y) > 5.2 || (!STAFF.includes(id) && !presentsIci().some((q) => q.id === id))) continue; Z.croises.add(id); dit(C[id][0]); Z.reponse = { qui: id, txt: C[id][1], t: now + G.duree(C[id][0]) * 800 }; Z.motT = now + 6000; return; }
+  }
   /* Ce qu'on sait de CETTE piscine : les phrases s'en servent. */
   function savoir() {
     const r = h.records() || {}, c = (r.course || [])[0], tb = (r.tube || [])[0], qui = Z.v ? Z.v.qui.filter(la) : [];
-    return { nom: S.V.nom || "", n: qui.length, moi: moi().name, habille: qui.some((id) => { const p = corpsDeId(id); return id === moiId() ? !nu() : !B.lookMaillot(p.look || ""); }), rec: c ? B.chrono(c.v) : null, recN: c ? c.n : null, recMoi: !!c && String(c.id) === moiId() && qui.length === 1, tube: B.TUBE.long, tubeN: tb ? tb.n : null, prix: S.V.prix | 0, nuit: h.ambiance().nuit > 0.5, neige: h.ambiance().sol > 1, hiver: h.saison() === "winter", mouille: h.ambiance().pluie > 0.1 };
+    return { nom: S.V.nom || "", n: qui.length, moi: moi().name, habille: qui.some((id) => { const p = corpsDeId(id); return id === moiId() ? !nu() : !B.lookMaillot(p.look || ""); }), rec: c ? B.chrono(c.v) : null, recN: c ? c.n : null, recMoi: !!c && String(c.id) === moiId() && qui.length === 1, tube: B.TUBE.long, tubeN: tb ? tb.n : null, prix: S.V.prix | 0, nuit: h.ambiance().nuit > 0.5, neige: h.ambiance().sol > 1, hiver: h.saison() === "winter", mouille: h.ambiance().pluie > 0.1, visite: Z.v ? Z.v.n : 0, la: (id) => STAFF.includes(id) || presentsIci().some((q) => q.id === id) };
   }
 
   /* ── CE QUE L'HÔTE A RELAYÉ ── */
@@ -45,7 +51,7 @@ export function creerVisite(J) {
   /* ── SES PAROLES ── les mêmes chez tous, à l'instant près de la réception. */
   const lignes = () => { if (Z.txt && Z.txtDe === Z.v.n + "/" + Z.v.i) return Z.txt; Z.txtDe = Z.v.n + "/" + Z.v.i; return (Z.txt = G.phrases(L(), G.ETAPES[Z.v.i].id, savoir())); };
   function ligne(k, now) {
-    const id = G.ETAPES[Z.v.i].id, txt = lignes()[k]; Z.k = k; Z.kt = now; Z.dure = G.duree(txt || "") * 1000; if (txt) dit(txt);
+    const id = G.ETAPES[Z.v.i].id, l = lignes()[k], txt = l && l.txt ? l.txt : l; Z.k = k; Z.kt = now; Z.dure = G.duree(txt || "") * 1000; if (l && l.qui) X.dit(l.qui, txt); else if (txt) dit(txt);
     if (id === "hall" && k === 1 && dedans()) preter();
     if (id === "plongeoirs" && k === 1) { Z.plonge = Z.plonge || {}; Z.plonge.go = now; Z.dure = Math.max(Z.dure, 4300); }
     if (id === "lagon" && k === 1) X.dit("jeanmi", L().jeanmi);
@@ -62,7 +68,7 @@ export function creerVisite(J) {
     if (v.i < 0) { if (t > (v.seul ? 1.6 : G.APPEL)) suite(); return; }
     const g = guide(), E = G.ETAPES[v.i], loin = presents.filter((id) => { const p = ou(id); return !p || B.niveauA(p[1]).id !== B.niveauA(g.y).id || Math.hypot(p[0] - g.x, p[1] - g.y) > 7; });
     // en marchant : une phrase toutes les huit secondes, sur les longs trajets
-    if (!g.la) { const R = (L().route || {})[E.id] || []; if (Z.route < R.length && t > 1.2 + Z.route * 8.5 && !g.passe && G.leg(v.de, v.i).T - t > 4) { const r = R[Z.route++], q = typeof r === "function" ? r(savoir()) : r; if (q) dit(q); }
+    if (!g.la) { if (!g.passe) croiser(g, now); const R = (L().route || {})[E.id] || []; if (Z.route < R.length && !Z.reponse && now > (Z.motT || 0) && t > 1.2 + Z.route * 8.5 && !g.passe && G.leg(v.de, v.i).T - t > 4) { const r = R[Z.route++], q = typeof r === "function" ? r(savoir()) : r; if (q) { dit(q); Z.motT = now + G.duree(q) * 1000; } }
       if (E.id === "plage" && !Z.repete) { const k = ET.PERCHOIRS.findIndex((p) => Math.hypot(p[0] - g.x, p[1] - g.y) < 5.4); if (k >= 0 && h.ajout("poolParrots") !== false) { Z.repete = 1; X.dit("perroquet" + k, L().perroquet); son("perroquet"); } } return; }
     if (E.id !== "plage") Z.repete = 0; if (!Z.arr) Z.arr = now;
     if (Z.k < 0) { const attend = now - Z.arr; if (!loin.length || attend > G.PATIENCE * 1000) ligne(0, now); else if (attend > 3200 && now - Z.rel > 8000) { Z.rel = now; dit(loin[0] === moiId() && presents.length === 1 ? L().attendVous : L().attend(nomDe(loin[0]))); } return; }

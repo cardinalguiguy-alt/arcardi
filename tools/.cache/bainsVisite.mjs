@@ -44,18 +44,22 @@ export function guideA(de, i, t) {
 
 /* ── CE QU'ELLE DIT ── le temps de lire ; une phrase est un texte ou une fonction de ce qu'on sait de cette piscine-ci (`D`). */
 export const duree = (txt) => 1.9 + txt.length * 0.050;
-export const phrases = (L, id, D) => ((L.etapes || {})[id] || []).map((p) => (typeof p === "function" ? p(D) : p)).filter(Boolean);
+/* 2026-12-25 — un mot avec les habitants : `tire` rend la même chance chez tous (la visite, la personne), une fois pour toute la visite. */
+export const tire = (n, id) => { let h = Math.imul(n | 0, 0x27d4eb2d) ^ 0x165667b1; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 0x85ebca77); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+/* Les phrases d'une étape : du texte (c'est elle), ou { qui, txt } (on lui répond). `D.la(id)` : cette personne est-elle là ? */
+export const phrases = (L, id, D) => ((L.etapes || {})[id] || []).flatMap((p) => { const v = typeof p === "function" ? p(D) : p; if (!v) return []; if (typeof v === "string") return [v]; if (!D.la || !D.la(v.a) || tire(D.visite, v.a) >= (v.p || 0.55)) return []; return [v.dit, { qui: v.a, txt: v.rep }, ...(v.suite ? [v.suite] : [])]; });
 
 /* ── L'ARBITRE ── côté hôte. `v` : la visite en cours ou null ; `ici` : les numéros de qui est dans les murs. Rend la visite nouvelle, ou undefined si rien ne change. */
-export const vivante = (v, ici) => !!(v && v.i < N && v.qui.some((q) => ici.includes(q)));
-export function arbitrer(v, q, id, ici) {
-  id = String(id); const en = vivante(v, ici); if (!ici.includes(id) && q.quoi !== "quitter") return undefined;
+export const vivante = (v, ici, fin = N) => !!(v && v.i < fin && v.qui.some((q) => ici.includes(q)));
+/* 2026-12-25 — `fin` : le nombre d'étapes ; sœur Marthe fait visiter la cathédrale avec le même arbitre (`nefVisite.js`). */
+export function arbitrer(v, q, id, ici, fin = N) {
+  id = String(id); const en = vivante(v, ici, fin); if (!ici.includes(id) && q.quoi !== "quitter") return undefined;
   if (q.quoi === "joindre" || (q.quoi === "demande" && en)) return !en || v.seul || v.qui.includes(id) || v.qui.length >= MAX ? undefined : { ...v, qui: [...v.qui, id] };
   if (q.quoi === "demande") return { n: (v ? v.n : 0) + 1, chef: id, qui: [id], i: -1, de: -1, seul: !!q.seul };
-  if (!v || v.i >= N || !v.qui.includes(id)) return undefined;
+  if (!v || v.i >= fin || !v.qui.includes(id)) return undefined;
   if (q.quoi === "suite") { if ((q.i | 0) !== v.i) return undefined; return { ...v, qui: v.qui.filter((p) => ici.includes(p)), i: v.i + 1, de: v.i }; }
-  if (q.quoi === "quitter") { const qui = v.qui.filter((p) => p !== id); return qui.length ? { ...v, qui, chef: v.chef === id ? qui[0] : v.chef } : { ...v, qui, i: N, de: v.i }; }
+  if (q.quoi === "quitter") { const qui = v.qui.filter((p) => p !== id); return qui.length ? { ...v, qui, chef: v.chef === id ? qui[0] : v.chef } : { ...v, qui, i: fin, de: v.i }; }
   return undefined;
 }
 /* Ce qu'un client croit avoir reçu : propre, ou null. */
-export function lireVisite(q) { if (!q || typeof q !== "object" || !Array.isArray(q.qui)) return null; const i = Math.max(-1, Math.min(N, q.i | 0)); return { n: q.n | 0, chef: String(q.chef), qui: q.qui.slice(0, MAX).map(String), i, de: Math.max(-1, Math.min(N - 1, q.de | 0)), seul: !!q.seul }; }
+export function lireVisite(q, fin = N) { if (!q || typeof q !== "object" || !Array.isArray(q.qui)) return null; const i = Math.max(-1, Math.min(fin, q.i | 0)); return { n: q.n | 0, chef: String(q.chef), qui: q.qui.slice(0, MAX).map(String), i, de: Math.max(-1, Math.min(fin - 1, q.de | 0)), seul: !!q.seul }; }

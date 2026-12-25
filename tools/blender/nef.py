@@ -1,0 +1,412 @@
+"""
+ =============================================================================
+ nef.py — LA CATHÉDRALE DE VALLEY TOWN (2026-12-25)
+ Le plan vient du jeu (`node tools/nef-plan.mjs <dossier>/plan.json`), le pavement de `tools/nef-sol.py`, les vitraux de `tools/nef-vitraux.mjs` (<dossier>/v).
+ UN SEUL MODÈLE, TROIS REGARDS :
+   `jeu`   la projection du jeu (45°, comme `piscine.py`) : un fond et des pièces triées, jour et nuit ; tout le sud est coupé bas ;
+   `soleil` le même cadre, où il ne reste que la lumière qui passe par les vitraux du sud, une image par heure : le jeu l'AJOUTE par-dessus tout ;
+   `pano`  l'église entière, voûtes comprises, vue de l'intérieur, tout autour de soi (équirectangulaire) : c'est ce qu'on regarde quand on s'assoit.
+ Le repère de Blender : X = x, Y = H − y, Z = z. Une travée est modelée une fois (X le long du mur, −Y vers le vaisseau), puis posée partout.
+ USAGE : blender -b -P tools/blender/nef.py -- <dossier> <jeu|soleil|pano> <finesse> <échantillons> [pièces, heures ou vues] [jour,nuit]
+ =============================================================================
+"""
+import sys, os, json, math, random, bpy, bmesh
+from mathutils import Vector, Matrix
+A = sys.argv[sys.argv.index("--") + 1:]; OUT, MODE, FIN, SPP = A[0], A[1], int(A[2]), int(A[3]); SEULS = A[4].split(",") if len(A) > 4 and A[4] != "-" else None; PASSES = A[5].split(",") if len(A) > 5 else ["jour", "nuit"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.argv = sys.argv[:sys.argv.index("--") + 1] + [OUT, "jour", str(FIN), str(SPP)]
+import piscine as P
+PL = json.load(open(os.path.join(OUT, "plan.json"))); W, H, AXE, Z, T = PL["W"], PL["H"], PL["AXE"], PL["Z"], PL["TRAVEE"]; P.W, P.PPC, P.SPP = W, FIN, SPP; TAU = 2 * math.pi; random.seed(4); Y = lambda y: H - y
+YN, YS, CN, CS = PL["VAISSEAU"]["n"], PL["VAISSEAU"]["s"], PL["COTES"]["n"], PL["COTES"]["s"]; sc, cam = P.scene()
+for m in list(bpy.data.materials): bpy.data.materials.remove(m)
+M, ID, NUIT = {}, {}, []
+
+# ─── LES MATIÈRES ────────────────────────────────────────────────────────────
+def lin(h):
+    f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return tuple(f(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)) + (1,)
+def mat(nom, c, rug=0.85, metal=0.0, c2=None, bloc=None, ech=1.0, relief=0.0, emi=None, im=None):
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear(); b = N.new('ShaderNodeBsdfPrincipled'); o = N.new('ShaderNodeOutputMaterial'); L.new(b.outputs[0], o.inputs[0]); m.pass_index = len(M) + 1; M[nom] = m; ID[nom] = m.pass_index
+    b.inputs['Base Color'].default_value = lin(c); b.inputs['Roughness'].default_value = rug; b.inputs['Metallic'].default_value = metal
+    if emi: b.inputs['Emission Color'].default_value = lin(emi[0]); b.inputs['Emission Strength'].default_value = emi[1]; NUIT.append((b, emi[1], emi[2]))
+    if im:
+        t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(OUT, im)); L.new(t.outputs[0], b.inputs['Base Color']); return m
+    if c2 or bloc:
+        g = N.new('ShaderNodeNewGeometry'); s = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], s.inputs[0]); n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.55 * ech; n.inputs['Detail'].default_value = 8; n.inputs['Roughness'].default_value = 0.66; L.new(g.outputs['Position'], n.inputs['Vector']); r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = 0.34; r.color_ramp.elements[1].position = 0.66; r.color_ramp.elements[0].color = lin(c2 or c); r.color_ramp.elements[1].color = lin(c); L.new(n.outputs['Fac'], r.inputs[0]); col = r.outputs[0]
+        if bloc:      # l'appareil : des assises, lues le long du mur quel que soit son sens
+            nz = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['True Normal'], nz.inputs[0]); ab = N.new('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; L.new(nz.outputs[0], ab.inputs[0]); gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.71; L.new(ab.outputs[0], gt.inputs[0]); mx = N.new('ShaderNodeMix'); L.new(gt.outputs[0], mx.inputs[0]); L.new(s.outputs[0], mx.inputs[2]); L.new(s.outputs[1], mx.inputs[3])
+            co = N.new('ShaderNodeCombineXYZ'); L.new(mx.outputs[0], co.inputs[0]); L.new(s.outputs[2], co.inputs[1]); br = N.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1; br.inputs['Brick Width'].default_value = bloc[0]; br.inputs['Row Height'].default_value = bloc[1]; br.inputs['Mortar Size'].default_value = 0.018; br.inputs['Color1'].default_value = (1, 1, 1, 1); br.inputs['Color2'].default_value = (0.80, 0.76, 0.70, 1); br.inputs['Mortar'].default_value = (0.52, 0.43, 0.33, 1); L.new(co.outputs[0], br.inputs['Vector']); mu = N.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs[0].default_value = 1; L.new(col, mu.inputs[6]); L.new(br.outputs[0], mu.inputs[7]); col = mu.outputs[2]
+        L.new(col, b.inputs['Base Color'])
+        if relief: bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = relief; bp.inputs['Distance'].default_value = 0.05; n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 7; L.new(g.outputs['Position'], n2.inputs['Vector']); L.new(n2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
+    return m
+VERRES = []
+def verre(nom, im, jour=1.5, nuit=0.10):      # le vitrail : il brille pour l'œil, et il laisse passer le soleil en le teignant
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear(); m.pass_index = len(M) + 1; M[nom] = m; ID[nom] = m.pass_index
+    t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(OUT, "v", im)); e = N.new('ShaderNodeEmission'); e.inputs[1].default_value = jour; L.new(t.outputs[0], e.inputs[0]); q = N.new('ShaderNodeBsdfTransparent'); g = N.new('ShaderNodeMix'); g.data_type = 'RGBA'; g.blend_type = 'MULTIPLY'; g.inputs[0].default_value = 1; ga = N.new('ShaderNodeGamma'); ga.inputs[1].default_value = 1.45; L.new(t.outputs[0], ga.inputs[0]); L.new(ga.outputs[0], g.inputs[6]); g.inputs[7].default_value = (2.6, 2.6, 2.6, 1); L.new(g.outputs[2], q.inputs[0]); lp = N.new('ShaderNodeLightPath'); x = N.new('ShaderNodeMixShader'); L.new(lp.outputs['Is Shadow Ray'], x.inputs[0]); L.new(e.outputs[0], x.inputs[1]); L.new(q.outputs[0], x.inputs[2]); o = N.new('ShaderNodeOutputMaterial'); L.new(x.outputs[0], o.inputs[0]); VERRES.append((e, jour, nuit)); return m
+mat("pierre", "#ecd9ae", 0.9, c2="#d6bb86", bloc=(1.25, 0.62), relief=0.25); mat("pierre_l", "#f0dfb8", 0.85, c2="#dcc490", ech=2.0, relief=0.15); mat("pierre_o", "#b89c6c", 0.95, c2="#94794f", bloc=(1.25, 0.62)); mat("statue", "#f3e6c8", 0.8, c2="#dfcca0", ech=4); mat("voute", "#ead6aa", 0.95, c2="#d9c08e", bloc=(0.9, 0.36))
+mat("coupe", "#5b3c31", 1.0, c2="#4a2f27", ech=2); mat("sol", "#cdb68c", 0.62, im="sol.png"); mat("cadran", "#26418f", 0.6, im="v/cadran.png"); mat("noir", "#1d1716", 1.0); mat("chene", "#7d5230", 0.55, c2="#5a3719", ech=5); mat("chene_c", "#a9733f", 0.55, c2="#835529", ech=5); mat("noyer", "#54331d", 0.5, c2="#3a2110", ech=5); mat("paille", "#d9b365", 0.9, c2="#b98f42", ech=9)
+mat("or", "#e2ab3f", 0.34, 0.75, emi=("#c98a22", 0.10, 0.30)); mat("laiton", "#cf9f45", 0.3, 0.85); mat("etain", "#d3d6d6", 0.28, 0.75, emi=("#aeb6ba", 0.16, 0.05)); mat("bleu", "#26418f", 0.7); mat("azur", "#3f6fc0", 0.7); mat("rouge", "#a3252c", 0.8); mat("tapis", "#8f1f2a", 0.95, c2="#7a1722", ech=8); mat("vert", "#3f7a4e", 0.8); mat("blanc", "#f4ecd8", 0.7); mat("cire", "#f7ecd0", 0.6, emi=("#ffcf86", 0.05, 0.5)); mat("flamme", "#ffd98a", 0.5, emi=("#ffb14a", 3.0, 26.0)); mat("fer", "#3c3734", 0.5, 0.6); mat("eau", "#5fa0b0", 0.1); mat("ardoise", "#4b5570", 0.7)
+for k in range(9): verre(f"v{k}", f"v{k}.png")
+for k in range(3): verre(f"h{k}", f"h{k}.png", 1.35)
+verre("rose", "rose.png", 1.7, 0.16); verre("roseo", "roseo.png", 1.7, 0.10); verre("petite", "petite.png", 1.5)
+
+# ─── LES BRIQUES ─────────────────────────────────────────────────────────────
+S = sc.collection; G = {}; DANS = [None]
+def ajoute(o): S.objects.link(o); G.setdefault(DANS[0], []).append(o); return o
+def lie(bm, m, lisse=False, bis=0.0):
+    me = bpy.data.meshes.new("m"); bm.normal_update(); bm.to_mesh(me); bm.free(); me.materials.append(M[m]); o = ajoute(bpy.data.objects.new("o", me))
+    if lisse: [setattr(f, 'use_smooth', True) for f in me.polygons]; e = o.modifiers.new("e", 'EDGE_SPLIT'); e.split_angle = math.radians(42)
+    if bis: b = o.modifiers.new("b", 'BEVEL'); b.width = bis; b.segments = 1; b.limit_method = 'ANGLE'
+    return o
+def boite(x0, x1, y0, y1, z0, z1, m, bis=0.0):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(x1 - x0, y1 - y0, z1 - z0), verts=bm.verts); bmesh.ops.translate(bm, vec=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), verts=bm.verts); return lie(bm, m, bis=bis)
+def tour(prof, m, x=0, y=0, n=20, plis=0, k=0.0, a0=0.0, ang=TAU, ky=1.0):      # une pièce tournée ; `plis` : les plis d'un drapé, plus creux vers le bas
+    bm = bmesh.new(); R = []; z0, z1 = prof[0][1], prof[-1][1]; plein = abs(ang - TAU) < 1e-6; nn = n if plein else n + 1
+    for r, z in prof:
+        u = 1 - (z - z0) / max(1e-6, z1 - z0); R.append([bm.verts.new((x + r * (1 + k * u * math.cos(plis * (a0 + ang * i / n))) * math.cos(a0 + ang * i / n), y + ky * r * (1 + k * u * math.cos(plis * (a0 + ang * i / n))) * math.sin(a0 + ang * i / n), z)) for i in range(nn)])
+    for a, b in zip(R, R[1:]):
+        for i in range(n if plein else n): bm.faces.new((a[i], a[(i + 1) % nn], b[(i + 1) % nn], b[i]))
+    if plein:
+        for c, s in ((R[0], -1), (R[-1], 1)):
+            if (prof[0] if s < 0 else prof[-1])[0] > 1e-3: bm.faces.new(c[::s])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); return lie(bm, m, lisse=True)
+cyl = lambda x, y, z0, z1, r, m, n=14: tour([(r, z0), (r, z1)], m, x, y, n)
+def tube(Q, r, m, ferme=False, res=2):
+    c = bpy.data.curves.new("c", 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = res; s = c.splines.new('POLY'); s.points.add(len(Q) - 1); s.use_cyclic_u = ferme
+    for i, q in enumerate(Q): s.points[i].co = (*q, 1)
+    c.materials.append(M[m]); return ajoute(bpy.data.objects.new("c", c))
+def plaque(ext, trous, y, ep, m, bis=0.0):          # une dalle dressée (contours en X, Z), percée ; son milieu à la profondeur y
+    cu = bpy.data.curves.new("d", 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = ep / 2; cu.bevel_depth = bis
+    for c in [ext] + trous:
+        sp = cu.splines.new('POLY'); sp.points.add(len(c) - 1); sp.use_cyclic_u = True
+        for i, (a, b) in enumerate(c): sp.points[i].co = (a, b, 0, 1)
+    cu.materials.append(M[m]); o = bpy.data.objects.new("d", cu); o.rotation_euler = (math.pi / 2, 0, 0); o.location = (0, y, 0); return ajoute(o)
+def boule(x, y, z, r, m, k=(1, 1, 1), n=10):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=n + 4, v_segments=n, radius=r); bmesh.ops.scale(bm, vec=k, verts=bm.verts); bmesh.ops.translate(bm, vec=(x, y, z), verts=bm.verts); return lie(bm, m, lisse=True)
+def carreau(x0, x1, z0, z1, y, m, miroir=False):    # un verre : l'image entière dans le rectangle, tournée vers −Y
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new("uv"); v = [bm.verts.new(p) for p in ((x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1))]; f = bm.faces.new(v)
+    for l, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uv].uv = (1 - c[0], c[1]) if miroir else c
+    return lie(bm, m)
+def ogive(x, l, z0, zi, za, n=12):                   # une ouverture en arc brisé
+    a, h = l / 2, za - zi; c = (h * h - a * a) / (2 * a); R = c + a; t = math.atan2(h, c); g = [(x - a, z0)] + [(x + c - R * math.cos(t * i / n), zi + R * math.sin(t * i / n)) for i in range(n + 1)]; return g + [(2 * x - p, q) for p, q in g[::-1][1:]]
+def cercle(x, z, r, n=28): return [(x + r * math.cos(TAU * i / n), z + r * math.sin(TAU * i / n)) for i in range(n)]
+def lobes(x, z, r, k=6, n=10):                       # une rose à k lobes
+    d, q = r * 0.58, r * 0.40; L = []
+    for i in range(k):
+        a = TAU * i / k + math.pi / 2
+        for j in range(n + 1): b = a - 1.75 + 3.5 * j / n; L.append((x + d * math.cos(a) + q * math.cos(b), z + d * math.sin(a) + q * math.sin(b)))
+    return L
+def moulure(x, l, z0, zi, za, y, r, m="pierre_l", e=0.0): tube([(a, y, b) for a, b in ogive(x, l + 2 * e, z0, zi, za + e * 1.25)], r, m)
+def feuilles(x, y, z, r, n=10, h=0.42, m="pierre_l"):   # le chapiteau : deux rangs de feuilles
+    tour([(r * 0.98, z - 0.1), (r * 1.1, z), (r * 1.0, z + 0.06), (r * 1.02, z + h * 0.5), (r * 1.32, z + h), (r * 1.4, z + h + 0.04), (r * 1.4, z + h + 0.18)], m, x, y, 16)
+    for k in range(2):
+        for i in range(n): a = TAU * (i + k * 0.5) / n; boule(x + r * (1.1 + 0.16 * k) * math.cos(a), y + r * (1.1 + 0.16 * k) * math.sin(a), z + h * (0.30 + 0.42 * k), r * 0.17, m, (1, 1, 1.5), 5)
+def base(x, y, r): tour([(r * 1.5, 0), (r * 1.5, 0.30), (r * 1.36, 0.36), (r * 1.36, 0.62), (r * 1.22, 0.70), (r * 1.26, 0.78), (r * 1.05, 0.88)], "pierre_l", x, y, 8)
+def pile(x, y, r, haut, front=(0, -1), zc=None):       # le pilier cantonné : un noyau, quatre colonnes engagées
+    base(x, y, r); zc = zc or Z["imposte"]; cyl(x, y, 0.8, min(haut, zc), r * 0.74, "pierre_l", 18)
+    for i in range(4): a = i * math.pi / 2; cyl(x + r * 0.80 * math.cos(a), y + r * 0.80 * math.sin(a), 0.8, min(haut, zc), r * 0.25, "pierre_l", 10)
+    if haut >= zc: feuilles(x, y, zc - 0.62, r * 0.80, 12, 0.5)
+def statue(x, y, z, h, robe="statue", mant=None, ailes=False, peau="statue", chev="statue", couronne=False):       # une figure drapée, tournée vers −Y
+    k = h / 2.0; mant = mant or robe; tour([(0.30 * k, z), (0.27 * k, z + 0.5 * k), (0.23 * k, z + 0.95 * k), (0.25 * k, z + 1.25 * k), (0.23 * k, z + 1.48 * k), (0.08 * k, z + 1.58 * k)], robe, x, y, 40, 10, 0.12, ky=0.8)
+    tour([(0.36 * k, z + 0.25 * k), (0.33 * k, z + 0.8 * k), (0.31 * k, z + 1.3 * k), (0.27 * k, z + 1.5 * k), (0.10 * k, z + 1.6 * k)], mant, x, y + 0.03 * k, 40, 12, 0.10, math.pi * -0.30, math.pi * 1.6, 0.85); boule(x, y - 0.02 * k, z + 1.76 * k, 0.145 * k, peau, (0.9, 0.95, 1.15)); boule(x, y + 0.045 * k, z + 1.79 * k, 0.17 * k, chev, (1, 0.92, 1.05)); cyl(x, y, z + 1.52 * k, z + 1.68 * k, 0.06 * k, peau, 8)
+    for s in (-1, 1): tube([(x + s * 0.24 * k, y, z + 1.42 * k), (x + s * 0.31 * k, y - 0.10 * k, z + 1.12 * k), (x + s * 0.10 * k, y - 0.28 * k, z + 1.16 * k)], 0.07 * k, mant); boule(x + s * 0.07 * k, y - 0.30 * k, z + 1.18 * k, 0.055 * k, peau)
+    if couronne: tour([(0.15 * k, z + 1.87 * k), (0.17 * k, z + 1.98 * k), (0.15 * k, z + 1.98 * k), (0.13 * k, z + 1.87 * k)], "or", x, y + 0.02 * k, 12)
+    if ailes:
+        for s in (-1, 1):
+            for j in range(5): u = j / 4; tube([(x + s * 0.12 * k, y + 0.16 * k, z + (1.42 - 0.10 * u) * k), (x + s * (0.42 + 0.10 * (1 - u)) * k, y + 0.20 * k, z + (1.95 - 0.42 * u) * k), (x + s * (0.50 - 0.14 * u) * k, y + 0.18 * k, z + (0.85 + 0.05 * u) * k)], 0.055 * k, "statue" if ailes is True else ailes)
+def cierge(x, y, z, h, r=0.055): cyl(x, y, z, z + h, r, "cire", 8); tour([(0.0, z + h), (r * 0.85, z + h + r * 1.6), (r * 0.5, z + h + r * 3.4), (0.0, z + h + r * 5)], "flamme", x, y, 8)
+def groupe(nom, f): DANS[0] = nom; f(); DANS[0] = None
+def pose(modele, nom, mt):                            # une copie liée d'un groupe entier
+    for o in G[modele]: c = o.copy(); c.matrix_world = mt @ o.matrix_basis; S.objects.link(c); G.setdefault(nom, []).append(c)
+tr = lambda x, y, z=0: Matrix.Translation((x, y, z)); MIR = Matrix.Scale(-1, 4, (0, 1, 0))
+
+# ─── UNE TRAVÉE ──────────────────────────────────────────────────────────────
+ZI, ZA, ZB, ZT, F0, F1, ZN, ZC, ZM = Z["imposte"], Z["arc"], Z["bandeau"], Z["trif"], Z["haut0"], Z["haut1"], Z["naissance"], Z["clef"], Z["mur"]
+def travee(L=T, v=0, tri=4):                         # le mur du vaisseau : arcade, triforium, fenêtre haute ; X de 0 à L
+    def f():
+        m, l = L / 2, L - 1.75; ar = ogive(m, l, 0, ZI, ZA, 14); lf = min(4.3, L - 1.5); fe = ogive(m, lf, F0, F1 - lf * 0.95, F1, 14); tw = l / tri; tf = [ogive(m - l / 2 + (i + 0.5) * tw, tw * 0.70, ZB + 0.42, ZT - 1.0, ZT - 0.34, 6) for i in range(tri)]
+        plaque([(0, 0)] + ar + [(L, 0), (L, ZM), (0, ZM)], tf + [fe], 0, 1.2, "pierre"); boite(0, L, 0.62, 0.72, ZB, ZT, "pierre_o"); boite(0.02, L - 0.02, -0.55, 0.55, ZM, ZM + 0.05, "coupe")
+        for e, r, y in ((0.16, 0.13, -0.62), (0.46, 0.10, -0.62), (-0.14, 0.12, -0.36), (-0.16, 0.10, 0.0), (0.16, 0.13, 0.62)): moulure(m, l, ZI - 0.2, ZI, ZA, y, r, e=e)
+        for z, h, d in ((ZB - 0.12, 0.22, 0.20), (ZT + 0.12, 0.24, 0.22)): boite(0, L, -0.6 - d, -0.55, z, z + h, "pierre_l", 0.05)
+        for i in range(int(L / 0.42)): boule(0.21 + i * 0.42, -0.70, ZB - 0.26, 0.13, "pierre_l", (1, 0.7, 1.1), 5)
+        for i in range(tri + 1): x = m - l / 2 + i * tw; cyl(x, -0.50, ZB + 0.40, ZT - 1.0, 0.085, "pierre_l", 8); boule(x, -0.50, ZT - 0.95, 0.15, "pierre_l", (1, 1, 0.8), 5)
+        for i in range(tri): moulure(m - l / 2 + (i + 0.5) * tw, tw * 0.74, ZT - 1.0, ZT - 1.0, ZT - 0.32, -0.58, 0.05)
+        # le remplage : deux lancettes sous une rose à six lobes, comme à Reims
+        a = lf / 2; ll = a - 0.42; zr = F1 - lf * 0.62; r = a * 0.62; la = [ogive(m + s * a / 2, ll, F0 + 0.25, zr - r - ll * 0.55, zr - r * 0.72, 8) for s in (-1, 1)]; plaque(ogive(m, lf + 0.1, F0, F1 - lf * 0.95, F1 + 0.05, 14), la + [lobes(m, zr, r)], 0.10, 0.22, "pierre_l")
+        for s in (-1, 1): carreau(m + s * a / 2 - ll / 2 - 0.05, m + s * a / 2 + ll / 2 + 0.05, F0 + 0.2, zr - r * 0.70, 0.10, f"h{(v + (s > 0)) % 3}"); moulure(m + s * a / 2, ll, F0 + 0.25, zr - r - ll * 0.55, zr - r * 0.72, -0.04, 0.05)
+        carreau(m - r, m + r, zr - r, zr + r, 0.11, "petite"); tube([(p, -0.04, q) for p, q in cercle(m, zr, r * 1.06)], 0.06, "pierre_l", True); moulure(m, lf, F0, F1 - lf * 0.95, F1, -0.60, 0.10, e=0.05); boite(m - a, m + a, -0.75, 0.0, F0 - 0.16, F0 + 0.04, "pierre_l", 0.04)
+    return f
+def colonne():                                        # au droit d'une pile : le pilier, le faisceau qui file jusqu'à la voûte, la statue sous son dais
+    pile(0, 0, 0.85, 99); feuilles(0, -0.72, ZI - 0.62, 0.34, 8, 0.5)
+    for d, r in ((0, 0.20), (-0.34, 0.12), (0.34, 0.12)): cyl(d, -0.66 - (0.10 if not d else 0), ZI, ZN - 0.5, r, "pierre_l", 10)
+    for d, r in ((0, 0.26), (-0.34, 0.17), (0.34, 0.17)): feuilles(d, -0.70, ZN - 0.72, r, 7, 0.4)
+    for s in (-1, 0, 1): tube([(s * 0.3, -0.8, ZN - 0.2), (s * 0.42, -0.86, ZN + 1.2), (s * 0.7, -0.98, ZN + 2.6)], 0.15, "pierre_l")
+def saint(k):
+    def f(): tour([(0.10, ZI + 0.7), (0.34, ZI + 1.25), (0.40, ZI + 1.4)], "pierre_l", 0, -1.12, 8); statue(0, -1.16, ZI + 1.4, 2.3, ailes=k == 1, couronne=k == 2); tour([(0.42, ZI + 4.05), (0.46, ZI + 4.3), (0.30, ZI + 4.4), (0.22, ZI + 4.9), (0.0, ZI + 5.8)], "pierre_l", 0, -1.10, 6)
+    return f
+def basse(k, tableau=False, porte=None):              # le mur du bas-côté : une verrière de la vallée, ce qu'on y accroche dessous
+    def f():
+        m = T / 2; v = PL["VITRAUX"][k]; l, a, b = v["l"], v["z0"], v["z1"]; tr_ = [ogive(m, l, a, b - l * 0.8, b, 14)]
+        if porte is not None: tr_.append(ogive(porte, 1.25, -0.02, 1.75, 2.55, 8))
+        plaque([(0, 0), (T, 0), (T, ZA + 1), (0, ZA + 1)], tr_, 0.5, 1.0, "pierre"); carreau(m - l / 2, m + l / 2, a, b, 0.32, f"v{k}"); moulure(m, l, a, b - l * 0.8, b, -0.02, 0.10, e=0.04); moulure(m, l, a, b - l * 0.8, b, -0.04, 0.07, e=0.30); boite(m - l / 2 - 0.2, m + l / 2 + 0.2, -0.16, 0.1, a - 0.2, a, "pierre_l", 0.04); tube([(m, 0.26, a), (m, 0.26, b)], 0.045, "fer"); [tube([(m - l / 2, 0.26, a + (b - a) * q), (m + l / 2, 0.26, a + (b - a) * q)], 0.035, "fer") for q in (0.25, 0.5, 0.75)]
+        boite(0, T, -0.12, 0, 0, 0.35, "pierre_l", 0.04)
+        for x in (0, T): cyl(x, -0.12, 0.3, ZI, 0.20, "pierre_l", 10); feuilles(x, -0.12, ZI - 0.5, 0.22, 7, 0.4)
+        if tableau: t = PL["TABLEAUX"][0]; w, h, z = t["w"], t["h"], t["z"]; boite(m - w / 2 - .02, m + w / 2 + .02, -0.10, 0, z - h / 2, z + h / 2, "noir"); [boite(m + s * (w / 2 + 0.07) - 0.08, m + s * (w / 2 + 0.07) + 0.08, -0.2, 0, z - h / 2 - 0.12, z + h / 2 + 0.1, "or", 0.03) for s in (-1, 1)]; boite(m - w / 2 - 0.2, m + w / 2 + 0.2, -0.22, 0, z - h / 2 - 0.16, z - h / 2, "or", 0.03); moulure(m, w + 0.14, z + h / 2, z + h / 2, z + h / 2 + 0.36, -0.14, 0.055, "or"); [cyl(m + s * (w / 2 + 0.07), -0.12, z + h / 2, z + h / 2 + 0.42, 0.045, "or", 6) for s in (-1, 1)]
+        if porte is not None: boite(porte - 0.62, porte + 0.62, 0.16, 0.24, 0, 2.5, "chene"); [boite(porte + q - 0.015, porte + q + 0.015, 0.13, 0.17, 0, 2.4, "noyer") for q in (-0.4, -0.2, 0, 0.2, 0.4)]; [boite(porte - 0.55, porte + 0.3, 0.11, 0.16, z, z + 0.09, "fer") for z in (0.5, 1.6)]; moulure(porte, 1.25, 0, 1.75, 2.55, -0.04, 0.08, e=0.06); boule(porte + 0.42, 0.08, 1.15, 0.06, "laiton")
+    return f
+
+# ─── L'ORGUE EN NID D'HIRONDELLE ─────────────────────────────────────────────
+def tuyau(x, y, z, h, r, m="etain"):
+    tour([(0.02, z), (r * 0.5, z + h * 0.09), (r, z + h * 0.16), (r, z + h)], m, x, y, 12); boite(x - r * 0.55, x + r * 0.55, y - r * 1.02, y - r * 0.8, z + h * 0.165, z + h * 0.165 + r * 0.7, "noir"); tube([(x + r * math.cos(a), y + r * math.sin(a), z + h * 0.16) for a in (TAU * i / 12 for i in range(12))], r * 0.12, "or", True)
+def orgue():                                          # X centré sur 0 ; le mur à y = −0,6 ; vers nous : −Y
+    o = PL["ORGUE"]; z0, z1, l = o["z0"], o["z1"], o["l"]; zp = 13.35; R = 2.75; cy = -0.55; dc = lambda r, z, k=0.82: [(r * math.cos(a), cy + k * r * math.sin(a), z) for a in (math.pi + math.pi * i / 6 for i in range(7))]
+    def coque(prof, m):                              # une corbeille à six pans
+        bm = bmesh.new(); C = [[bm.verts.new(p) for p in dc(r, z)] for r, z in prof]
+        for a, b in zip(C, C[1:]): [bm.faces.new((a[i], a[i + 1], b[i + 1], b[i])) for i in range(6)]
+        bm.faces.new(C[-1]); return lie(bm, m)
+    coque([(0.05, z0), (0.45, z0 + 0.3), (0.55, z0 + 0.75), (1.35, z0 + 1.35), (1.55, z0 + 1.6), (2.45, zp - 0.45), (R, zp - 0.2), (R, zp)], "bleu"); boule(0, cy - 0.02, z0 - 0.1, 0.26, "or", (1, 1, 1.3))
+    for i in range(7): a = math.pi + math.pi * i / 6; tube([(r * math.cos(a), cy + 0.82 * r * math.sin(a), z) for r, z in ((0.08, z0), (0.47, z0 + 0.3), (0.57, z0 + 0.75), (1.37, z0 + 1.35), (1.57, z0 + 1.6), (2.47, zp - 0.45), (R + 0.03, zp - 0.2))], 0.07, "or")
+    for r, z in ((0.57, z0 + 0.75), (1.57, z0 + 1.6), (R + 0.04, zp - 0.2), (R + 0.04, zp)): tube(dc(r, z), 0.075, "or")
+def garde():                                         # la balustrade, devant l'organiste : panneaux peints et colonnettes d'or
+    zp = 13.35; R = 2.72; cy = -0.55; C = [(R * math.cos(a), cy + 0.82 * R * math.sin(a)) for a in (math.pi + math.pi * i / 6 for i in range(7))]
+    for i in range(6):
+        (a, b), (c, d) = C[i], C[i + 1]; bm = bmesh.new(); v = [bm.verts.new(p) for p in ((a, b, zp), (c, d, zp), (c, d, zp + 0.95), (a, b, zp + 0.95))]; bm.faces.new(v); lie(bm, "rouge" if i % 2 else "bleu"); mx, my = (a + c) / 2, (b + d) / 2; n = Vector((mx, (my - cy), 0)).normalized() * 0.04; e = [(mx + n.x + 0.24 * math.cos(q) * (c - a) / math.hypot(c - a, d - b), my + n.y + 0.24 * math.cos(q) * (d - b) / math.hypot(c - a, d - b), zp + 0.48 + 0.24 * math.sin(q)) for q in (TAU * j / 10 + math.pi / 2 for j in range(10))]; e = [p if j % 2 == 0 else tuple(Vector((mx + n.x, my + n.y, zp + 0.48)) + (Vector(p) - Vector((mx + n.x, my + n.y, zp + 0.48))) * 0.42) for j, p in enumerate(e)]; bm = bmesh.new(); bm.faces.new([bm.verts.new(p) for p in e]); lie(bm, "or")
+    for a, b in C: cyl(a, b, zp, zp + 1.02, 0.08, "or", 8)
+    for z, r in ((zp + 0.04, 0.09), (zp + 0.98, 0.11)): tube([(a, b, z) for a, b in C], r, "or" if r < 0.1 else "chene_c")
+def buffet():                                        # la montre : une tourelle ronde au centre, deux plates-faces, deux tourelles en tiers-point, deux volets peints
+    zp = 13.35; y = -0.72; boite(-2.45, 2.45, y - 0.18, y + 0.3, zp, zp + 2.3, "chene", 0.05); boite(-0.95, 0.95, y - 0.24, y - 0.16, zp + 0.55, zp + 1.75, "noyer")
+    for i in range(3): boite(-0.72, 0.72, y - 0.42 + i * 0.06, y - 0.2, zp + 0.72 + i * 0.14, zp + 0.79 + i * 0.14, "blanc")
+    boite(-0.55, 0.55, y - 0.3, y - 0.24, zp + 1.22, zp + 1.7, "blanc"); boite(-2.6, 2.6, y - 0.34, y + 0.32, zp + 2.3, zp + 2.62, "rouge", 0.05); tube([(-2.6, y - 0.36, zp + 2.32), (2.6, y - 0.36, zp + 2.32)], 0.05, "or"); tube([(-2.6, y - 0.36, zp + 2.62), (2.6, y - 0.36, zp + 2.62)], 0.05, "or")
+    zb = zp + 2.62; boite(-2.55, 2.55, y - 0.1, y + 0.32, zb, zp + 9.4, "noyer")
+    def tourelle(cx, r, n, h, haut):
+        tour([(r + 0.10, zb), (r + 0.16, zb + 0.10), (r + 0.10, zb + 0.22)], "or", cx, y - 0.05, 20)
+        for i in range(n): a = math.pi + math.pi * (i + 0.5) / n; u = abs(i - (n - 1) / 2) / (n / 2); tuyau(cx + r * 0.86 * math.cos(a), y - 0.05 + r * 0.86 * math.sin(a), zb + 0.2, h * (1 - 0.13 * u), r * 0.92 * math.pi / n / 2)
+        zt = zb + h + 0.35; tour([(r + 0.06, zt - 0.5), (r + 0.10, zt), (r + 0.26, zt + 0.15), (r + 0.26, zt + 0.36), (r + 0.05, zt + 0.42), (r * 0.8, zt + haut * 0.45), (r * 0.30, zt + haut * 0.7), (0.05, zt + haut)], "bleu", cx, y - 0.05, 12); tube([(cx + (r + 0.27) * math.cos(a), y - 0.05 + (r + 0.27) * math.sin(a), zt + 0.26) for a in (TAU * i / 20 for i in range(20))], 0.06, "or", True); boule(cx, y - 0.05, zt + haut + 0.05, 0.13, "or")
+        for i in range(8): a = math.pi + math.pi * i / 7; tour([(0.07, zt + 0.36), (0.09, zt + 0.5), (0.0, zt + 0.95)], "or", cx + (r + 0.18) * math.cos(a), y - 0.05 + (r + 0.18) * math.sin(a), 6)
+    tourelle(0, 0.82, 7, 6.6, 2.0); tourelle(-2.05, 0.56, 5, 5.2, 1.5); tourelle(2.05, 0.56, 5, 5.2, 1.5)
+    for s in (-1, 1):                                 # deux étages de petits tuyaux entre les tourelles, et leur dentelle
+        for et, (z, h) in enumerate(((zb + 0.12, 2.5), (zb + 3.05, 2.2))):
+            for i in range(6): u = abs(i - 2.5) / 2.5; tuyau(s * (0.94 + i * 0.105), y - 0.2, z, h * (0.74 + 0.24 * u), 0.05)
+            boite(s * 1.2 - 0.32, s * 1.2 + 0.32, y - 0.24, y - 0.1, z + h + 0.05, z + h + 0.2, "or", 0.02)
+        for j in range(5): tube([(s * (0.95 + 0.13 * j), y - 0.24, zb + 5.6 + 0.2 * math.sin(j * 1.6)), (s * (1.0 + 0.13 * j), y - 0.26, zb + 5.95 + 0.14 * j)], 0.035, "or")
+        x0 = s * 2.66; bm = bmesh.new(); v = [bm.verts.new(p) for p in ((x0, y - 0.1, zb + 0.2), (x0 + s * 1.25, y - 0.62, zb + 0.2), (x0 + s * 1.25, y - 0.62, zb + 5.6), (x0, y - 0.1, zb + 6.3))]; bm.faces.new(v if s > 0 else v[::-1]); lie(bm, "bleu")          # le volet ouvert, semé d'étoiles
+        tube([(x0, y - 0.1, zb + 0.2), (x0 + s * 1.25, y - 0.62, zb + 0.2), (x0 + s * 1.25, y - 0.62, zb + 5.6), (x0, y - 0.1, zb + 6.3)], 0.05, "or", True)
+        for i in range(9): u, q = (i * 0.37 + 0.18) % 0.8 + 0.1, 0.5 + i * 0.58; boule(x0 + s * 1.25 * u, y - 0.1 - 0.52 * u - 0.03, zb + q, 0.075, "or", (1, 0.4, 1), 4)
+
+# ─── LE BRAS NORD : LA GRANDE ROSE ET L'HORLOGE ASTRONOMIQUE ─────────────────
+def rose(im, zb, r, larg, haut=None, bas=0.0):        # un mur de pignon percé d'une rose, centré en 0
+    n = 12; m = haut or ZM + 0.4; plaque([(-larg / 2, bas), (larg / 2, bas), (larg / 2, m), (-larg / 2, m)], [cercle(0, zb, r, 64)], 0.5, 1.0, "pierre"); carreau(-r, r, zb - r, zb + r, 0.42, im)
+    for q, e in ((r + 0.02, 0.17), (r + 0.34, 0.12), (r + 0.62, 0.09), (r * 0.94, 0.10), (r * 0.60, 0.07), (r * 0.255, 0.10)): tube([(a, -0.04 if q > r * 0.95 else 0.20, b) for a, b in cercle(0, zb, q, 72)], e, "pierre_l", True)
+    for i in range(n):
+        a = TAU * i / n; c, s = math.cos(a), math.sin(a); tube([(r * 0.26 * c, 0.2, zb + r * 0.26 * s), (r * 0.94 * c, 0.2, zb + r * 0.94 * s)], 0.085, "pierre_l"); b = a + TAU / n / 2; tube([(p, 0.2, q) for p, q in cercle(r * 0.795 * math.cos(b), zb + r * 0.795 * math.sin(b), r * 0.152, 18)], 0.06, "pierre_l", True); boule(r * 0.60 * c, 0.14, zb + r * 0.60 * s, 0.14, "pierre_l")
+def bras_nord():
+    x = PL["ROSE"]["x"]; larg = PL["CROISEE"]["x1"] - PL["CROISEE"]["x0"]; n0 = len(G.get("fond", [])); r = PL["ROSE"]; rose("rose", r["z"], r["r"], larg); boite(-larg / 2, larg / 2, -0.32, 0, 13.7, 14.0, "pierre_l", 0.05)
+    for i in range(9): q = (i - 4) * 1.14; tour([(0.02, 0)], "pierre_l") if False else None; moulure(q, 0.86, 11.7, 12.7, 13.45, -0.06, 0.07); cyl(q - 0.57, -0.10, 11.6, 12.7, 0.08, "pierre_l", 8); boite(q - 0.4, q + 0.4, -0.02, 0.02, 11.7, 13.1, "pierre_o")
+    boite(-larg / 2, larg / 2, -0.26, 0, 11.35, 11.6, "pierre_l", 0.05); [cyl(s * (larg / 2 - 0.45), -0.3, 0, ZN, 0.3, "pierre_l", 12) for s in (-1, 1)]; [feuilles(s * (larg / 2 - 0.45), -0.3, ZN - 0.6, 0.32, 8, 0.45) for s in (-1, 1)]; boite(-larg / 2, larg / 2, -0.12, 0, 0, 0.35, "pierre_l", 0.04)
+    for s in (-1, 1): statue(s * 4.05, -0.62, 4.5, 2.5, ailes=s < 0, couronne=s > 0); tour([(0.1, 3.3), (0.42, 4.2), (0.48, 4.5)], "pierre_l", s * 4.05, -0.55, 8); tour([(0.5, 7.35), (0.55, 7.6), (0.34, 7.75), (0.22, 8.5), (0, 9.6)], "pierre_l", s * 4.05, -0.5, 6)
+    for o in G["fond"][n0:]: o.matrix_world = tr(x, Y(PL["BRAS"]["n"])) @ o.matrix_basis
+def horloge():
+    h = PL["HORLOGE"]; c, r = h["cadran"]["z"], h["cadran"]["r"]; n0 = len(G.get(DANS[0], [])); y = -1.05
+    boite(-2.3, 2.3, y, -0.05, 0, 0.35, "pierre_l", 0.05); boite(-2.1, 2.1, y + 0.06, -0.05, 0.35, 2.9, "chene", 0.05); [boite(-1.95 + i * 0.98, -1.09 + i * 0.98, y, y + 0.1, 0.65, 2.55, "bleu" if i % 2 else "rouge", 0.03) for i in range(4)]; boite(-2.3, 2.3, y - 0.12, -0.05, 2.9, 3.16, "or", 0.05)
+    boite(-1.95, 1.95, y + 0.05, -0.05, 3.16, 7.15, "ardoise", 0.04); [tube([(a, y - 0.02, b) for a, b in cercle(0, c, r + q, 48)], e, "or", True) for q, e in ((0.12, 0.13), (0.30, 0.07))]; bm = bmesh.new(); uv = bm.loops.layers.uv.new("uv"); f = bm.faces.new([bm.verts.new((a, y - 0.02, b)) for a, b in cercle(0, c, r + 0.05, 48)]); [setattr(l[uv], "uv", (0.5 + l.vert.co.x / 2 / (r + 0.05), 0.5 + (l.vert.co.z - c) / 2 / (r + 0.05))) for l in f.loops]; lie(bm, "cadran")
+    for sx in (-1, 1):
+        for sz in (-1, 1): boule(sx * 1.62, y + 0.02, c + sz * 1.62, 0.17, "or", (1, 0.4, 1), 6)
+        cyl(sx * 2.1, y + 0.12, 3.16, 7.15, 0.15, "rouge", 12); [tour([(0.16, z), (0.21, z + 0.08), (0.16, z + 0.16)], "or", sx * 2.1, y + 0.12, 12) for z in (3.16, 5.0, 6.98)]; tour([(0.24, 7.4), (0.26, 7.7), (0.14, 7.8), (0.10, 8.6), (0, 9.4)], "or", sx * 2.05, y + 0.25, 6)
+    boite(-2.3, 2.3, y - 0.12, -0.05, 7.15, 7.42, "or", 0.05); plaque(ogive(0, 3.1, 7.42, 8.9, 10.5, 12), [cercle(0, h["lune"]["z"], h["lune"]["r"], 28), ogive(0, 0.9, 9.12, 9.55, 10.0, 6)], y + 0.35, 0.5, "ardoise"); moulure(0, 3.1, 7.42, 8.9, 10.5, y + 0.06, 0.09, "or", e=0.02); boite(-1.2, 1.2, y + 0.5, y + 0.55, 7.6, 10.2, "noir"); tube([(a, y + 0.06, b) for a, b in cercle(0, h["lune"]["z"], h["lune"]["r"] + 0.05, 32)], 0.07, "or", True); tour([(0.1, 10.45), (0.16, 10.6), (0.0, 11.3)], "or", 0, y + 0.3, 6)
+    for s in (-1, 1): [tour([(0.07, 0), (0.0, 0.4)], "or", 0, 0, 5) and None for _ in ()]; [boule(s * (1.62 - 0.27 * j), y + 0.08, 8.3 + 0.52 * j, 0.10, "or", n=5) for j in range(4)]
+    for o in G[DANS[0]][n0:]: o.matrix_world = tr(h["x"], Y(h["y"])) @ o.matrix_basis
+
+# ─── LES VOÛTES (pour les panoramas et pour l'ombre) ─────────────────────────
+def brise(t, l, h):                                   # la hauteur d'un arc brisé de portée l, de flèche h, à t de son milieu
+    a = l / 2; c = (h * h - a * a) / (2 * a); R = c + a; return math.sqrt(max(0, R * R - (abs(t) + c) ** 2))
+def voute(x0, x1, y0, y1, zi, h, n=18, ner=0.16):
+    lx, ly, mx, my = x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2; hz = lambda x, y: zi + max(brise(x - mx, lx, h), brise(y - my, ly, h)); bm = bmesh.new(); V = [[bm.verts.new((x0 + lx * i / n, y0 + ly * j / n, hz(x0 + lx * i / n, y0 + ly * j / n))) for j in range(n + 1)] for i in range(n + 1)]
+    for i in range(n):
+        for j in range(n): bm.faces.new((V[i][j], V[i][j + 1], V[i + 1][j + 1], V[i + 1][j]))
+    lie(bm, "voute"); q = [-1 + 2 * i / 24 for i in range(25)]; [tube([(mx + lx / 2 * u, my + s * ly / 2 * u, hz(mx + lx / 2 * u, my + s * ly / 2 * u) - 0.08) for u in q], ner, "pierre_l") for s in (-1, 1)]; [tube([(x, my + ly / 2 * u, zi + brise(ly / 2 * u, ly, h) - 0.1) for u in q], ner * 1.35, "pierre_l") for x in (x0, x1)]; boule(mx, my, zi + h - 0.18, 0.42, "or", (1, 1, 0.5))
+def lustre(x, y, z, r=1.5, n=12):                     # une couronne de lumière
+    tube([(x + r * math.cos(TAU * i / 32), y + r * math.sin(TAU * i / 32), z) for i in range(32)], 0.08, "laiton", True); tube([(x + r * math.cos(TAU * i / 32), y + r * math.sin(TAU * i / 32), z + 0.28) for i in range(32)], 0.05, "laiton", True)
+    for i in range(n): a = TAU * i / n; cierge(x + r * math.cos(a), y + r * math.sin(a), z + 0.3, 0.42, 0.06)
+    for i in range(4): a = TAU * i / 4; tube([(x + r * math.cos(a), y + r * math.sin(a), z + 0.3), (x, y, z + 3)], 0.025, "fer")
+    tube([(x, y, z + 3), (x, y, ZC - 0.5)], 0.03, "fer")
+
+# ─── LE MOBILIER ─────────────────────────────────────────────────────────────
+def chaise(x, y, dos=-1, m="chene_c"):                 # une chaise d'église, paillée ; `dos` : de quel côté est le dossier (−1 : à l'ouest)
+    a = 0.30
+    for sx in (-1, 1):
+        for sy in (-1, 1): boite(x + sx * a - .035, x + sx * a + .035, y + sy * a - .035, y + sy * a + .035, 0, 1.42 if sx == dos else 0.62, m)
+    boite(x - a - .03, x + a + .03, y - a - .03, y + a + .03, 0.60, 0.68, "paille", 0.02); [boite(x + dos * a - .025, x + dos * a + .025, y - a, y + a, z, z + h, m) for z, h in ((0.92, 0.10), (1.26, 0.17))]; [boite(x - a, x + a, y + s * a - .02, y + s * a + .02, 0.26, 0.31, m) for s in (-1, 1)]
+def stalles(s):                                       # dos au mur, tournées vers l'axe ; s = 1 : au nord
+    def f():
+        b = PL["STALLES"][0 if s > 0 else 1]; x0, l = b["x"], b["w"]; n = 7; y1, y0 = Y(b["y"]), Y(b["y"] + b["h"]); arr = y1 if s > 0 else y0; av = y0 if s > 0 else y1; d = -s; e = lambda a, c: (min(a, c), max(a, c)); haut = 4.4 if s > 0 else 1.0
+        boite(x0, x0 + l, *e(arr, arr + d * 0.14), 0, haut, "chene", 0.03); boite(x0 - .08, x0 + l + .08, *e(arr, av), 0, 0.18, "noyer", 0.02)
+        for i in range(n + 1):
+            x = x0 + l * i / n; boite(x - 0.05, x + 0.05, *e(arr, arr + d * 0.72), 0.18, 1.5 if s > 0 else 0.95, "chene_c", 0.03); boule(x, arr + d * 0.70, 1.5 if s > 0 else 0.95, 0.09, "chene_c")
+            if s > 0: cyl(x, arr + d * 0.2, 1.5, 3.7, 0.055, "chene_c", 8)
+        for i in range(n):
+            xm = x0 + l * (i + .5) / n; boite(xm - 0.46, xm + 0.46, *e(arr + d * 0.14, arr + d * 0.62), 0.62, 0.72, "chene_c", 0.02)
+            if s > 0: moulure(xm, l / n - 0.14, 3.2, 3.2, 3.85, arr + d * 0.2, 0.05, "chene_c"); plaque(ogive(xm, l / n - 0.36, 1.7, 2.7, 3.25, 6), [], arr + d * 0.15, 0.04, "noyer"); boite(xm - .42, xm + .42, *e(arr, arr + d * 0.62), 3.95, 4.1, "chene", 0.03); tour([(0.13, 4.4), (0.16, 4.55), (0.05, 4.8), (0, 5.4)], "chene_c", xm, arr + d * 0.12, 6)
+    return f
+def autel():
+    a, e = PL["AUTEL"], PL["EMMARCHEMENT"]; [boite(e["x"] + k * .45, e["x"] + e["w"] - k * .3, Y(e["y"] + e["h"]) + k * .45, Y(e["y"]) - k * .45, 0.0 if not k else k * 0.16 - 0.02, 0.16 * (k + 1), "blanc" if k % 2 else "pierre_l", 0.03) for k in range(3)]; z = 0.48; x0, x1, y0, y1 = a["x"], a["x"] + a["w"], Y(a["y"] + a["h"]), Y(a["y"])
+    boite(x0 + .15, x1, y0 + .1, y1 - .1, z, z + 1.05, "blanc", 0.04); boite(x0, x1 + .05, y0, y1, z + 1.05, z + 1.2, "blanc", 0.03); boite(x0 - .02, x0 + .9, y0 + .5, y1 - .5, z + 1.2, z + 1.23, "rouge"); boite(x0 - 0.02, x0 + 0.02, y0 + .5, y1 - .5, z + .55, z + 1.22, "rouge"); [boite(x0 + .12, x0 + .16, y0 + .35 + i * .8, y0 + .95 + i * .8, z + .2, z + .85, "or", 0.02) for i in range(4)]
+    [cierge(x1 - .35, y0 + q, z + 1.2, 0.95, 0.07) for q in (0.35, 0.75, 1.15, 2.65, 3.05, 3.45)]; [tour([(0.16, z + 1.2), (0.05, z + 1.3), (0.09, z + 1.42)], "or", x1 - .35, y0 + q, 8) for q in (0.35, 0.75, 1.15, 2.65, 3.05, 3.45)]; ym = (y0 + y1) / 2; boite(x1 - .42, x1 - .32, ym - .05, ym + .05, z + 1.2, z + 3.1, "or", 0.02); boite(x1 - .42, x1 - .32, ym - .5, ym + .5, z + 2.35, z + 2.47, "or", 0.02); tour([(0.22, z + 1.2), (0.08, z + 1.32), (0.05, z + 1.5)], "or", x1 - .37, ym, 10)
+    [tour([(0.18, 0.48), (0.05, 0.6), (0.05, 1.9), (0.17, 2.0), (0.17, 2.08)], "or", e["x"] + .75, y, 10) for y in (Y(e["y"]) - .8, Y(e["y"] + e["h"]) + .8)]; [cierge(e["x"] + .75, y, 2.08, 0.6, 0.10) for y in (Y(e["y"]) - .8, Y(e["y"] + e["h"]) + .8)]
+def prie(p):
+    def f(): x, y = p["x"], Y(p["y"]); boite(x - .32, x + .1, y - .38, y + .38, 0.10, 0.30, "tapis", 0.04); boite(x - .34, x + .78, y - .42, y + .42, 0, 0.10, "noyer"); [boite(x + .4, x + .66, y + s * .36 - .04, y + s * .36 + .04, 0.1, 1.0, "chene_c", 0.02) for s in (-1, 1)]; boite(x + .5, x + .56, y - .34, y + .34, 0.1, 0.95, "chene"); boite(x + .22, x + .76, y - .44, y + .44, 0.98, 1.07, "tapis", 0.03)
+    return f
+def bruloir():
+    b = PL["BRULOIR"]; x0, x1, y0, y1 = b["x"], b["x"] + b["w"], Y(b["y"] + b["h"]), Y(b["y"]); [boite(x + a - .04, x + a + .04, y - .04, y + .04, 0, 0.8, "fer") for x, a in ((x0, .1), (x1, -.1)) for y in (y0 + .1, y1 - .1)]
+    for k in range(3): boite(x0, x1, y0 + k * .3, y0 + k * .3 + .28, 0.72 + k * 0.24, 0.80 + k * 0.24, "laiton", 0.02); [tour([(0.06, 0.80 + k * .24), (0.09, 0.86 + k * .24)], "laiton", x0 + .28 + i * (b["w"] - .56) / 3, y0 + .14 + k * .3, 8) for i in range(4)]
+    boite(x0 + .3, x0 + .75, y0 - .02, y0 + .02, 0.2, 0.62, "chene"); tube([(x0, y1, 1.2), (x0, y1, 1.9), ((x0 + x1) / 2, y1, 2.25), (x1, y1, 1.9), (x1, y1, 1.2)], 0.035, "fer")
+def fonts(): f = PL["FONTS"]; x, y = f["x"], Y(f["y"]); tour([(1.0, 0), (1.0, 0.2), (0.86, 0.26), (0.5, 0.4), (0.42, 0.8), (0.52, 0.95), (0.86, 1.15), (0.9, 1.5), (0.8, 1.52), (0.74, 1.3)], "pierre_l", x, y, 8); tour([(0, 1.33), (0.76, 1.34)], "eau", x, y, 16); [boule(x + .84 * math.cos(a), y + .84 * math.sin(a), 1.3, 0.1, "pierre_l") for a in (TAU * (i + .5) / 8 for i in range(8))]
+def lutrin(): l = PL["LUTRIN"]; x, y = l["x"], Y(l["y"]); tour([(0.34, 0), (0.34, 0.1), (0.10, 0.25), (0.08, 0.9), (0.15, 1.0), (0.05, 1.1)], "laiton", x, y, 10); boule(x + .05, y, 1.35, 0.2, "laiton", (1, 0.9, 1.25)); boule(x + .2, y, 1.62, 0.1, "laiton"); [tube([(x + .1, y + s * .1, 1.45), (x + .02, y + s * .42, 1.72), (x - .05, y + s * .6, 1.5)], 0.07, "laiton") for s in (-1, 1)]; boite(x - .36, x + .1, y - .42, y + .42, 1.62, 1.68, "blanc", 0.01); boite(x - .38, x + .12, y - .44, y + .44, 1.57, 1.62, "rouge", 0.01)
+def madone(): m = PL["MADONE"]; x, y = m["x"], Y(m["y"]); boite(x - .5, x + .5, y - .3, y + .35, 0, 1.25, "pierre_l", 0.05); boite(x - .58, x + .58, y - .36, y + .4, 1.25, 1.4, "pierre_l", 0.04); statue(x, y, 1.4, 2.2, "blanc", "azur", False, "statue", "azur", True); [cierge(x + s * .42, y - .2, 1.4, 0.3, 0.05) for s in (-1, 1)]; [tour([(0.09, 1.4), (0.13, 1.6)], "or", x + s * .3, y - .28, 8) and [boule(x + s * .3 + d, y - .28, 1.7, 0.08, c) for d, c in ((-.07, "rouge"), (.07, "blanc"), (0, "rouge"))] for s in (-1, 1)]
+def bannieres(): pass
+
+# ─── LA MAISON ENTIÈRE ───────────────────────────────────────────────────────
+XO, XC0, XC1 = PL["OUEST"], PL["CROISEE"]["x0"], PL["CROISEE"]["x1"]; NB = PL["TRAVEES"]; XB = [XO + k * T for k in range(NB)] + [XC1, XC1 + T]
+for v in range(3): groupe(f"_t{v}", travee(T, v)); groupe(f"_s{v}", saint(v))
+groupe("_c", colonne)
+for k in range(9): t = next((q for q in PL["TABLEAUX"] if q["k"] == k), None); groupe(f"_b{k}", basse(k, t is not None, {0: PL["CLOCHER"]["x"] - XO, 5: 0.95}.get(k)))
+def mur_nef(nom, L, yw, sens=1):
+    for i in L: pose(f"_t{i % 3}", nom, tr(XB[i], Y(yw)) @ (MIR if sens < 0 else Matrix.Identity(4)))
+def piles_nef(nom, X, yw, sens=1):
+    for i, x in enumerate(X):
+        k = Matrix.Diagonal((1.3, 1.3, 1, 1)) if x in (XC0, XC1) else Matrix.Identity(4); pose("_c", nom, tr(x, Y(yw)) @ (MIR if sens < 0 else Matrix.Identity(4)) @ k)
+        if x not in (XC0, XC1, XO): pose(f"_s{i % 3}", nom, tr(x, Y(yw)) @ (MIR if sens < 0 else Matrix.Identity(4)))
+XP = [XO + k * T for k in range(NB + 1)]; XQ = [XC1, XC1 + T, XC1 + 2 * T]
+mur_nef("mur0", range(0, 4), YN); piles_nef("mur0", XP[:4], YN); mur_nef("mur1", range(4, 7), YN); piles_nef("mur1", XP[4:], YN); mur_nef("mur2", (7, 8), YN); piles_nef("mur2", XQ[:2], YN)
+AR = [Vector((x, Y(y), 0)) for x, y in PL["ABSIDE_r"]]; AG = [Vector((x, Y(y), 0)) for x, y in PL["ABSIDE_R"]]
+def segment(P0, P1, L=T): d = P1 - P0; return Matrix.Translation(P0) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, 'Z') @ Matrix.Diagonal((d.length / L, 1, 1, 1))
+def abside(nom, I):
+    for i in I: pose(f"_ab{i % 3}", nom, segment(AR[i], AR[i + 1], 3.7)); pose("_c", nom, Matrix.Translation(AR[i]) @ Matrix.Rotation(-math.radians((-90, -36 - 0, 0 + 0, 36, 90)[i] * 0), 4, 'Z') @ Matrix.Diagonal((0.8, 0.8, 1, 1)))
+for v in range(3): groupe(f"_ab{v}", travee(3.7, v, 2))
+abside("abside", (0, 1)); abside("sud_haut", (2, 3, 4))
+for k in range(9): pose(f"_b{k}", "fond", tr(XB[k], Y(CN))); pose(f"_b{(k * 4 + 2) % 9 if k not in (0, 5) else 8 - k // 5}", "sud_haut", tr(XB[k], Y(CS)) @ MIR)
+for i in range(5): pose(f"_b{(1, 2, 3, 4, 6)[i]}", "fond" if i < 2 else "sud_haut", segment(AG[i], AG[i + 1]))
+def pavement():                                       # le pavement, taillé au plan : dehors, rien
+    for c in ([(XO, CS), (68, CS), (68, CN), (XO, CN)], [(XC0, 58), (XC1, 58), (XC1, CS), (XC0, CS)], [(XC0, CN), (XC1, CN), (XC1, 28), (XC0, 28)], [(68, CN), (68, CS)] + PL["ABSIDE_R"][::-1][1:-1]):
+        bm = bmesh.new(); uv = bm.loops.layers.uv.new("uv"); f = bm.faces.new([bm.verts.new((x, Y(y), 0)) for x, y in c]); [setattr(l[uv], "uv", (l.vert.co.x / W, l.vert.co.y / H)) for l in f.loops]
+        if f.normal.z < 0: pass
+        o = lie(bm, "sol")
+groupe("fond", lambda: (pavement(), bras_nord()))
+def epaisseurs():                                     # les murs vus par la tranche : le bras nord, ses arcs vers les bas-côtés
+    for x, s in ((XC0, 1), (XC1, -1)): boite(x - .5, x + .5, Y(CN) + 0.0, Y(PL["BRAS"]["n"]) - .02, 0, ZM + 0.4, "pierre"); boite(x - .46, x + .46, Y(CN), Y(PL["BRAS"]["n"]), ZM + 0.4, ZM + 0.45, "coupe"); boite(x - .5, x + .5, Y(YN) + .5, Y(CN), ZA + 1, ZM + 0.4, "pierre"); boite(x - .46, x + .46, Y(YN) + .5, Y(CN), ZM + 0.4, ZM + 0.45, "coupe"); cyl(x + s * .5, Y(CN) + .1, 0, ZI, 0.3, "pierre_l", 12); feuilles(x + s * .5, Y(CN) + .1, ZI - .5, 0.32, 8, .45)
+groupe("bras", epaisseurs); groupe("horloge", horloge)
+def en(mt, nom, f):
+    n0 = len(G.get(nom, [])); groupe(nom, f)
+    for o in G[nom][n0:]: o.matrix_world = mt @ o.matrix_basis
+OX = PL["ORGUE"]["x"]; en(tr(OX, Y(YN)), "orgue", lambda: (orgue(), buffet())); en(tr(OX, Y(YN)), "garde", garde)
+# le sud coupé : les pieds des piles, le bas des murs, leur tranche brune
+def bas(z=Z["coupe"]):
+    def f():
+        for x in (XO,): boite(x - 1.2, x, Y(CS + 1), Y(AXE + 2), 0, z, "pierre"); boite(x - 1.2, x, Y(AXE - 2), Y(CN - .5), 0, z, "pierre"); boite(x - 1.15, x - .05, Y(CS + 1) + .05, Y(AXE + 2) - .05, z, z + .04, "coupe"); boite(x - 1.15, x - .05, Y(AXE - 2) + .05, Y(CN - .5) - .05, z, z + .04, "coupe"); boite(x - .9, x - .5, Y(AXE + 2), Y(AXE - 2), 0, z * .9, "chene")
+        for a, b in ((XO - 1.2, XC0 - .5), (XC1 + .5, PL["ABSIDE"]["x"])): boite(a, b, Y(CS + 1), Y(CS), 0, z, "pierre"); boite(a + .05, b - .05, Y(CS + 1) + .05, Y(CS) - .05, z, z + .04, "coupe")
+        for x in (XC0, XC1): s = 1 if x == XC0 else -1; boite(x - .5, x + .5, Y(PL["BRAS"]["s"] + 1), Y(CS), 0, z, "pierre"); boite(x - .45, x + .45, Y(PL["BRAS"]["s"] + 1) + .05, Y(CS) - .05, z, z + .04, "coupe")
+        p = PL["PORTE"]; yb = PL["BRAS"]["s"]
+        for a, b in ((XC0 - .5, p["x"] - p["l"] / 2), (p["x"] + p["l"] / 2, XC1 + .5)): boite(a, b, Y(yb + 1), Y(yb), 0, z, "pierre"); boite(a + .05, b - .05, Y(yb + 1) + .05, Y(yb) - .05, z, z + .04, "coupe")
+        for i in range(2, 5):
+            a, b = AG[i], AG[i + 1]; d = (b - a).normalized(); n = Vector((-d.y, d.x, 0)); q = [a, b, b + n, a + n]
+            for z0, z1, m in ((0, z, "pierre"), (z, z + .04, "coupe")):
+                bm = bmesh.new(); lo = [bm.verts.new((v.x, v.y, z0)) for v in q]; hi = [bm.verts.new((v.x, v.y, z1)) for v in q]; bm.faces.new(lo[::-1]); bm.faces.new(hi); [bm.faces.new((lo[j], lo[(j + 1) % 4], hi[(j + 1) % 4], hi[j])) for j in range(4)]; lie(bm, m)
+    return f
+groupe("sud", bas())
+def pile_coupee(x, y, r):
+    def f(): base(x, y, r); z = Z["coupe"]; cyl(x, y, 0.8, z, r * .74, "pierre_l", 18); [cyl(x + r * .8 * math.cos(a), y + r * .8 * math.sin(a), 0.8, z, r * .25, "pierre_l", 10) for a in (i * math.pi / 2 for i in range(4))]; cyl(x, y, z, z + .03, r * .70, "coupe", 18); [cyl(x + r * .8 * math.cos(a), y + r * .8 * math.sin(a), z, z + .03, r * .22, "coupe", 10) for a in (i * math.pi / 2 for i in range(4))]
+    return f
+groupe("pile", pile_coupee(XO + T, Y(YS), 0.85)); groupe("pileg", pile_coupee(XC0, Y(YS), 1.25)); groupe("pilea", pile_coupee(AR[2].x, AR[2].y, 0.68))
+C0 = PL["CHAISES"]; groupe("chaise0", lambda: chaise(C0[0]["x"], Y(C0[0]["y"]))); groupe("chaise1", lambda: chaise(C0[1]["x"], Y(C0[1]["y"]), m="chene"))
+groupe("stalle_n", stalles(1)); groupe("stalle_s", stalles(-1)); groupe("autel", autel); groupe("prie", prie(PL["PRIE"][0])); groupe("bruloir", bruloir); groupe("fonts", fonts); groupe("lutrin", lutrin); groupe("madone", madone)
+PIECES = ["mur0", "mur1", "mur2", "abside", "bras", "horloge", "orgue", "garde", "sud", "pile", "pileg", "pilea", "chaise0", "chaise1", "stalle_n", "stalle_s", "autel", "prie", "bruloir", "fonts", "lutrin", "madone"]
+# ce que le jeu répète lui-même : posé ici pour l'ombre, le soleil et les panoramas
+for i, c in enumerate(C0[2:]): pose(f"chaise{(i * 7) % 3 // 2}", "repete", tr(c["x"] - C0[(i * 7) % 3 // 2]["x"], C0[(i * 7) % 3 // 2]["y"] - c["y"]))
+for p in PL["PRIE"][1:]: pose("prie", "repete", tr(0, PL["PRIE"][0]["y"] - p["y"]))
+for x in XP[1:-1] + [XC1 + T]: pose("pile", "coupes", tr(x - XO - T, 0)) if x != XO + T else None
+pose("pileg", "coupes", tr(XC1 - XC0, 0)); pose("pilea", "coupes", tr(AR[3].x - AR[2].x, AR[3].y - AR[2].y)); pose("pilea", "coupes", tr(AR[4].x - AR[2].x, AR[4].y - AR[2].y))
+if MODE != "jeu":
+    mur_nef("sud_haut", range(9), YS, -1); piles_nef("sud_haut", XP + XQ, YS, -1)
+    def ouest(): n0 = len(G.get(DANS[0], [])); rose("roseo", 20.0, 5.0, 12.0, ZM + 2.6, 7.4); plaque([(-6, 0), (-1.9, 0)] + ogive(0, 3.8, 0, 3.8, 6.4, 12)[1:-1] + [(1.9, 0), (6, 0), (6, 7.4), (-6, 7.4)], [], 0.5, 1.0, "pierre"); boite(-1.9, 1.9, 0.4, 0.5, 0, 6.4, "chene"); moulure(0, 3.8, 0, 3.8, 6.4, -0.05, 0.16, e=0.1); [[(plaque(ogive(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, 6), [], -0.01, 0.04, "pierre_o"), statue(s * (3 + 1.15 * (j % 2)), -0.35, 1.0 + 3.2 * k, 1.9, ailes=(j + k) % 3 == 0), moulure(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, -0.05, 0.07)) for j in range(2) for k in range(4)] for s in (-1, 1)]; [setattr(o, "matrix_world", tr(XO, Y(AXE)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
+    def sud_(): n0 = len(G.get(DANS[0], [])); l = XC1 - XC0; rose("roseo", 20.4, 5.0, l, None, 7.0); plaque([(-l / 2, 0), (-1.6, 0)] + ogive(0, 3.2, 0, 3.2, 5.4, 12)[1:-1] + [(1.6, 0), (l / 2, 0), (l / 2, 7.0), (-l / 2, 7.0)], [], 0.5, 1.0, "pierre"); boite(-1.6, 1.6, 0.4, 0.5, 0, 5.4, "chene"); moulure(0, 3.2, 0, 3.2, 5.4, -0.05, 0.14, e=0.1); [statue(s * 3.6, -0.5, 3.2, 2.4, ailes=s > 0) for s in (-1, 1)]; [setattr(o, "matrix_world", tr((XC0 + XC1) / 2, Y(PL["BRAS"]["s"])) @ Matrix.Rotation(math.pi, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]; [boite(x - .5, x + .5, Y(PL["BRAS"]["s"]), Y(CS), 0, ZM, "pierre") for x in (XC0, XC1)]; [boite(x - .5, x + .5, Y(CS), Y(YS) - .5, ZA + 1, ZM, "pierre") for x in (XC0, XC1)]
+    groupe("sud_haut", lambda: (ouest(), sud_()))
+    def voutes():
+        for x in [XO + k * T for k in range(NB)] + XQ[:2]: voute(x, x + T, Y(YS), Y(YN), ZN, ZC - ZN); voute(x, x + T, Y(YN), Y(CN), ZI, 4.6, 10, 0.11); voute(x, x + T, Y(CS), Y(YS), ZI, 4.6, 10, 0.11)
+        voute(XC0, XC1, Y(YS), Y(YN), ZN, ZC - ZN, 22, 0.22); voute(XC0, XC1, Y(YN), Y(PL["BRAS"]["n"]), ZN, ZC - ZN); voute(XC0, XC1, Y(PL["BRAS"]["s"]), Y(YS), ZN, ZC - ZN); c = Vector((PL["ABSIDE"]["x"], Y(AXE), 0)); h = ZC - ZN; bm = bmesh.new(); n = 12
+        for i in range(5):                            # l'abside : cinq voûtains qui montent à la clef
+            a, b = AR[i], AR[i + 1]; g = lambda u, v: (lambda q: (c.x + (q.x - c.x) * v, c.y + (q.y - c.y) * v, ZN + max(brise(6 * v, 12, h), brise((u - .5) * 3.7, 3.7 / max(.2, v) * v, min(h, 5.0)) * min(1, v * 1.6) if v > .3 else 0)))(a.lerp(b, u)); V = [[bm.verts.new(g(p / n, max(0.001, q / n))) for q in range(n + 1)] for p in range(n + 1)]
+            for p in range(n):
+                for q in range(n): bm.faces.new((V[p][q], V[p + 1][q], V[p + 1][q + 1], V[p][q + 1]))
+        lie(bm, "voute"); [tube([(c.x + (a.x - c.x) * v, c.y + (a.y - c.y) * v, ZN + brise(6 * v, 12, h) - .08) for v in (j / 14 for j in range(15))], 0.17, "pierre_l") for a in AR]; boule(c.x, c.y, ZC - .2, .5, "or", (1, 1, .5)); bm = bmesh.new(); U = [[bm.verts.new((*(AR[i].lerp(AG[i], j / 6)).xy, ZI + brise((j / 6 - .5) * 4.5, 4.5, 4.4))) for j in range(7)] for i in range(6)]; [bm.faces.new((U[i][j], U[i + 1][j], U[i + 1][j + 1], U[i][j + 1])) for i in range(5) for j in range(6)]; lie(bm, "voute")
+    groupe("voutes", voutes)
+    def toits():                                      # rien ne doit entrer que par les vitraux
+        [boite(a, b, Y(c), Y(d), ZM + .5, ZM + .7, "noir") for a, b, c, d in ((1, W, YS + .62, 27), (XC0 - .5, XC1 + .5, 58.1, YS)) if MODE == "soleil"]; boite(XC0, XC1, Y(58.4), Y(58.2), 0, 7, "noir"); [boite(a, b, Y(CS + 1.2), Y(YS) - .5, ZA + 1.0, ZA + 1.2, "noir") for a, b in ((1, XC0), (XC1, 68))]
+        for i in range(5):
+            bm = bmesh.new(); bm.faces.new([bm.verts.new((q.x, q.y, ZA + 1.05)) for q in (AR[i], AR[i + 1], AG[i + 1] + (AG[i + 1] - Vector((68, Y(AXE), 0))) * .12, AG[i] + (AG[i] - Vector((68, Y(AXE), 0))) * .12)]); lie(bm, "noir")
+        boite(1, XO - .5, Y(CS + 1), Y(CN - 1), 0, ZM, "noir")
+    groupe("voutes", toits)
+LUS = [(12, AXE), (24, AXE), (36, AXE), (50.5, AXE), (62, AXE)]
+if MODE == "pano": groupe("lustres", lambda: [lustre(x, Y(y), 11.0, 1.9 if x == 50.5 else 1.5, 16 if x == 50.5 else 12) for x, y in LUS])
+for n, L in G.items():
+    if n.startswith("_"): [setattr(o, "hide_render", True) for o in L]
+
+# ─── LA LUMIÈRE ──────────────────────────────────────────────────────────────
+def lampe(t, x, y, z, e, c, **k):
+    l = bpy.data.lights.new("l", t); l.energy = e; l.color = c; [setattr(l, a, v) for a, v in k.items()]; o = bpy.data.objects.new("l", l); o.location = (x, Y(y), z); S.objects.link(o); return o
+bg = next(n for n in sc.world.node_tree.nodes if n.type == 'BACKGROUND'); sun = bpy.data.objects["Soleil"]; LJ, LN = [], []
+def ciel(c, f): bg.inputs[0].default_value = (*c, 1); bg.inputs[1].default_value = f
+def feux():                                           # les lumières de la nuit : couronnes, autel, brûloir, orgue ; et la lune par la rose
+    c = (1.0, 0.66, 0.34); k = 1.0 if MODE == "jeu" else 1.25; [LN.append(lampe('POINT', x, y, 10.6 if MODE == "pano" else 7.5, 620 * k, c, shadow_soft_size=1.2)) for x, y in LUS]; LN.append(lampe('POINT', 68, AXE, 3.6, 260, c, shadow_soft_size=0.5)); LN.append(lampe('POINT', PL["BRULOIR"]["x"] + 1.1, 33.4, 2.0, 60, c, shadow_soft_size=0.3)); LN.append(lampe('POINT', OX, YN + 2.0, 16.2, 130, (1.0, 0.74, 0.44), shadow_soft_size=0.4)); LN.append(lampe('POINT', 50.5, 31.5, 3.2, 110, c, shadow_soft_size=0.6)); LN.append(lampe('POINT', 54.4, 31.0, 3.2, 40, c, shadow_soft_size=0.3)); [LN.append(lampe('POINT', x, 33.6, 4.2, 70, c, shadow_soft_size=0.4)) for x in [XB[i] + 3 for i in range(9)] + [73]]; LN.append(lampe('AREA', 50.5, 33.5, 23, 420, (0.42, 0.52, 1.0), shape='DISK', size=9)); LN[-1].rotation_euler = (math.radians(-35), 0, 0)
+def nuit(on):
+    for e, a, b in VERRES: e.inputs[1].default_value = b if on else a
+    for b, x, y in NUIT: b.inputs['Emission Strength'].default_value = y if on else x
+    for L, v in ((LN, on), (LJ, not on)): [setattr(o, "hide_render", not v) for o in L]
+feux()
+voir = lambda n, v=True, r=True: [(setattr(o, "visible_camera", v), setattr(o, "hide_render", not r)) for o in G.get(n, [])]
+if MODE == "jeu":
+    a = lampe('AREA', 38, 58, 34, 11500, (1.0, 0.95, 0.85), shape='RECTANGLE', size=80, size_y=26); a.rotation_euler = (math.radians(34), 0, 0); LJ.append(a); a = lampe('AREA', 38, 44, 30, 2600, (0.80, 0.88, 1.0), shape='RECTANGLE', size=80, size_y=16); LJ.append(a); sun.hide_render = True
+    json.dump({"mats": ID}, open(os.path.join(OUT, "ancres-bains.json"), "w")); COL = [0, 20, 40, 60, W]; noms = [f"fond{i}" for i in range(4)] + PIECES
+    # 2026-12-25 — DEUX PIÈCES QUI SE TOUCHENT SE RENDENT ENSEMBLE à leur jointure : la pile commune, enfoncée dans le mur voisin, gardait le noir de ce qui y était enfermé.
+    # `build-nef.py` coupe au milieu d'une travée (`COUPE`), là où il n'y a rien à cacher.
+    AVEC = {"mur0": ("mur1",), "mur2": ("abside",)}; LARGE = {"mur0": 28, "mur2": 70}
+    def cadre_de(n):
+        if n.startswith("fond"): i = int(n[4:]); return max(0, COL[i] - 1), min(W, COL[i + 1] + 1), 0, H
+        bpy.context.view_layer.update(); p = [o.matrix_world @ Vector(c) for o in G[n] for c in o.bound_box]; u, v = [q.x for q in p], [q.y + q.z for q in p]; return max(0, math.floor(min(u) - .3)), LARGE.get(n, min(W, math.ceil(max(u) + .3))), max(0, math.floor(min(v) - .3)), min(math.ceil(H), math.ceil(max(v) + .3))
+    if not SEULS or SEULS[0] != "ensemble": json.dump({"H": H, "PPC": FIN, "cadres": {n: cadre_de(n) for n in noms}, "dalles": COL}, open(os.path.join(OUT, "cadres-rendu.json"), "w"))
+    for passe in PASSES:
+        nuit(passe == "nuit"); ciel((0.20, 0.27, 0.62) if passe == "nuit" else (0.86, 0.90, 1.0), 0.10 if passe == "nuit" else 0.55)
+        [voir(g, False, False) for g in ("sud_haut", "voutes", "lustres")]
+        for n in (["ensemble"] if SEULS and SEULS[0] == "ensemble" else noms):
+            if SEULS and n not in SEULS and not (n.startswith("fond") and "fond" in SEULS): continue
+            gr = "fond" if n.startswith("fond") else n; [voir(g, n == "ensemble" or g == gr or g in AVEC.get(gr, ()), True) for g in G if not g.startswith("_") and g not in ("sud_haut", "voutes", "lustres")]; P.cadre(sc, cam, (0, W, 0, H) if n == "ensemble" else cadre_de(n))
+            if n == "ensemble": sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = os.path.join(OUT, f"ensemble-{passe}.png"); bpy.ops.render.render(write_still=True)
+            else: P.exr(sc, f"{passe}-{n}")
+            print("PIÈCE", passe, n, "OK", flush=True)
+elif MODE == "soleil":
+    nuit(False); [setattr(o, "hide_render", True) for o in LJ + LN]; ciel((0, 0, 0), 0); [voir(g, g not in ("sud_haut", "voutes", "coupes", "sud"), g != "coupes") for g in G if not g.startswith("_")]; [voir(g, True) for g in ("coupes",)]
+    for e, *_ in VERRES: e.inputs[1].default_value = 0
+    for b, *_ in NUIT: b.inputs['Emission Strength'].default_value = 0
+    vl = bpy.context.view_layer; vl.use_pass_diffuse_direct = vl.use_pass_diffuse_indirect = vl.use_pass_diffuse_color = True   # 2026-12-25 — la tache (directe) et ce qu'elle renvoie, à part : `tools/build-nef.py` sature l'une et pas l'autre
+    sc.render.film_transparent = False; sun.hide_render = False; sun.data.angle = math.radians(1.6); P.cadre(sc, cam, (0, W, 0, H)); C = ["#ffb765", "#ffd9a0", "#fff0d4", "#fff6e6", "#ffeecd", "#ffcf8c", "#ff9a55"]
+    for i, h in enumerate(PL["HEURES"]):
+        if SEULS and str(h) not in SEULS: continue
+        x, y, z = PL["SOLEILS"][i]; sun.data.energy = 9.0; sun.data.color = lin(C[i])[:3]; sun.rotation_euler = Vector((-x, y, -z)).normalized().to_track_quat('-Z', 'Y').to_euler(); P.exr(sc, f"soleil-{i}"); print("HEURE", h, "OK", flush=True)
+else:
+    V = {"nef": (31.0, AXE, 1.55), "croisee": (50.5, 44.5, 1.7), "orgue": (OX, YN + 1.9, 15.1), "choeur": (62.8, AXE, 1.6)}; [voir(g, True, g not in ("coupes", "sud", "pile", "pileg", "pilea")) for g in G if not g.startswith("_")]
+    cd = bpy.data.cameras.new("Pano"); co = bpy.data.objects.new("Pano", cd); S.objects.link(co); sc.camera = co; cd.type = 'PANO'
+    for q in (cd, getattr(cd, "cycles", None)):
+        try: q.panorama_type = 'EQUIRECTANGULAR'
+        except Exception: pass
+    sc.render.film_transparent = False; sc.render.pixel_aspect_x = 1.0; sc.render.resolution_x, sc.render.resolution_y = FIN, FIN // 2; sc.render.image_settings.file_format = 'PNG'; sc.cycles.max_bounces = 6; sun.data.angle = math.radians(1.0)
+    for x, y, z, e, s in ((22, AXE, 26, 1500, 40), (50.5, AXE, 27, 700, 9), (62, AXE, 26, 700, 14)): a = lampe('AREA', x, y, z, e, (1.0, 0.93, 0.82), shape='RECTANGLE', size=s, size_y=9); a.visible_camera = False; a.data.energy *= 1.3; LJ.append(a)
+    for x, l, e in ((22, 38, 1500), (50.5, 9, 700), (62, 12, 500)): a = lampe('AREA', x, AXE, 11.5, e, (1.0, 0.92, 0.80), shape='RECTANGLE', size=l, size_y=6); a.rotation_euler = (math.pi, 0, 0); a.visible_camera = False; LJ.append(a)
+    
+    for n in SEULS or list(V):
+        co.location = (V[n][0], Y(V[n][1]), V[n][2]); co.rotation_euler = (math.pi / 2, 0, math.radians(-90))         # le milieu de l'image regarde le chœur (l'est)
+        for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["lustres"]: o.hide_render = False
+        if n == "nef":
+            for o in G["repete"] + G["chaise0"] + G["chaise1"]:
+                if (o.matrix_world @ Vector(o.bound_box[0]) - co.location).xy.length < 1.1: o.hide_render = True
+        if n == "orgue": [setattr(o, "hide_render", True) for o in G["garde"] + G["orgue"]]
+        for passe in PASSES:
+            sc.view_settings.exposure = 0.45 if passe == "jour" else -0.45; nuit(passe == "nuit"); ciel((0.6, 0.7, 1.0) if passe == "jour" else (0.2, 0.27, 0.6), 0.02 if passe == "jour" else 0.004); sun.hide_render = passe == "nuit"; x, y, z = PL["SOLEILS"][2]; sun.data.energy = 14; sun.data.color = (1.0, 0.92, 0.78); sun.rotation_euler = Vector((-x, y, -z)).normalized().to_track_quat('-Z', 'Y').to_euler(); B4 = os.environ.get("BORD")   # une retouche : ne recalculer qu'un bout de l'image ("x0,y0,x1,y1", en fractions, y vers le haut)
+            if B4: sc.render.use_border = True; sc.render.border_min_x, sc.render.border_min_y, sc.render.border_max_x, sc.render.border_max_y = map(float, B4.split(","))
+            sc.render.filepath = os.path.join(OUT, f"pano-{n}-{passe}{'-bord' if B4 else ''}.png"); bpy.ops.render.render(write_still=True); print("PANO", n, passe, "OK", flush=True)

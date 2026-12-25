@@ -42,6 +42,8 @@ export function creerLieux(J) {
   const Z = S.lieux || (S.lieux = { bulles: {}, dit: {}, portes: { rdc: 0, etage: 0, toit: 0 }, corneT: -1e9, corneN: 0, roue: 0, ciel: 0, carnet: lire("arcardi_bains_lunette", []).map((q) => (q === "beffroi" ? "cloches" : q)), amis: {}, mot: 0, chateau: 0, titre: null, vu: {}, tchin: -1e9, houle: 0, sirene: 0, toc: 0, voix: -1e9, vus: {} });
   const L = () => h.L().lieu, dansSalle = (...N) => { const [x, y] = pied(moi()); return N.includes(B.salleA(x, y)); }, s0 = () => Date.now() / 1000;
   /* Une phrase d'une liste (jamais deux fois la même de suite), dans une bulle au-dessus de qui parle. */
+  /* 2026-12-25 — où est quelqu'un, et à quelle hauteur est sa bulle : [x, y, niveau] ; pour les mots échangés pendant la visite. */
+  function ouEst(id, s) { const p = B.PERSONNEL.find((q) => q.id === id); if (p) return [p.x, p.y - (p.z || 0) - 1.95, B.niveauA(p.y).id]; if (B.TOURS[id] && id !== "marche") { const t = B.tourA(id, s); return [t.x, t.y - 1.95, B.niveauA(t.y).id]; } const q = B.HABITUES.find((v) => v.id === id); if (!q) return null; const e = B.habitueA(q, s); return [e.x, e.y - (e.eau ? 1.35 : e.siege != null ? 1.6 : 1.95), B.niveauA(e.y).id]; }
   function dit(qui, txt) { let v = txt; if (Array.isArray(txt)) { do v = txt[Math.floor(Math.random() * txt.length)]; while (txt.length > 1 && v === Z.dit[qui]); } Z.dit[qui] = v; Z.bulles[qui] = { t: performance.now(), txt: v }; }
 
   /* 2026-12-24 — QUI PASSE DANS LA RUE DU BAS, vu du toit : quelques habitants (leur marche se déduit de l'heure), et LES AMIS QUI SONT VRAIMENT EN VILLE, à la
@@ -267,7 +269,7 @@ export function creerLieux(J) {
     if (N === "etage") { BA.vapeur(ctx, now, ET.TISANERIE.x + 0.9, ET.TISANERIE.y - 0.8, ET.TISANERIE.x + 1.6, ET.TISANERIE.y - 0.6, 0.5, nk); if (Z.ciel > 0) { LA.constellation(ctx, now, Z.ciel, ET.cielA(s0()), vue); const a = S.act; if (a && a.k === "assis") { const p = corpsDe({ ...moi(), look: "" }, { l: J.monLook(), ba: ["a", a.i], soi: true }, 0, now); if (p) { ctx.globalAlpha = 0.9 * Z.ciel; p.fn(); ctx.globalAlpha = 1; } } } }
     if (Z.eclat) { const u = (now - Z.eclat[2]) / 700; if (u < 1) LA.etincelle(ctx, Z.eclat[0], Z.eclat[1], u); else Z.eclat = null; }
     const gens = { jeanmi: [JEANMI.x, JEANMI.y - B.SCENE.z - 1.95, "rdc"], tisane: [24.0, ET.PERSONNEL2[3].y - 1.95, "etage"], barman: [ET.PERSONNEL2[4].x, ET.PERSONNEL2[4].y - 1.95, "toit"] }; ET.TABLES.forEach((t, k) => { gens["masseur" + k] = [t[0] + 1.75, t[1] - 0.5, "etage"]; }); ET.PERCHOIRS.forEach((p, k) => { gens["perroquet" + k] = [p[0], p[1] - p[2] - 1.0, "serre"]; }); if (N === "toit") Object.assign(gens, BL.bulles());
-    for (const [k, b] of Object.entries(Z.bulles)) { const g = gens[k]; if (g && g[2] === N && now - b.t < 2600 + b.txt.length * 45) h.bulle(b.txt, g[0] * T, g[1] * T, Math.ceil((now - b.t) / 22)); }
+    for (const [k, b] of Object.entries(Z.bulles)) { const g = gens[k] || (now - b.t < 9000 ? ouEst(k, Date.now() / 1000) : null); if (g && g[2] === N && now - b.t < 2600 + b.txt.length * 45) h.bulle(b.txt, g[0] * T, g[1] * T, Math.ceil((now - b.t) / 22)); }
   }
   /* L'écran entier : la longue-vue (rend vrai : le reste ne se dessine pas) ; la bande de la gym, par-dessus tout. */
   function plein(now, amb) { const a = S.act; if (!a || a.k !== "lunette") return false; VU.peindreLunette(ctx, canvas.width, canvas.height, a.q, now, amb, h.saison(), gensVille(now, 0, amb)); return true; }
@@ -288,7 +290,7 @@ export function creerLieux(J) {
     if (v && (v.moi >= 0 || dansSalle("plage"))) { const M = v.M, e = v.moi >= 0 ? M.J[v.moi].eq : 0; o.vol = { a: M.pts[e], b: M.pts[1 - e], phase: M.phase, joue: v.moi >= 0, sert: M.phase === "service" && V.serveur(M) === v.moi, note: v.note && now - v.note.t < 700 ? v.note.k : null, noms: [e, 1 - e].map((q) => M.J.filter((j) => j.eq === q).map((j) => (j.id ? ((j.id === String(moi().id) ? moi() : h.players().get(j.id)) || {}).name || "?" : L().equipiers[j.bot] || "?"))) }; }
     for (const q of TER) q.vm(o); Object.assign(o, VI.vm()); return o;
   }
-  const VI = creerVisite({ ...J, X: { dit, partir } });
+  const VI = creerVisite({ ...J, X: { dit, partir, ouEst } });
   function act(k, v) { if (VI.act(k, v) || TER.some((q) => q.act(k, v))) return true; if (k === "etage") { S.choix = null; if (v !== niveau()) partir(v); return true; } if (k === "gym") { if (S.act && S.act.k === "gym") geste(v); return true; } if (k === "souffle") { S.tenu = !!v; return true; } if (k === "lunetteFin") { if (S.act && S.act.k === "lunette") { S.act = null; h.poste(); } return true; } if (k === "leve") { J.lever(); return true; } if (k === "frappe") { if (S.vol && S.vol.moi >= 0) frapper(); return true; } if (k === "gymFin") { finGym(true); return true; } if (k === "solo") { prendreSolo(); return true; } if (k === "volleyFin") { quitterVolley(); return true; } return false; }
   const enSaut = () => { const v = S.vol; return v && v.saut && performance.now() - v.saut < 380 ? Math.sin(((performance.now() - v.saut) / 380) * Math.PI) * 9 : 0; };
   return { VI, BL, PT, pres, E, touche, geste: geste_, pas, courant, fond, sol, roche, pieces, corps, haut, plein, ecran, vise, pub, vm, act, objetDe, volleyRecu, arrive, enSaut, niveau, Z };

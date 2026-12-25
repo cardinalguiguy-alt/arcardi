@@ -162,6 +162,14 @@ title("1. tout bitmap passe par la table");
     ["bainsVue.js", 'g.imageSmoothingEnabled = true; g.save(); g.translate(p.x, y);'],   // 2026-12-24 : un passant de la vallée, une feuille de 24 px réduite à 15
     ["bainsLieuxArt.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(GROT, GX * T, GY * T, GW * T, GH * T);'],
     ["bainsTube.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, W, H);'],
+    /* 2026-12-25 — LA CATHÉDRALE. Rien ici n'est un sprite : les portraits peints réduits dans leur cadre, la lumière des vitraux étirée sur la nef, un tableau ou un
+       vitrail regardé de près plein écran, la vue à 360° qu'on a assis, et la même, en miroir, dans le rétroviseur de l'organiste. La nef, elle, se pose au pixel. */
+    ["nefArt.js", 'const S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;'],
+    ["nefArt.js", 'ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = "lighter";'],
+    ["nefArt.js", 'tx = ty * w / h; ctx.imageSmoothingEnabled = true;'],
+    ["nefArt.js", 'g.scale(-1, 1); g.imageSmoothingEnabled = true; g.drawImage(im, x0, y0, sw, sh, 0, 0, w, h);'],
+    ["nefJeu.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; const bas = W > H'],
+    ["nefJeu.js", 'q.xy[1] - p.xy[1]); g.imageSmoothingEnabled = true;'],
   ];
   let smoothTrue = 0, smoothOk = 0;
   const staleOk = [];

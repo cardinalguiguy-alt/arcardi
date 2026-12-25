@@ -628,3 +628,13 @@ dépôt.
   finie : une fenêtre y gagne son éclat, mais une lueur qui porte un DESSIN (une affiche) le repeint sur la tête du joueur. La parade : ce qui est éclairé
   par un projecteur passe par `lightGlow`, dans le tampon qui multiplie la scène ; l'affiche et le lecteur reçoivent la même lumière. *Ce qui émet
   s'ajoute, ce qui est éclairé se multiplie.*
+
+- ⚠️ **DEUX FICHIERS QUI NE DIFFÈRENT QUE PAR UNE MAJUSCULE N'EN FONT QU'UN SUR CE MAC, ET DEUX EN LIGNE** (2026-12-25, l'orgue). `Orgue.js` (l'écran) et
+  `orgue.js` (les règles) : le disque de macOS ne distingue pas la casse, le second a écrasé le premier sans un mot, et le compilateur voyait deux modules
+  pour un fichier. L'écran s'appelle donc `ConsoleOrgue.js`. *Un nom se choisit libre quand on l'écrit tout en minuscules.*
+
+- ⚠️ **UN RÉGLAGE DE LISSAGE LAISSÉ SUR « HAUT » S'APPLIQUE À TOUTE L'IMAGE SUIVANTE ET GÈLE LA CARTE GRAPHIQUE** (2026-12-25, les portraits de la cathédrale).
+  `imageSmoothingQuality = "high"`, posé pour un tableau en plein écran, survit à l'image : la nef entière, repeinte ensuite pièce par pièce, demandait une pyramide
+  de réductions à chaque dessin. Aucune erreur, aucun temps passé en JavaScript (les mesures disaient « rien de lent ») : la page se figeait au bout de deux secondes.
+  Chaque dessin, isolé, allait à pleine vitesse. La parade : le rendre (`"low"`) aussitôt après, ou `save`/`restore` autour. *Un état du contexte se rend là où on l'a
+  pris ; et une lenteur qui ne se voit pas dans le code se cherche dans ce qu'on a laissé réglé.*

@@ -401,6 +401,10 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   le paquet réseau, et deux cuissons de suite sans image partagée. Les planches : `render-train.mjs [cas] [secondes] [sens]` (été, soir, nuit, pluie, hiver…).
 - **`tools/verify-piscine-projet.mjs` (2026-12-24)** : le dossier de la piscine (`components/ferme/piscineProjet.js`) : qui doit signer, les deux jours, les
   rénovations, la prairie d'avant, une vieille sauvegarde. 30/30.
+- **`tools/verify-nef.mjs` (2026-12-25)** : la cathédrale (`components/ferme/nef.js`, `nefVisite.js`) — tout s'atteint à pied, le labyrinthe est une seule voie qui passe partout, la lumière
+  se fond sans saut, sœur Marthe et les habitués ne traversent aucun mur, chaque pièce a ses images. Et, pour tout le jeu : chaque champ émis avec la position est relu à l'arrivée.
+- **`tools/verify-orgue.mjs` (2026-12-25)** : l'orgue (`orgue.js`, `orguePartition.js`, `orguePieces.js`) — accouplements et tirasses, touche tenue à deux, registrations qui voyagent, mesures
+  justes des pièces gravées, import MIDI. Le MusicXML se lit avec l'analyseur du navigateur : il se vérifie à l'écran.
 - **`tools/verify-bains.mjs` (2026-12-24)** : l'intérieur de la piscine (`components/ferme/bains.js`, `bainsEtages.js`) — sur les quatre niveaux, tout s'atteint à pied, et les
   flèches de l'hôtesse ne traversent rien ; les trois épreuves jouées par des joueurs simulés ; le règlement (maillot, casier, vingt secondes) ; forme et performance ; la
   boutique ; la gym et son solo ; douze matchs de volley entre équipiers simulés ; les habitués ; les records et leur remise à zéro ; le zoom par lieu ; le rebond des tremplins ;

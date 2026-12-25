@@ -1,0 +1,58 @@
+/* =============================================================================
+   nefVisite.js — LES GENS DE LA CATHÉDRALE, ET LA VISITE DE SŒUR MARTHE (2026-12-25)
+   -----------------------------------------------------------------------------
+   Demandé par Guillaume : « pareil pour la visite de l'église par une sœur » (une religieuse ; les sept sœurs de la quête sont sur les portraits).
+   Pur : où marche la guide et où sont les habitués se DÉDUIT de l'heure, chez chacun ; seule l'étape voyage (l'arbitre est celui de la piscine, `bainsVisite.js`).
+   Les phrases sont dans `fermeStrings.js` (`nef.visite`), le jeu dans `nefJeu.js`.
+   ========================================================================== */
+import * as V from "./bainsVisite";
+import * as N from "./nef";
+export const APPEL = V.APPEL, PATIENCE = V.PATIENCE, MAX = V.MAX, ALLURE = 4.2, duree = V.duree, phrases = V.phrases, tire = V.tire;   // elle marche un peu moins vite que l'hôtesse de la piscine
+/* Sa place, près de l'entrée ; les étapes : `p` où elle s'arrête, `dir` où elle regarde (0 vers nous, 1 le mur du fond, 2 l'ouest, 3 l'est), `voir` ce que la caméra montre. */
+export const SEUIL = [53.4, 52.6];
+export const ETAPES = [
+  { id: "rose", p: [50.5, 46.0], dir: 1, voir: [50.5, 11] }, { id: "nef", p: [43.8, 42.1], dir: 2, voir: [36, 24] }, { id: "orgue", p: [36.0, 42.1], dir: 1, voir: [36, 25] }, { id: "laby", p: [21.7, 42.1], dir: 2, voir: [16, 40] },
+  { id: "fonts", p: [8.7, 34.5], dir: 2, voir: [7.6, 30] }, { id: "vitraux", p: [18.0, 33.8], dir: 1, voir: [18, 28] }, { id: "portraits", p: [30.0, 33.6], dir: 1, voir: [30, 28.5] }, { id: "horloge", p: [50.5, 32.0], dir: 1, voir: [50.5, 23.5] },
+  { id: "choeur", p: [61.4, 42.0], dir: 3, voir: [65, 38] }, { id: "cierges", p: [48.2, 34.6], dir: 1, voir: [48, 32] },
+];
+export const FIN = ETAPES.length, etapeNo = (id) => ETAPES.findIndex((e) => e.id === id), arret = (i) => (i < 0 || i >= FIN ? SEUIL : ETAPES[i].p);
+export const arbitrer = (v, q, id, ici) => V.arbitrer(v, q, id, ici, FIN), lireVisite = (q) => V.lireVisite(q, FIN), vivante = (v, ici) => V.vivante(v, ici, FIN);
+const AUTOUR = { 0: [[-1.4, 1.0], [1.4, 1.1], [0, 1.8], [-2.5, 1.7], [2.5, 1.8], [-1.2, 2.5]], 1: [[-1.3, 1.0], [1.3, 1.1], [0, 1.7], [-2.4, 1.5], [2.4, 1.6], [-1.1, 2.4]], 2: [[1.6, -0.5], [1.5, 0.6], [2.8, 0.0], [2.9, -0.6], [2.8, 0.6], [4.1, 0]], 3: [[-1.6, -0.6], [-1.5, 0.7], [-2.8, 0], [-3.0, -0.8], [-2.9, 0.9], [-4.1, 0.1]] };
+export function place(i, r) { const e = ETAPES[i], o = AUTOUR[e.dir][r % MAX]; for (const k of [1, 0.8, 0.6, 0.45, 0.3]) { const x = e.p[0] + o[0] * k, y = e.p[1] + o[1] * k; if (N.libre(x, y)) return [x, y]; } return e.p; }
+
+/* ── LE CHEMIN ── de proche en proche sur une grille d'une demi-case, puis tendu : on ne marche pas en escalier. */
+const G = 0.5, GW = N.W / G, GH = Math.ceil(N.H / G); let LIB = null;
+const grille = () => { if (LIB) return LIB; LIB = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) LIB[j * GW + i] = N.libre((i + 0.5) * G, (j + 0.5) * G) ? 1 : 0; return LIB; };
+const droit = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(d / 0.12); for (let i = 1; i < m; i++) if (!N.libre(p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m)) return false; return true; };
+export function chemin(x, y, bx, by) {
+  if (droit([x, y], [bx, by])) return [[x, y], [bx, by]]; const L = grille(), pres = (px, py) => { let m = -1, d = 9; const ci = Math.floor(px / G), cj = Math.floor(py / G); for (let j = Math.max(0, cj - 5); j <= Math.min(GH - 1, cj + 5); j++) for (let i = Math.max(0, ci - 5); i <= Math.min(GW - 1, ci + 5); i++) if (L[j * GW + i]) { const q = Math.hypot((i + 0.5) * G - px, (j + 0.5) * G - py); if (q < d) { d = q; m = j * GW + i; } } return m; };
+  const a = pres(x, y), b = pres(bx, by); if (a < 0 || b < 0) return [[x, y], [bx, by]]; const av = new Int32Array(GW * GH).fill(-1), F = [a]; av[a] = a;
+  for (let k = 0; k < F.length && av[b] < 0; k++) { const c = F[k], i = c % GW, j = (c - i) / GW; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const e = c + di + dj * GW; if (i + di < 0 || i + di >= GW || j + dj < 0 || j + dj >= GH || av[e] >= 0 || !L[e]) continue; if (di && dj && (!L[c + di] || !L[c + dj * GW])) continue; av[e] = c; F.push(e); } }
+  if (av[b] < 0) return [[x, y], [bx, by]]; const P = []; for (let c = b; ; c = av[c]) { P.push([(c % GW + 0.5) * G, (Math.floor(c / GW) + 0.5) * G]); if (c === a) break; } P.reverse(); P[0] = [x, y]; P[P.length - 1] = [bx, by];
+  const R = [P[0]]; for (let i = 0; i < P.length - 1;) { let j = Math.min(P.length - 1, i + 60); while (j > i + 1 && !droit(P[i], P[j])) j--; R.push(P[j]); i = j; } return R;
+}
+const suite = (P) => { const L = []; let d = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l > 1e-6) { L.push({ a: P[i - 1], b: P[i], d0: d, l }); d += l; } } return { L, d }; };
+const sur = (T, d) => { const g = T.L.find((q) => d < q.d0 + q.l) || T.L[T.L.length - 1], k = Math.min(1, (d - g.d0) / g.l), dx = g.b[0] - g.a[0], dy = g.b[1] - g.a[1]; return { x: g.a[0] + dx * k, y: g.a[1] + dy * k, dir: Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx > 0 ? 3 : 2) : dy > 0 ? 0 : 1, moving: true }; };
+const MEMO = new Map(); export const leg = (de, i) => { const c = de + ">" + i; if (!MEMO.has(c)) { const a = arret(de), b = arret(i), T = suite(chemin(a[0], a[1], b[0], b[1])); T.T = T.d / ALLURE; MEMO.set(c, T); } return MEMO.get(c); };
+/* Où elle est, `t` secondes après avoir quitté l'arrêt `de` pour l'arrêt `i`. */
+export function guideA(de, i, t) { const fin = () => { const [x, y] = arret(i); return { x, y, dir: i < 0 || i >= FIN ? 0 : ETAPES[i].dir, moving: false, la: true }; }; if (i < 0) return fin(); const T = leg(de, i); if (t >= T.T || !T.L.length) return fin(); return { ...sur(T, Math.max(0, t) * ALLURE), la: false }; }
+
+/* ── LES HABITUÉS ── `s` : la seconde réelle, la même chez tous. Ils ne prennent la place de personne : leur chaise se libère si un joueur la veut (`nefJeu.js`). */
+export const GENS = [
+  { id: "eulalie", g: "f", o: 3, x: 49.35, y: 33.5, dir: 2 }, { id: "theodore", g: "m", o: 5, tour: "balai", v: 1.0 }, { id: "priere", g: "f", o: 1, siege: 34 }, { id: "dort", g: "m", o: 2, siege: 9 }, { id: "touriste", g: "m", o: 7, tour: "vitraux", v: 1.5 },
+];
+/* Le balai du sacristain, et le visiteur qui cherche quelque chose dans les vitraux (le petit chien : `VITRAIL_CHIEN`). [x, y, secondes d'arrêt, où il regarde] */
+export const TOURS = { balai: [[12, 50.2, 6, 3], [25.5, 50.2, 5, 2], [39, 50.2, 6, 3], [48, 47.6, 5, 0], [39, 50.2, 0, 2], [25.5, 50.2, 0, 2]], vitraux: [[12, 33.6, 9, 1], [24, 33.6, 12, 1], [30.9, 33.9, 7, 1], [41.2, 33.6, 9, 1], [24, 33.9, 6, 1]] };
+const BOUCLE = new Map();
+function boucle(nom, v) { if (BOUCLE.has(nom)) return BOUCLE.get(nom); let T = 0; const P = TOURS[nom], S = P.map((p, i) => { const q = P[(i + 1) % P.length], c = suite(chemin(p[0], p[1], q[0], q[1])), r = { p, c, b: T + p[2], f: T + p[2] + c.d / v }; T = r.f; return r; }); const o = { S, T }; BOUCLE.set(nom, o); return o; }
+export function gensA(e, s) {
+  if (e.siege != null) { const c = N.CHAISES[e.siege]; return { x: c.x, y: c.y, dir: 3, siege: e.siege, moving: false }; } if (!e.tour) return { x: e.x, y: e.y, dir: e.dir, moving: false };
+  const { S, T } = boucle(e.tour, e.v), u = ((s % T) + T) % T, g = S.find((q) => u < q.f) || S[0]; if (u < g.b || !g.c.L.length) return { x: g.p[0], y: g.p[1], dir: g.p[3], moving: false, arret: true }; return sur(g.c, (u - g.b) * e.v);
+}
+/* Qui est là à cette minute du jeu : la nuit, l'église reste ouverte et presque vide (Eulalie y reste tard). */
+export const gensLa = (min) => (min >= 450 && min < 1230 ? GENS : min >= 1230 && min < 1380 ? GENS.filter((e) => e.id === "eulalie" || e.id === "dort") : []);
+/* L'ORGANISTE, maître Augustin, répète le matin et en fin d'après-midi. Rend { n : le rang du morceau, s : les secondes depuis qu'il a commencé } ou null.
+   ⚠️ Une minute du jeu dure 0,8 seconde (`secMin`) : trois heures de répétition, c'est deux minutes et demie de musique. */
+export const REPETE = [[570, 780], [1005, 1230]];
+export function organisteA(min, jour, secMin) { for (let i = 0; i < REPETE.length; i++) if (min >= REPETE[i][0] && min < REPETE[i][1]) return { n: jour * 2 + i, s: (min - REPETE[i][0]) * secMin }; return null; }
+export const VITRAIL_CHIEN = 3;

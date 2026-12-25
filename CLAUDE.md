@@ -10,18 +10,16 @@ journal chronologique inversé : c'est de l'**histoire**, pas de l'orientation.
 
 ## ⏭️ REPRISE — SI GUILLAUME DIT SEULEMENT « REPRENDS LE TRAVAIL », C'EST ICI
 
-### 2026-12-24 — LA PISCINE APRÈS SES RETOURS (écrite et essayée, PAS COMMITÉE au moment d'écrire : `git status`)
+### ⏭️ ACTION SUIVANTE — SES RETOURS SUR LA CATHÉDRALE, PUIS LA MAIRIE (demande de la nuit du 24 au 25 décembre 2026)
 
-1. **Ses vingt retours sont faits**, sauf le pagne, qu'il a remis à plus tard (`docs/PROJETS.md` §5 bis dit où est chaque chose). Neuf : le bal de la terrasse et ses
-   soirées, les palets, les défis, la visite guidée, la serre refaite, Flexing Pro Max. Récit : `components/ferme/README.md` (en tête). Interrupteurs : `pool…` dans `AJOUTS`.
-⏰ **À LUI RAPPELER À LA PROCHAINE SÉANCE** (« améliorations ultérieures », 2026-12-24) : les poissons du premier étage (aquariums) ; le sofa rond, problème de dimensions ; le pagne.
-2. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils ; sons du train, de la piscine et du bal JAMAIS écoutés. ⚠️ Crochet React neuf : APRÈS `sharedRef`.
-### ⏭️ ACTION SUIVANTE — CHANTIER URGENT : LES SACCADES (Guillaume, 2026-12-24 : « urgent mais pas pour aujourd'hui »)
+**L'église est faite** (README ferme, journal 2026-12-25), à juger par lui : le son de l'orgue (aucune oreille ne l'a écouté) et les cinq pièces, recopiées de mémoire, À RELIRE sur sa partition.
+Il a promis des Bach (MusicXML ou MIDI : ils s'importent à la console). Ensuite la mairie puis le tribunal, sur le même modèle : `docs/PROJETS.md` §19, ses réponses d'abord.
+⏰ **À LUI RAPPELER** (piscine) : les aquariums du premier étage ; le sofa rond ; le pagne. **Pas vu** : un vrai iPad ou iPhone, Safari, deux vrais appareils, un clavier MIDI ; aucun son écouté.
+### PUIS, URGENT : LES SACCADES (Guillaume, 2026-12-24 : « urgent mais pas pour aujourd'hui »)
 
 **Mesuré, rien de codé** (`docs/AUDIT-2026-12.md` §1, « Les saccades ») : l'image n'est pas trop lourde (4 ms sur 16 en ville), ce sont des travaux faits d'un coup. Dans l'ordre :
 (1) l'arrivée en ville, 0,4 s de gel : les arbres et leurs ombres se fabriquent tous à la première image → les préparer par tranches sous le fondu ; (2) le sol cuit par blocs
-(`townGroundFrame`) pendant la marche et le zoom → un bloc par image, en avance dans le sens de la marche ; (3) les déchets de mémoire du chargement. Dessin inchangé au pixel. Lui demander
-ce que `?perf=1` affiche chez lui, et où. (« Les bâtiments ne chargent plus » était une FAUSSE ALERTE, dit-il.)
+(`townGroundFrame`) pendant la marche et le zoom → un bloc par image, en avance dans le sens de la marche ; (3) les déchets de mémoire du chargement. Dessin inchangé au pixel. Lui demander ce que `?perf=1` affiche chez lui, et où.
 
 Ensuite, l'ouverture du salon plus rapide (S-01, S-02, W-06 de `docs/AUDIT-2026-12.md`), sauf s'il donne sa **carte blanche graphique sur la ferme** (annoncée le 2026-12-24 « dans quelques jours » : pistes et questions, `docs/PROJETS.md` §18), qui passe
 devant. Puis : le bruit qui boucle dans quatre autres modules de sons (`sonBoules.js`, `sonChantier.js`, `sonFete.js`, `sonPark.js` ; piège au §4), l'audit des
@@ -69,7 +67,8 @@ démarrer. Les titres du §4 sont des **déclencheurs** : si l'un « sonne » av
 | Maisons, façades, image Gemini à intégrer | `docs/IMAGES-ET-BLENDER.md` (d'abord « Notes qui restent vraies »), `fermeConstants.js` (`TOWN_HOUSE_MODELS`, `TOWN_SHOP_MODELS`), `tools/build-maison-sprites.mjs` | `verify-vallee`, `verify-densite`, `verify-compo` |
 | Clôtures, buis, haies | `components/ferme/clotures.js`, `buis.js` | `render-haies`, `render-buis` |
 | Génération de la ville, rues, collision, marche | `components/ferme/fermeEngine.js` ; README ferme §15 et §15 bis (pièges) | `verify-vallee`, `verify-collision`, `verify-compo`, `render-rues` |
-| Tribunal, mairie, église, beffroi, escaliers | README ferme §7, §22 ; `components/ferme/DESSIN.md` | `render-tribunal`, `render-mairie`, `render-eglise`, `render-beffroi`, `render-escaliers` |
+| Tribunal, mairie, beffroi, escaliers (à REFAIRE dedans, modèle : la cathédrale) | `docs/PROJETS.md` §19 ; README ferme §7, §22 ; `components/ferme/DESSIN.md` | `render-tribunal`, `render-mairie`, `render-eglise`, `render-beffroi`, `render-escaliers` |
+| **Cathédrale** (zone `nef` : plan, lumière des vitraux, s'asseoir et regarder, prière, cierges, labyrinthe, portraits, horloge, sœur Marthe, habitués ; images de Blender) et **orgue** (mécanique, son, partitions, console, à plusieurs) | `components/ferme/nef.js`, `nefJeu.js`, `nefArt.js`, `nefVisite.js`, `nefVisiteJeu.js`, `NefHud.js`, `sonNef.js` ; orgue : `orgue.js`, `orgueJeu.js`, `orgueSon.js`, `orguePartition.js`, `orguePieces.js`, `orgueGravure.js`, `orgueConsole.js`, `ConsoleOrgue.js` ; `tools/blender/nef.py`, `tools/build-nef.py`, `tools/blender/console.py`, `tools/build-console.py` ; README ferme (journal 2026-12-25) | `verify-nef`, `verify-orgue`, `verify-densite` ; l'orgue seul : `app/audit-orgue` |
 | Quête de l'étoile, navire | `docs/AUDIT-QUETE-2026-11.md` (l'état joué, 35 constats) ; `components/ferme/QUETE.md` (§17 d'abord), `quete.js` ; la fête finale : `components/ferme/fete.js`, `feteArt.js`, `sonFete.js` | `verify-quete`, `verify-jalons`, `verify-fete`, `render-etoile`, `render-navire` |
 | Maire, élections, audience | `components/ferme/maire.js`, `MaireScene.js`, `maireBureau.js` | `verify-maire`, `render-maire` |
 | Scierie de Tristan | `components/ferme/scierie.js`, `scierieAtelier.js`, `ScierieScene.js` | `verify-scierie`, `render-scierie` |
@@ -261,6 +260,7 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - UN BANC QUI RECONNAÎT UN EFFET À SA TEINTE SE TROMPE LE JOUR OÙ LE DESSIN PREND CETTE TEINTE
 - UN TIRAGE AU SORT RELANCÉ À CHAQUE IMAGE FINIT TOUJOURS PAR RÉUSSIR : ON TIRE UNE FOIS PAR OCCASION
 - UNE PIÈCE RENDUE À PART GARDE LE NOIR DE CE QUI ÉTAIT ENFERMÉ DANS SA VOISINE
+- DEUX FICHIERS QUI NE DIFFÈRENT QUE PAR UNE MAJUSCULE N'EN FONT QU'UN SUR CE MAC, ET DEUX EN LIGNE
 
 **JavaScript / three.js / canevas**
 
@@ -315,6 +315,7 @@ avant d'éditer. Ailleurs, à côté de ce qu'ils décrivent : les pièges de la
 - `h >> n` SUR UN HACHAGE NON SIGNÉ REND UN INDICE NÉGATIF UNE FOIS SUR DEUX
 - UN GÉNÉRATEUR ÉCRIT `(g * 1103515245 + 12345) & 0x7fffffff` BOUCLE AU BOUT DE QUELQUES MILLIERS DE TIRAGES : LE PRODUIT PASSE PAR `Math.imul`
 - UNE LUEUR AJOUTÉE APRÈS LA NUIT SE PEINT PAR-DESSUS QUI SE TIENT DEVANT
+- UN RÉGLAGE DE LISSAGE LAISSÉ SUR « HAUT » S'APPLIQUE À TOUTE L'IMAGE SUIVANTE ET GÈLE LA CARTE GRAPHIQUE
 
 <!-- pieges:fin -->
 

@@ -707,3 +707,91 @@ Le volet « outils de prof » (factures, « Mes comptes », StudioCards) est dan
 - **À ne pas refaire** : y mettre les arbres de la ville (écarté le 2026-10-05, `docs/A-JUGER.md`). **À ne pas toucher** : le plan, la place des cultures, les
   règles et les sauvegardes. Les anciens dessins restent derrière un interrupteur jusqu'à son jugement.
 - **À lui demander, en une fois** : ce qu'il aime déjà et qu'on garde ; une ferme réelle ou un film qui lui ressemble ; plutôt soigné ou plutôt vécu.
+
+## 19. LES INTÉRIEURS DE L'ÉGLISE, DE LA MAIRIE ET DU TRIBUNAL, SUR LE MODÈLE DE LA PISCINE (demandé dans la nuit du 24 au 25 décembre 2026 — L'ÉGLISE EST FAITE le 25, la mairie et le tribunal restent à faire)
+
+> « on va refaire les intérieurs de la mairie, de l'église et du tribunal sur le modèle de la piscine pour les activités, interactions, qualité etc. […] tu peux
+> au moins préparer, orchestrer, regarder ce que tu pourras remplacer ou redessiner, reconcevoir ». Tout ce qui suit est PROPOSÉ, sauf les constats.
+
+### ✅ L'église (2026-12-25) — et ce que ça change pour les deux autres
+
+Il a dit « faisons l'église », Reims ou Strasbourg, un orgue jouable, du recueillement, des portraits. Récit : README ferme, journal du 2026-12-25. Écarts avec le plan ci-dessous :
+- **Une zone neuve** (`nef`) plutôt que des `y` au-delà de 248 dans `court` : plus simple, `nefJeu.js` tient tout, sur le contrat de `bainsJeu.js`. À reprendre pour la mairie, en gardant les
+  trois repères de la quête. Le choix ancien ou nouveau est une constante commune (`C.NEF_NEUVE`), pas un interrupteur d'écran.
+- **Le poids** : 17 Mo, pas 50 : une seule palette, le WebP, les pièces répétées (piles, chaises) rendues une fois.
+- **Pas faits** : les deux cloches à tirer en rythme, le chœur du soir, les verrières qui s'allument par exploit (les portraits en tiennent lieu). Le mariage : sa décision.
+
+### Constat (vu en jeu cette nuit-là, à 13 h, à côté de la piscine)
+
+- **Le dessin** est celui de l'audit d'octobre (`docs/AUDIT-2026-10.md`, partie 2, I-01 à I-07, D-01 à D-05, T-01 à T-04) : murs sans hauteur, portes en trous, tapis en
+  damier, aucune lumière. Les façades, elles, sont peintes : **le dedans contredit le dehors** (l'église est gothique et blonde, sa nef est grise et basse ; la mairie est de
+  brique, de lierre et de laiton, son hall est de marbre gris ; le tribunal est blanc et monumental, on y entre dans un couloir).
+- **L'usage** : 25 pièces au tribunal et à la mairie, deux qui répondent (`COURT_ROOMS_LIVE` : l'accueil, les cours), plus le bureau du maire. Le tribunal n'en a aucune : trois
+  niveaux de « bientôt ». L'église a trois gestes (s'asseoir, un cierge, l'orgue), et l'orgue est muet : `public/sounds/church-organ.mp3` n'a jamais été déposé.
+- **Personne** n'y est, sauf Léonie, qui est un meuble (`clerkNPC`).
+
+### Ce qu'on garde, ce qu'on remplace
+
+| | Garder (ça marche, ou c'est décidé) | Remplacer (dessin) | Reconcevoir (usage) |
+|---|---|---|---|
+| **Église** | nef, tribune, beffroi ; cierges partagés ; aucun or (décision du zip 441) | tout le décor : pierre blonde, voûtes, rosace, bancs, buffet d'orgue | l'orgue se JOUE ; les cloches se sonnent ; la lumière et les vitraux vivent |
+| **Mairie** | Léonie et `HALL_TOPICS` ; les cours ; le maire (audience, finale, piscine) ; élections (`mayorBallot`) ; la scène 3D du bureau | tout le décor : brique, noyer, laiton, vert de la coupole | l'accueil et les cours vont dans le hall ; cadastre, géomètre et archives font UNE salle des plans |
+| **Tribunal** | la salle d'audience, les cellules, le partage « la mairie demande, le tribunal tranche » | tout le décor : marbre blanc, bronze, velours | 17 pièces deviennent 5 ou 6 ; ce qui ne sert à rien disparaît au lieu de dire « bientôt » |
+
+### Ce qu'on y ferait (pistes : à trier avec lui)
+
+**Église — un seul volume, le plus beau du jeu.**
+1. **La lumière tourne** : les vitraux projettent leurs couleurs au sol selon l'heure et le ciel (déduit, aucun message). La nuit, l'église n'est éclairée que par les cierges allumés :
+   douze au plus, partagés. On voit donc que l'ami est passé.
+2. **L'orgue se joue** : jeu libre au clavier (les amis présents entendent), et une partition à suivre, sur le patron de `bainsGym.js`. Orgue de synthèse ; son fichier reste possible.
+3. **Les deux cloches** (la façade en montre deux) : tirer la corde en rythme, seul ou une corde chacun ; on les entend dans la ville, moins fort de loin.
+4. **Les vitraux racontent la ferme** : une verrière s'allume par grand exploit (l'étoile, le navire, la piscine, les médailles). Se lit dans l'état déjà partagé.
+5. **Le chœur du soir** : des habitués chantent à heure fixe (horloge réelle, comme la gym) ; on s'assoit ou on chante avec eux.
+
+**Mairie — un hall où il se passe quelque chose.**
+1. **La maquette vivante** : la ville en miniature au milieu du hall, avec l'heure, la neige, les fenêtres allumées, le train, et un petit drapeau par joueur (tout se déduit des positions).
+2. **Le tableau des cours à palettes**, qui claque au changement de jour.
+3. **Le jour du scrutin se voit** : l'isoloir, l'urne, la file ; le dépouillement, bulletin après bulletin (`mayorBallot` sait déjà tout ; aujourd'hui c'est un panneau de texte).
+4. **Le conseil** : à la table ovale, les joueurs en ligne votent un détail de la ville (fanions, musique du kiosque), sur le patron des signatures de `piscineProjet.js`.
+5. **L'antichambre** : l'attente du rendez-vous existe et dure des minutes ; lui donner de quoi s'occuper.
+6. **Le mariage** : la salle est dressée depuis le zip 439. `docs/A-JUGER.md` dit : pas avant la séance à deux. ⚠️ Sa décision. S'il a lieu, la mairie signe et l'église sonne.
+
+**Tribunal — le procès du jour.** Une plainte de village par jour, tirée de (graine, jour) donc la même chez tous, prise dans la vie du jeu (une boule mal mesurée, un pain disparu, un
+canard qui dérange). On plaide : l'un accuse, l'autre défend ; seul, contre le procureur ; à trois, l'un juge. Chacun sort une pièce ou un témoin au bon moment ; le jury (des
+habitués) penche et se voit pencher. ⚠️ C'est un vrai jeu à concevoir, donc un lot à lui seul, après le lieu. Les **cellules** attendent la police du §7 ; le **notaire** attend la
+vente des parcelles. Les **objets trouvés** supposent qu'on perde des objets : à vérifier dans le code avant de garder la pièce.
+
+### Comment (ce qui est mesuré ou lu dans le code)
+
+- **Le modèle** : un plan pur (`bains.js`), lu par Blender (`tools/bains-plan.mjs`, `tools/blender/bains.py`), un fond et des pièces détourées triées avec les personnages
+  (`tools/build-bains-sprites.mjs` écrit `bainsCadres.js`) ; le jeu ne peint que ce qui bouge. Ça règle d'un coup I-01, D-04, T-01, T-02 et T-03. Matières et projection : `piscine.py`.
+- **Un moteur de lieu commun** (images, pièces, cadrage, sièges, portes) qui reçoit sa table de cadres et son dossier en paramètres. Ne pas démonter la piscine pour l'extraire : elle marche.
+- **La zone reste `court`** (décision du zip 438) : 40 lignes de `FermeGame.js` la testent. La carte actuelle s'arrête à y = 248 ; un bâtiment refait prend des `y` au-delà, à sa
+  propre taille, et `courtFloorOf`, `courtBuildingOf`, `courtExitPos` l'apprennent. Aucun champ réseau de plus. Aucune sauvegarde à migrer : on rouvre toujours sur le parvis.
+- ⚠️ **L'interrupteur « ancien / nouveau » d'un bâtiment doit être PARTAGÉ** (comme `PERSO_HD`), pas dans `AJOUTS`, qui est propre à chaque écran : deux amis réglés différemment
+  seraient dans la même église à deux endroits, sans se voir. Les activités, elles, restent dans `AJOUTS`.
+- ⚠️ **La quête passe par la mairie** : `clerkNPC` (architecte, permis de pêche) et `of: "mayorDesk"` (audience, finale à plusieurs, piscine), le chevron (`starHallInnerTarget`, qui lit
+  `COURT_STAIRWELLS`). Ces trois repères se gardent sous le même nom. `verify-quete` cherche aussi le niveau `churchTower`.
+- **Bancs à reprendre** : `verify-vallee`, `verify-quete`, `verify-collision`, `render-mairie`, `render-eglise`, `render-beffroi`, `render-escaliers`, `render-tribunal`. Modèle du neuf : `verify-bains`.
+- **Poids mesuré** : `public/town/bains` pèse 123 Mo (rez-de-chaussée 27, étage 7, toit 7,5, serre 30, chaque couleur de plus 26) sur 216 pour `public/town`. Sept niveaux en une seule couleur :
+  50 à 100 Mo de plus (estimation). Vérifier que la mise en ligne l'accepte AVANT la série ; un joueur ne charge que le lieu où il entre.
+
+### L'ordre proposé
+
+| Lot | Ce qu'il livre | Pourquoi là |
+|---|---|---|
+| **0** | ses réponses, puis UNE image témoin : la nef, à la taille du jeu, de jour et de nuit | il juge le style avant la série (sa règle pour les maisons, §6) |
+| **1** | le moteur de lieu et l'église (nef, tribune, beffroi) | un seul volume, et la quête n'y a plus rien : le moins de risques pour essuyer les plâtres |
+| **2** | la mairie | la plus fréquentée, et la plus emmêlée à la quête |
+| **3** | le tribunal, le lieu | profite des deux premiers |
+| **4** | le procès du jour | un jeu à concevoir avec lui |
+
+Dans chaque lot : le plan pur et son banc ; les rendus Blender en fond pendant qu'on écrit les règles des activités ; la pose dans le jeu ; ce qui bouge ; les sons ; à deux ; la documentation.
+Si deux sessions travaillent en même temps, une seule touche `FermeGame.js` ; l'autre prend Blender (`tools/blender/`) ou une activité pure dans son propre fichier.
+
+### À lui demander avant de coder (recommandation en premier)
+
+1. **L'ordre** : l'église d'abord (elle sert de pilote), puis la mairie, puis le tribunal ?
+2. **L'orgue** : un orgue de synthèse qu'on joue vraiment ? (Revient sur sa décision du zip 441 : « un vrai morceau ». Son fichier garderait sa place.)
+3. **Le mariage** : la salle refaite maintenant, la cérémonie après la séance à deux ?
+4. **Le tribunal** : supprimer les bureaux vides, et faire du procès du jour son activité ?

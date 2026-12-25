@@ -1,5 +1,34 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-25 — LA CATHÉDRALE ET SON ORGUE
+
+« Faisons l'église. Là encore surprends-moi […] j'aimerais que tu fasses de l'orgue un vrai instrument jouable […] Fidélité au mécanisme réel » ; « ça doit être sublime, inspire-toi de
+la cathédrale de Reims ou Strasbourg » ; « et des activités à l'intérieur, recueillement, contempler des portraits » ; « une belle profondeur et douceur de son » ; « pareil pour la visite
+de l'église par une sœur ». Reims donne la pierre blonde, l'élévation et le labyrinthe ; Strasbourg, l'orgue accroché au mur et l'horloge astronomique.
+
+- **Le lieu** : une zone neuve, `nef` (80 × 58,5 cases, `nef.js`), un seul volume. `C.NEF_NEUVE = false` (fermeConstants.js) rend l'ancienne église, restée entière dans la zone `court`. Le
+  beffroi, lui, n'a pas bougé : la petite porte ouest y monte, et l'on redescend dans la nef. On entre par le portail SUD du transept, face à l'horloge.
+- **Les images** viennent de Blender (`tools/blender/nef.py`, plan écrit par `tools/nef-plan.mjs`) : un fond, vingt-deux pièces triées avec les personnages, de jour et de nuit, à quatre tailles
+  (`tools/build-nef.py` écrit `nefCadres.js` et `public/town/nef/`). ⚠️ Deux morceaux de mur qui se touchent sont rendus ENSEMBLE à leur jointure (`AVEC`, `LARGE`, `COUPE`), sinon une
+  couture noire. Les vitraux sont dessinés en SVG (`tools/nef-vitraux.mjs`), les portraits aussi (`tools/nef-portraits.mjs`).
+- **La lumière tourne** : sept images de soleil passé à travers les vitraux (`soleil-0..6`, 7 h à 19 h), fondues deux à deux et AJOUTÉES sur la scène. Rien ne voyage : tout se lit de l'heure.
+- **Ce qu'on y fait** : s'asseoir ou s'agenouiller (une vue à 360°, qu'on tourne, avec les gens dedans : `creerRegard`) ; allumer un cierge (le partage d'avant) ; suivre le labyrinthe, une
+  seule voie sans piège, tracée derrière soi ; regarder de près les portraits, les vitraux, l'horloge, la rose, le livre ; tremper un doigt dans les fonts. Les **sept portraits** sont les
+  sept sœurs de la quête, voilés tant qu'on ne les a pas retrouvées. Immobile, la caméra lève les yeux. Un petit chien est caché dans un vitrail.
+- **Sœur Marthe** (`nefVisite.js`, `nefVisiteJeu.js`) fait la visite, dix arrêts, seul ou à plusieurs, sur l'arbitrage de la piscine (`bainsVisite.js`, qui prend maintenant le nombre d'arrêts).
+  Elle parle comme on parle, et taquine les habitués : Eulalie, Théodore et son balai, un dormeur, un visiteur qui cherche le chien. **Maître Augustin** répète de 9 h 30 à 13 h et le soir, laisse
+  le banc à qui le veut, et chacun l'entend au même endroit du même morceau (déduit de l'heure).
+- **L'orgue** : trois claviers, pédalier, une trentaine de jeux, accouplements et tirasses qui se suivent comme des vergettes (`orgue.js`) ; le son est calculé tuyau par tuyau dans un
+  `AudioWorklet`, avec le vent qui fléchit et la réverbération du lieu où l'on se tient (`orgueSon.js`, `public/orgue/tuyaux.js`) : console, nef, chœur, bas-côté, clocher, parvis. La console est
+  une image de Blender ; dessus, les touches, les tirants et la partition sont vivants. On joue au clavier de l'ordinateur (deux mains), à la souris, au doigt, en MIDI ; on lit, on se fait
+  accompagner, on écoute ; on importe MusicXML, MXL et MIDI ; on enregistre des rouleaux. Une pièce entière voyage en un message, le jeu libre en deux paquets par seconde.
+- **Interrupteurs** (menu dev) : la visite, la caméra qui lève les yeux, l'organiste. Son sans fichier : tout est synthétisé, rien n'a été ÉCOUTÉ par une oreille.
+- **À relire** : les cinq pièces (prélude en ut, thème de la passacaille, toccata en ré mineur, canon de Pachelbel, menuet en sol) sont recopiées de mémoire.
+- **À deux, deux défauts qu'aucun banc ne voyait** : le geste publié avec la position (`ne`) n'était jamais relu, donc l'ami assis paraissait debout et le banc de l'orgue libre (`verify-nef` compare
+  maintenant tous les champs émis et relus) ; et l'ami sorti sur le parvis n'entendait plus rien, sa position AFFICHÉE restant figée hors de ma zone (`nefOu` lit la position reçue).
+- **Sur téléphone** : couché, les mots passent à droite de l'image ; à la console, « Claviers » cadre les touches seules, 26 px la blanche.
+- Bancs : `verify-nef` (57), `verify-orgue` (43). Vu en jeu, de jour et de nuit, seul et à deux clients. Au passage : le texte des bulles descend d'un pixel (le haut des lettres touchait le bord).
+
 ## 2026-12-24 (suite) — LA PISCINE APRÈS SON PREMIER ESSAI : LE BAL DE LA TERRASSE, LES DÉFIS, LA VISITE, LA SERRE REFAITE
 
 Guillaume a joué à la grande piscine et envoyé une vingtaine de retours (tableau : `docs/PROJETS.md` §5 bis). Le pagne, demandé puis remis à plus tard par lui, n'est pas codé.

@@ -1,0 +1,6 @@
+// Écrit le plan des tirants de la console (`components/ferme/orgueConsole.js`) en JSON, pour `tools/blender/console.py`. Usage : node tools/console-plan.mjs <fichier>
+import { writeFileSync } from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { loadFerme } from "./lib-canvas.mjs";
+const { orgueConsole: K, orgue: O } = await loadFerme(path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), ["orgueConsole", "orgue"]);
+const un = (id) => { const j = O.JEUX.find((x) => x.id === id), a = O.ACCOUPLEMENTS.find((x) => x.id === id), x = O.ACCESSOIRES.find((q) => q.id === id), coupe = (n) => { const m = n.split(" "); return n.length > 11 && m.length > 1 ? (m.length === 2 ? m.join("\n") : m.slice(0, Math.ceil(m.length / 2)).join(" ") + "\n" + m.slice(Math.ceil(m.length / 2)).join(" ")) : n; };
+  return j ? { id, nom: coupe(j.nom), pied: j.pied, rouge: ["trompette", "bombarde", "cromorne", "hautbois", "voix"].includes(j.fam) } : a ? { id, nom: coupe(a.nom), pied: a.ch, rouge: false } : x ? { id, nom: coupe(x.nom), pied: x.ch === "✶" ? "*" : x.ch === "♪" ? "~" : x.ch, rouge: false } : { id, nom: "Vent", pied: "O", rouge: true }; };
+writeFileSync(process.argv[2], JSON.stringify({ gauche: K.GAUCHE.map(un), droite: K.DROITE.map(un), titres: K.TITRES })); console.log("plan écrit");
