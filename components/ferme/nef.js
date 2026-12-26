@@ -23,8 +23,9 @@ export const VANTAUX = [{ x: OUEST, y: AXE - 2.06, l: 1.75, e: 0.16 }, { x: OUES
 const file = (y) => { const L = []; for (let k = 0; k <= TRAVEES; k++) L.push([OUEST + k * TRAVEE, y]); for (let k = 0; k <= 2; k++) L.push([CHOEUR.x0 + k * TRAVEE, y]); return L; };
 export const PILES_N = file(VAISSEAU.n), PILES_S = file(VAISSEAU.s), estCroisee = (x) => x === CROISEE.x0 || x === CROISEE.x1, rayonPile = (x) => (estCroisee(x) ? 1.25 : 0.85);
 export const polyAbside = (r) => [90, 54, 18, -18, -54, -90].map((a) => [ABSIDE.x + r * Math.cos((a * Math.PI) / 180), AXE - r * Math.sin((a * Math.PI) / 180)]);
-/* L'ORGUE : le nid d'hirondelle, accroché à la sixième travée ; sa porte est dans le bas-côté, son escalier dans le mur. */
-export const ORGUE = { x: 36, l: 5.4, z0: 10.9, z1: 26.4, avance: 2.5, siege: { x: 36, y: 37.75, z: 13.45 }, porte: { x: 36, y: 31.5 } };
+/* L'ORGUE : le nid d'hirondelle, accroché à la sixième travée ; sa porte est dans le bas-côté, son escalier dans le mur. ⚠️ 2026-12-26 — `porte.x` valait 36, le milieu de la travée ; `nef.py` l'a percée à
+   0,95 de son bord gauche : on proposait de monter à l'orgue devant un mur nu, et de regarder le vitrail devant la porte. */
+export const ORGUE = { x: 36, l: 5.4, z0: 10.9, z1: 26.4, avance: 2.5, siege: { x: 36, y: 37.75, z: 13.45 }, porte: { x: 33.95, y: 31.5 } };
 export const HORLOGE = { x: 50.5, y: 28, l: 5, h: 10.6, cadran: { z: 5.1, r: 1.62 }, lune: { z: 8.35, r: 0.6 }, niche: { z: 9.35 } }, ROSE = { x: 50.5, z: 20.4, r: 5 };
 export const LABY = { x: 15, y: AXE, r: 5.3, n: 11 };
 /* Les chaises : quatorze rangées, deux blocs de quatre, tournées vers le chœur. */
@@ -48,7 +49,8 @@ export const TRAVEE_X = (k) => (k < TRAVEES ? OUEST + (k + 0.5) * TRAVEE : CHOEU
 export const TABLEAUX = [1, 2, 3, 4, 6, 7, 8].map((k, i) => ({ i, k, x: TRAVEE_X(k), y: COTES.n, z: 1.95, w: 1.6, h: 1.9 }));
 /* 2026-12-26 — LES CADRES SANS PORTRAIT, ceux du mur sud et du tour de l'autel : le jeu y tend un ciel étoilé. Au sud, `nef.py` permute les travées pour que les verrières ne se répètent pas en face d'elles-mêmes (la même formule, ici) :
    posées aux places du nord, les toiles laissaient cinq cadres noirs, dont un derrière l'autel, et deux toiles sans cadre. Chaque toile : [x, y] à gauche puis à droite, pour qui la regarde. */
-export const CADRES_S = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => TABLEAUX.some((t) => t.k === (k === 0 ? 8 : k === 5 ? 7 : (k * 4 + 2) % 9))).map(TRAVEE_X);
+export const AU_SUD = (k) => (k === 0 ? 8 : k === 5 ? 7 : (k * 4 + 2) % 9);      // le vitrail qu'on voit au sud, dans la travée `k`
+export const CADRES_S = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => TABLEAUX.some((t) => t.k === AU_SUD(k))).map(TRAVEE_X);
 export const TOILES = [...CADRES_S.map((x) => [x + 0.80, COTES.s - 0.175, x - 0.80, COTES.s - 0.175]), ...[0, 1, 2, 3, 4].map((i) => { const A = polyAbside(ABSIDE.R), [ax, ay] = A[i], [bx, by] = A[i + 1], l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, d = 0.80 * l / TRAVEE, mx = (ax + bx) / 2 - uy * 0.175, my = (ay + by) / 2 + ux * 0.175; return [mx - ux * d, my - uy * d, mx + ux * d, my + uy * d]; })];
 export const VITRAUX = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ k, x: TRAVEE_X(k), z0: 3.35, z1: 8.05, l: 2.7 })), CLOCHER = { x: TRAVEE_X(0) + 1.9, y: COTES.n };
 

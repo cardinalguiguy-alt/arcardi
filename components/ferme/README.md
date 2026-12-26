@@ -1,5 +1,18 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-26 (suite) — LA CATHÉDRALE ET LE CLOCHER : AGIR DEPUIS LA VUE EN 3D
+
+Guillaume : « les actions doivent pouvoir être déclenchées en 3D ». Interrupteur `nefAgir` ; coupé, la vue redevient celle d'avant (E se lève).
+- **On montre du regard** (`components/ferme/nefGestes.js`, pur) : 147 cibles dans la nef, 8 dans la chambre des cloches, chacune avec sa hauteur, sa largeur et d'où l'on peut agir. Est proposée celle qu'on a en face, à 35° près, si rien ne la cache.
+  ⚠️ Ce qui est posé par terre se choisit la tête droite ; un vitrail ou la rose demandent de lever les yeux, sinon le vitrail volait l'action au portrait qui est dessous.
+- **L'invite est un bouton** en bas (`.nef-geste`), E au clavier ; un point de lumière marque ce qui n'a pas de contour évident. E sans rien en face ne fait plus rien : V, Échap ou « Revenir » sortent.
+- **On reste dans la vue** pour le cierge, les fonts, sœur Marthe (elle se tourne vers nous), la chaise et le prie-dieu (l'œil glisse, E relève), la corde, les balcons. Portrait, vitrail, livre, horloge : la loupe, puis retour dans la vue.
+  L'orgue et l'escalier passent au noir et rendent la vue de l'autre côté. Le portail et le labyrinthe en sortent. On quitte aussi l'église, ou l'on redescend, en marchant droit sur la porte.
+- **À la corde**, l'œil se tient derrière elle et le champ s'ouvre un peu (`OEIL_Y`, `OEIL_T`, clocherJeu.js) : la poignée passe en bas, la cloche balance en haut. Un pas plus au nord, une poutre barre la vue.
+- **Trouvé en chemin** : l'invite « monter à l'orgue » se tenait devant un mur nu, à deux cases de sa porte, dans les deux vues. `ORGUE.porte.x` suit maintenant la percée de `nef.py`, et `verify-nef` compare les deux.
+**Vérifié en jeu** (Chrome, clavier, puis un téléphone simulé, debout et couché, au doigt) : chaque sorte d'action, l'aller-retour à l'orgue et au clocher, la visite guidée (pas d'invite tant qu'on suit), l'interrupteur coupé, la vue du dessus. Le choix coûte 10 µs.
+Aucun message réseau de plus. Jamais essayé : un vrai téléphone, Safari, deux vrais appareils.
+
 ## 2026-12-26 — LA CATHÉDRALE : DEUX STATUES PEINTES, ET LA CLÔTURE DU CHŒUR
 
 Guillaume : « peindre quelques statues avec parcimonie, je ne veux pas que tout soit peint dans l'église, prendre le modèle de la nouvelle Notre-Dame de Paris », « la couleur déjà présente est bonne, j'aime bien la clarté ». Deux maquettes

@@ -50,13 +50,15 @@ function Legende({ vm, B, act }) {
 export default function NefHud({ getVM, L, act, tirer, nef }) {
   const [vm, setVm] = useState(null), cle = useRef(""), P = useRef(null), B = L.nef;
   useEffect(() => { const id = setInterval(() => { const v = getVM(), k = v ? JSON.stringify(v) : ""; if (k !== cle.current) { cle.current = k; setVm(v); } }, 80); return () => clearInterval(id); }, [getVM]);
-  if (!vm) return null; const N = nef(), vue = vm.act === "assis" || vm.act === "genou" || vm.act === "yeux", marche = vm.act === "yeux", regard = vue && vm.u > 0.6;
+  if (!vm) return null; const N = nef(), vue = !!vm.vue, marche = vm.act === "yeux", regard = vue && vm.u > 0.6;
   if (vm.console && N) return <ConsoleOrgue instrument={N.I} L={L.orgue} fermer={() => act("descendre")} miroir={N.miroir} nuit={N.nuit} voisins={null} />;
   const bas = (e) => { P.current = [e.clientX, e.clientY]; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} }, bouge = (e) => { if (!P.current) return; tirer(e.clientX - P.current[0], e.clientY - P.current[1]); P.current = [e.clientX, e.clientY]; }, haut = () => { P.current = null; };
   return (
     <div className="nef-hud">
       {vue && vm.u > 0.2 && <div className={"nef-regard" + (marche ? " marche" : "")} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} />}
-      {regard && <div className="nef-aide"><span>{doigt() ? (marche ? B.regard.doigtDebout : B.regard.doigt) : marche ? B.regard.sourisDebout : B.regard.souris}</span><button type="button" onClick={() => act("fermer")}>{marche ? B.regard.revenir : B.regard.lever}</button></div>}
+      {/* 2026-12-26 — ce que E fera de ce qu'on regarde ; au doigt, c'est le bouton. Le texte de l'invite commence par « E : », que la touche dessinée remplace. */}
+      {marche && regard && vm.geste && !vm.choix && B.invites[vm.geste] && <button key={vm.geste} type="button" className="nef-geste" onClick={(e) => { e.currentTarget.blur(); act("agir"); }}>{!doigt() && <kbd>E</kbd>}<span>{B.invites[vm.geste].replace(/^E ?: ?/, "")}</span></button>}
+      {regard && !vm.sonne && !vm.choix && <div className="nef-aide"><span>{doigt() ? (marche ? B.regard.doigtDebout : B.regard.doigt) : marche ? B.regard.sourisDebout : B.regard.souris}</span><button type="button" onClick={() => act("fermer")}>{marche ? B.regard.revenir : B.regard.lever}</button></div>}
       {vm.peut && !vm.act && !vm.choix && <button type="button" className="nef-oeil" onClick={() => act("yeux")} title={B.regard.yeux} aria-label={B.regard.yeux}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16 Q16 3 29 16 Q16 29 3 16 Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" /><circle cx="16" cy="16" r="5" fill="currentColor" /></svg><span>{B.regard.yeuxCourt}</span></button>}
       {vm.sonne && <Sonner v={vm.sonne} C={B.clocher} act={act} />}
       {vm.act === "voir" && <Legende vm={vm} B={B} act={act} />}

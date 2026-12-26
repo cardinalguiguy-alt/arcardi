@@ -53,11 +53,14 @@ export function creerClocher(h, X) {
   }
   function E(q) {
     const m = moi(), now = performance.now(), a = S.act; if (a && a.k === "sonne") { tirer(a.i); return true; } if (!q) return false; const arret = () => { m.moving = false; m.vx = m.vy = 0; m.animT = 0; };
-    if (q.k === "clDescendre") { X.descendre(); return true; } if (q.k === "clSonner") { const [x, y] = pied(m), s = K.SONNEUR[q.i]; arret(); S.act = { k: "sonne", i: q.i, t: now, de: [x, y] }; place(s.x, s.y); m.dir = 0; Q.coups = []; Q.c[q.i].t = now; son("corde", 0.6); h.poste(); return true; }
-    if (q.k === "clBalcon" || q.k === "clBalconNord") { arret(); m.dir = q.k === "clBalcon" ? 0 : 1; if (!X.regarder(q.k === "clBalcon" ? Math.PI / 2 : -Math.PI / 2)) X.voir({ quoi: "balcon" }); return true; }
+    if (q.k === "clDescendre") { X.descendre(); return true; } if (q.k === "clSonner") { const [x, y] = pied(m), s = K.SONNEUR[q.i], V = X.prendre && X.prendre([s.x, OEIL_Y, 1.95], Math.PI / 2, OEIL_T); arret(); S.act = { k: "sonne", i: q.i, t: now, de: [x, y] }; if (V) { const { part, ...vue } = V; Object.assign(S.act, vue); part(); } place(s.x, s.y); m.dir = 0; Q.coups = []; Q.c[q.i].t = now; son("corde", 0.6); h.poste(); return true; }
+    if (q.k === "clBalcon" || q.k === "clBalconNord") { arret(); if (q.ou && X.aller && X.aller(q)) return true; m.dir = q.k === "clBalcon" ? 0 : 1; if (!X.regarder(q.k === "clBalcon" ? Math.PI / 2 : -Math.PI / 2)) X.voir({ quoi: "balcon" }); return true; }
     if (q.k === "clPlanche") { arret(); m.dir = 1; X.voir({ quoi: "sonneurs" }); return true; } if (q.k === "clHorloge") { arret(); m.dir = 1; X.voir({ quoi: "rouages" }); return true; } return false;
   }
-  function lacher() { const a = S.act; if (!a || a.k !== "sonne") return; const m = moi(); S.act = null; const s = K.SONNEUR[a.i]; place(s.x, s.y + 0.05); m.dir = 0; h.poste(); }
+  function lacher() { const a = S.act; if (!a || a.k !== "sonne") return; const m = moi(), s = K.SONNEUR[a.i]; if (a.vue && X.rendre) { X.rendre(a, [s.x, s.y + 0.05]); return; } S.act = null; place(s.x, s.y + 0.05); m.dir = 0; h.poste(); }
+  /* 2026-12-26 — À LA CORDE, PAR SES YEUX : on se tient derrière elle, face à la cloche : la poignée passe en bas de l'image, la cloche est en haut. ⚠️ Un pas plus au nord, la poutre basse de la charpente barre la vue. Le corps suit la corde : on se penche quand elle descend, on se hausse quand elle remonte, et le regard l'accompagne. */
+  const OEIL_Y = 36.74, OEIL_T = 0.47; let plie = 0;
+  function yeux(a, dt) { const i = a.i, c = K.CLOCHES[i], but = clamp(monte(i) / (c.roue * 0.62), -1, 1); plie += (but - plie) * Math.min(1, dt * 9); a.vue.o = [K.SONNEUR[i].x, OEIL_Y, 1.95 + envol(i) * 0.9 + (plie < 0 ? plie * 0.16 : plie * 0.05)]; }
   /* À la corde : E, Espace, ↓ ou un clic tirent ; ←, →, ↑ ou Échap lâchent (une flèche déjà tenue ne lâche pas : on vient d'arriver en marchant). */
   function touche(code, rep) { const a = S.act; if (!a || a.k !== "sonne") return false; if (["KeyE", "Space", "ArrowDown", "KeyS", "Enter"].includes(code)) { if (!rep) tirer(a.i); return true; } if (code === "Escape") { lacher(); return true; } if (["ArrowLeft", "ArrowRight", "ArrowUp", "KeyA", "KeyD", "KeyQ", "KeyW", "KeyZ"].includes(code)) { if (performance.now() - a.t > 350) lacher(); return true; } return false; }
 
@@ -105,5 +108,5 @@ export function creerClocher(h, X) {
     if (Q.oiseaux) for (const p of Q.oiseaux) if (!p.parti && !p.vol) L.push(["pigeon", [p.x, p.y, p.z], 0, 1, p.s]); L.push(["chouette", [K.CHOUETTE.x, K.CHOUETTE.y, K.CHOUETTE.z], 0]); void now; return L;
   }
   function vm(o) { const a = S.act; if (a && a.k === "sonne") { const c = K.CLOCHES[a.i], now = performance.now(), q = Q.c[a.i]; o.sonne = { i: a.i, amp: Math.round(K.amplitude(q.s, c) / K.AMPLI * 20) / 20, tir: q.s.w * c.sens > 0.12 || (Math.abs(q.s.a) < 0.09 && Math.abs(q.s.w) < 0.25), juge: now - Q.jugeT < 700 ? (Q.juste > 0.5 ? 1 : Q.juste > 0 ? 0 : -1) : null, n: Q.coups.length }; } o.tour = true; return o; }
-  return { Q, ici, balancer, recu, entrer, quitter, pres, E, lacher, touche, pas, corps, scene, apres, contempler, mobiles, main, vm, sonneurs, tirer: () => { const a = S.act; if (a && a.k === "sonne") tirer(a.i); }, preparer, prete: (zm, nk, vue) => B.prete(zm, nk, vue), vallee: (W, H, cam, nk) => B.vallee(ctx, W, H, cam, nk, h.saison ? h.saison() : "summer"), meteo: (W, H, x0, x1, amb, now) => B.meteo(ctx, W, H, x0, x1, amb.pluie || 0, amb.neige || 0, now) };
+  return { Q, ici, balancer, recu, entrer, quitter, pres, E, lacher, touche, pas, yeux, corps, scene, apres, contempler, mobiles, main, vm, sonneurs, tirer: () => { const a = S.act; if (a && a.k === "sonne") tirer(a.i); }, preparer, prete: (zm, nk, vue) => B.prete(zm, nk, vue), vallee: (W, H, cam, nk) => B.vallee(ctx, W, H, cam, nk, h.saison ? h.saison() : "summer"), meteo: (W, H, x0, x1, amb, now) => B.meteo(ctx, W, H, x0, x1, amb.pluie || 0, amb.neige || 0, now) };
 }

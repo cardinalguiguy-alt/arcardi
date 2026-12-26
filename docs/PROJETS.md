@@ -824,14 +824,9 @@ Si deux sessions travaillent en même temps, une seule touche `FermeGame.js` ; l
 Son MP3 de l'air « Himmel reiße, Welt erbebe » (BWV 245a), joué un soir par onze musiciens et chanteurs, à regarder en 3D. Tout est dans la fiche de chantier : `docs/chantiers/concert.md`
 (sa demande, les mesures de la musique, les références, la place de chacun, trois lots, les pièges, les quatre questions). Une session neuve repart d'elle seule.
 
-## 21. AGIR DEPUIS LA VUE EN 3D DE LA CATHÉDRALE (demandé le 2026-12-25, REMIS À PLUS TARD par lui le même jour — rien de codé)
+## 21. AGIR DEPUIS LA VUE EN 3D DE LA CATHÉDRALE — FAIT le 2026-12-26
 
-« Les actions doivent pouvoir être déclenchées en 3D. » Aujourd'hui, debout ou assis dans la vue (V), la touche E ne fait que se lever : `pres()` (`components/ferme/nefJeu.js`) rend `nefLever` et rien d'autre.
-- **Ce qu'il faut** : la même liste d'actions que dans la vue du dessus (cierge, prière, chaise, portraits, horloge, livre, fonts, orgue, clocher, portail, sœur Marthe), mais choisie par le REGARD :
-  la plus proche de celles qu'on a en face (moins de 2,5 cases, à moins de 35° du milieu de l'écran), avec son invite en bas, la touche E et un bouton au doigt.
-- **Rester dans la vue** quand c'est possible : allumer un cierge (il y brûle déjà, `feux()`), parler à sœur Marthe (sa bulle y est déjà), s'asseoir (la vue change d'œil). En sortir pour ce qui a son écran : portrait, console.
-- **De même dans la chambre des cloches** : prendre la corde qu'on regarde, aller au balcon.
-- ⚠️ `frame` coupe l'invite en pleine vue (`h.invite(null)`), et `touche` y détourne les flèches : les deux sont à revoir ensemble. Bancs : `verify-nef`, `verify-clocher`.
+Dans la nef et dans la chambre des cloches : `components/ferme/nefGestes.js`, interrupteur `nefAgir`. Récit : journal du 2026-12-26 (suite), `components/ferme/README.md`.
 
 ## 22. RETIRER LES NOTIFICATIONS DE LA FERME PAR LES PARAMÈTRES (demandé le 2026-12-25, REMIS À PLUS TARD par lui le même jour — rien de codé)
 
