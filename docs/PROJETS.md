@@ -14,6 +14,8 @@ https://claude.ai/artifact/C21vcsoeoEkTKKaSDjFrzq — **trop gros pour Guillaume
 Procédons petit à petit »). On avance donc par **lots de deux à quatre questions** (une question à choix, la recommandation en premier),
 et l'ordre retenu s'écrit ICI. Un chantier fait sort de la file (son récit va en tête du README de la ferme).
 
+**⏰ URGENT, POUR LES PROCHAINES SÉANCES (dit par lui le 2026-12-26, « c'est pas pour tout de suite ») : les quatre points de la cathédrale, §24.**
+
 **Lot 1 (2026-11-12)** : la patinoire d'abord — FAITE (fin de location, matériel ×3, résident à 26,5 s, sortie au chantier, ombre du
 saut ; README de la ferme, journal du 2026-11-12). La séance à deux « dans les jours qui viennent » : sa marche à suivre est sur
 https://claude.ai/artifact/5yHFuERevSQQbaZfVzoEwE (verdicts dans la collection `seance`, notes `meta/general`, fin `meta/fin`).
@@ -819,10 +821,10 @@ Si deux sessions travaillent en même temps, une seule touche `FermeGame.js` ; l
 3. **Le mariage** : la salle refaite maintenant, la cérémonie après la séance à deux ?
 4. **Le tribunal** : supprimer les bureaux vides, et faire du procès du jour son activité ?
 
-## 20. LE CONCERT DANS LA CATHÉDRALE (demandé le 2026-12-25 — références et plan faits, rien de codé, SES QUATRE RÉPONSES D'ABORD)
+## 20. LE CONCERT DANS LA CATHÉDRALE — FAIT le 2026-12-26 (à voir et à écouter par lui)
 
-Son MP3 de l'air « Himmel reiße, Welt erbebe » (BWV 245a), joué un soir par onze musiciens et chanteurs, à regarder en 3D. Tout est dans la fiche de chantier : `docs/chantiers/concert.md`
-(sa demande, les mesures de la musique, les références, la place de chacun, trois lots, les pièges, les quatre questions). Une session neuve repart d'elle seule.
+Deux airs de Bach de sa main, en alternance un soir sur trois. Récit : journal du 2026-12-26 (fin), `components/ferme/README.md` ; mesures, références, ce qui reste : `docs/chantiers/concert.md`.
+**Décidé par lui** : 17 h (« gardons 17 h », 2026-12-26). **À juger par lui** : l'alternance des deux airs, la clarinette basse du second (elle n'existait pas en 1725 ; gardée, parce qu'elle est dans SA partition).
 
 ## 21. AGIR DEPUIS LA VUE EN 3D DE LA CATHÉDRALE — FAIT le 2026-12-26
 
@@ -837,3 +839,14 @@ qui tait la pile `ferme-toasts` (`pushToast`). ⚠️ À trier d'abord : ce qui 
 
 « Les flammes qui doivent onduler », « les cierges + réalistes aussi ». **Déjà là** : une flamme animée au bout de chaque mèche de la vue en 3D (`flammes`, `FEU_F`, `components/ferme/nefEffets.js`), parce que les panoramas de Blender n'en peignent plus ;
 les cierges refaits dans Blender (`cierge()`, `tools/blender/nef.py` : cire fondue, coulures, mèche noire). **Reste** : juger l'ondulation de près avec lui, la lueur qui tremble sur la pierre voisine, les flammes de la vue du dessus, la fumée quand on souffle.
+
+## 24. LA CATHÉDRALE : QUATRE POINTS URGENTS POUR LES PROCHAINES SÉANCES (demandé le 2026-12-26 pendant le concert — rien de codé, « c'est pas pour tout de suite »)
+
+Ses mots : « comparer le style de la vue du dessus et le style de la cathédrale 3D. vérifier les collisions avec les pilliers ; les voiles sur les peintures ; porte est (en bas), qui n'a pas assez d'ornement en haut, ajouter une grande toile ? ou des moulures ? à décider ».
+
+1. **Comparer les deux styles**, la vue du dessus et la vue en 3D : même modèle de Blender, mais lumière, contraste, teinte de la pierre et personnages diffèrent. Point de départ : les mêmes endroits photographiés dans les deux vues, jour et nuit, côte à côte
+   (`node tools/tournee.mjs townNef`), et une page où il juge. ⚠️ La teinte de la pierre et sa clarté sont SES décisions : on compare, on ne les change pas de son propre chef.
+2. **Les collisions avec les piliers**, dans les deux vues : `libre` (`components/ferme/nef.js`) prend un cercle un peu aplati (`rayonPile`, `PILES_N`, `PILES_S`) ; la base sculptée, elle, est à pans et plus large. À mesurer contre le volume de Blender, pilier par pilier, puis à l'œil en 3D (l'œil ne doit pas entrer dans la pierre).
+3. **Les voiles sur les peintures** : le drap violet des portraits pas encore retrouvés (`voile`, `nefArt.js` ; `nef.py` pour la 3D). À vérifier dans les deux vues. ⚠️ Lui demander ce qui le gêne : le drap lui-même, sa place, ou ce qu'il laisse voir.
+4. **Le haut de la porte trop nu** : « porte est (en bas) ». En bas de la vue du dessus, c'est le portail du bras SUD (celui d'où viennent les musiciens) ; à lui faire confirmer. Une grande toile ou des moulures : À DÉCIDER AVEC LUI, sur des références réelles (tympans, voussures, grandes toiles de transept), avant de modeler.
+**Vu en chemin, à prendre avec** : dans la vue en 3D, au bras nord, deux fins traits rouges sur le mur à droite de l'horloge (le montant rouge de son cadre, projeté par un panorama pris de biais). Le remède existe : `nefStatues.js` fait la même correction pour les statues.

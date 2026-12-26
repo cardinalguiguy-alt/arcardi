@@ -58,7 +58,7 @@ def mat(nom, c, rug=0.85, metal=0.0, c2=None, bloc=None, ech=1.0, relief=0.0, em
         if relief and not genre: bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = relief; bp.inputs['Distance'].default_value = 0.05; n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 7; L.new(g.outputs['Position'], n2.inputs['Vector']); L.new(n2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
     return m
 # 2026-12-26 — LA PEINTURE, sur deux statues et sur la clôture du chœur, nulle part ailleurs (« avec parcimonie ») : des teintes un peu passées, que la pierre reprend par endroits.
-for n_, c_, d_ in (("chair", "#ecd0b2", "#e6d5bd"), ("brun", "#7a5436", "#9a7c5c"), ("blanc", "#f1e8d6", "#e2d5bb"), ("azur", "#355a90", "#7f8fa0"), ("rouge", "#97382f", "#b98672"), ("vert", "#4f7551", "#93a183"), ("ocre", "#c89b4c", "#d9c295"), ("gris", "#8d8579", "#aaa294"), ("eau", "#5f8f98", "#93adac"), ("ombre", "#7d6440", "#6a5334")): mat("p_" + n_, c_, 0.8, c2=d_, ech=5, genre="peint")
+for n_, c_, d_ in (("chair", "#ecd0b2", "#e6d5bd"), ("brun", "#7a5436", "#9a7c5c"), ("blanc", "#f1e8d6", "#e2d5bb"), ("azur", "#355a90", "#7f8fa0"), ("rouge", "#97382f", "#b98672"), ("vert", "#4f7551", "#93a183"), ("ocre", "#c89b4c", "#d9c295"), ("gris", "#8d8579", "#aaa294"), ("eau", "#5f8f98", "#93adac"), ("ombre", "#7d6440", "#6a5334"), ("oeil", "#33241a", "#4a382a"), ("sclere", "#efe7d8", "#e2d7c2"), ("levre", "#c98c78", "#cda18b")): mat("p_" + n_, c_, 0.8, c2=d_, ech=5, genre="peint")
 mat("p_or", "#d9a441", 0.45, 0.45, c2="#c5a468", ech=5, genre="peint")
 PEINTS = ["p_chair", "p_brun", "p_or", "p_blanc", "p_azur", "p_rouge", "p_vert", "p_ocre", "p_gris", "p_eau"]      # le même ordre que `NOMS`, cloture.py
 VERRES = []
@@ -148,15 +148,16 @@ import numpy as np
 SCULPT = {}; APOTRES = {**{("n", x): q for x, q in zip((39, 33, 27, 21, 15, 9), ("pierre", "andre", "jacques", "jean", "thomas", "jacquesm"))}, **{("s", x): q for x, q in zip((39, 33, 27, 21, 15, 9), ("paul", "philippe", "barthelemy", "matthieu", "simon", "jude"))}, ("n", 62): "reine", ("s", 62): "christ"}      # pourquoi eux, et là : `statues.py`, « L'ICONOGRAPHIE »
 PROPHETES = ("isaie", "jeremie", "ezechiel", "daniel"); PIERRE_ = {k: "statue" for k in range(6)}
 def statue(x, y, z, h, qui, coul=None, mir=False):               # une figure, les pieds en z, tournée vers −Y
-    c = coul or PIERRE_; q = "b" if MODE == "maille" else "h"
-    if (qui, bool(coul)) not in SCULPT:
-        a = np.load(os.path.join(OUT, "st", f"statue-{qui}.npz")); L_ = []
+    c = {**({6: "p_oeil", 7: "p_sclere", 8: "p_levre"} if coul else {i: "statue" for i in (6, 7, 8)}), **(coul or PIERRE_)}; q = "b" if MODE == "maille" else "h"      # 2026-12-26 : une statue peinte a les yeux et les lèvres peints
+    cle = (qui, tuple(sorted(coul.items())) if coul else 0)
+    if cle not in SCULPT:
+        a = np.load(os.path.join(OUT, "st", f"statue-{qui}.npz")); L_ = []; v_, t_ = a[q + "v"].astype(np.float64), a[q + "t"]; n_ = np.cross(v_[t_[:, 1]] - v_[t_[:, 0]], v_[t_[:, 2]] - v_[t_[:, 0]]); N_ = np.zeros_like(v_); [np.add.at(N_, t_[:, i], n_) for i in range(3)]; N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-12      # les normales de la figure ENTIÈRE : calculées par couleur, chaque limite de couleur faisait une arête
         for m in dict.fromkeys(c.values()):
             k = np.isin(a[q + "m"], [i for i, n in c.items() if n == m]); t = a[q + "t"][k]
             if not len(t): continue
-            u, inv = np.unique(t, return_inverse=True); v = a[q + "v"][u]; t = inv.reshape(-1, 3).astype(np.int32); me = bpy.data.meshes.new(f"st-{qui}-{m}"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(len(t) * 3); me.loops.foreach_set("vertex_index", t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32)); me.update(calc_edges=True); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.append(M[m]); L_.append(me)
-        SCULPT[(qui, bool(coul))] = L_
-    for me in SCULPT[(qui, bool(coul))]: o = ajoute(bpy.data.objects.new("st", me)); o.matrix_basis = Matrix.Translation((x, y, z)) @ Matrix.Scale(h / 2.0, 4) @ (Matrix.Scale(-1, 4, (1, 0, 0)) if mir else Matrix.Identity(4))
+            u, inv = np.unique(t, return_inverse=True); v = a[q + "v"][u]; t = inv.reshape(-1, 3).astype(np.int32); me = bpy.data.meshes.new(f"st-{qui}-{m}"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(len(t) * 3); me.loops.foreach_set("vertex_index", t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32)); me.update(calc_edges=True); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.append(M[m]); len(me.vertices) == len(u) and me.normals_split_custom_set_from_vertices(N_[u].tolist()); L_.append(me)
+        SCULPT[cle] = L_
+    for me in SCULPT[cle]: o = ajoute(bpy.data.objects.new("st", me)); o.matrix_basis = Matrix.Translation((x, y, z)) @ Matrix.Scale(h / 2.0, 4) @ (Matrix.Scale(-1, 4, (1, 0, 0)) if mir else Matrix.Identity(4))
 def pan(O, ux, ep, C, m, un=None):                    # un contour plan (u, z) dressé n'importe où, avec son épaisseur
     ux = Vector(ux).normalized(); un = Vector((ux.y, -ux.x, 0)); bm = bmesh.new(); f = [bm.verts.new(Vector(O) + ux * a + Vector((0, 0, b))) for a, b in C]; g = [bm.verts.new(Vector(O) + ux * a + Vector((0, 0, b)) - un * ep) for a, b in C]; bm.faces.new(f); bm.faces.new(g[::-1]); k = len(C); [bm.faces.new((f[(i + 1) % k], f[i], g[i], g[(i + 1) % k])) for i in range(k)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return lie(bm, m)
 def socle(x, y, z, r, m="pierre_l"):                  # le culot de Reims : six pans, une arcature brisée sur chacun, un bouquet de feuilles dessous
@@ -217,7 +218,13 @@ def colonne():                                        # au droit d'une pile : le
     for d, r in ((0, 0.20), (-0.34, 0.12), (0.34, 0.12)): cyl(d, -0.66 - (0.10 if not d else 0), ZI, ZN - 0.5, r, "pierre_l", 10)
     for d, r in ((0, 0.26), (-0.34, 0.17), (0.34, 0.17)): feuilles(d, -0.70, ZN - 0.72, r, 7, 0.4)
     for s in (-1, 0, 1): tube([(s * 0.3, -0.8, ZN - 0.2), (s * 0.42, -0.86, ZN + 1.2), (s * 0.7, -0.98, ZN + 2.6)], 0.15, "pierre_l")
-COULS = {("n", 62): {0: "p_rouge", 1: "p_chair", 2: "p_blanc", 3: "p_azur", 4: "p_or", 5: "p_brun"}, ("s", 62): {0: "p_blanc", 1: "p_chair", 2: "p_blanc", 3: "p_rouge", 4: "p_or", 5: "p_brun"}}      # les deux seules statues peintes : la Vierge reine et le Christ, de part et d'autre de l'autel
+COULS = {("n", 62): {0: "p_rouge", 1: "p_chair", 2: "p_blanc", 3: "p_azur", 4: "p_or", 5: "p_brun"}, ("s", 62): {0: "p_blanc", 1: "p_chair", 2: "p_blanc", 3: "p_rouge", 4: "p_or", 5: "p_brun"}}      # la Vierge reine et le Christ, de part et d'autre de l'autel
+# 2026-12-26 — À L'ENTRÉE, LA COULEUR (Guillaume : « à l'entrée y a bcp de statues qui doivent être peintes », « pas toutes ») : les deux rangs du bas du revers de la façade, saint Jean-Baptiste et sainte Barbe. Les deux rangs du haut restent en pierre : la couleur est
+# à hauteur d'yeux. Au premier rang les quatre grands prophètes, un par niche (`E`, dans le jeu, les raconte) ; au second, quatre des douze petits, sur les mêmes figures vêtues autrement. Chacun son manteau, jamais deux pareils côte à côte.
+_P = lambda robe, manteau, doublure, chev: {0: "p_" + doublure, 1: "p_chair", 2: "p_" + robe, 3: "p_" + manteau, 4: "p_or", 5: "p_" + chev}
+OUEST = [[("isaie", _P("rouge", "azur", "blanc", "gris")), ("jeremie", _P("blanc", "vert", "ocre", "gris")), ("ezechiel", _P("azur", "rouge", "blanc", "gris")), ("daniel", _P("vert", "blanc", "ocre", "brun"))],
+         [("ezechiel", _P("azur", "blanc", "ocre", "brun")), ("daniel", _P("blanc", "rouge", "ocre", "ocre")), ("isaie", _P("ocre", "vert", "blanc", "gris")), ("jeremie", _P("rouge", "azur", "blanc", "gris"))]]      # pas de manteau ocre : contre cette pierre, il disparaît
+CHAPELLES = {"baptiste": _P("ocre", "rouge", "blanc", "brun"), "barbe": _P("blanc", "vert", "ocre", "ocre")}      # le poil de chameau sous le manteau rouge du martyr ; des teintes claires, le bas-côté est sombre
 def saint(k):                                         # au sud, tout le pilier est posé en miroir : la figure, elle, garde sa bonne main (`mir`)
     def f(): socle(0, -1.18, ZI + 1.4, 0.44); statue(0, -1.20, ZI + 1.4, 2.35, APOTRES[k], COULS.get(k), mir=k[0] == "s"); dais(0, -1.14, ZI + 4.15, 0.46, 2.3)
     return f
@@ -350,7 +357,12 @@ def bruloir():
     boite(x0 + .3, x0 + .75, y0 - .02, y0 + .02, 0.2, 0.62, "chene"); tube([(x0, y1, 1.2), (x0, y1, 1.9), ((x0 + x1) / 2, y1, 2.25), (x1, y1, 1.9), (x1, y1, 1.2)], 0.035, "fer")
 def fonts(): f = PL["FONTS"]; x, y = f["x"], Y(f["y"]); tour([(1.0, 0), (1.0, 0.2), (0.86, 0.26), (0.5, 0.4), (0.42, 0.8), (0.52, 0.95), (0.86, 1.15), (0.9, 1.5), (0.8, 1.52), (0.74, 1.3)], "pierre_l", x, y, 8); tour([(0, 1.33), (0.76, 1.34)], "eau", x, y, 16); [boule(x + .84 * math.cos(a), y + .84 * math.sin(a), 1.3, 0.1, "pierre_l") for a in (TAU * (i + .5) / 8 for i in range(8))]
 def lutrin(): l = PL["LUTRIN"]; x, y = l["x"], Y(l["y"]); tour([(0.34, 0), (0.34, 0.1), (0.10, 0.25), (0.08, 0.9), (0.15, 1.0), (0.05, 1.1)], "laiton", x, y, 10); boule(x + .05, y, 1.35, 0.2, "laiton", (1, 0.9, 1.25)); boule(x + .2, y, 1.62, 0.1, "laiton"); [tube([(x + .1, y + s * .1, 1.45), (x + .02, y + s * .42, 1.72), (x - .05, y + s * .6, 1.5)], 0.07, "laiton") for s in (-1, 1)]; boite(x - .36, x + .1, y - .42, y + .42, 1.62, 1.68, "blanc", 0.01); boite(x - .38, x + .12, y - .44, y + .44, 1.57, 1.62, "rouge", 0.01)
-def madone(): m = PL["MADONE"]; x, y = m["x"], Y(m["y"]); boite(x - .5, x + .5, y - .3, y + .35, 0, 1.25, "pierre_l", 0.05); boite(x - .58, x + .58, y - .36, y + .4, 1.25, 1.4, "pierre_l", 0.04); statue(x, y, 1.4, 2.2, "marie", {0: "blanc", 1: "statue", 2: "blanc", 3: "azur", 4: "or", 5: "statue"}); [cierge(x + s * .42, y - .2, 1.4, 0.3, 0.05) for s in (-1, 1)]; [tour([(0.09, 1.4), (0.13, 1.6)], "or", x + s * .3, y - .28, 8) and [boule(x + s * .3 + d, y - .28, 1.7, 0.08, c) for d, c in ((-.07, "rouge"), (.07, "blanc"), (0, "rouge"))] for s in (-1, 1)]
+def bouquet(x, y, z, r=.12):      # 2026-12-26 — des roses et des marguerites, une collerette de feuilles : la fiche de la statue les montre de tout près
+    boule(x, y, z - .035, r * .95, "vert", (1, 1, .55)); [boule(x + math.cos(a) * r * .98, y + math.sin(a) * r * .98, z - .05 + .012 * (i % 2), .034, "vert", (1.1, 1.1, .5), 6) for i, a in enumerate(TAU * q / 11 for q in range(11))]
+    for i in range(13):
+        a = i * 2.39996; d = r * .92 * math.sqrt(i / 13); px, py, pz = x + math.cos(a) * d, y + math.sin(a) * d, z + .055 * (1 - (d / r) ** 2); c = ("rouge", "blanc", "rouge")[i % 3]
+        boule(px, py, pz + .010, .013, "or" if c == "blanc" else "rouge", n=6); [boule(px + math.cos(b) * .021, py + math.sin(b) * .021, pz, .018, c, (1, 1, .75), 6) for b in (TAU * q / 5 + i for q in range(5))]
+def madone(): m = PL["MADONE"]; x, y = m["x"], Y(m["y"]); boite(x - .5, x + .5, y - .3, y + .35, 0, 1.25, "pierre_l", 0.05); boite(x - .58, x + .58, y - .36, y + .4, 1.25, 1.4, "pierre_l", 0.04); statue(x, y, 1.4, 2.2, "marie", {0: "blanc", 1: "statue", 2: "blanc", 3: "azur", 4: "or", 5: "p_brun"}); [cierge(x + s * .42, y - .2, 1.4, 0.3, 0.05) for s in (-1, 1)]; [tour([(0.09, 1.4), (0.13, 1.6)], "or", x + s * .3, y - .28, 8) and bouquet(x + s * .3, y - .28, 1.68) for s in (-1, 1)]
 def bannieres(): pass
 
 # ─── LA MAISON ENTIÈRE ───────────────────────────────────────────────────────
@@ -435,6 +447,8 @@ groupe("pile", pile_coupee(XO + T, Y(YS), 0.85)); groupe("pileg", pile_coupee(XC
 C0 = PL["CHAISES"]; groupe("chaise0", lambda: chaise(C0[0]["x"], Y(C0[0]["y"]))); groupe("chaise1", lambda: chaise(C0[1]["x"], Y(C0[1]["y"]), m="chene"))
 groupe("stalle_n", stalles(1)); groupe("stalle_s", stalles(-1)); groupe("autel", autel); groupe("prie", prie(PL["PRIE"][0])); groupe("bruloir", bruloir); groupe("fonts", fonts); groupe("lutrin", lutrin); groupe("madone", madone)
 PIECES = ["mur0", "mur1", "mur2", "abside", "bras", "horloge", "orgue", "garde", "sud", "pile", "pileg", "pilea", "chaise0", "chaise1", "stalle_n", "stalle_s", "autel", "prie", "bruloir", "fonts", "lutrin", "madone", "vantail_n", "vantail_s"]
+if MODE == "jeu" and any(q.startswith("co_") for q in SEULS or []):      # 2026-12-26 — LE MOBILIER DU CONCERT : modelé seulement quand on demande ses pièces, il ne laisse donc aucune ombre dans le reste de l'église
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "concert.py")).read(), globals()); PIECES += CONCERT
 # ce que le jeu répète lui-même : posé ici pour l'ombre, le soleil et les panoramas
 for i, c in enumerate(C0[2:]): pose(f"chaise{(i * 7) % 3 // 2}", "repete", tr(c["x"] - C0[(i * 7) % 3 // 2]["x"], C0[(i * 7) % 3 // 2]["y"] - c["y"]))
 for p in PL["PRIE"][1:]: pose("prie", "repete", tr(0, PL["PRIE"][0]["y"] - p["y"]))
@@ -442,7 +456,7 @@ for x in XP[1:-1] + [XC1 + T]: pose("pile", "coupes", tr(x - XO - T, 0)) if x !=
 pose("pileg", "coupes", tr(XC1 - XC0, 0)); pose("pilea", "coupes", tr(AR[3].x - AR[2].x, AR[3].y - AR[2].y)); pose("pilea", "coupes", tr(AR[4].x - AR[2].x, AR[4].y - AR[2].y))
 if MODE != "jeu":
     mur_nef("sud_haut", range(9), YS, -1); piles_nef("sud_haut", XP + XQ, YS, -1)
-    def ouest(): n0 = len(G.get(DANS[0], [])); rose("roseo", 20.0, 5.0, 12.0, ZM + 2.6, 7.4); plaque([(-6, 0), (-1.9, 0)] + ogive(0, 3.8, 0, 3.8, 6.4, 12)[1:-1] + [(1.9, 0), (6, 0), (6, 7.4), (-6, 7.4)], [], 0.5, 1.0, "pierre"); boite(-1.9, 1.9, 0.4, 0.5, 0, 6.4, "chene"); moulure(0, 3.8, 0, 3.8, 6.4, -0.05, 0.16, e=0.1); [[(plaque(ogive(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, 6), [], -0.01, 0.04, "pierre_o"), socle(s * (3 + 1.15 * (j % 2)), -0.33, 1.0 + 3.2 * k, 0.32), statue(s * (3 + 1.15 * (j % 2)), -0.35, 1.0 + 3.2 * k, 1.9, PROPHETES[(j + 2 * (k % 2) + (s > 0) + k // 2) % 4], mir=(j + k + (s > 0)) % 2 == 1), moulure(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, -0.05, 0.07)) for j in range(2) for k in range(4)] for s in (-1, 1)]; [setattr(o, "matrix_world", tr(XO, Y(AXE)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
+    def ouest(): n0 = len(G.get(DANS[0], [])); rose("roseo", 20.0, 5.0, 12.0, ZM + 2.6, 7.4); plaque([(-6, 0), (-1.9, 0)] + ogive(0, 3.8, 0, 3.8, 6.4, 12)[1:-1] + [(1.9, 0), (6, 0), (6, 7.4), (-6, 7.4)], [], 0.5, 1.0, "pierre"); boite(-1.9, 1.9, 0.4, 0.5, 0, 6.4, "chene"); moulure(0, 3.8, 0, 3.8, 6.4, -0.05, 0.16, e=0.1); [[(plaque(ogive(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, 6), [], -0.01, 0.04, "pierre_o"), socle(s * (3 + 1.15 * (j % 2)), -0.33, 1.0 + 3.2 * k, 0.32), statue(s * (3 + 1.15 * (j % 2)), -0.35, 1.0 + 3.2 * k, 1.9, *(OUEST[k][j + 2 if s > 0 else 1 - j] if k < 2 else (PROPHETES[(j + 2 * (k % 2) + (s > 0) + k // 2) % 4], None)), mir=(j + k + (s > 0)) % 2 == 1), moulure(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, -0.05, 0.07)) for j in range(2) for k in range(4)] for s in (-1, 1)]; [setattr(o, "matrix_world", tr(XO, Y(AXE)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
     def sud_(): n0 = len(G.get(DANS[0], [])); l = XC1 - XC0; rose("roseo", 20.4, 5.0, l, None, 7.0); plaque([(-l / 2, 0), (-1.6, 0)] + ogive(0, 3.2, 0, 3.2, 5.4, 12)[1:-1] + [(1.6, 0), (l / 2, 0), (l / 2, 7.0), (-l / 2, 7.0)], [], 0.5, 1.0, "pierre"); boite(-1.6, 1.6, 0.4, 0.5, 0, 5.4, "chene"); moulure(0, 3.2, 0, 3.2, 5.4, -0.05, 0.14, e=0.1); [(socle(s * 3.6, -0.48, 3.2, 0.48), statue(s * 3.6, -0.5, 3.2, 2.4, "catherine" if s > 0 else "nicolas"), dais(s * 3.6, -0.44, 6.0, 0.5, 1.0)) for s in (-1, 1)]; [setattr(o, "matrix_world", tr((XC0 + XC1) / 2, Y(PL["BRAS"]["s"])) @ Matrix.Rotation(math.pi, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]; [boite(x - .5, x + .5, Y(PL["BRAS"]["s"]), Y(CS), 0, ZM, "pierre") for x in (XC0, XC1)]; [boite(x - .5, x + .5, Y(CS), Y(YS) - .5, ZA + 1, ZM, "pierre") for x in (XC0, XC1)]
     groupe("sud_haut", lambda: (ouest(), sud_()))
     def voutes():
@@ -464,7 +478,7 @@ if MODE != "jeu":
     groupe("voutes", lambda: [boite(XC0 - .4, XC1 + .4, Y(PL["BRAS"]["n"]) + .02, Y(PL["BRAS"]["n"]) + .4, ZM - .8, ZC + 1, "pierre"), boite(XC0 - .4, XC1 + .4, Y(PL["BRAS"]["s"]) - .4, Y(PL["BRAS"]["s"]) - .02, ZM - .8, ZC + 1, "pierre"), boite(XO - .4, XO - .02, Y(YS), Y(YN), ZM - .4, ZC + 1, "pierre")])      # … et les trois pignons, au-dessus des roses, jusqu'à la voûte
     def bouche():                                     # les bouts des bas-côtés (un mur, une niche et son saint), le dessus de leurs voûtes et du tour de l'autel, une fente dans deux colonnes : là où l'on voyait le vide
         for a, b in ((CN, YN), (YS, CS)):
-            n0 = len(G.get(DANS[0], [])); l = b - a; ar = ogive(0, 1.9, 2.0, 5.2, 6.6, 8); plaque([(-l / 2 - .6, 0), (l / 2 + .6, 0), (l / 2 + .6, ZA + .1), (-l / 2 - .6, ZA + .1)], [ar], 0.3, 0.6, "pierre"); boite(-1.2, 1.2, 0.36, 0.48, 1.6, 7.0, "pierre_o"); moulure(0, 1.9, 2.0, 5.2, 6.6, -0.02, 0.12, e=0.08); boite(-1.25, 1.25, -0.28, 0.55, 1.75, 2.0, "pierre_l", 0.05); statue(0, 0.02, 2.0, 2.9, "barbe" if a == YS else "baptiste"); [setattr(o, "matrix_world", tr(XO, Y((a + b) / 2)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
+            n0 = len(G.get(DANS[0], [])); l = b - a; ar = ogive(0, 1.9, 2.0, 5.2, 6.6, 8); plaque([(-l / 2 - .6, 0), (l / 2 + .6, 0), (l / 2 + .6, ZA + .1), (-l / 2 - .6, ZA + .1)], [ar], 0.3, 0.6, "pierre"); boite(-1.2, 1.2, 0.36, 0.48, 1.6, 7.0, "pierre_o"); moulure(0, 1.9, 2.0, 5.2, 6.6, -0.02, 0.12, e=0.08); boite(-1.25, 1.25, -0.28, 0.55, 1.75, 2.0, "pierre_l", 0.05); (lambda q: statue(0, 0.02, 2.0, 2.9, q, CHAPELLES[q]))("barbe" if a == YS else "baptiste"); [setattr(o, "matrix_world", tr(XO, Y((a + b) / 2)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
         [boite(a, b, Y(c), Y(d), ZA + .06, ZA + .2, "voute") for a, b in ((1, XC0 - .5), (XC1 + .5, 68)) for c, d in ((YN - .1, CN - 1.1), (CS + 1.1, YS + .1))]; [boite(61.7, 62.3, Y(q) - .28 * k if k > 0 else Y(q) + .02, Y(q) - .02 if k > 0 else Y(q) + .28, 5.4, 8.6, "pierre_l") for q, k in ((CN, -1), (CS, 1))]
         for i in range(5): bm = bmesh.new(); bm.faces.new([bm.verts.new((q.x, q.y, ZA + .1)) for q in (AR[i], AR[i + 1], AG[i + 1] + (AG[i + 1] - Vector((68, Y(AXE), 0))) * .1, AG[i] + (AG[i] - Vector((68, Y(AXE), 0))) * .1)]); lie(bm, "voute")
     groupe("voutes", bouche)
@@ -560,6 +574,7 @@ def nuit(on):
     for b, x, y in NUIT: b.inputs['Emission Strength'].default_value = y if on else x
     for L, v in ((LN, on), (LJ, not on)): [setattr(o, "hide_render", not v) for o in L]
 feux()
+if any(n.startswith("co_") for n in PIECES): [LN.append(lampe('POINT', x, y, PL["ESTRADE"]["z"] + 2.3, 95, (1.0, 0.70, 0.40), shadow_soft_size=.25)) for x, y in PL["CONCERT"]["CANDELABRES"]]
 if MODE == "pano":                                    # 2026-12-26 — la clôture a ses propres lampes, qui n'éclairent qu'elle : le bas-côté garde son ombre, et rien d'autre n'est à recalculer
     sur = bpy.data.collections.new("cloture"); [sur.objects.link(o) for o in G["cloture"]]
     for c in PL["CLOTURE"]:
@@ -653,6 +668,13 @@ else:
             o2.location = (c["x"] + c["w"] / 2, Y(c["y"] - 2.4), 2.21); o2.rotation_euler = (math.pi / 2, 0, math.pi); c2.ortho_scale = c["w"]; sc.render.resolution_x, sc.render.resolution_y = round(c["w"] * FIN), round(1.82 * FIN)
             for passe in PASSES: lumiere_de(passe); sc.render.filepath = os.path.join(OUT, f"cloture-{i}-{passe}.png"); bpy.ops.render.render(write_still=True); print("PANO clôture", i, passe, "OK", flush=True)
         sys.exit(0)
+    if SEULS == ["statues"]:                          # 2026-12-26 — LE PORTRAIT DE CHAQUE STATUE QUI A UNE FICHE (`STATUES`, nef.js), de face, un peu d'en bas : `… pano 900 48 statues jour,nuit` (900 : la hauteur de l'image)
+        [setattr(o, "hide_render", True) for o in G["lustres"]]; cd.type = 'PERSP'; cd.sensor_fit = 'VERTICAL'; cd.angle = .42; sc.render.resolution_x, sc.render.resolution_y = round(FIN * .62), FIN; sc.render.use_persistent_data = True
+        for q in PL["STATUES"]:
+            if os.environ.get("QUI") and q["id"] not in os.environ["QUI"].split(","): continue
+            m = Vector((q["x"], Y(q["y"]), q["z"] + q["h"] * .50)); u = Vector((q["n"][0], -q["n"][1], 0)); c = m + u * q["h"] * 3.05 - Vector((0, 0, q["h"] * .45)); co.location = c; co.rotation_euler = (m - c).to_track_quat('-Z', 'Y').to_euler()
+            for passe in PASSES: lumiere_de(passe); sc.render.filepath = os.path.join(OUT, f"st-{q['id']}-{passe}.png"); bpy.ops.render.render(write_still=True); print("PORTRAIT", q["id"], passe, "OK", flush=True)
+        sys.exit(0)
     sc.render.use_persistent_data = True              # une seule mise en place pour tous les points de vue
     if os.environ.get("PRES"):                        # DE PRÈS, à l'œil nu : `PRES="x,y,z,lacet,tangage,champ;…" … pano 960 24 pres jour` (lacet 0 = l'est, +π/2 = le sud). C'est ainsi qu'on juge un chapiteau ou un visage, sans calculer un panorama
         cd.type = 'PERSP'; sc.render.resolution_y = int(FIN * .7)
@@ -665,19 +687,37 @@ else:
     if os.environ.get("RETOUCHE"):
         from mathutils.bvhtree import BVHTree
         dg = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update()
-        QUOI = {f"cl{i}": [o for o in G["cloture"] if c["x"] - .1 < o.matrix_world.translation.x < c["x"] + c["w"] + .1] for i, c in enumerate(PL["CLOTURE"])}
-        for k, (s_, x) in enumerate(COULS): QUOI[f"st{k}"] = [o for g in ("mur2", "abside", "sud_haut", "mur1") for o in G.get(g, []) if o.data.name.startswith("st-") and (o.matrix_world.translation.xy - Vector((x, Y(PL["VAISSEAU"][s_])))).length < 2.2]
+        if os.environ["RETOUCHE"].startswith("statues"):      # les statues de l'entrée : quatre paquets, deux de chaque côté du portail et les deux chapelles ; et les figures redressées : la Vierge reine, la Vierge à l'Enfant, l'Annonciation, sainte Catherine
+            # 2026-12-26 : TOUTES les statues, puisque toutes les têtes ont été resculptées. Chacune sa zone ; celles de la façade par paquets (deux rangs serrés). Les gabarits des pièces répétées, à l'origine, ne comptent pas.
+            ax = Y(AXE); QUOI = {"marie": G["madone"]}
+            for L_ in G.values():
+                for o in L_:
+                    p = o.matrix_world.translation
+                    if not o.data or not o.data.name.startswith("st-") or o.name.startswith("_") or p.x < 1 or p.y < 1 or "marie" in o.data.name: continue
+                    k = (("nord" if 1 < p.y - ax < 6 else "sud" if -6 < p.y - ax < -1 else "chapn" if p.y > ax else "chaps") + ("h" if p.z > 6 else "")) if p.x < 8 and abs(p.y - ax) > 1 and p.x < 4 else f"{o.data.name.split('-')[1]}-{round(p.x)}-{round(p.y)}"; QUOI.setdefault(k, []).append(o)
+        else: QUOI = {f"cl{i}": [o for o in G["cloture"] if c["x"] - .1 < o.matrix_world.translation.x < c["x"] + c["w"] + .1] for i, c in enumerate(PL["CLOTURE"])}
+        for k, (s_, x) in enumerate(COULS if not os.environ["RETOUCHE"].startswith("statues") else {}): QUOI[f"st{k}"] = [o for g in ("mur2", "abside", "sud_haut", "mur1") for o in G.get(g, []) if o.data.name.startswith("st-") and (o.matrix_world.translation.xy - Vector((x, Y(PL["VAISSEAU"][s_])))).length < 2.2]
+        # 2026-12-26 — ce qui se voit, demandé au volume allégé (`maille`, à lancer d'abord) : `sc.ray_cast` prenait trois minutes par paquet sur l'église entière
+        import numpy as np; zz = np.load(os.path.join(OUT, "maille.npz"), allow_pickle=True); VV, TT, n0 = [], [], 0
+        for k, mw in zip(zz["poses"], zz["mat"]): v, t = zz["moules"][k][0], zz["moules"][k][1]; VV.append(v @ mw[:, :3].T + mw[:, 3]); TT.append(t + n0); n0 += len(v)
+        arbre = BVHTree.FromPolygons(np.concatenate(VV).tolist(), np.concatenate(TT).tolist())
         for q, L_ in QUOI.items():
             P_ = [o.matrix_world @ Vector(c) for o in L_ for c in o.bound_box]; lo, hi = [min(p[i] for p in P_) for i in range(3)], [max(p[i] for p in P_) for i in range(3)]; print("RETOUCHE", q, len(L_), "pièces", [round(v, 2) for v in lo], [round(v, 2) for v in hi], flush=True); pts = [Vector((lo[0] + (hi[0] - lo[0]) * i / 14, lo[1] + (hi[1] - lo[1]) * j / 3, lo[2] + (hi[2] - lo[2]) * k / 8)) for i in range(15) for j in range(4) for k in range(9)]
             for n in SEULS or list(V):
                 o_ = Vector((V[n][0], Y(V[n][1]), V[n][2])); vus = 0
                 for p in pts:
-                    d = p - o_; ok, h_, *_ = sc.ray_cast(dg, o_, d.normalized(), distance=max(.01, d.length - .30)); vus += not ok
+                    d = p - o_; vus += arbre.ray_cast(o_, d.normalized(), max(.01, d.length - .30))[0] is None
                 if not vus: continue
                 uv = [((math.atan2(-(p - o_).y, (p - o_).x) / TAU + .5) % 1, math.asin((p - o_).normalized().z) / math.pi + .5) for p in pts]; us = sorted(u for u, _ in uv); trou = max(range(len(us)), key=lambda i: (us[(i + 1) % len(us)] - us[i]) % 1 if len(us) > 1 else 0); u0, u1 = us[(trou + 1) % len(us)], us[trou]; v0, v1 = min(v for _, v in uv), max(v for _, v in uv); m = .006; bouts = [(u0 - m, u1 + m)] if u0 <= u1 else [(u0 - m, 1), (0, u1 + m)]
                 RET.setdefault(n, []).extend((max(0, a), max(0, v0 - 2 * m), min(1, b), min(1, v1 + 2 * m)) for a, b in bouts)
+        for n, L_ in RET.items():      # deux bouts voisins se calculent d'un coup quand l'ensemble ne coûte guère plus : chaque calcul a son temps de mise en route
+            while len(L_) > 1:
+                gain, i, j, u = min(((c - a) * (d - b) - (L_[i][2] - L_[i][0]) * (L_[i][3] - L_[i][1]) - (L_[j][2] - L_[j][0]) * (L_[j][3] - L_[j][1]), i, j, (a, b, c, d)) for i in range(len(L_)) for j in range(i) for a, b, c, d in [(min(L_[i][0], L_[j][0]), min(L_[i][1], L_[j][1]), max(L_[i][2], L_[j][2]), max(L_[i][3], L_[j][3]))])
+                if gain > .004: break
+                L_.pop(i); L_[j] = u
         json.dump(RET, open(os.path.join(OUT, "retouche.json"), "w")); print("RETOUCHE", {n: [round((c - a) * (d - b) * 100, 1) for a, b, c, d in L_] for n, L_ in RET.items()}, flush=True)
-        if os.environ["RETOUCHE"] == "voir": sys.exit(0)
+        if "voir" in os.environ["RETOUCHE"]: sys.exit(0)
+    if RET: sc.render.use_persistent_data = True
     for n in (list(RET) if os.environ.get("RETOUCHE") else SEULS or list(V)):
         co.location = (V[n][0], Y(V[n][1]), V[n][2]); co.rotation_euler = (math.pi / 2, 0, math.radians(-90))         # le milieu de l'image regarde le chœur (l'est)
         for o in G["repete"] + G["chaise0"] + G["chaise1"] + G["lustres"]: o.hide_render = False

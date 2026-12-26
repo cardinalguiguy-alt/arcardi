@@ -25,7 +25,7 @@ export const CADRES = {
   garde: { x: 33.0625, y: 22.0, w: 5.875, h: 3.625, tri: 38.4 },
   horloge: { x: 48.0625, y: 17.375, w: 4.875, h: 11.75, tri: 29.7 },
   lutrin: { x: 59.125, y: 39.6875, w: 0.9375, h: 2.75, tri: 42.3 },
-  madone: { x: 53.6875, y: 25.875, w: 1.4375, h: 4.125, tri: 30.2 },
+  madone: { x: 53.75, y: 25.875, w: 1.375, h: 4.0625, tri: 30.2 },
   mur0: { x: 1.625, y: 7.6875, w: 26.375, h: 29.6875, tri: 36.9 },
   mur1: { x: 27.9375, y: 7.6875, w: 18.8125, h: 30.0625, tri: 36.9 },
   mur2: { x: 54.25, y: 7.6875, w: 15.625, h: 30.0625, tri: 36.9 },
@@ -41,4 +41,4 @@ export const CADRES = {
   vantail_s: { x: 2.875, y: 42.75, w: 2.0, h: 1.375, tri: 44.06 },
 };
 /* L'empreinte des images : elle voyage dans leur adresse, pour que personne ne garde une ancienne statue. */
-export const VERSION = "395b9d1e";
+export const VERSION = "139773a4";

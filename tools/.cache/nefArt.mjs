@@ -10,6 +10,7 @@
 import * as N from "./nef.mjs";
 import { CADRES as NEF, CRANS, VERSION } from "./nefCadres.mjs";
 import { CADRES as CLOCHER } from "./clocherCadres.mjs";
+import { CADRES as CONCERT, VERSION as V_CONCERT } from "./concertCadres.mjs";   // 2026-12-26 — le mobilier du concert : le préfixe `co-`, et sa propre empreinte
 import { imageTenace, chercherFichier } from "./bitmapAssets.mjs";
 import * as FG from "./nefFigures.mjs";   // 2026-12-25 — les gens en volume dans la vue à 360°
 import { creerMonde } from "./nefMonde.mjs";
@@ -19,7 +20,7 @@ const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v
 const IMG = new Map(), pret = (i) => i.complete && i.naturalWidth > 0;
 /* `nom?version` : la version voyage dans l'adresse. Le navigateur garde une image sans jamais redemander si elle a changé : sans elle, une image refaite resterait l'ancienne chez ceux qui sont déjà venus.
    2026-12-26 — les pièces de la vue du dessus aussi (`VERSION`, nefCadres.js) : une image reprise après une coupure de réseau (`force-cache`) restait l'ancienne. */
-const adresse = (nom) => { const [a, w] = nom.split("?"), v = w || (/^(?!cl-).*-z\d$/.test(a) ? VERSION : ""); return `/town/nef/${a}.webp${v ? "?" + v : ""}`; };
+const adresse = (nom) => { const [a, w] = nom.split("?"), v = w || (a.startsWith("co-") ? V_CONCERT : /^(?!cl-).*-z\d$/.test(a) ? VERSION : ""); return `/town/nef/${a}.webp${v ? "?" + v : ""}`; };
 export function image(nom) { let i = IMG.get(nom); if (!i) { i = imageTenace(adresse(nom)); IMG.set(nom, i); } return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
 /* 2026-12-25 — LES TRÈS GRANDES (la vue, sa distance) SE DÉCODENT HORS DU FIL DU JEU, à partir du fichier. ⚠️ Mesuré : `img.decode()` ne sert à rien, le navigateur oublie l'image et la redécode à la première recopie (100 ms de gel) ;
    `createImageBitmap(img)` la décode sur place ; `createImageBitmap(blob)`, seul, ne gèle rien. Le fichier (moins d'un mégaoctet) reste en mémoire, l'image décodée (cinquante) se ferme aussitôt donnée à la carte graphique. */
@@ -32,7 +33,8 @@ function decoder(nom, brut) {
 const cranDe = (zoom) => CRANS.find((z) => z >= zoom - 0.01) || CRANS[CRANS.length - 1], touche = (c, v, m) => c.x < v.x1 + m && c.x + c.w > v.x0 - m && c.y < v.y1 + m && c.y + c.h > v.y0 - m;
 /* 2026-12-25 — la chambre des cloches (`clocherArt.js`) se charge et se pose comme le reste, sous le préfixe `cl-`. Les cloches ont leurs planches à elles. */
 export const AILLEURS = Object.fromEntries(Object.entries(CLOCHER).filter(([n]) => !n.startsWith("cloche")).map(([n, c]) => ["cl-" + n, c]));
-const CADRES = NEF, TOUS = { ...NEF, ...AILLEURS };
+export const DU_CONCERT = Object.fromEntries(Object.entries(CONCERT).map(([n, c]) => ["co-" + n, c]));
+const CADRES = NEF, TOUS = { ...NEF, ...AILLEURS, ...DU_CONCERT };
 const REPETE = /^(pile|pileg|pilea|chaise0|chaise1|prie)$/;
 const uneLa = (n, p) => CRANS.some((q) => { const i = IMG.get(`${n}-${p}-z${q}`); return i && pret(i); });   // cette pièce, à un cran quelconque
 /* Rend 2 quand tout ce qu'on voit est là, net ; 1 quand il y en a au moins une version (un autre cran, ou le jour pour la nuit : `piece` s'en sert) ; sinon la part (moins de 1) des pièces vues qui sont là.
@@ -167,6 +169,13 @@ export function cloture(ctx, cx, cy, h, pos, now, nk) {
   N.CLOTURE.forEach((c, p) => { const x = cx + ((p ? N.CLOTURE[0].w + 0.7 : 0) - ici) * e, w = c.w * e; if (x > W || x + w < 0) return; for (const [q, al] of [["jour", 1], ["nuit", nk]]) { if (al < 0.02 || (q === "jour" && nk > 0.98)) continue; const im = image(`cloture-${p}-${q}`); if (!pret(im)) continue; const g = ctx.globalAlpha; ctx.globalAlpha = g * al; ctx.drawImage(im, x, cy - h / 2, w, h); ctx.globalAlpha = g; } });
   const d = N.SCENES[a].l * (1 - u) * e / 2 + N.SCENES[b].l * u * e / 2; for (const s of [-1, 1]) { const g = ctx.createLinearGradient(cx + s * d * 0.98, 0, cx + s * d * 1.7, 0); g.addColorStop(0, "rgba(14,8,14,0)"); g.addColorStop(1, "rgba(14,8,14,.86)"); ctx.fillStyle = g; ctx.fillRect(s < 0 ? 0 : cx + d * 0.98, cy - h / 2 - 1, s < 0 ? cx - d * 0.98 : W - cx - d * 0.98, h + 2); }
 }
+/* 2026-12-26 — UNE STATUE DE PRÈS, pour sa fiche : son portrait pris de face par Blender (`nef.py … statues`), dans un mince filet d'or ; l'Annonciation en montre deux, côte à côte. */
+export const PORTRAIT_L = 0.62;
+export function statue(ctx, cx, cy, h, ids, nk) {
+  const w0 = h * PORTRAIT_L, k = Math.min(1, ctx.canvas.width * 0.94 / (w0 * ids.length)), w = w0 * k, H = h * k, x0 = cx - w * ids.length / 2, f = Math.max(2, H * 0.008); lueurEcran(ctx, cx, cy, H * 0.8, "255,186,104", 0.10);
+  ctx.fillStyle = "#2a1a14"; ctx.fillRect(x0 - f * 2.4, cy - H / 2 - f * 2.4, w * ids.length + f * 4.8, H + f * 4.8); ctx.fillStyle = "#b8892f"; ctx.fillRect(x0 - f, cy - H / 2 - f, w * ids.length + f * 2, H + f * 2);
+  ids.forEach((id, i) => { for (const [q, al] of [["jour", 1], ["nuit", nk]]) { if (al < 0.02 || (q === "jour" && nk > 0.98)) continue; const im = image(`st-${id}-${q}`); if (!pret(im)) continue; const g = ctx.globalAlpha; ctx.globalAlpha = g * al; ctx.drawImage(im, x0 + i * w, cy - H / 2, w, H); ctx.globalAlpha = g; } });
+}
 /* Le grand livre ouvert : la page est blanche ici, la phrase du jour s'écrit dessus (`NefHud.js`). */
 /* Le grand livre : à gauche, l'enluminure du jour (une des neuf verrières, peinte en petit) ; à droite, la phrase, posée par `NefHud.js` (`.nef-legende blockquote`, mêmes cotes). */
 export function livre(ctx, cx, cy, h, now, nk, v0 = 0) { const w = Math.min(h * 1.45, ctx.canvas.width * 0.94), H = w / 1.45, v = 0.5 + 0.5 * Math.sin(now / 390) * Math.sin(now / 151); lueurEcran(ctx, cx, cy - H * 0.3, w * 0.8, "255,180,96", 0.18 + 0.04 * v); ctx.fillStyle = "#4a2a18"; ctx.fillRect(cx - w / 2 - w * 0.02, cy - H / 2 - w * 0.012, w * 1.04, H + w * 0.034); for (const s of [-1, 1]) { const g = ctx.createLinearGradient(cx, 0, cx + s * w / 2, 0); g.addColorStop(0, "#b99e6e"); g.addColorStop(0.09, "#efe0bb"); g.addColorStop(0.5, "#fbf3dc"); g.addColorStop(1, "#e6d3a6"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy - H / 2 + H * 0.02); ctx.quadraticCurveTo(cx + s * w * 0.2, cy - H / 2 - H * 0.03, cx + s * w / 2, cy - H / 2 + H * 0.02); ctx.lineTo(cx + s * w / 2, cy + H / 2); ctx.quadraticCurveTo(cx + s * w * 0.2, cy + H / 2 - H * 0.05, cx, cy + H / 2); ctx.fill(); } { const e = H * 0.74, x = cx - w * 0.258, l = e * 0.62; ctx.fillStyle = "#b8892f"; ctx.fillRect(x - l / 2 - w * 0.012, cy - e / 2 - w * 0.012, l + w * 0.024, e + w * 0.024); ctx.fillStyle = "#23305e"; ctx.fillRect(x - l / 2 - w * 0.007, cy - e / 2 - w * 0.007, l + w * 0.014, e + w * 0.014); ctx.fillStyle = "#e9c667"; for (let i = 0; i < 26; i++) { const k = i / 26 * 2 * (l + e), [px, py] = k < l ? [k, 0] : k < l + e ? [l, k - l] : k < 2 * l + e ? [2 * l + e - k, e] : [0, 2 * (l + e) - k]; ctx.beginPath(); ctx.arc(x - l / 2 + px, cy - e / 2 + py, w * 0.0032, 0, 6.3); ctx.fill(); } verriere(ctx, x, cy, e * 0.93, "v" + v0, now, nk * 0.4, 0.4); ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = "rgba(226,200,150,.55)"; ctx.fillRect(x - l / 2, cy - e / 2, l, e); ctx.globalCompositeOperation = "source-over"; }
@@ -217,7 +226,7 @@ export function creerRegard({ monde = true, lieu = null } = {}) {
   function appreter(v, nuit, vus, gens, planches, ms) { ouvrir(); image("portraits"); if (parVolume(v)) { charge(v, nuit, vus); Sc.avance(gens, planches, ms); return; } if (!repli) return; if (typeof v === "object") v = v.nom; fichier(nomVue(v, nuit)).catch(() => {}); if (gl) { lumiere(); image("soleil-gens"); fichier("prof-" + v).catch(() => {}); } if (vus && !charge(v, nuit, vus)) return; if (gl) Sc.avance(gens, planches, ms); }
   function peindre(ctx, w, h, v, nuit, vus, gens = [], planches = null, now = 0) {
     if (!charge(v, nuit, vus)) return (S.pret = false); S.pret = true; const vol = parVolume(v); if (!vol) { if (typeof v === "object") v = v.nom; nuit = nuitDe; } const e = Math.min(1, 1500 / w), cw = Math.round(w * e), ch = Math.round(h * e), ty = Math.tan(S.champ / 2), tx = ty * w / h; ctx.imageSmoothingEnabled = true;
-    if (vol) { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } S.gens = Sc.peindre(null, { S, tx, ty, o: v.o, assis: v.assis, so, monde: Mo, effets: S.effets, ciel: S.ciel, feux: S.feux, vus, portraits: image("portraits"), nuit, w: cw, h: ch }, null, J, gens, planches, now, 1); ctx.drawImage(c, 0, 0, w, h); }
+    if (vol) { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } S.gens = Sc.peindre(null, { S, tx, ty, o: v.o, assis: v.assis, so, monde: Mo, effets: S.effets, ciel: S.ciel, feux: S.feux, decor: S.decor || null, vus, portraits: image("portraits"), nuit, w: cw, h: ch }, null, J, gens, planches, now, 1); ctx.drawImage(c, 0, 0, w, h); }
     else if (gl) { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } const ip = Sc.taille(v); S.gens = Sc.peindre(tex, { S, tx, ty, o: OEIL[v], so, nom: v, haut: ip ? 1 - 2 * ip.height / ip.width : 0.36,   /* ce que la carte de profondeur a de coupé en haut, lu sur elle : arrondi autrement, un demi-point de décalage et les bords font des marches */ nuit, w: cw, h: ch }, ip, J, gens, planches, now, 1); ctx.drawImage(c, 0, 0, w, h); }
     else { const W = plat.width, H = plat.height, sw = 2 * Math.atan(tx) / TAU * W, sh = S.champ / Math.PI * H, x = (((0.5 + S.lacet / TAU) * W - sw / 2) % W + W) % W, y = clamp((0.5 - S.tang / Math.PI) * H - sh / 2, 0, H - sh); ctx.drawImage(plat, x, y, sw, sh, 0, 0, w, h); if (x + sw > W) ctx.drawImage(plat, x - W, y, sw, sh, 0, 0, w, h); } return true;
   }

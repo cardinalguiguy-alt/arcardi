@@ -27,6 +27,8 @@ export const NEF = [
   ...N.VITRAUX.map((v) => ({ k: "nefVitrail", a: [v.x, N.COTES.n, (v.z0 + v.z1) / 2], l: v.l / 2, z0: v.z0 + 0.4, z1: v.z1, r: 5.6, angle: 0.16, v: v.k, si: (x, y) => y < N.VAISSEAU.n + 0.6 })),
   ...N.VITRAUX.map((v) => ({ k: "nefVitrail", a: [v.x, N.COTES.s, (v.z0 + v.z1) / 2], l: v.l / 2, z0: v.z0 + 0.4, z1: v.z1, r: 5.6, angle: 0.16, v: N.AU_SUD(v.k), si: (x, y) => y > N.VAISSEAU.s - 0.6 })),
   ...N.SCENES.map((s, n) => ({ k: "nefCloture", a: [s.x, N.CLOTURE[0].y, 1.6], l: s.l * 0.42, z0: 0.6, z1: 3, r: 2.7, n, si: (x, y) => y < N.CLOTURE[0].y })),
+  /* 2026-12-26 — les statues à fiche : celles d'en haut demandent qu'on lève les yeux, et de viser juste (`angle`), comme les vitraux ; celles de l'entrée sont à hauteur d'homme */
+  ...N.STATUES.map((s, n) => ({ k: "nefStatue", a: [s.x, s.y, s.z + s.h * 0.55], l: 0.45, z0: s.z + 0.2, z1: s.z + s.h, r: s.z > 5 ? 11 : s.z > 2.5 ? 9 : 4.6, angle: 0.14, n, libre: s.z >= 2 ? N.leve : null, si: (x, y) => (x - s.x) * s.n[0] + (y - s.y) * s.n[1] > 0.4 })),
   { k: "nefLaby", a: [N.LABY.x - N.LABY.r + 1.1, N.LABY.y, 0.05], l: 0.7, z0: 0, z1: 1.2, r: 3.2, angle: 0.5, point: true, si: (x, y) => x < N.LABY.x - N.LABY.r + 0.5 && Math.abs(y - N.LABY.y) < 1.5 },
   ...N.PRIE.map((p, i) => sol("nefPrier", p.x, p.y, 2.2, 0.35, 1.0, { i, si: (x) => x < p.x + 0.1 })), ...N.CHAISES.map((c, i) => sol("nefAsseoir", c.x, c.y, 2.3, 0.3, 1.15, { i })),
 ];
@@ -51,5 +53,5 @@ export function vue(c, x, y, libre) {
 }
 /* L'action qu'on a en face, ou null. `prise(c)` : la place est occupée. `avant` : celle de l'image d'avant, un peu favorisée, sinon l'invite sautait d'une chaise à l'autre au moindre mouvement. */
 export function choisir(L, x, y, oz, lacet, tang, { libre = null, prise = null, avant = null } = {}) {
-  const Q = []; for (const c of L) { const v = note(c, x, y, oz, lacet, tang); if (v != null && !(prise && prise(c))) Q.push([v - (c === avant ? 0.14 : 0), c]); } Q.sort((p, q) => p[0] - q[0]); for (const [, c] of Q) if (!libre || vue(c, x, y, libre)) return c; return null;
+  const Q = []; for (const c of L) { const v = note(c, x, y, oz, lacet, tang); if (v != null && !(prise && prise(c))) Q.push([v - (c === avant ? 0.14 : 0), c]); } Q.sort((p, q) => p[0] - q[0]); for (const [, c] of Q) if (!libre || vue(c, x, y, c.libre || libre)) return c; return null;
 }

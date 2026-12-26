@@ -1,5 +1,19 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-26 (fin) — LE CONCERT DANS LA CATHÉDRALE, ET LES STATUES DE L'ENTRÉE PEINTES
+
+Guillaume : « une transcription de bach que j'ai faite […] qui se jouera au concert de l'église », « les chanteurs et musiciens élégants, du public, regardable en 3D, des mouvements cohérents avec les voix ». La fiche, les mesures et les références : `docs/chantiers/concert.md`.
+- **Quand** : un soir sur trois, 17 h, son choix (`DEBUT`, concert.js : un seul chiffre, aucun texte ne l'écrit ; 17 h 45 au plus tard). Les deux airs alternent (BWV 245a, puis 245c). Trois minutes avant, un compte à rebours s'affiche où qu'on soit (`ConcertHud.js`). Tout se déduit de l'heure : aucun message réseau.
+- **Qui joue quoi** : les gestes viennent de SES partitions (`tools/build-concert.py` → `concertGestes.js`) : un coup d'archet par attaque, une respiration avant chaque phrase, la main gauche à la hauteur de la note.
+- **En 3D** (`concertVolume.js`, `nefFigures.js`) : habits de 1725, chœur en robe rouge et surplis blanc, instruments aux vraies cotes. ⚠️ La viole était d'abord réduite pour aller à des bras courts : il l'a vu tout de suite. Ce sont les bras qui s'allongent (`cdf_`), jamais l'instrument qui rétrécit.
+- **Les vues** : assis ou debout, quatre boutons (ou C) : sa place, le premier rang, les chanteurs, les cordes et les flûtes.
+- **À distance** : pendant le concert, on s'arrête à un mètre de l'estrade et on tourne autour (`ECART`, `nef.js`) ; qui s'y trouve à l'arrivée des musiciens en descend.
+- **L'essayer** : menu dev, « Concert » (le morceau, et le moment : avant, début, fin). Interrupteur `concert`.
+- **Les statues** : dix de plus sont peintes, à l'entrée : huit prophètes sur les deux rangs du bas de la façade, saint Jean-Baptiste, sainte Barbe ; les rangs du haut restent en pierre. Quinze ont une fiche brève (E) : leur portrait, et quand la liturgie parle d'elles. Visages resculptés (`tools/blender/statues_visages.py`), Vierges redressées, tête penchée, drapé couvrant. Interrupteur `nefStatues`.
+- **De près** (`nefStatues.js`) : un panorama pris de loin fait baver la couleur sur la niche. Le portrait de la fiche est PROJETÉ sur la statue depuis l'endroit où il a été pris. ⚠️ La caméra est écrite deux fois, là et dans `nef.py`.
+**Vérifié en jeu** (Chrome, bureau et téléphone simulé, debout et couché) : l'entrée, les deux airs, la nuit aux bougies, les applaudissements, le départ, les quatre vues, l'écart au clavier dans les deux vues, les fiches, l'annonce en ville.
+**Jamais fait** : écouter (le son est mesuré, pas entendu), un vrai téléphone, Safari, deux vrais appareils. Aucune manipulation Supabase.
+
 ## 2026-12-26 (suite) — LA CATHÉDRALE ET LE CLOCHER : AGIR DEPUIS LA VUE EN 3D
 
 Guillaume : « les actions doivent pouvoir être déclenchées en 3D ». Interrupteur `nefAgir` ; coupé, la vue redevient celle d'avant (E se lève).

@@ -108,6 +108,9 @@ import BainsHud from "./BainsHud";
 import { creerNef } from "./nefJeu";          // 2026-12-25 : la cathédrale, la zone « nef » (le plan : nef.js ; l'orgue : orgueJeu.js)
 import NefHud from "./NefHud";
 import * as NEF from "./nef";
+import ConcertHud from "./ConcertHud";      // 2026-12-26 — le compte à rebours du concert, où qu'on soit ; la soirée : concertJeu.js
+import { ANNONCE as CONCERT_ANNONCE, essai as concertEssai, essaiEnCours as concertEssaiEnCours } from "./concertJeu";
+import { MORCEAUX as CONCERT_MORCEAUX, PORTES as CONCERT_PORTES, soireeDe as concertSoiree } from "./concert";
 import * as NVG from "./nefVisite";           // la visite de sœur Marthe (pur)
 import * as ENA from "./enginsArt";   // 2026-10-29 — le boulodrome : son sol (sable éclairé, madriers), ses bancs, ses mâts, sa guirlande
 import * as PQ from "./petanque";      // 2026-10-31 — la règle et la physique de la pétanque (⚠️ `PT` est le patin)
@@ -1091,7 +1094,7 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefCloches: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
@@ -6509,6 +6512,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       hostFlushOut(out, f, null);
       return;
     }
+    if (req.kind === "devConcert") {   // 2026-12-26 — une soirée de concert tout de suite (menu dev) : un message, chacun la date à la réception ; rien n'est gardé dans la partie
+      const q = CONCERT_MORCEAUX[req.nom] ? { nom: req.nom, s: Math.max(-600, Math.min(400, +req.s || 0)) } : { nom: "" }; out.nefConcert = q; hostFlushOut(out, f, null); return;
+    }
     if (req.kind === "devMoney") {
       /* ═══ ZIP 2026-08 — S'ATTRIBUER DE L'OR (menu développeur) ═══
          Même famille que devResidents/devHeal juste au-dessus : l'hôte
@@ -11073,6 +11079,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (p.horses) { sharedRef.current.horses = p.horses; syncBuildings(); }
     if (p.boat) sharedRef.current.boat = p.boat;   // 2026-08-31 — la barque
     if (p.bainsCorps && bainsRef.current) bainsRef.current.gagne(p.bainsCorps); if (p.bainsAchat && bainsRef.current) bainsRef.current.vendu(p.bainsAchat);   // 2026-12-24 — la forme, la boutique
+    if (p.nefConcert) concertEssai(p.nefConcert);
     if (p.nefOrgue && nefRef.current) nefRef.current.musique(p.nefOrgue); if (p.nefPiece && nefRef.current) nefRef.current.piece(p.nefPiece); if (p.nefCloche && nefRef.current) nefRef.current.cloche(p.nefCloche); if (p.nefVisite) { NEF_VISITE.v = NVG.lireVisite(p.nefVisite); if (nefRef.current) nefRef.current.visite(p.nefVisite); }   // 2026-12-25
     if (p.bainsTop && bainsRef.current) bainsRef.current.top(p.bainsTop);        // 2026-12-22 — aux bains : le départ d'une course à plusieurs,
     if (p.bainsVisite) { BAINS_VISITE.v = VG.lireVisite(p.bainsVisite); if (bainsRef.current) bainsRef.current.visite(p.bainsVisite); }   // 2026-12-24 — la visite guidée : une étape de plus,
@@ -14911,6 +14918,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   function nefAct(k, v) { if (nefRef.current) nefRef.current.act(k, v); }
   function nefTirer(dx, dy) { if (nefRef.current) nefRef.current.tirer(dx, dy); }
   const nefGet = () => nefRef.current;
+  function concertVMGet() { return nefRef.current && nefRef.current.CO ? nefRef.current.CO.annonce() : null; }      // 2026-12-26
+  function concertStop() { sendReq({ kind: "devConcert", nom: "" }); }
   /* ⚠️ La position REÇUE (`px0`, `py0`), pas l'affichée : un ami d'une autre zone que la mienne n'est plus animé, son `x` reste où je l'ai vu. Sorti sur le parvis, il n'entendait plus rien (2026-12-25). */
   const nefOu = (p) => (p.px0 !== undefined ? [p.px0, p.py0] : [p.x, p.y]);
   function nefParvis(p) { const b = C.TOWN_CHURCH, [x, y] = nefOu(p), d = Math.hypot(C.footX(x) - (b.x + b.w / 2), (C.footY(y) - (b.y + b.h)) * 1.1); return Math.max(0, Math.min(1, 1.12 - d / 26)); }
@@ -18947,7 +18956,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     snowDevRef.current = { depth: null, trees: null, ice: null, lake: null };
     setSnowDevUi({ depth: null, trees: null, ice: null, lake: null });
     parkDevReset(); PISCINE_DEV.etape = null; PISCINE_DEV.choix = null;
-    perfDevSet(null);
+    perfDevSet(null); if (concertEssaiEnCours()) concertStop();
     PERF.show = /[?&]perf=1/.test(window.location.search || "");   // le compteur revient à ce que l'adresse demande (`?perf=1`), pas à « toujours éteint »
     setParkDevUi(n => n + 1);
     sendReq({ kind: "devReset" });
@@ -32437,7 +32446,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       cierges: () => sharedRef.current.churchCandles | 0, allumer: lightCandle, etoiles: () => ["farmStarBlue", "farmStarRose", "farmStarWhite", "crater", "townShy", "townGreen", "evilStar"].map((id) => !!Q.starHas(sharedRef.current.star, id)), mois: () => ((E.seasonPhaseAt(Date.now()) * 3 + 2) % 12) / 12, lune: () => ((sharedRef.current.day | 0) % 14) / 14,
       nom: (p, soi, x, y) => queueNameTag(p, soi, x, y), noms: { ouvrir: openNameTags, fermer: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); flushNameTags(); }, jeter: () => { nameTagRef.current.queue = null; } }, bulle: (txt, x, y, k) => drawSpeechBubble(ctx, x, y, txt, false, k, true),
       avance: (p, dt) => { advanceRemote(p); const k = Math.min(1, dt * 22); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.animT = p.moving ? (p.animT || 0) + dt * 9 : 0; },
-      ambiance: () => { const W = wxFrame(), nuit = Math.max(0, Math.min(1, LUM.nightFromSky(skyNow()))); return { nuit, min: E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()), soleil: Math.max(0, 1 - (W.dark || 0) * 1.6), pluie: W.rain || 0, neige: W.snow || 0 }; },
+      ambiance: () => { const W = wxFrame(), nuit = Math.max(0, Math.min(1, LUM.nightFromSky(skyNow()))); return { nuit, min: E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()), minf: C.DAY_START_MIN + Math.max(0, Math.min(1, (Date.now() - sharedRef.current.dayStartAt) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN),      /* 2026-12-26 — la minute avec ses décimales : `min` avance par pas de 0,8 s, trop gros pour un archet */ soleil: Math.max(0, 1 - (W.dark || 0) * 1.6), pluie: W.rain || 0, neige: W.snow || 0 }; },
     });
     /* 2026-12-24 — LE VOYAGE EN TRAIN. Même contrat que les bains. ⚠️ `ambiance` est lue UNE fois par trajet (le pays est peint à cette lumière) :
        la saison, l'heure et le ciel du jeu, le temps qu'il fait À L'ARRIVÉE (la ferme et la ville n'ont pas toujours le même). */
@@ -33490,6 +33499,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       /* 2026-12-24 — DEHORS EN MAILLOT : vingt secondes (`BNS.DEHORS`), puis on est raccompagné dans le hall, d'où qu'on soit.
          ⚠️ AVANT le branchement par zone : posé après, la ville était déjà repartie (`return`) et le compte restait à zéro. */
       if (m.zone !== "bains" && bainsRef.current && !zoneTransRef.current.active) { const r = bainsRef.current.reste(); if (r != null && r <= 0) enterBains(); }
+      if (nefRef.current) nefRef.current.CO.tic(performance.now());   // 2026-12-26 — le concert : l'estrade, le son et l'annonce ne dépendent pas de l'endroit où l'on est
       if ((m.zone === "town" || m.zone === "court") && nefRef.current && performance.now() - (nefDehorsT.current || 0) > 250) { nefDehorsT.current = performance.now(); nefRef.current.dehors(nefDehorsT.current); }   // 2026-12-25 — l'orgue, à travers les murs
       if (m.zone === "evil") { updateMeEvil(dt); return; }
       if (m.zone === "town") { updateMeTown(dt); return; } // Valley Town (zip 234)
@@ -46699,6 +46709,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       {/* 2026-12-22 — les bains municipaux : la course, les juges, le toboggan, la cabine. Il se redessine seul. */}
       {(uiZone === "bains" || uiZone === "town") && <BainsHud getVM={bainsVMGet} L={L} act={bainsAct} peindre={bainsPeindre} genre={(meRef.current && meRef.current.gender) || "m"} />}
       {/* 2026-12-25 — la cathédrale : sœur Marthe, les légendes, la visite, la console de l'orgue. */}
+      {!devMenuOpen && <ConcertHud getVM={concertVMGet} L={L} zone={uiZone} arreter={concertStop} />}
       {uiZone === "nef" && <NefHud getVM={nefVMGet} L={L} act={nefAct} tirer={nefTirer} nef={nefGet} />}
       <CourseHud getVM={raceVMGet} L={L} onJoin={() => sendReq({ kind: "rinkJoin" })} onLeave={() => sendReq({ kind: "rinkLeave" })}
         onGo={() => sendReq({ kind: "rinkGo" })} onCloseResults={() => { rinkLocalRef.current.resultsOpen = false; }} />
@@ -49519,6 +49530,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
                 if (PARK_DEV.monture) off.push(L.devParkMount(PARK_DEV.monture));
                 if (PISCINE_DEV.etape != null) off.push(L.piscine.nom + " " + PISCINE_DEV.etape);
                 if (PERF.forced) off.push(L.devOffPerf);
+                if (concertEssaiEnCours()) off.push(L.devOffConcert);
                 return (
                   <div className="ferme-dev-cat">
                     <div className="ferme-dev-cat-title">{L.devResetSection}</div>
@@ -49585,6 +49597,20 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
                 <div className="ferme-dev-hint">{L.devSalonHint}</div>
                 <div className="ferme-dev-grid">
                   <button className="ferme-dev-btn" onClick={() => { setSalonOpen("f"); setDevMenuOpen(false); }}>{L.devSalonBtn}</button>
+                </div>
+                {/* 2026-12-26 — UNE SOIRÉE DE CONCERT, TOUT DE SUITE (Guillaume : « je veux pouvoir tester la soirée de concert depuis le menu dev ») : les deux morceaux, chacun de quatre moments. */}
+                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devConcertSection}</div>
+                <div className="ferme-dev-hint">{L.devConcertHint}</div>
+                {Object.entries(CONCERT_MORCEAUX).map(([nom, q]) => (
+                  <div className="ferme-dev-grid" key={"devconcert-" + nom} style={{ marginTop: 6 }}>
+                    {[["annonce", CONCERT_ANNONCE], ["portes", CONCERT_PORTES], ["musique", -10], ["bravo", null]].map(([k, d]) => (
+                      <button key={k} className="ferme-dev-btn" onClick={() => { sendReq({ kind: "devConcert", nom, s: d == null ? concertSoiree(nom).fin - 5 : d }); setDevMenuOpen(false); }}>{L.devConcertBtn(q.titre.split(",")[0], L.devConcertDe[k])}</button>
+                    ))}
+                  </div>
+                ))}
+                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
+                  <button className="ferme-dev-btn" onClick={() => devTeleport("townNef")}>{L.devConcertAller}</button>
+                  <button className="ferme-dev-btn" disabled={!concertEssaiEnCours()} onClick={() => { concertStop(); setDevMenuOpen(false); }}>{L.devConcertStop}</button>
                 </div>
                 <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devMoneySection}</div>
                 <div className="ferme-dev-hint">{L.devMoneyHint}</div>

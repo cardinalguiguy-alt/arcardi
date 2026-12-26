@@ -40,7 +40,7 @@ export function creerVisiteNef(J) {
     if (id === "cierges" && k === lignes().length - 1 && dedans()) { S.offert = now; h.poste(); }
   }
   function pas(dt, now) {
-    const v = Z.v; if (!v) return; const t = age(); if (v.i >= G.FIN) { if (t > G.leg(v.de, v.i).T) Z.v = null; return; }
+    const v = Z.v; if (!v) return; if (X.concert && X.concert() && v.i < G.FIN) { if (dedans() && !Z.coupe) { Z.coupe = 1; act("visiteQuitter"); } return; } Z.coupe = 0; const t = age();      /* 2026-12-26 — les portes du concert s'ouvrent : la visite s'arrête là */ if (v.i >= G.FIN) { if (t > G.leg(v.de, v.i).T) Z.v = null; return; }
     const presents = v.qui.filter(la); if (!presents.length) { Z.seule += dt; if (Z.seule > 4) recu({ ...v, i: G.FIN, de: v.i }); return; } Z.seule = 0; const premier = presents[0] === moiId(), suite = () => { if (premier && now - Z.env > 1600) { Z.env = now; envoyer("suite", { i: v.i }); } };
     if (v.i < 0) { if (t > (v.seul ? 1.6 : G.APPEL)) suite(); return; } const g = guide(), E = G.ETAPES[v.i], loin = presents.filter((id) => { const p = ou(id); return !p || Math.hypot(p[0] - g.x, p[1] - g.y) > 7; });
     if (!g.la) { croiser(g, now); const R = (L().route || {})[E.id] || []; if (Z.route < R.length && !Z.reponse && now > (Z.motT || 0) && t > 0.5 && G.leg(v.de, v.i).T - t > 1.4) { const r = R[Z.route++], q = typeof r === "function" ? r(savoir()) : r; if (q) { dit(q); Z.motT = now + G.duree(q) * 1000; } } return; }
@@ -71,7 +71,7 @@ export function creerVisiteNef(J) {
     o.visite = v.i < 0 ? { k: "appel", seul: v.seul, dans: Math.max(0, Math.ceil(G.APPEL - age())), noms: presents.filter((p) => p !== moiId()).map(nomDe).join(", "), chef } : { k: "tour", i: v.i, sur: G.FIN, id: G.ETAPES[v.i].id, chef: chef && Z.k >= 0 && !Z.fini, flane: now - Z.flane < 2000 }; return o;
   }
   function act(k, v) {
-    if (k === "visite") { S.choix = null; envoyer("demande", { seul: v === "seul" }); return true; } if (k === "visiteJoindre") { S.choix = null; envoyer("joindre"); return true; }
+    if (k === "visite") { S.choix = null; if (X.concert && X.concert()) return true; envoyer("demande", { seul: v === "seul" }); return true; } if (k === "visiteJoindre") { S.choix = null; envoyer("joindre"); return true; }
     if (k === "visiteSuite") { if (dedans() && Z.v.qui.filter(la)[0] === moiId() && (Z.v.i < 0 || Z.k >= 0) && performance.now() - Z.env > 500) { Z.env = performance.now(); envoyer("suite", { i: Z.v.i }); } return true; } if (k === "visiteQuitter") { if (dedans()) { envoyer("quitter"); dit(L().aurevoir); } return true; } return false;
   }
   return { recu, pas, suivre, montre, guide, pieces, vise, cadre, vm, act, sortir: () => { if (dedans()) envoyer("quitter"); }, dedans, enCours, Z };

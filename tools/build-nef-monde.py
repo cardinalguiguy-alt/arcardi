@@ -54,4 +54,4 @@ if "images" in QUOI:
         if os.path.exists(s) and os.path.getmtime(s) > os.path.getmtime(os.path.join(D, f)): continue
         im = Image.open(os.path.join(D, f)).convert("RGB"); im.save(s, quality=78 if m else 82, method=6); print(n, im.size, os.path.getsize(s) // 1024, "ko")
 # La version des images : elle voyage dans monde.json, que le navigateur revérifie toujours ; les images, elles, se gardent sans rien redemander, et changent de nom quand elles changent.
-import hashlib; f = os.path.join(SORTIE, "monde.json"); o = json.load(open(f)); o["version"] = hashlib.md5(b"".join(open(os.path.join(SORTIE, n), "rb").read() for n in sorted(os.listdir(SORTIE)) if re.match(r"(oeil|pave|verres).*webp$", n))).hexdigest()[:8]; json.dump(o, open(f, "w"), separators=(",", ":")); print("version", o["version"])
+import hashlib; f = os.path.join(SORTIE, "monde.json"); o = json.load(open(f)); o["version"] = hashlib.md5(b"".join(open(os.path.join(SORTIE, n), "rb").read() for n in sorted(os.listdir(SORTIE)) if re.match(r"(oeil|pave|verres|statues).*webp$", n))).hexdigest()[:8]; json.dump(o, open(f, "w"), separators=(",", ":")); print("version", o["version"])

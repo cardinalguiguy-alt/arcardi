@@ -2,7 +2,7 @@
  tools/build-nef.py — LES IMAGES DE LA CATHÉDRALE, CRAN PAR CRAN (2026-12-25)
  Des rendus de `tools/blender/nef.py` (mis en couleur par `tools/blender/piscine_image.py -- <dossier> <pièces> bains`), des vitraux (`nef-vitraux.mjs`) et des portraits
  (`nef-portraits.mjs`) aux images du jeu, en WebP, dans public/town/nef/. Écrit aussi components/ferme/nefCadres.js : où se pose chaque image et sa ligne de tri.
- USAGE : python3 tools/build-nef.py <dossier des rendus> <dossier des portraits> [pieces|soleil|vues|images ...]     (sans rien : tout ce qui est là)
+ USAGE : python3 tools/build-nef.py <dossier des rendus> <dossier des portraits> [pieces|soleil|vues|images|statues ...]     (sans rien : les quatre premiers)
  Une pièce absente du dossier garde ses images et son cadre.
 """
 import hashlib, json, os, re, sys
@@ -57,7 +57,7 @@ if "pieces" in QUOI and os.path.exists(os.path.join(DIR, "cadres-rendu.json")):
     with ThreadPoolExecutor(3) as ex:
         for r in ex.map(une, L): cadres.update(r)
     print("pièces refaites :", ", ".join(L) or "aucune")
-    open(f_cadres, "w").write("/* ÉCRIT PAR tools/build-nef.py — ne pas modifier à la main. Où se pose chaque image de la cathédrale (en cases, coin nord-ouest) et sa ligne de tri (`null` : le fond).\n   Les images : public/town/nef/<pièce>-<jour|nuit>-z<cran>.webp */\nexport const CRANS = [1, 2, 3, 4];\nexport const CADRES = {\n" + "".join(f"  {n}: " + "{ " + ", ".join(f"{k}: {json.dumps(round(v, 4) if isinstance(v, float) else v)}" for k, v in cadres[n].items()) + " },\n" for n in sorted(cadres)) + "};\n/* L'empreinte des images : elle voyage dans leur adresse, pour que personne ne garde une ancienne statue. */\nexport const VERSION = \"" + hashlib.md5(b"".join(open(os.path.join(OUT, f), "rb").read() for f in sorted(os.listdir(OUT)) if re.match(r"(?!cl-).*-z\d\.webp$", f))).hexdigest()[:8] + "\";\n")
+    open(f_cadres, "w").write("/* ÉCRIT PAR tools/build-nef.py — ne pas modifier à la main. Où se pose chaque image de la cathédrale (en cases, coin nord-ouest) et sa ligne de tri (`null` : le fond).\n   Les images : public/town/nef/<pièce>-<jour|nuit>-z<cran>.webp */\nexport const CRANS = [1, 2, 3, 4];\nexport const CADRES = {\n" + "".join(f"  {n}: " + "{ " + ", ".join(f"{k}: {json.dumps(round(v, 4) if isinstance(v, float) else v)}" for k, v in cadres[n].items()) + " },\n" for n in sorted(cadres)) + "};\n/* L'empreinte des images : elle voyage dans leur adresse, pour que personne ne garde une ancienne statue. */\nexport const VERSION = \"" + hashlib.md5(b"".join(open(os.path.join(OUT, f), "rb").read() for f in sorted(os.listdir(OUT)) if re.match(r"(?!cl-|co-).*-z\d\.webp$", f))).hexdigest()[:8] + "\";\n")
 if "soleil" in QUOI:
     for i in range(7):
         p = os.path.join(DIR, f"soleil-{i}.png")
@@ -95,4 +95,18 @@ if "images" in QUOI:
     ecrit(A, "portraits", 92, "images")
     for i in range(9): ecrit(Image.open(os.path.join(DIR, "v", f"v{i}.png")).convert("RGB").resize((756, 1400), Image.LANCZOS), f"v{i}", 84, "images")
     ecrit(Image.open(os.path.join(DIR, "v", "rose.png")).convert("RGB").resize((1400, 1400), Image.LANCZOS), "rose", 84, "images"); ecrit(Image.open(os.path.join(DIR, "v", "cadran.png")).convert("RGBA").resize((600, 600)), "cadran", 88, "images")
+# 2026-12-26 — les statues vues de près (`nef.py … pano 900 40 statues jour,nuit` → st-<qui>-<passe>.png), sous leur fiche. Dans leurs niches, sainte Barbe et saint Jean-Baptiste sont dans le noir : on relève la LUMIÈRE (en linéaire, bornée, l'épaule douce),
+# jusqu'à une clarté qu'on lit ; celles qui sont bien éclairées ne changent pas, et la nuit reste plus sombre que le jour.
+if "statues" in QUOI:
+    import glob
+    for f in sorted(glob.glob(os.path.join(DIR, "st-*-*.png"))):
+        n = os.path.basename(f)[:-4]; a = np.asarray(Image.open(f).convert("RGB")).astype(np.float32) / 255; h, w = a.shape[:2]; lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4); c = a[int(h * 0.15):int(h * 0.85), int(w * 0.28):int(w * 0.72)] @ np.array([0.299, 0.587, 0.114], np.float32)
+        but = 0.42 if n.endswith("jour") else 0.35; g = float(np.clip((but / max(1e-3, c.mean())) ** 2.2, 1.0, 3.6)); lin = lin * g; lin = np.where(lin > 0.6, 0.6 + 0.4 * (1 - np.exp(-(lin - 0.6) / 0.4)), lin); s = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.maximum(lin, 1e-6) ** (1 / 2.4) - 0.055)
+        ecrit(Image.fromarray((np.clip(s, 0, 1) * 255 + 0.5).astype(np.uint8)), n, 84, "statues"); print(n, f"× {g:.2f}")
+    # Les mêmes, cinq par rangée, SANS relever leur lumière (elles doivent se fondre dans les panoramas) : la vue en 3D les projette sur les statues (`nefStatues.js`). L'ordre est celui de `STATUES` (nef.js). Puis relancer `build-nef-monde.py … maille` : la version change.
+    qui = re.findall(r'(?:id: |\[)"([a-z]+)", (?:f: \d+|-?[\d.]+, \d)', re.search(r"export const STATUES = \[(.*?)\n\];", open(os.path.join(ROOT, "components/ferme/nef.js")).read(), re.S)[1]); assert len(qui) == 15, qui
+    for p in ("jour", "nuit"):
+        A = Image.new("RGB", (2050, 2049)); w, h = 410, 683
+        for i, q in enumerate(qui): A.paste(Image.open(os.path.join(DIR, f"st-{q}-{p}.png")).convert("RGB").resize((w, h), Image.LANCZOS), (i % 5 * w, i // 5 * h))
+        ecrit(A.resize((2048, 2048), Image.LANCZOS), f"statues-{p}", 88, "planche des statues")
 print("écrit (Mo) :", {k: round(v / 1048576, 2) for k, v in poids.items()})

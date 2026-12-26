@@ -21,6 +21,8 @@ const LIEUX = {   // direct, nef, coupure des aigus (Hz), mécanique
   console: [0.85, 0.42, 14000, 1], tribune: [0.78, 0.50, 13000, 0.3], nef: [0.80, 0.64, 12000, 0], choeur: [0.56, 0.70, 9500, 0], bascote: [0.56, 0.66, 8500, 0], clocher: [0.05, 0.35, 900, 0], parvis: [0.018, 0.085, 430, 0], loin: [0, 0, 300, 0],
 };
 
+/* Une seule réponse par contexte : l'orgue et le concert (`sonConcert.js`, 2026-12-26) sonnent dans la même pierre. */
+const SALLES = new WeakMap(); export const salleNef = (ctx) => { let p = SALLES.get(ctx); if (!p) { p = nef(ctx); SALLES.set(ctx, p); p.catch(() => SALLES.delete(ctx)); } return p; };
 async function nef(ctx) {
   const sr = ctx.sampleRate, dur = 4.6, O = new OfflineAudioContext(2, Math.round(sr * dur), sr);
   /* une bande de bruit par registre, chacune avec sa durée : la pierre rend les graves, l'air mange les aigus. */
@@ -40,7 +42,7 @@ export function ouvrirOrgue() {
     await ctx.audioWorklet.addModule(`/orgue/tuyaux.js?v=${VERSION}`);
     const n = new AudioWorkletNode(ctx, "orgue", { numberOfInputs: 0, numberOfOutputs: 4, outputChannelCount: [2, 2, 2, 2], processorOptions: { jeux: JEUX } });
     n.port.onmessage = (e) => { S.etat = e.data; }; const G = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
-    const direct = G(0), envoi = G(0), conv = ctx.createConvolver(), aigus = ctx.createBiquadFilter(), corps = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor(), fin = G(FORCE), bruits = G(0); conv.normalize = true; conv.buffer = await nef(ctx);
+    const direct = G(0), envoi = G(0), conv = ctx.createConvolver(), aigus = ctx.createBiquadFilter(), corps = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor(), fin = G(FORCE), bruits = G(0); conv.normalize = true; conv.buffer = await salleNef(ctx);
     aigus.type = "lowpass"; aigus.frequency.value = 12000; aigus.Q.value = 0.3; comp.threshold.value = -20; comp.ratio.value = 2.6; comp.knee.value = 14; comp.attack.value = 0.03; comp.release.value = 0.5;
     /* chaque plan a sa place : le Positif dans le dos de l'organiste (plus près), le Récit au fond du buffet (il sonne surtout par la nef), la Pédale autour. */
     [[1.05, 0.82], [1, 0.85], [0.8, 1.05], [0.70, 0.42]].forEach(([d, r], i) => { const a = G(d), b = G(r); n.connect(a, i); n.connect(b, i); a.connect(direct); b.connect(envoi); });

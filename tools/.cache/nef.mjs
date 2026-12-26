@@ -53,6 +53,28 @@ export const AU_SUD = (k) => (k === 0 ? 8 : k === 5 ? 7 : (k * 4 + 2) % 9);     
 export const CADRES_S = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => TABLEAUX.some((t) => t.k === AU_SUD(k))).map(TRAVEE_X);
 export const TOILES = [...CADRES_S.map((x) => [x + 0.80, COTES.s - 0.175, x - 0.80, COTES.s - 0.175]), ...[0, 1, 2, 3, 4].map((i) => { const A = polyAbside(ABSIDE.R), [ax, ay] = A[i], [bx, by] = A[i + 1], l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, d = 0.80 * l / TRAVEE, mx = (ax + bx) / 2 - uy * 0.175, my = (ay + by) / 2 + ux * 0.175; return [mx - ux * d, my - uy * d, mx + ux * d, my + uy * d]; })];
 export const VITRAUX = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ k, x: TRAVEE_X(k), z0: 3.35, z1: 8.05, l: 2.7 })), CLOCHER = { x: TRAVEE_X(0) + 1.9, y: COTES.n };
+/* 2026-12-26 — LES STATUES QUI ONT UNE FICHE (Guillaume : « des fiches brèves en décrivant certaines dans la liturgie »). `f` : la fiche (`nef.statues`, fermeStrings.js), l'Annonciation en a une pour deux ;
+   (x, y, z) : les pieds de la statue, `h` sa hauteur, `n` : vers où elle regarde. Les places sont celles de `tools/blender/nef.py` (`statue`), qui prend aussi leur portrait d'ici (`… pano 900 48 statues`). */
+export const STATUES = [
+  ...[["isaie", 4.15, 0], ["jeremie", 3, 1], ["ezechiel", -3, 2], ["daniel", -4.15, 3]].map(([id, dy, f]) => ({ id, f, x: OUEST + 0.35, y: AXE + dy, z: 1.0, h: 1.9, n: [1, 0] })),
+  { id: "baptiste", f: 4, x: OUEST, y: (COTES.n + VAISSEAU.n) / 2, z: 2.0, h: 2.9, n: [1, 0] }, { id: "barbe", f: 5, x: OUEST, y: (COTES.s + VAISSEAU.s) / 2, z: 2.0, h: 2.9, n: [1, 0] },
+  { id: "pierre", f: 6, x: 39, y: VAISSEAU.n + 1.2, z: 9.0, h: 2.35, n: [0, 1] }, { id: "paul", f: 7, x: 39, y: VAISSEAU.s - 1.2, z: 9.0, h: 2.35, n: [0, -1] },
+  { id: "reine", f: 8, x: 62, y: VAISSEAU.n + 1.2, z: 9.0, h: 2.35, n: [0, 1] }, { id: "christ", f: 9, x: 62, y: VAISSEAU.s - 1.2, z: 9.0, h: 2.35, n: [0, -1] },
+  { id: "ange", f: 10, x: 50.5 - 4.05, y: BRAS.n + 0.62, z: 4.5, h: 2.5, n: [0, 1] }, { id: "vierge", f: 10, x: 50.5 + 4.05, y: BRAS.n + 0.62, z: 4.5, h: 2.5, n: [0, 1] },
+  { id: "nicolas", f: 11, x: 50.5 + 3.6, y: BRAS.s - 0.5, z: 3.2, h: 2.4, n: [0, -1] }, { id: "catherine", f: 12, x: 50.5 - 3.6, y: BRAS.s - 0.5, z: 3.2, h: 2.4, n: [0, -1] },
+  { id: "marie", f: 13, x: MADONE.x, y: MADONE.y, z: 1.4, h: 2.2, n: [0, 1] },
+];
+
+/* 2026-12-26 — L'ESTRADE DU CONCERT (docs/chantiers/concert.md), dans la croisée, devant les chaises : posée le matin d'un jour de concert, ôtée la nuit. Elle arrête le pas et change donc les chemins des gens : ce qui
+   garde un chemin en mémoire (`nefVisite.js`) le jette quand `chantier()` change. On passe des deux côtés. `z` : la hauteur du plancher. */
+export const ESTRADE = { x: 48.3, y: 38.7, w: 5.9, h: 6.9, z: 0.34 };
+let POSEE = false, CHANTIER = 0; export const poserEstrade = (v) => { if (!!v !== POSEE) { POSEE = !!v; CHANTIER++; } }, estradePosee = () => POSEE, chantier = () => CHANTIER;
+/* 2026-12-26 — À L'ÉCART DES MUSICIENS. Guillaume : « on ne doit pas pouvoir s'approcher trop des musiciens pendant le concert, on peut tourner autour de la scène mais pas monter avec eux ». L'estrade arrête déjà le pas ; tant que la troupe est
+   là, on s'arrête en plus à `ECART` cases de son bord (1,2 : un mètre ; on passe encore tout autour, `verify-concert` en fait le tour). Seul le JOUEUR y est tenu (`pas`) : la troupe, elle, doit gagner sa place, et `libre` reste la même pour les
+   chemins. ⚠️ La distance est CONTINUE et la règle est « pas plus près qu'avant » : qui était contre l'estrade quand ils entrent peut toujours s'en éloigner, et `reculer` l'y aide. */
+let ECART = 0; export const poserEcart = (v) => { ECART = v || 0; }, ecart = () => ECART, auBord = (x, y) => Math.hypot(Math.max(ESTRADE.x - x, 0, x - ESTRADE.x - ESTRADE.w), Math.max(ESTRADE.y - y, 0, y - ESTRADE.y - ESTRADE.h));
+export function reculer(x, y, d) { const a = auBord(x, y); if (!ECART || a >= ECART || a < 0.01) return null; const px = clampE(x, ESTRADE.x, ESTRADE.x + ESTRADE.w), py = clampE(y, ESTRADE.y, ESTRADE.y + ESTRADE.h), k = Math.min(d, ECART - a) / a, nx = x + (x - px) * k, ny = y + (y - py) * k; return libre(nx, ny) ? [nx, ny] : null; }
+const clampE = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /* ── LA COLLISION ── un point (les pieds) et sa marge. */
 const R0 = 0.28, dansR = (R, x, y, m) => x > R.x - m && x < R.x + R.w + m && y > R.y - m && y < R.y + R.h + m;
@@ -62,13 +84,18 @@ export function dedans(x, y, m = R0) {
   if (x >= CROISEE.x0 + 0.5 + m && x <= CROISEE.x1 - 0.5 - m && y >= BRAS.n + 0.75 + m && y <= BRAS.s - 0.25 - m) return true; if (y < COTES.n + 0.55 + m || y > COTES.s - 0.3 - m || x < OUEST + 0.35 + m) return false;
   return x <= ABSIDE.x ? true : Math.hypot(x - ABSIDE.x, y - AXE) < ABSIDE.R * 0.951 - 0.35 - m;
 }
+/* 2026-12-26 — ce qui arrête un regard vers le haut : les murs et les piles, pas les meubles. La cuve baptismale, à hauteur de genou, cachait saint Jean-Baptiste à l'invite « Regarder la statue ». */
+export const leve = (x, y) => dedans(x, y) && ![PILES_N, PILES_S].some((P) => P.some(([a, b]) => Math.hypot(x - a, (y - b) * 1.15) < rayonPile(a) + R0 * 0.8));
 export function libre(x, y, chaises = true) {
   if (!dedans(x, y)) return false; for (const P of [PILES_N, PILES_S]) for (const [a, b] of P) if (Math.hypot(x - a, (y - b) * 1.15) < rayonPile(a) + R0 * 0.8) return false;
   const A = polyAbside(ABSIDE.r); for (let i = 1; i < 5; i++) if (Math.hypot(x - A[i][0], y - A[i][1]) < 0.62 + R0 * 0.8) return false; if (Math.hypot(x - FONTS.x, y - FONTS.y) < FONTS.r + R0) return false;
-  for (const b of BLOCS) if (dansR(b, x, y, R0 * 0.8)) return false; if (chaises) for (const b of CH) if (dansR(b, x, y, 0.12)) return false; return true;
+  for (const b of BLOCS) if (dansR(b, x, y, R0 * 0.8)) return false; if (POSEE && dansR(ESTRADE, x, y, R0 * 0.8)) return false; if (chaises) for (const b of CH) if (dansR(b, x, y, 0.12)) return false; return true;
 }
+const dispo = (x, y) => libre(x, y);
 /* Un pas : on glisse le long de ce qui bloque, et on contourne le coin d'une pile sans s'y arrêter. */
 export function pas(x, y, dx, dy) {
+  const libre = ECART ? (a, b) => dispo(a, b) && (auBord(a, b) >= ECART || auBord(a, b) >= auBord(x, y) - 1e-6) : dispo;
+  if (POSEE && !libre(x, y) && dansR(ESTRADE, x, y, R0)) { const nx = x + dx, ny = y + dy; return dedans(nx, ny) ? [nx, ny] : [x, y]; }      // l'estrade s'est montée sous quelqu'un, au matin : il en descend librement
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.12)); dx /= n; dy /= n; for (let i = 0; i < n; i++) { if (libre(x + dx, y + dy)) { x += dx; y += dy; continue; } if (dx && libre(x + dx, y)) { x += dx; continue; } if (dy && libre(x, y + dy)) { y += dy; continue; } const v = Math.hypot(dx, dy); let ok = false; for (const s of [1, -1]) { const ex = dy ? s * v * 0.8 : 0, ey = dx ? s * v * 0.8 : 0; if (libre(x + ex, y + ey) && libre(x + ex * 4 + dx * 2, y + ey * 4 + dy * 2)) { x += ex; y += ey; ok = true; break; } } if (!ok) break; } return [x, y];
 }
 

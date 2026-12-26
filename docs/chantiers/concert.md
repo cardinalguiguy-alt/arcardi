@@ -1,4 +1,4 @@
-# LE CONCERT DANS LA CATHÉDRALE — fiche de chantier (ouverte le 2026-12-25 ; rien de codé)
+# LE CONCERT DANS LA CATHÉDRALE — fiche de chantier (ouverte le 2026-12-25 ; les trois lots FAITS le 2026-12-26)
 
 **Ce qu'un joueur pourra faire de plus** : venir un soir à la cathédrale, s'asseoir dans le public, écouter l'air de Guillaume et regarder les musiciens le jouer en 3D.
 
@@ -11,11 +11,13 @@ idéale, réaliste mais pas complet ».
 ## Décidé par lui
 Son MP3 est le son du concert, avec un peu de réverbération. Seulement les musiciens de cet air. Un petit chœur de jeunes chanteurs pour la voix de soprano.
 
-## À décider par lui (ma recommandation en premier ; sans réponse, ne pas dessiner)
-1. **Quand** : un soir sur trois à **19 h** (la musique finit à 23 h 34 ; à 20 h elle passerait minuit, donc le changement de jour). Sinon : aussi à la demande sur une affiche ; tous les soirs ; à la demande seulement.
-2. **Habits** : musiciens et baryton en habits de 1725, petit chœur en robe rouge et surplis blanc (la photo de Naarden ; il se détache de loin). Sinon : tout en 1725 ; ou en noir d'aujourd'hui.
-3. **Qui** : une troupe invitée, maître Aurélien au petit orgue, les enfants du village au chœur. Sinon : seulement des habitants ; seulement une troupe.
-4. **La vue** : le premier rang, puis deux vues proches (chanteurs ; viole et flûtes). Sinon : le premier rang seul ; ou une vue qui passe seule de l'un à l'autre.
+## Ses quatre réponses (2026-12-26 : « oui, commence », sur les quatre recommandations)
+1. **Quand** : un soir sur trois. **PAS à 19 h : « ce sera plus tôt »** (2026-12-26). Puis, le même jour : **« gardons 17 h »**. Un seul chiffre (`DEBUT`, concert.js), et aucun texte ne l'écrit en dur.
+   Bornes : la musique dure 4 h 34 du jeu, les portes ouvrent 1 h 30 avant ; `verify-concert` vérifie que la séance du matin de maître Aurélien est finie et que tout le monde est sorti avant 2 h, l'heure où le jour change.
+2. **Habits** : musiciens et baryton en habits de 1725 ; petit chœur en robe rouge et surplis blanc (la photo de Naarden ; il se détache de loin).
+3. **Qui** : une troupe invitée, maître Aurélien au petit orgue, les enfants du village au chœur.
+4. **La vue** : le premier rang, puis deux vues proches (les chanteurs ; la viole et les flûtes).
+5. **La réverbération** : « pas trop, elle est déjà incluse dans le fichier musescore ». Presque rien n'est ajouté dans la nef, un soupçon en s'éloignant ; un seul réglage, `PIERRE` (sonConcert.js).
 
 ## Tranché par moi (réversible)
 **Onze personnes** : deux flûtes traversières, une viole de gambe à sept cordes, un petit orgue positif, le baryton, six jeunes chanteurs. Pas de chef : le violiste donne le départ d'un signe de tête. Ni théorbe ni
@@ -78,4 +80,7 @@ Le passage reste libre des deux côtés de l'estrade.
 - À mesurer : une vingtaine de figurines à la fois, avant de dessiner la suite.
 - Si Arcardi devient payant : lui demander avec quelles sonorités de MuseScore le MP3 a été fait.
 
-**Avant la première modification** : `node tools/tournee.mjs --pour avant-concert` sur la cathédrale. **Fait, et vu en jeu** : rien. **Pas vu** : aucune vidéo, aucun son écouté.
+## Où ça en est (2026-12-26)
+**Fait, et vu en jeu** : les trois lots, les deux airs, le compte à rebours, le menu dev, les quatre vues, l'écart à l'estrade, le téléphone simulé.
+**Pas fait** : personne n'a ÉCOUTÉ le résultat (niveaux mesurés seulement) ; un vrai iPad, Safari, deux vrais appareils ; le son depuis le parvis et la chambre des cloches n'a été vérifié que par le calcul.
+**Refabriquer** : `python3 tools/build-concert.py` (les gestes) ; `tools/blender/concert.py` puis `python3 tools/build-concert-decor.py` (l'estrade et son mobilier) ; banc : `verify-concert`.
