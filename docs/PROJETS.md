@@ -16,6 +16,39 @@ et l'ordre retenu s'écrit ICI. Un chantier fait sort de la file (son récit va 
 
 **L'ORDRE DES BÂTIMENTS (décidé par lui le 2026-12-26, « nous y travaillerons demain ») : 1. la mairie ; 2. la boutique Garfield et le salon de coiffure ; 3. le tribunal. Détail au §19.**
 
+**LE GRAND CHANTIER GÉNÉRAL SUPERVISÉ (annoncé par lui le 2026-12-26 : « dimanche quand la limite sera réinitialisée je te lancerai dans un très gros chantier général supervisé
+pour fermer ces dossiers »).** Attendre son lancement. La liste ci-dessous lui a été présentée ce jour-là ; **seul l'ordre 3-4-5 est de lui, le reste est PROPOSÉ**. Un dossier se ferme avant d'ouvrir le suivant
+(`docs/METHODE.md` : un lot = une session), et il juge en jeu entre deux. Tout ne tient pas dans une semaine de limite (une heure de session ≈ 2,2 %, `docs/chantiers/refonte-vt.md`).
+
+⚠️ **À FAIRE EN PREMIER, AVANT TOUT CODE : LUI RÉCAPITULER LE CHANTIER** (demandé par lui le 2026-12-26 : « me récapituler tout ce qui constituera ce chantier, au cas où je l'aurais oublié d'ici là »).
+Dans la réponse elle-même, pas un renvoi vers ce fichier, et en mots simples (aucun nom de fichier ni numéro de § : il ne les a pas en tête) :
+1. **les dix-huit dossiers, dans l'ordre**, une ligne chacun : ce que c'est et ce que ça change en jeu ; dire lesquels sont déjà faits (vérifier `git log` et le README de la ferme, cette liste a pu vieillir) ;
+2. **ce qui est décidé par lui** (la mairie, puis la boutique et le salon, puis le tribunal) et ce qui n'est que proposé ;
+3. **ce qu'il faut de lui**, d'abord pour les premiers dossiers : la protection des sauvegardes (SQL à valider, mot de passe ou code à chiffres), ses idées pour la mairie, ses images de référence ;
+4. **ce qui a peu de chances de tenir dans la semaine**, et la règle : un dossier fini, vérifié et jugé avant d'ouvrir le suivant ;
+5. finir par **une seule question** : par quoi l'on commence (recommandé : les sauvegardes, puis la mairie). Attendre sa réponse.
+
+| # | Dossier | Détail | Ce qu'il faut de lui |
+|---|---|---|---|
+| 1 | Protéger les sauvegardes : `ferme_saves` lisible et écrasable par tout compte connecté, aucun historique | `components/ferme/SECURITE.md` §3-4 | ⚠️ valider le SQL avant tout ; mot de passe libre ou PIN |
+| 2 | Where's that : les images peuvent s'arrêter vers le 2027-01-04 (fin du délai de l'essai Google) : à surveiller, pas à coder | — | dire si elles deviennent noires |
+| 3 | **La mairie** | §19 | les pièces, ce qu'on y fait à plusieurs, le mariage |
+| 4 | **La boutique Garfield et le salon de coiffure** | §19, §1 | ce qu'on y fait entre amis |
+| 5 | **Le tribunal**, avec le procès du jour | §19 | les règles du procès |
+| 6 | La cathédrale, quatre points | §24 | quelle porte, toile ou moulures ; ce qui gêne dans les voiles |
+| 7 | Petits défauts : toboggan, longue-vue et plongeoirs au doigt ; neige en retard aux sorties de la piscine et de chez soi ; bruit qui boucle (quatre modules) ; lieux d'Islande marqués RU | §3 ; `docs/AUDIT-2026-12.md` §1 et §3 | rien |
+| 8 | Ouverture du salon plus rapide (S-01, S-02, W-06) | `docs/AUDIT-2026-12.md` §4 | rien |
+| 9 | Les services qui reviennent chaque soir (lot 3) | §15 | avoir joué les lots 1 et 2 |
+| 10 | La place l'été (miroir d'eau) et l'automne (Halloween) : aucune activité aujourd'hui | §4 | les questions de forme |
+| 11 | Chez soi : les objets rares ; Marcel | §6 | — |
+| 12 | Boulodrome, fin du lot 5 | §11 | — |
+| 13 | La ferme, carte blanche graphique | §18 | son feu vert |
+| 14 | L'arrivée à Valley Town : gare, sols, marché, arbres | `docs/chantiers/refonte-vt.md` | lancer Gemini |
+| 15 | Réseau en liaison directe | §13 | un essai avec un ami au loin |
+| 16 | Vie sociale : invitations, police, émotes, danse, mariage, café, restaurant | §7, §9, §10 ; `docs/A-JUGER.md` | séance de conception |
+| 17 | Les autres jeux (la plupart inchangés depuis juillet, jamais vérifiés au doigt) | `docs/A-JUGER.md` | — |
+| 18 | Plongeon de 10 m en 3D, niveaux du skatepark, notifications, flammes, jeu d'horreur, publication | §19, §8, §22, §23, §17 | quand il en reparle |
+
 **⏰ URGENT, POUR LES PROCHAINES SÉANCES (dit par lui le 2026-12-26, « c'est pas pour tout de suite ») : les quatre points de la cathédrale, §24.**
 
 **Lot 1 (2026-11-12)** : la patinoire d'abord — FAITE (fin de location, matériel ×3, résident à 26,5 s, sortie au chantier, ombre du
