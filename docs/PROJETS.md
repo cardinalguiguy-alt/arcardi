@@ -14,6 +14,8 @@ https://claude.ai/artifact/C21vcsoeoEkTKKaSDjFrzq — **trop gros pour Guillaume
 Procédons petit à petit »). On avance donc par **lots de deux à quatre questions** (une question à choix, la recommandation en premier),
 et l'ordre retenu s'écrit ICI. Un chantier fait sort de la file (son récit va en tête du README de la ferme).
 
+**L'ORDRE DES BÂTIMENTS (décidé par lui le 2026-12-26, « nous y travaillerons demain ») : 1. la mairie ; 2. la boutique Garfield et le salon de coiffure ; 3. le tribunal. Détail au §19.**
+
 **⏰ URGENT, POUR LES PROCHAINES SÉANCES (dit par lui le 2026-12-26, « c'est pas pour tout de suite ») : les quatre points de la cathédrale, §24.**
 
 **Lot 1 (2026-11-12)** : la patinoire d'abord — FAITE (fin de location, matériel ×3, résident à 26,5 s, sortie au chantier, ombre du
@@ -729,6 +731,15 @@ Le volet « outils de prof » (factures, « Mes comptes », StudioCards) est dan
 > « on va refaire les intérieurs de la mairie, de l'église et du tribunal sur le modèle de la piscine pour les activités, interactions, qualité etc. […] tu peux
 > au moins préparer, orchestrer, regarder ce que tu pourras remplacer ou redessiner, reconcevoir ». Tout ce qui suit est PROPOSÉ, sauf les constats.
 
+### ⏭️ SON ORDRE (2026-12-26, « retiens l'ordre, nous y travaillerons demain ») : 1. LA MAIRIE ; 2. LA BOUTIQUE GARFIELD ET LE SALON DE COIFFURE ; 3. LE TRIBUNAL
+
+Décidé après une évaluation sur photos prises en jeu (`node tools/tournee.mjs interieurs --jour`). **L'ordre est de lui ; ce qui suit est PROPOSÉ, à trancher au début de chaque lot.**
+- **Mairie** : quatre ou cinq pièces qui servent toutes au lieu de huit, autour d'un grand hall sous la coupole, avec la maquette vivante de la ville. La 3D limitée au hall ; le bureau du maire l'a déjà.
+- **Boutique Garfield et salon** : façades peintes à garder ; aujourd'hui on n'y entre pas, un panneau s'ouvre. Une petite pièce chacun, où l'on essaie des tenues et des coupes entre amis. À relire avant : §1 et la ligne « Garde-robe » du routeur.
+- **Tribunal** : le lieu et le procès du jour ensemble, le redécorer seul ne suffit pas. La salle d'audience est la meilleure candidate à la 3D après l'église (assis, face à face, les gestes comptent).
+- **Piscine : pas de vue en 3D d'ensemble** (recommandé, il n'a pas dit le contraire) : on y fait du sport, et du dessus on lit les couloirs et les nageurs ; la 3D de l'église est faite d'images fixes, or ici tout bouge ; la mémoire est déjà le point serré. Seule exception qui vaille : le plongeon de 10 m, sur le principe du toboggan (`bainsTube.js`).
+- **La gare** (façade en retrait, alors que la vue du train en montre une belle) : proposée, PAS reprise dans son ordre. Ne pas la commencer sans lui (`docs/chantiers/refonte-vt.md`).
+
 ### ✅ L'église (2026-12-25) — et ce que ça change pour les deux autres
 
 Il a dit « faisons l'église », Reims ou Strasbourg, un orgue jouable, du recueillement, des portraits. Récit : README ferme, journal du 2026-12-25. Écarts avec le plan ci-dessous :
@@ -801,7 +812,7 @@ vente des parcelles. Les **objets trouvés** supposent qu'on perde des objets : 
 - **Poids mesuré** : `public/town/bains` pèse 123 Mo (rez-de-chaussée 27, étage 7, toit 7,5, serre 30, chaque couleur de plus 26) sur 216 pour `public/town`. Sept niveaux en une seule couleur :
   50 à 100 Mo de plus (estimation). Vérifier que la mise en ligne l'accepte AVANT la série ; un joueur ne charge que le lieu où il entre.
 
-### L'ordre proposé
+### L'ordre proposé le 25 décembre (⚠️ remplacé par le sien, en tête de cette section : la boutique et le salon passent avant le tribunal)
 
 | Lot | Ce qu'il livre | Pourquoi là |
 |---|---|---|
@@ -816,7 +827,7 @@ Si deux sessions travaillent en même temps, une seule touche `FermeGame.js` ; l
 
 ### À lui demander avant de coder (recommandation en premier)
 
-1. **L'ordre** : l'église d'abord (elle sert de pilote), puis la mairie, puis le tribunal ?
+1. ~~**L'ordre**~~ : tranché le 2026-12-26, en tête de cette section.
 2. **L'orgue** : un orgue de synthèse qu'on joue vraiment ? (Revient sur sa décision du zip 441 : « un vrai morceau ». Son fichier garderait sa place.)
 3. **Le mariage** : la salle refaite maintenant, la cérémonie après la séance à deux ?
 4. **Le tribunal** : supprimer les bureaux vides, et faire du procès du jour son activité ?

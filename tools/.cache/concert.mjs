@@ -51,12 +51,13 @@ export const MORCEAUX = {
 /* LES TROIS VUES (ses réponses du 2026-12-26 : « le premier rang », puis « les chanteurs » et « la viole et les flûtes »). Toutes trois depuis la salle, devant le premier rang : la vue s'approche en serrant l'image, elle ne monte pas sur
    l'estrade. `o` : l'œil ; `v` : ce qu'il regarde ; `c` : l'ouverture, en part de l'ouverture ordinaire. `ach` a sa rangée d'altos et de violoncelles : la troisième vue y est plus large. */
 export const VUES = { rang: { o: [44.5, 42.1, 2.05], v: [51.0, 42.05, 1.60], c: 0.84 }, voix: { o: [44.9, 44.9, 2.85], v: [50.8, 43.75, 1.62], c: 0.62 }, cordes: { o: [45.4, 42.9, 2.75], v: [49.85, 40.02, 1.62], c: 0.54 } };      // de biais pour les chanteurs, et de plus haut depuis qu'ils sont trois, sinon les barytons cachent les enfants ; d'un peu plus haut pour la viole, sinon sa tête cache une flûte
-/* LE PUBLIC : quatre habitués quittent ce qu'ils faisaient, huit gens de la ville entrent par le grand portail. `siege` : leur chaise ; le premier rang reste presque libre, il est pour les joueurs. L'homme qui dort (`dort`) dort aussi pendant le concert. */
+/* LE PUBLIC : quatre habitués quittent ce qu'ils faisaient, onze gens de la ville entrent par le grand portail. `siege` : leur chaise ; le premier rang reste presque libre, il est pour les joueurs. L'homme qui dort (`dort`) dort aussi pendant le concert. */
 const place = (rang, col) => rang * 8 + col;
 export const HABITUES = [{ id: "eulalie", siege: place(11, 5) }, { id: "theodore", siege: place(9, 7) }, { id: "priere", siege: 34 }, { id: "touriste", siege: place(10, 2) }];
 export const PUBLIC = [
   { id: "ville0", g: "f", o: 4, l: "^490", siege: place(12, 6) }, { id: "ville1", g: "m", o: 7, l: "^881", siege: place(12, 7) }, { id: "ville2", g: "f", o: 6, l: "^230", siege: place(11, 1) }, { id: "ville3", g: "m", o: 0, l: "^350", siege: place(11, 2) },
   { id: "ville4", g: "f", o: 2, l: "^670", siege: place(10, 4) }, { id: "ville5", g: "m", o: 3, l: "^120", siege: place(10, 6) }, { id: "ville6", g: "f", o: 7, l: "^510", siege: place(9, 3) }, { id: "ville7", g: "m", o: 1, l: "^740", siege: place(9, 4) },
+  { id: "ville8", g: "f", o: 3, l: "~4^320", siege: place(11, 6) }, { id: "ville9", g: "m", o: 5, l: "~4^821", siege: place(11, 7) }, { id: "ville10", g: "f", o: 1, l: "^480", siege: place(10, 1) },      // 2026-12-26, Guillaume : « deux ou trois de plus », un couple et une dame seule
 ];
 export const SIEGES = new Set([...HABITUES, ...PUBLIC].map((q) => q.siege));
 
@@ -132,7 +133,7 @@ export function soireeDe(nom) {
   }
   /* Un auditeur. `de` : d'où part l'habitué, [x, y, dir] à la seconde `quitte(i)` ; sans lui, le grand portail. */
   function auditeurA(q, i, s, de) {
-    const D = de || PORTE_PUBLIC, t0 = de ? quitte(i) : PORTES + 4 + i * 5.2, c = N.CHAISES[q.siege], la = { x: c.x, y: c.y, dir: 3, siege: q.siege, moving: false, a: 1 }, v = VIT * 0.95, t1 = DEPART + 5 + ((q.siege * 7) % 11) * 1.0;
+    const D = de || PORTE_PUBLIC, t0 = de ? quitte(i) : PORTES + 4 + i * 3.6, c = N.CHAISES[q.siege], la = { x: c.x, y: c.y, dir: 3, siege: q.siege, moving: false, a: 1 }, v = VIT * 0.95, t1 = DEPART + 5 + ((q.siege * 7) % 11) * 1.0;
     if (s > t1) { const S = garde("s" + q.siege, () => V.suite([[c.x, c.y], [c.x + 0.80, c.y], ...V.chemin(c.x + 0.80, c.y, ...PORTE_PUBLIC)])), d = (s - t1) * v; return d > S.d ? null : { ...V.sur(S, d), a: clamp((S.d - d) / 1.2, 0, 1) }; } la.reste = t1 - s; la.depuis = 9; if (de && Math.hypot(de[0] - c.x, de[1] - c.y) < 0.1) return la;
     if (s < t0) return de ? { x: D[0], y: D[1], dir: de[2] == null ? 3 : de[2], moving: false, a: 1 } : null; const C = versSiege("p" + q.id + (de ? "|" + de[0].toFixed(1) + "," + de[1].toFixed(1) : ""), D, q.siege), d = (s - t0) * v; if (d >= C.d) return { ...la, depuis: (d - C.d) / v }; return { ...V.sur(C, d), a: de ? 1 : clamp(d / 1.2, 0, 1) };
   }

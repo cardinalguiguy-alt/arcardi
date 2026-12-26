@@ -20,6 +20,7 @@ Douze demandes de Guillaume, reçues d'un coup ou pendant le travail.
 - **Viole et violoncelles** agrandis d'un cinquième, genoux écartés, jupe creusée (`GROS`, `OUVERT`, concertVolume.js ; `ecart`, nefFigures.js) : à leur taille réelle, ils disparaissaient derrière les jambes d'une figurine à grosse tête.
 - **La viole a son modèle à elle** (`components/ferme/gambeVolume.js`), d'après deux violes du Metropolitan Museum (504476, 503396) : tête sculptée, sept cordes et sept chevilles (la partie descend sous le do du violoncelle), sept frettes nouées à leur vraie place, ouïes en C pointes vers le dehors, rose, double filet,
   touche et cordier marquetés, érable ondé. ⚠️ `FG.tube` d'un seul anneau n'a aucune épaisseur : les cordes des violoncelles ne se voyaient pas.
+- **Trois auditeurs de plus** au concert (`PUBLIC`, concert.js), quinze avec les habitués ; ils entrent plus serrés (3,6 s) pour être tous assis avant la première note.
 - **Ce que personne ne voit dans la clôture** (nefMonde.js, nature 3,6) garde l'or ou le brun de la niche : de biais, il y avait des trous noirs derrière la colombe et dans les arcs.
 **Vu en jeu** : la clôture et la façade peinte, jour et nuit ; les murs vus du dessus, jour et nuit ; la viole jouée, au salut, de près et de la salle ; le public qui applaudit. **Pas vu, pas écouté** : personne n'a écouté le résultat ; un vrai iPad, Safari ; la page qu'on quitte pour de vrai. Les vues de repli sans WebGL
 (`vue-choeur`, `vue-nef`, `vue-orgue`) montrent encore l'église d'avant la peinture. **Supabase** : rien à faire.
