@@ -10,7 +10,7 @@
 import { audioContext, isSoundEnabled } from "@/lib/sfx";
 import { JEUX, TEMPERAMENTS } from "./orgue";
 
-const VERSION = "5";                                  // à changer quand `public/orgue/tuyaux.js` change (le navigateur le garde en cache)
+const VERSION = "6";                                  // à changer quand `public/orgue/tuyaux.js` change (le navigateur le garde en cache)
 const FORCE = 0.47;                                   // le niveau général de l'orgue (0,62 puis 0,56 le 2026-12-25 : trop fort ; 0,47 depuis que le dessus chante, pour rester aussi doux)
 const S = { ctx: null, pret: null, n: null, file: [], etat: { n: 0, pres: [1, 1, 1, 1], reserve: 1 }, acc: {}, ou: "loin", v: 1 };
 export const orguePossible = () => typeof window !== "undefined" && typeof window.AudioWorkletNode === "function";
@@ -51,7 +51,7 @@ export function ouvrirOrgue() {
   })().catch((e) => { console.warn("orgue :", e); S.pret = null; S.ctx = null; return false; });
   return S.pret;
 }
-export const orgueEnvoie = (m) => { if (S.n) S.n.port.postMessage(m); else { S.file.push(...(Array.isArray(m) ? m : [m])); if (S.file.length > 600) S.file.splice(0, S.file.length - 600); } };
+export const orgueEnvoie = (m) => { if (S.n) S.n.port.postMessage(m); else if (m.t !== "veille") { S.file.push(...(Array.isArray(m) ? m : [m])); if (S.file.length > 600) S.file.splice(0, S.file.length - 600); } };
 export const orgueEtat = () => S.etat, orguePret = () => !!S.n && S.ctx && S.ctx.state === "running";
 export const orgueHeure = () => (S.ctx ? S.ctx.currentTime : 0);
 /* Où est l'oreille. `k` : un facteur de plus (la distance dans un même lieu). */

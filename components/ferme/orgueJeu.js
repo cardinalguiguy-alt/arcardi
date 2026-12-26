@@ -11,7 +11,7 @@
    seul son nom part, chacun la joue chez soi.
    ========================================================================== */
 import { ACCESSOIRES, ACCOUPLEMENTS, JEUX, PED, REGISTRATIONS, TIRANTS, coder, creerMecanique, dansEtendue, decoder, registration } from "./orgue";
-import { accessoire, accorder, claquePiston, claqueTirant, claqueTouche, ecouter, orgueEnvoie, orgueEtat, ouvrirOrgue, pompe } from "./orgueSon";
+import { accessoire, accorder, claquePiston, claqueTirant, claqueTouche, ecouter, fermerOrgue, orgueEnvoie, orgueEtat, ouvrirOrgue, pompe } from "./orgueSon";
 import { barres, deballer, emballer, execution, horloge } from "./orguePartition";
 import { PIECES, pieceDe } from "./orguePieces";
 
@@ -27,12 +27,16 @@ export function creerInstrument(h) {
   });
   const voir = (d, k, on, t) => { const V = S.vu[d]; V.set(k, { on: !!on, t }); if (V.size > 90) for (const [q, z] of V) if (!z.on && t - z.t > 1) V.delete(q); };
   const a = (t, f) => { const g = quand; quand = t; try { f(); } finally { quand = g; } };
+  /* 2026-12-26 — on renonce à ce qui était écrit d'avance : le processeur et l'écran reviennent à ce qui est VRAIMENT enfoncé (le récit : `recoit`, public/orgue/tuyaux.js). À appeler APRÈS avoir relâché. */
+  function aligner() { const B = M.etat(), t = maintenant(); visu = []; orgueEnvoie(M.juste()); S.vu.forEach((V, d) => { for (const [k, q] of V) if (q.on && !B[d].has(k)) voir(d, k, 0, t); for (const k of B[d]) if (!(V.get(k) || {}).on) voir(d, k, 1, t); }); }
+  /* Un signe de vie par seconde tant que quelque chose sonne ; après un long silence (page gelée), l'état entier. */
+  function veiller(t) { const d = t - (S.veilleT || 0); if (d < 1) return; S.veilleT = t; if (M.etat().some((x) => x.size)) orgueEnvoie(d > 4 ? M.juste() : { t: "veille" }); }
   /* ── MES GESTES ── */
   const note = (ev) => { const t = maintenant(); S.dernier = t; if (S.rec) S.rec.L.push([Math.round((t - S.rec.t0) * 1000), ...ev]); if (h.entendu && h.entendu()) { if (!S.sorti.length) S.sortiT = t; S.sorti.push([Math.round((t - S.sortiT) * 1000), ...ev]); } };
   /* 2026-12-25, Guillaume : « maintenir les sons aussi longtemps qu'on veut, ad vitam s'il faut ». `sous` : ce qui appuie sur chaque touche (une lettre, un doigt, le clavier MIDI) ; elle ne remonte que quand PLUS RIEN
      n'appuie (les deux rangées de l'ordinateur se recouvrent sur quelques notes : lever l'une coupait l'autre). `fixes` : les touches TENUES (« Tenir », Entrée), comme le plomb qu'un organiste pose sur une touche. */
   const sous = new Map(), fixes = new Set();
-  function sonner(c, on, muet) { const d = Math.floor(c / 128), k = c % 128; if (!M.touche(d, k, on, "moi")) return; if (!muet) claqueTouche(on); note([on ? 1 : 0, c]); if (on && S.lec) S.lec.frappe(d, k); }
+  function sonner(c, on, muet) { const d = Math.floor(c / 128), k = c % 128; if (!M.touche(d, k, on, "moi")) return; tourner(); if (!muet) claqueTouche(on); note([on ? 1 : 0, c]); if (on && S.lec) S.lec.frappe(d, k); }
   function touche(d, k, on, qui = "doigt") {
     if (!dansEtendue(d, k)) return; const c = d * 128 + k; let Q = sous.get(c);
     if (on) { if (!Q) sous.set(c, (Q = new Set())); if (Q.has(qui)) return; Q.add(qui); if (S.tenir && fixes.delete(c)) sonner(c, 0); else { if (S.tenir) fixes.add(c); sonner(c, 1); } }
@@ -86,8 +90,8 @@ export function creerInstrument(h) {
   }
   /* Les notes que l'orgue joue pour moi partent aussi, par gros paquets, avec leur avance. */
   function duo(ev, t) { if (!h.entendu || !h.entendu()) return; if (!S.sorti.length) S.sortiT = maintenant(); S.sorti.push([Math.round((t - S.sortiT) * 1000), ...ev]); }
-  function arreter(change2) { const R = S.lec; if (!R) return; S.lec = null; orgueEnvoie({ t: "oublie" }); visu = []; M.relacher("piece"); if (!change2) S.fini = R.mes.size ? { titre: R.P.titre, en: R.P.en, juste: R.juste, faux: R.faux, rate: R.rate } : null; if (!R.loin && PIECES.includes(R.P) && R.mode === "ecoute" && h.entendu && h.entendu()) h.envoie({ p: "" }); change(); }
-  function pause() { const R = S.lec; if (!R) return; R.pause = !R.pause; if (R.pause) { orgueEnvoie({ t: "oublie" }); visu = []; M.relacher("piece"); R.rep = [...R.tenu.keys()]; } else { R.t = maintenant(); for (const c of R.rep || []) M.touche(Math.floor(c / 128), c % 128, 1, "piece"); } change(); }
+  function arreter(change2) { const R = S.lec; if (!R) return; S.lec = null; M.relacher("piece"); aligner(); if (!change2) S.fini = R.mes.size ? { titre: R.P.titre, en: R.P.en, juste: R.juste, faux: R.faux, rate: R.rate } : null; if (!R.loin && PIECES.includes(R.P) && R.mode === "ecoute" && h.entendu && h.entendu()) h.envoie({ p: "" }); change(); }
+  function pause() { const R = S.lec; if (!R) return; R.pause = !R.pause; if (R.pause) { M.relacher("piece"); aligner(); R.rep = [...R.tenu.keys()]; } else { R.t = maintenant(); for (const c of R.rep || []) M.touche(Math.floor(c / 128), c % 128, 1, "piece"); } change(); }
   function allerA(bat) { const R = S.lec; if (!R) return; jouerPiece(R.P, { mode: R.mode, mes: [...R.mes], plans: R.plans, vite: R.vite, garde: true, de: Math.max(0, bat), nu: false }); }
 
   /* ── LE ROULEAU : on s'enregistre, puis l'orgue rejoue ce qu'on a joué pendant qu'on descend l'écouter dans la nef. ── */
@@ -100,7 +104,7 @@ export function creerInstrument(h) {
   function retirer(id) { S.pieces = S.pieces.filter((q) => q.id !== id || PIECES.includes(q)); garder("arcardi_orgue_pieces", S.pieces.filter((q) => !PIECES.includes(q)).map(emballer)); change(); }
 
   /* ── L'HORLOGE : vingt-cinq fois par seconde, tant qu'il se passe quelque chose. ── */
-  function pas() { const t = maintenant(); if (S.lec) S.lec.pas(); if (visu.length) { visu.sort((x, y) => x[0] - y[0]); while (visu.length && visu[0][0] <= t) { const [q, d, k, on] = visu.shift(); voir(d, k, on, q); } } expedier(t); battre(t); }
+  function pas() { const t = maintenant(); if (S.lec) S.lec.pas(); if (visu.length) { visu.sort((x, y) => x[0] - y[0]); while (visu.length && visu[0][0] <= t) { const [q, d, k, on] = visu.shift(); voir(d, k, on, q); } } expedier(t); battre(t); veiller(t); }
   function tourner() { if (minuteur) return; minuteur = setInterval(pas, 40); }
   /* Un paquet : { e: [[ms depuis le début, geste…]…], a: l'âge du début en ms, r: la registration de temps en temps }. */
   function expedier(t) { if (!S.sorti.length) return; const seul = S.lec && !S.lec.mes.size, age = t - S.sortiT; if (age < (seul ? 1.2 : 0.45) && S.sorti.length < 220) return; const e = S.sorti; S.sorti = []; if (!h.entendu || !h.entendu()) return; S.np = (S.np || 0) + 1; S.envoiT = t; S.confirme = true; h.envoie({ e, a: Math.round(age * 1000), ...(S.lec ? {} : { h: tenues() }), ...(S.np % 8 === 1 ? { r: coder(M.tirants), b: Math.round(S.boite * 100), c: [S.temp, S.la] } : {}) }); }
@@ -125,7 +129,9 @@ export function creerInstrument(h) {
   const parti = (id) => { M.relacher("j" + id); if (S.lec && S.lec.loin && S.lec.qui === id) arreter(true); };
   /* La console s'ouvre : l'instrument reprend l'état du dernier organiste (les tirants restent où on les laisse). */
   function ouvrir() { tourner(); return ouvrirOrgue().then((ok) => { if (ok) { orgueEnvoie(M.tout()); accorder(S.temp, S.la); orgueEnvoie([{ t: "boite", v: S.boite }, { t: "vent", moteur: S.vent, souplesse: S.souplesse }]); } if (!M.tirants.size) combinaison(registration("fonds"), true, true); S.piston = 0; change(); return ok; }); }
+  /* On quitte le jeu : tout se lève, l'horloge s'arrête. Sans cela la pièce continuait dans le salon, et l'instrument d'une seconde partie se disputait les tuyaux avec le premier (2026-12-26). */
+  function eteindre() { arreter(true); relacher(); M.relacher(); S.rec = null; S.sorti = []; aligner(); fermerOrgue(); clearInterval(minuteur); minuteur = null; }
   const sonne = () => maintenant() - S.dernier < 6 || !!S.lec || M.etat().some((x) => x.size);
   function dormir() { if (sonne()) return; clearInterval(minuteur); minuteur = null; }
-  return { S, M, registre: () => coder(M.tirants), touche, tirer, combinaison, piston, boite, vent, pomper, accord, souplesse, jouerPiece, arreter, pause, allerA, enregistrer, rejouer, jeter, ajouter, retirer, recu, parti, ouvrir, sonne, dormir, ecouter, etat: orgueEtat, relacher, tenir, saluer, barres, voyants: { JEUX, ACCOUPLEMENTS, ACCESSOIRES, PED } };
+  return { S, M, registre: () => coder(M.tirants), touche, tirer, combinaison, piston, boite, vent, pomper, accord, souplesse, jouerPiece, arreter, pause, allerA, enregistrer, rejouer, jeter, ajouter, retirer, recu, parti, ouvrir, eteindre, sonne, dormir, ecouter, etat: orgueEtat, relacher, tenir, saluer, barres, voyants: { JEUX, ACCOUPLEMENTS, ACCESSOIRES, PED } };
 }

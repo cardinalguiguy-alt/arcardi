@@ -1094,7 +1094,7 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
@@ -5402,6 +5402,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   //    qui était "dirty" depuis moins de 3 s (période du saveTimer) était
   //    perdu, et l'instance suivante rechargeait donc depuis ferme_saves un
   //    état en léger retour arrière, répercuté aux invités par snapshot ;
+  /* 2026-12-26 — l'orgue et le concert se taisent quand on quitte la ferme, et maître Aurélien quand l'onglet est caché (`eteindre`, `cacher`, nefJeu.js). ⚠️ Un effet à part, monté une fois : la boucle du jeu, elle, se remonte à la succession d'hôte. */
+  useEffect(() => { const f = () => { if (document.visibilityState === "hidden" && nefRef.current) nefRef.current.cacher(); }, g = () => { if (nefRef.current) nefRef.current.cacher(); }; document.addEventListener("visibilitychange", f); window.addEventListener("pagehide", g); return () => { document.removeEventListener("visibilitychange", f); window.removeEventListener("pagehide", g); if (nefRef.current) { nefRef.current.eteindre(); nefRef.current = null; } }; }, []);
   // 2. à pagehide / onglet masqué — meilleure chance d'écrire avant une
   //    fermeture d'onglet ou une mise en veille (best effort : la requête
   //    peut être coupée en route, mais on ne perd jamais PLUS qu'avant).
@@ -32425,6 +32427,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         const flip = dir === 2, row = dir === 0 ? 0 : dir === 1 ? 1 : 2, fn = (c, sh) => { if (flip) { c.save(); c.translate(px + 16, 0); c.scale(-1, 1); A.drawSeated(c, sh, row, 0, py); c.restore(); } else A.drawSeated(c, sh, row, px, py); };
         if (fin) drawPoseHD(ctx, fin, vieux, px, py, fn, "assis|" + row + "|" + (flip ? 1 : 0)); else fn(ctx, vieux);
       };
+    const assisDeCote = (p, look, px, py, mains) => { const sp = spritesRef.current, vieux = sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, look), fin = persoHdOn() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, look, true, "neutre", null) : null, fn = (c, sh) => A.drawSeatedSide(c, sh, px, py, mains); if (fin) drawPoseHD(ctx, fin, vieux, px, py, fn, "cote"); else fn(ctx, vieux); };      // 2026-12-26 — de profil, vers la droite (la cathédrale)
+    const flechir = (p, look, px, py, b) => { const sp = spritesRef.current, vieux = sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, look), fin = persoHdOn() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, look, true, "neutre", null) : null, k = Math.round(b * 10) / 10, fn = (c, sh) => A.drawGenuflexion(c, sh, px, py, k); if (fin) drawPoseHD(ctx, fin, vieux, px, py, fn, "genou" + k); else fn(ctx, vieux); };      // 2026-12-26 — une génuflexion, vers l'autel (`nefVie.js`)
     /* 2026-12-22 — LES BAINS MUNICIPAUX. Le jeu prête au module ses fonctions de dessin et de réseau, et rien de son état ; `avant` : cet effet
        se remonte quand on devient l'hôte, et l'on garde alors son maillot et son geste. */
     bainsRef.current = creerBains({
@@ -32440,7 +32444,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        devenir l'hôte ne coupe pas la musique. */
     nefRef.current = creerNef({
       C, ctx, canvas, avant: nefRef.current, L: () => L.nef, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom, jour: () => sharedRef.current.day | 0, sprites: () => spritesRef.current, fin: persoHdOn,
-      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher, distClocher: nefDistClocher, saison: () => E.seasonOf().key,
+      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, assisDeCote, flechir, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher, distClocher: nefDistClocher, saison: () => E.seasonOf().key,
       /* celui qui sonne une cloche : les deux bras levés sur la corde, puis pliés vers le bas quand elle descend (`bas`, de −1 à 1) — les gestes des ouvriers du chantier, sur sa feuille à lui */
       sonneur: (p, look, px, py, bas) => { const sp = spritesRef.current, vieux = sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, look), fin = persoHdOn() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, look, true, "neutre", null) : null, act = bas > 0.12 ? "fence" : "carry", fn = (c, sh) => CA.drawWorkerAct(c, sh, 0, px, py, act, 0, 0); if (fin) drawPoseHD(ctx, fin, vieux, px, py, fn, "sonne|" + act); else fn(ctx, vieux); },
       cierges: () => sharedRef.current.churchCandles | 0, allumer: lightCandle, etoiles: () => ["farmStarBlue", "farmStarRose", "farmStarWhite", "crater", "townShy", "townGreen", "evilStar"].map((id) => !!Q.starHas(sharedRef.current.star, id)), mois: () => ((E.seasonPhaseAt(Date.now()) * 3 + 2) % 12) / 12, lune: () => ((sharedRef.current.day | 0) % 14) / 14,
@@ -33500,7 +33504,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          ⚠️ AVANT le branchement par zone : posé après, la ville était déjà repartie (`return`) et le compte restait à zéro. */
       if (m.zone !== "bains" && bainsRef.current && !zoneTransRef.current.active) { const r = bainsRef.current.reste(); if (r != null && r <= 0) enterBains(); }
       if (nefRef.current) nefRef.current.CO.tic(performance.now());   // 2026-12-26 — le concert : l'estrade, le son et l'annonce ne dépendent pas de l'endroit où l'on est
-      if ((m.zone === "town" || m.zone === "court") && nefRef.current && performance.now() - (nefDehorsT.current || 0) > 250) { nefDehorsT.current = performance.now(); nefRef.current.dehors(nefDehorsT.current); }   // 2026-12-25 — l'orgue, à travers les murs
+      if (m.zone !== "nef" && nefRef.current && performance.now() - (nefDehorsT.current || 0) > 250) { nefDehorsT.current = performance.now(); nefRef.current.dehors(nefDehorsT.current); }   // 2026-12-25 — l'orgue, à travers les murs
       if (m.zone === "evil") { updateMeEvil(dt); return; }
       if (m.zone === "town") { updateMeTown(dt); return; } // Valley Town (zip 234)
       if (m.zone === "court") { updateMeCourt(dt); return; } // intérieur du tribunal (zip 426)

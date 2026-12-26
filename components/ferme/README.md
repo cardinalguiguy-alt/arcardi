@@ -1,5 +1,22 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-26 (nuit) — LA CATHÉDRALE : DE LA VIE, LA CLÔTURE REFAITE, TOUTES LES STATUES PEINTES, LE CONCERT REPRIS
+
+Douze demandes de Guillaume, reçues d'un coup ou pendant le travail.
+- **L'orgue ne reste plus bloqué sur une note** (`public/orgue/tuyaux.js`, `orgueJeu.js`, `orgueSon.js`) : les ordres partaient datés, et une page cachée gèle les tuyaux sans geler le jeu. Il se tait onglet masqué et reprend au retour. Banc : `verify-orgue-notes`.
+  **Maître Aurélien** s'arrête de jouer cinq minutes avant un concert (`organisteA(…, limite)`).
+- **La troupe monte et range la scène** (`concert.js`, `concertJeu.js`, interrupteur `concertPorteurs`) : hors des jours de concert, rien dans la croisée. Estrade agrandie (6,5 × 7,05), huit choristes, trois barytons pour la basse, sièges verts (`#2f6349`) contre le tapis rouge.
+- **En 3D, les musiciens respirent et attaquent** (`concertVolume.js`) ; en 2D ils bougent à peine plus. Assis de côté, les cuisses se voient (`drawSeatedSide`, fermeArt.js). Applaudissements : les vraies mains de `game-win.mp3`, sans les cris (`tools/build-applaudissements.py`).
+- **Un peu de vie** (`components/ferme/nefVie.js`, pur ; interrupteur `nefVie`) : sœur Marthe fait sa ronde (bénitier, cierges, autel) et revient À PIED quand on l'appelle ; Eulalie et la priante se lèvent ; une ou deux autres sœurs passent (7 % du temps) ; on plie le genou droit
+  devant l'autel, jusqu'à terre. Tout se déduit de l'heure, aucun message réseau.
+- **Les statues** (`tools/blender/statues.py`) : regards de côté, vers le bas, vers l'autre ; la Vierge baisse les yeux, paupières mi-closes ; proportions refaites sur la règle des trois tiers et deux Vierges du XIVe siècle (menton petit, paupière fine qui suit le globe) ; les hommes gardent des traits
+  marqués. ⚠️ Un trait posé EN AVANT d'une surface courbe fait un œil globuleux : la paupière se calcule sur le globe (`sur`). L'ange tournait le dos à Marie.
+- **Toutes peintes** (`VETUS`, `HAUT`, nef.py), sauf les ailes de l'ange : elles ont la matière de ses cheveux, on les sépare par leur place. Aussi dans la vue du dessus (`mur0`, `mur1`, `fond2`).
+- **La clôture du chœur** (`tools/blender/cloture.py`, `cloture()` de nef.py) refaite d'après les photos de celle de Notre-Dame : fond d'or gaufré, habits semés de fleurs, galons, visages peints, frise de vigne, écoinçons bleus, une phrase de la Vulgate sous chaque scène, traduite dans la fiche.
+  Fautes corrigées : le nimbe à croix revient au Christ seul, donc aussi à l'Enfant ; onze apôtres sont nimbés, Judas non ; Marie est couchée, comme au XIVe siècle, et non à genoux devant la crèche.
+  ⚠️ Les couleurs se coupent NET (`tranche`) : peintes par facettes, chaque bord était en dents de scie. ⚠️ `bmesh.ops` ajouté dans une boucle relit tout à chaque fois : quatre mille rosettes prenaient plus de cinq minutes, une demi-seconde d'un bloc (`grains`).
+**Reste à vérifier en jeu** : les grandes images de l'église (statues peintes, clôture vue de loin, murs vus du dessus), en cours de calcul au moment d'écrire.
+
 ## 2026-12-26 (fin) — LE CONCERT DANS LA CATHÉDRALE, ET LES STATUES DE L'ENTRÉE PEINTES
 
 Guillaume : « une transcription de bach que j'ai faite […] qui se jouera au concert de l'église », « les chanteurs et musiciens élégants, du public, regardable en 3D, des mouvements cohérents avec les voix ». La fiche, les mesures et les références : `docs/chantiers/concert.md`.

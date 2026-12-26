@@ -41,9 +41,21 @@ export function taireConcert() { S.veut = false; if (!S.a || S.a.paused) { S.eca
 export const ecartConcert = () => (S.a && !S.a.paused && Math.abs(S.ecart) < 0.6 ? S.ecart : 0);
 export const etatConcert = () => (S.a ? { nom: S.nom, joue: !S.a.paused, t: S.a.currentTime, ecart: S.ecart, retard: S.retard, ou: S.ou, pret: S.a.readyState, pierre: !!(S.conv && S.conv.buffer) } : null);
 
-/* LES MAINS : chacune claque à son heure ; plus il y a de monde, plus c'est serré. `k` de 0 à 1. Environ dix fois par seconde. */
-let bruit = null;
-export function claquer(k, loin = 1, n = 12, nom = S.nom) {
-  if (!isSoundEnabled() || k < 0.03) return; const c = monter(nom) && S.ctx; if (!c || c.state !== "running") return; if (!bruit || bruit.sampleRate !== c.sampleRate) { bruit = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const nb = Math.round(n * 0.38 * k + Math.random() * 1.6 * k); for (let i = 0; i < nb; i++) { const t = c.currentTime + Math.random() * 0.1, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), e = c.createGain(), v = (0.05 + Math.random() * 0.06) * k * loin; s.buffer = bruit; f.type = "bandpass"; f.frequency.value = 900 + Math.random() * 1500; f.Q.value = 1.1 + Math.random(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035 + Math.random() * 0.03); e.gain.value = 0.5; s.connect(f); f.connect(g); g.connect(c.destination); g.connect(e); e.connect(S.conv); s.start(t, Math.random() * 0.9); s.stop(t + 0.09); }
+/* LES MAINS. 2026-12-26, Guillaume : « tu peux ajouter le son d'applaudissements plus réaliste, je crois qu'il existe dans arcardi ». De vraies mains : celles de la victoire du Yams, sans les cris (`tools/build-applaudissements.py`). Cinq secondes de matière
+   pour seize secondes d'applaudissements : on en joue des morceaux pris au hasard, un peu plus graves ou plus aigus, qui se fondent l'un dans l'autre, en deux nappes. Rien ne se répète, et rien ne s'arrête net.
+   `k` : l'ardeur (0 à 1) ; `loin` : ce qu'il en reste d'ici ; `n` : combien ils sont. À appeler une dizaine de fois par seconde ; dès qu'on cesse, tout s'éteint. */
+const MA = { ctx: null, b: null, g: null, fin: [0, 0], de: [-9, -9] };
+function mains(c) {
+  if (MA.ctx === c) return MA.b; MA.ctx = c; MA.b = null; MA.fin = [0, 0]; const g = MA.g = c.createGain(), v = c.createConvolver(), e = c.createGain(); g.gain.value = 0; e.gain.value = 0.34; g.connect(c.destination); g.connect(e); e.connect(v); v.connect(c.destination); salleNef(c).then((b) => { if (MA.ctx === c) v.buffer = b; }).catch(() => { /* sans la pierre, le direct reste */ });
+  fetch("/concert/mains.m4a").then((r) => r.arrayBuffer()).then((a) => new Promise((ok, non) => { const p = c.decodeAudioData(a, ok, non); if (p && p.catch) p.catch(() => {}); })).then((b) => { if (MA.ctx === c) MA.b = b; }).catch(() => { MA.ctx = null; }); return null;
+}
+export const preparerMains = () => { if (!isSoundEnabled()) return; const c = audioContext(); if (c) mains(c); };
+export function claquer(k, loin = 1, n = 12) {
+  if (!isSoundEnabled() || k < 0.03) return; const c = audioContext(); if (!c || c.state !== "running") return; const b = mains(c); if (!b) return; const t = c.currentTime, foule = 0.55 + 0.45 * clamp(n / 14, 0, 1);
+  MA.g.gain.cancelScheduledValues(t); MA.g.gain.setTargetAtTime(0.62 * Math.pow(k, 1.3) * loin * foule, t, 0.18); MA.g.gain.setTargetAtTime(0, t + 0.45, 0.22);
+  for (let i = 0; i < 2; i++) {      // la seconde nappe n'entre qu'une fois la salle lancée
+    if (MA.fin[i] - t > 0.45 || (i && k < 0.45)) continue; const d = 1.3 + Math.random() * 0.9, a = Math.max(t + 0.01, MA.fin[i] - 0.40), s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; let o = 0; for (let j = 0; j < 6; j++) { o = Math.random() * (b.duration - d * 1.1 - 0.05); if (Math.abs(o - MA.de[0]) > 0.7 && Math.abs(o - MA.de[1]) > 0.7) break; }
+    MA.de[i] = o; MA.fin[i] = a + d; s.buffer = b; s.playbackRate.value = 0.93 + Math.random() * 0.14; const N = 24, monte = new Float32Array(N), baisse = new Float32Array(N); for (let j = 0; j < N; j++) { monte[j] = Math.sin(j / (N - 1) * Math.PI / 2); baisse[j] = Math.cos(j / (N - 1) * Math.PI / 2); } g.gain.value = 0; g.gain.setValueCurveAtTime(monte, a, 0.40); g.gain.setValueCurveAtTime(baisse, a + d - 0.40, 0.40);
+    s.connect(g); if (p) { p.pan.value = (i ? 1 : -1) * (0.15 + Math.random() * 0.35); g.connect(p); p.connect(MA.g); } else g.connect(MA.g); s.start(a, o, (d + 0.05) * 1.1);
+  }
 }

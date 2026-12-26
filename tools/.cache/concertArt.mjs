@@ -13,9 +13,9 @@ const PEAUX = ["#f0c8a0", "#e9bb91", "#c98f62", "#f3d2b2", "#8d5a3a"], POUDRE = 
 /* c : l'étoffe ; v : la veste, ou la pièce d'estomac ; b : la culotte ; p, t : la peau, les cheveux */
 const homme = (c, v, b, p, t) => ({ g: "m", c, v, b, p: PEAUX[p], t: t || POUDRE[0] }), femme = (c, v, p, t) => ({ g: "f", c, v, p: PEAUX[p], t: t || POUDRE[0] }), robe = (p, t, long, joues) => ({ g: "r", c: "#b3262e", p: PEAUX[p], t, long, joues });
 export const HABITS = {
-  bleu: femme("#3f62a8", "#e9dcc0", 0, POUDRE[0]), rose: femme("#c9707c", "#f1e6cf", 3, POUDRE[2]), vert: homme("#3d6b4c", "#e6d3a4", "#2c4a38", 1, POUDRE[1]), pourpre: homme("#7b2f45", "#e8d7ae", "#4d1e2e", 0, POUDRE[0]), gris: homme("#7d8794", "#c9556a", "#4c5460", 2, POUDRE[0]), ocre: homme("#a8702f", "#efe2c4", "#5e3d1c", 3, POUDRE[2]),
+  bleu: femme("#3f62a8", "#e9dcc0", 0, POUDRE[0]), rose: femme("#c9707c", "#f1e6cf", 3, POUDRE[2]), vert: homme("#3d6b4c", "#e6d3a4", "#2c4a38", 1, POUDRE[1]), pourpre: homme("#7b2f45", "#e8d7ae", "#4d1e2e", 0, POUDRE[0]), gris: homme("#7d8794", "#c9556a", "#4c5460", 2, POUDRE[0]), marine: homme("#2f4668", "#dcc69a", "#1f2f49", 1, POUDRE[2]), ocre: homme("#a8702f", "#efe2c4", "#5e3d1c", 3, POUDRE[2]),
   aurelien: homme("#34323d", "#8a8792", "#26242d", 0, "#b9b7bd"),
-  choeur0: robe(0, "#8a4f22", false, true), choeur1: robe(2, "#2c1c14", true, true), choeur2: robe(3, "#d9b04e", false, true), choeur3: robe(1, "#5a3418", true, true), choeur4: robe(4, "#1f1713", false, false), choeur5: robe(3, "#c4562a", true, true),
+  choeur0: robe(0, "#8a4f22", false, true), choeur1: robe(2, "#2c1c14", true, true), choeur2: robe(3, "#d9b04e", false, true), choeur3: robe(1, "#5a3418", true, true), choeur4: robe(4, "#1f1713", false, false), choeur5: robe(3, "#c4562a", true, true), choeur6: robe(0, "#3a2a20", false, true), choeur7: robe(2, "#a4713a", true, false),
 };
 /* La plume : `X`, `Y` les pieds en pixels d'art, `m` : en miroir. Rend R(x, y, l, h, couleur) sur la grille. */
 const plume = (ctx, X, Y, m) => (x, y, l, h, c) => { ctx.fillStyle = c; ctx.fillRect(m ? X - (x + l - 16) / 2 : X + (x - 16) / 2, Y + (y - 48) / 2, l / 2, h / 2); };
@@ -101,10 +101,10 @@ function marcheur(R, q, H, p, petit, clin, now) {
 }
 /* De face : la viole, l'alto, le violoncelle, la contrebasse, la flûte, le hautbois, le basson, la clarinette. */
 function face(R, q, H, p, g, clin, now) {
-  const assis = p.pose === "assis", bas = g.salut || 0, vie = Math.sin(now / 1300 + q.id.length * 2) * 0.4, y = (assis ? 7 : 0) + r0(bas * 2), k = g.prete == null ? 1 : g.prete, hoche = (g.tete || 0) * 2.4, O = { y: y + r0(hoche + bas * 4 + vie * 0.6), clin: clin || bas > 0.4 }; let m;
+  const va = g.va || [0, 0, 0], el = g.elan || 0, bal = r0(va[0] * -46), assis = p.pose === "assis", bas = g.salut || 0, vie = Math.sin(now / 1300 + q.id.length * 2) * 0.4, y = (assis ? 7 : 0) + r0(bas * 2), k = g.prete == null ? 1 : g.prete, hoche = (g.tete || 0) * 2.4 + (g.coup || 0) * 0.8 - el * 1.6, O = { x: bal, y: y + r0(hoche + bas * 4 + vie * 0.6), clin: clin || bas > 0.4 }; let m;
   corps(R, 0, H, { y, assis });
   if (q.quoi === "viole" || q.quoi === "violoncelle") {
-    const v = q.quoi === "viole", t = tenir(R, q.quoi, assis), u = 1 - k, L = v ? 24 : 21, ch = [t.ch[0] + 0.5, t.ch[1] - (v ? 1 : 0)], d = v ? [0.995, 0.10] : [0.985, 0.17], M = melP(melP(t.b, t.a, 0.16), t.a, 0.75 * (g.main || 0)); tete(R, 0, H, { ...O, x: r0((g.u - 0.5) * 0.9) });
+    const v = q.quoi === "viole", t = tenir(R, q.quoi, assis), u = 1 - k, L = v ? 24 : 21, ch = [t.ch[0] + 0.5, t.ch[1] - (v ? 1 : 0)], d = v ? [0.995, 0.10] : [0.985, 0.17], M = melP(melP(t.b, t.a, 0.16), t.a, 0.75 * (g.main || 0)); tete(R, 0, H, { ...O, x: r0((g.u - 0.5) * 0.9 + bal * 0.5) });
     bras(R, [24, 23 + y], melP([M[0] + 1, M[1]], [25, 38], u), H, -1); m = archet(R, melP(ch, [11, 41], u), mel(g.u, 0.3, u), melP(d, [0.86, 0.5], u), L, g.air || 0); bras(R, [8, 23 + y + (g.vit > 1.5 ? -1 : 0)], [m[0], m[1] + (v ? 1 : -1)], H, 1); return;
   }
   if (q.quoi === "contrebasse") {
@@ -116,12 +116,12 @@ function face(R, q, H, p, g, clin, now) {
     bras(R, [24, 23 + y], melP([f[0] - a[0] * (2 + 3 * (g.main || 0)), f[1] + 2], [26, 37 + y], 1 - k), H, -1, 7.6); const ch = [e[0] + a[0] * 5, e[1] + a[1] * 5 - 2]; m = archet(R, melP(ch, [10, 38 + y], 1 - k), mel(g.u, 0.2, 1 - k), melP([0.72, -0.69], [0.55, 0.83], 1 - k), 20, g.air || 0); bras(R, [8, 23 + y], m, H, 1); return;
   }
   if (q.quoi === "flute") {      // aux lèvres, à sa droite (notre gauche) ; au repos, en travers du ventre
-    const b = melP([19, 17 + O.y], [22, 27 + y], 1 - k), f = melP([-3, 19 + O.y + vie], [6, 38 + y], 1 - k), P = (u) => melP(b, f, u), dg = g.doigts == null || g.doigts < 0 ? 0 : g.doigts % 3; tete(R, 0, H, { ...O, bouche: k < 0.9 ? 0 : (g.souffle || 0) * 0.5 });
+    const pen = (0.5 - (g.arc || 0)) * 2.6 + vie, b = melP([19 + bal, 17 + O.y], [22, 27 + y], 1 - k), f = melP([-3 + bal, 19 + O.y + pen], [6, 38 + y], 1 - k), P = (u) => melP(b, f, u), dg = g.doigts == null || g.doigts < 0 ? 0 : g.doigts % 3; tete(R, 0, H, { ...O, bouche: k < 0.9 ? 0 : (g.souffle || 0) * 0.5 });
     bras(R, [24, 24 + y], [P(0.42)[0], P(0.42)[1] + 2], H, -1, 9.0); trait(R, b, f, 2, "#c79b5c"); for (const u of [0.24, 0.55, 0.86]) trait(R, P(u), P(u + 0.05), 2, "#f3ead2"); R(r0(b[0]) - 1, r0(b[1]) - 1, 2, 3, "#8a6434"); bras(R, [8, 23 + y], [P(0.74)[0], P(0.74)[1] + 2], H, -1); for (let i = 0; i < 3; i++) { const h = i === dg && g.son ? 2 : 1; R(r0(P(0.37 + i * 0.05)[0]), r0(P(0.37)[1]) - h, 1, 2, H.p); R(r0(P(0.68 + i * 0.05)[0]), r0(P(0.68)[1]) - (g.son && i === (dg + 1) % 3 ? 2 : 1), 1, 2, H.p); } return;
   }
   if (q.quoi === "hautbois") {      // devant lui, à peine de biais ; il monte d'un rien sur les notes hautes. Les bras d'abord, l'instrument par-dessus, les doigts sur l'instrument : sinon les parements le cachent
-    const b = melP([16, 19 + O.y], [20, 26 + y], 1 - k), f = melP([11, 38 + y - (g.h || 0) * 2 + vie], [10, 42 + y], 1 - k), P = (u) => melP(b, f, u), dg = g.son ? g.i % 2 : 0; tete(R, 0, H, O); bras(R, [24, 23 + y], [P(0.36)[0] + 3, P(0.36)[1] + 1], H, -1, 7.8); bras(R, [8, 23 + y], [P(0.66)[0] - 2, P(0.66)[1] + 1], H, 1, 8);
-    trait(R, b, P(0.12), 1, "#e8d9a8"); trait(R, P(0.12), P(0.92), 2, "#4a2814"); trait(R, melP(P(0.12), [P(0.12)[0] - 1, P(0.12)[1]], 1), [P(0.86)[0] - 1, P(0.86)[1]], 1, "#7a4726"); trait(R, P(0.90), f, 4, "#4a2814"); trait(R, f, f, 4, "#2f180b"); for (const u of [0.24, 0.52, 0.80]) trait(R, P(u), P(u + 0.03), 3, "#d9b56a"); R(r0(P(0.38)[0]), r0(P(0.38)[1]) - dg, 3, 1, H.p); R(r0(P(0.66)[0]) - 1, r0(P(0.66)[1]) - 1 + dg, 3, 1, H.p); return;
+    const b = melP([16, 19 + O.y], [20, 26 + y], 1 - k), f = melP([11 + bal, 38 + y - (g.hs || 0) * 2.4 - (g.arc || 0) * 2 + vie], [10, 42 + y], 1 - k), P = (u) => melP(b, f, u), dg = g.son ? g.i % 2 : 0; tete(R, 0, H, O); bras(R, [24, 23 + y], [P(0.36)[0] + 3, P(0.36)[1] + 1], H, -1, 7.8); bras(R, [8, 23 + y], [P(0.66)[0] - 2, P(0.66)[1] + 1], H, 1, 8);
+    trait(R, b, P(0.12), 1, "#e8d9a8"); trait(R, P(0.12), P(0.92), 2, "#4a2814"); trait(R, melP(P(0.12), [P(0.12)[0] - 1, P(0.12)[1]], 1), [P(0.86)[0] - 1, P(0.86)[1]], 1, "#7a4726"); trait(R, P(0.90), f, 4, "#4a2814"); trait(R, f, f, 4, "#2f180b"); for (const u of [0.24, 0.52, 0.80]) R(r0(P(u)[0]) - 1, r0(P(u)[1]), 3, 1, "#e6c47c"); R(r0(P(0.38)[0]), r0(P(0.38)[1]) - dg, 3, 1, H.p); R(r0(P(0.66)[0]) - 1, r0(P(0.66)[1]) - 1 + dg, 3, 1, H.p); return;
   }
   if (q.quoi === "basson") {      // en travers du corps : de sa hanche droite à au-dessus de l'épaule gauche ; le bocal, un crochet de laiton, vient aux lèvres
     const b = melP([7, 46], [10, 46], 1 - k), f = melP([27, 3 + y], [26, 8 + y], 1 - k), P = (u) => melP(b, f, u), dg = g.son ? g.i % 2 : 0; tete(R, 0, H, O); trait(R, b, f, 3, "#7a3b1c"); trait(R, [b[0] + 2, b[1]], P(0.62), 2, "#5a2812"); trait(R, [b[0] - 1, b[1] - 2], [f[0] - 1, f[1]], 1, "#a0572c"); for (const u of [0.08, 0.36, 0.62, 0.90]) trait(R, P(u), P(u + 0.02), 4, "#d9b56a"); trait(R, f, f, 4, "#e8d9b8");
@@ -133,7 +133,7 @@ function face(R, q, H, p, g, clin, now) {
   }
 }
 /* Les grands instruments restent sur l'estrade : posés contre leur chaise, puis tenus. */
-export const GRANDS = ["viole", "violoncelle", "contrebasse", "basson", "clarinette"];
+export { GRANDS } from "./concert.mjs";
 const tenir = (R, quoi, assis) => (quoi === "viole" ? caisse(R, "viole", 15.5, 46, 13, 17, 13, 7) : quoi === "violoncelle" ? caisse(R, "violoncelle", 16, 47, 16, 19, 11, 7) : (void assis, caisse(R, "contrebasse", 18, 48, 20, 26, 2, 7)));
 export function pose(ctx, q) {
   const X = r0(q.p[0] * T * 2) / 2, Y = r0((q.p[1] - 0.34 - (q.z || 0)) * T * 2) / 2, R = plume(ctx, X, Y, false); if (["viole", "violoncelle", "contrebasse"].includes(q.quoi)) { tenir(R, q.quoi); trait(R, [6, 46], [2, 26], 1, "#6a3a1c"); trait(R, [7, 46], [3, 27], 1, "#f1ead6"); }
@@ -141,12 +141,15 @@ export function pose(ctx, q) {
 }
 /* De profil : le petit orgue, le baryton, les choristes. Le miroir est dans la plume : on dessine tourné vers la droite. */
 function profil(R, q, H, p, g, petit, clin, now) {
-  const assis = p.pose === "assis", bas = g.salut || 0, vie = Math.sin(now / 1500 + (q.n || 0) * 1.7) * 0.4, y = (assis ? 7 : 0) + petit, x = r0(bas * 5), O = { x, y: y + r0(bas * 5 + vie * 0.5), clin: clin || bas > 0.4, bouche: g.bouche || 0 }, S = [16 + r0(bas * 3), 24 + y + r0(bas * 2)];
+  const va = g.va || [0, 0, 0], el = g.elan || 0, assis = p.pose === "assis", bas = g.salut || 0, vie = Math.sin(now / 1500 + (q.n || 0) * 1.7) * 0.4, y = (assis ? 7 : 0) + petit, x = r0(bas * 5 + va[1] * 60 + (q.quoi === "positif" ? 0 : va[0] * 40)), O = { x, y: y + r0(bas * 5 + vie * 0.5 - el * 1.6 + (g.coup || 0) * 0.7 - ((g.hs == null ? 0.5 : g.hs) - 0.5) * (g.livre || 0) * 1.6), clin: clin || bas > 0.4, bouche: g.bouche || 0 }, S = [16 + r0(bas * 3), 24 + y + r0(bas * 2)];
   corps(R, 2, H, { y, assis });
-  if (q.quoi === "positif") { const k = g.prete == null ? 1 : g.prete, d = g.son ? (g.i % 3) - 1 : 0, u = g.depuis < 0.16 ? 1 : 0; bras(R, [13, 24 + y], melP([27 - d, 33 + (u ? 1 : 0)], [21, 37], 1 - k), H, 1); tete(R, 2, H, O); bras(R, S, melP([26 + d, 34 + (u ? 1 : 0)], [20, 38], 1 - k), H, 1); return; }
-  const k = g.livre || 0, M = melP([20, 36 + y], [26, 26 + y + r0(vie)], k), m = [M[0] + r0(bas * 2), M[1] + bas * 4]; tete(R, 2, H, O); livre(R, r0(m[0]) + 1, r0(m[1])); bras(R, S, m, H, 1, 7.2);
+  if (q.quoi === "positif") { /* le clavier file du nord au sud : vues du dessus, ses mains montent et descendent avec la musique ; l'une tombe quand l'autre se lève */ const k = g.prete == null ? 1 : g.prete, h = ((g.hs == null ? 0.5 : g.hs) - 0.5) * 5, c = (d) => -2 * Math.pow(1 - clamp((d == null ? 9 : d) / 0.09, 0, 1), 2), b = (g.i | 0) % 2; bras(R, [13, 24 + y], melP([27, 32 - h * 0.5 + (b ? 0 : c(g.depuis))], [21, 37], 1 - k), H, 1); tete(R, 2, H, O); bras(R, S, melP([26, 35 - h + (b ? c(g.depuis) : 0)], [20, 38], 1 - k), H, 1); return; }
+  const k = g.livre || 0, M = melP([20, 36 + y], [26 + va[1] * 40, 26 + y + r0(vie * 1.4 - el * 1.4 + (g.coup || 0))], k), m = [M[0] + r0(bas * 2), M[1] + bas * 4]; tete(R, 2, H, O); livre(R, r0(m[0]) + 1, r0(m[1])); bras(R, S, m, H, 1, 7.2);
 }
 
 /* ── LA FEUILLE D'UN MUSICIEN ── ses trois vues de 32 × 48, bras le long du corps : ce que la vue en 3D enroule autour de sa figurine (`nefFigures.js`). */
 export function planche(g, h) { const H = HABITS[h]; [[0, 0], [1, 1], [2, 2]].forEach(([i, v]) => { const R = (x, y, l, k, c) => { const a = Math.max(0, x), b = Math.min(32, x + l), t = Math.max(0, y); if (b > a && y + k > t) { g.fillStyle = c; g.fillRect(i * 32 + a, t, b - a, y + k - t); } }; corps(R, v, H, {}); if (v < 2) { bras(R, [8, 23], [7, 34], H, 1, 6); bras(R, [24, 23], [25, 34], H, -1, 6); } else bras(R, [16, 24], [16, 35], H, 1, 6); tete(R, v, H, {}); }); }
+/* 2026-12-26 — L'HABIT SEUL, pour le buste et la jupe de la figurine : sans les bras (la main et la dentelle, posées sur la hanche, s'enroulaient en taches blanches autour des basques), et le surplis d'un trait : ses plis d'un pixel devenaient des dents. */
+export function plancheHabit(g, h) { const H = HABITS[h], n = (i) => (x, y, l, k, c) => { const a = Math.max(0, x), b = Math.min(32, x + l), t = Math.max(0, y); if (b > a && y + k > t) { g.fillStyle = c; g.fillRect(i * 32 + a, t, b - a, y + k - t); } }; for (const v of [0, 1]) { const R = n(v); if (H.g !== "r") { corps(R, v, H, {}); if (H.g === "m") { R(4, 31, 24, 1, H.c); R(4, 32, 24, 6, H.c); if (v) { R(15, 31, 2, 7, ton(H.c, 0.74)); } else { R(13, 31, 6, 7, H.v); R(12, 31, 1, 7, ton(H.c, 1.16)); R(19, 31, 1, 7, ton(H.c, 0.74)); } } continue; }
+  R(5, 20, 22, 26, H.c); for (const x of [8, 15, 23]) R(x, 37, 1, 9, ton(H.c, 0.74)); R(5, 20, 22, 17, BLANC); R(5, 35, 22, 1, GRIS); R(5, 36, 22, 1, BLANC); for (const x of [10, 21]) R(x, 25, 1, 9, "#ebe4d6"); if (!v) R(13, 20, 6, 3, "#ffffff"); } }
 export const teint = (h) => { const H = HABITS[h], n = (c) => parseInt(c.slice(1), 16); return { peau: n(H.p), ombre: n(ton(H.p, 0.84)), cheveu: n(H.t), barbe: 0 }; };

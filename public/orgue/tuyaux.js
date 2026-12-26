@@ -21,7 +21,7 @@
   /* COMBIEN DE TUYAUX À LA FOIS (2026-12-25, Guillaume : « plus de dix notes simultanées »). Dix notes au tutti en ouvrent 329, vingt-quatre 780 : à 760, les dernières
      notes d'un grand accord à deux se taisaient. 1400 tient trente-quatre notes avec TOUT tiré (1292). Au-delà de `DENSE`, un tuyau qu'on a lâché est rendu dès qu'il est
      couvert par les autres (−46 dB au lieu de −74) : c'est ce qui garde le calcul léger quand on joue vite et fort. */
-  const NMAX = 1400, DENSE = 520;
+  const NMAX = 1400, DENSE = 520, VEILLE = 6;      // `VEILLE` : les secondes sans nouvelles du jeu (il en donne une par seconde tant que quelque chose sonne, `orgueJeu.js`)
   let graine = 20261225; const alea = () => { graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0; return graine / 4294967296; };
   const db = (d) => Math.pow(10, d / 20);
   /* LES TIMBRES : le niveau de l'harmonique h d'un tuyau de fréquence f. Un tuyau aigu est plus pauvre qu'un grave (la taille ne suit pas la longueur). */
@@ -65,7 +65,7 @@
       /* un tuyau n'est jamais juste au centième : son écart, tiré une fois, est le sien pour toujours. */
       this.ecart = jeux.map((j) => Float32Array.from({ length: 128 * 8 }, () => (alea() + alea() - 1) * (j.anche || FAMILLE[j.fam].anche ? 3.2 : 1.7)));
       this.force = jeux.map(() => Float32Array.from({ length: 128 * 8 }, () => 1 + (alea() + alea() - 1) * 0.16));
-      this.file = [];
+      this.file = []; this.apres = new Float64Array(DIVS * 128); this.vu = null; this.seul = false;
     }
     /* Le souffle du biseau : un bruit accordé (bande autour des harmoniques 1,5 à 6), lu à la vitesse du tuyau. 64 périodes, bouclé. */
     faireBruit() {
@@ -115,9 +115,22 @@
       if (m.t === "touche") this.touche(m.d, m.k, m.on); else if (m.t === "jeu") this.jeu(m.j, m.on); else if (m.t === "jeux") m.l.forEach((on, i) => this.jeu(i, on));
       else if (m.t === "accord") this.accorde(m.cents, m.la); else if (m.t === "boite") this.boiteV = Math.max(0, Math.min(1, m.v)); else if (m.t === "trem") this.trem[m.d] = m.on ? 1 : 0;
       else if (m.t === "vent") { if (m.moteur != null) this.moteur = !!m.moteur; if (m.pompe) this.reserve = Math.min(1, this.reserve + m.pompe); if (m.souplesse != null) this.souplesse = m.souplesse; }
-      else if (m.t === "silence") { for (let d = 0; d < DIVS; d++) this.bas[d].fill(0); for (let v = 0; v < this.n; v++) this.on[v] = 0; this.file.length = 0; }
-      else if (m.t === "file") { this.file.push(...m.l); this.file.sort((x, y) => x.at - y.at); } else if (m.t === "oublie") this.file.length = 0;
+      else if (m.t === "silence") { for (let d = 0; d < DIVS; d++) this.bas[d].fill(0); for (let v = 0; v < this.n; v++) this.on[v] = 0; this.file.length = 0; this.apres.fill(0); }
+      else if (m.t === "file") { this.file.push(...m.l); this.file.sort((x, y) => x.at - y.at); } else if (m.t === "oublie") { this.file.length = 0; this.apres.fill(0); if (m.bas) this.aligne(m.bas, m.jeux); }
     }
+    /* CE QUI ARRIVE DU JEU. ⚠️ 2026-12-26 — UNE NOTE RESTAIT BLOQUÉE À LA FIN D'UNE PIÈCE, « souvent quand on quitte la page » (Guillaume). La mécanique (`orgue.js`) note une touche levée dès qu'elle ENVOIE l'ordre ; ici, il attend sa date.
+       Trois façons de perdre un « lever » entre les deux, donc trois règles :
+       · `oublie` jetait la file avec les « lever » qu'elle contenait : il porte désormais l'état voulu (`bas`, `jeux`), et l'on s'y conforme (`aligne`) ;
+       · page cachée, le temps d'ici s'arrête et celui du jeu avance : daté d'une horloge arrêtée, un « lever » passait avant son « appuyer ». Sur une même touche, l'ordre d'ARRIVÉE commande (`apres`) ;
+       · un ordre immédiat laissait derrière lui ceux qui attendaient pour la même touche (un joueur qui part) : il les remplace.
+       Et si plus rien n'arrive (`VEILLE`, page gelée), les tuyaux se taisent : personne n'est plus à la console. */
+    recoit(m) {
+      this.vu = this.t; this.seul = false;
+      if (m.t === "file") for (const q of m.l) { q.at = this.t + q.dans; if (q.t === "touche") { const c = q.d * 128 + q.k; q.at = this.apres[c] = Math.max(q.at, this.apres[c]); } }
+      else if (m.t === "touche") { this.apres[m.d * 128 + m.k] = 0; if (this.file.length) this.file = this.file.filter((q) => q.t !== "touche" || q.d !== m.d || q.k !== m.k); }
+      this.ordre(m);
+    }
+    aligne(bas, jeux) { if (jeux) jeux.forEach((on, i) => this.jeu(i, on)); for (let d = 0; d < DIVS; d++) { const V = new Set(bas[d]); for (let k = 0; k < 128; k++) this.touche(d, k, V.has(k)); } }
     retire(v) { this.lieu.delete(this.id[v]); const w = --this.n; if (v !== w) { for (const L of [this.id, this.div, this.ph, this.inc, this.pb, this.st, this.sa, this.a, this.c, this.s, this.niv, this.on, this.age, this.gl, this.gr, this.ka, this.kc, this.kr, this.cra, this.sou, this.res, this.anche, this.der, this.air, this.cel]) L[v] = L[w]; this.lieu.set(this.id[v], v); } }
     /* LE VENT, une fois par bloc. `dem` : ce que les tuyaux ouverts consomment ; la pression de chaque plan plie et rebondit (une masse sur un ressort). */
     vent(dt) {
@@ -130,6 +143,7 @@
     }
     /* `S` : quatre sorties stéréo [Positif, Grand-Orgue, Récit, Pédale], chacune [gauche, droite]. */
     rend(S, n) {
+      if (this.vu != null && !this.seul && this.t - this.vu > VEILLE) { this.ordre({ t: "silence" }); this.seul = true; }
       const dt = n / this.sr, fini = this.n > DENSE ? 5e-3 : 2e-4; while (this.file.length && this.file[0].at <= this.t + dt * 0.5) this.ordre(this.file.shift()); this.vent(dt);
       for (let v = this.n - 1; v >= 0; v--) {
         const d = this.div[v], tr = this.tremV[d] * Math.sin(this.tremP), P = this.pres[d] * (1 + 0.055 * tr), an = this.anche[v], on = this.on[v]; this.age[v] += dt; let a0 = this.a[v], c0 = this.c[v], s0 = this.s[v], a1, c1, s1;
@@ -155,9 +169,8 @@
 
   if (typeof registerProcessor === "function") {
     registerProcessor("orgue", class extends AudioWorkletProcessor {
-      constructor(o) { super(); this.o = new Orgue(sampleRate, o.processorOptions.jeux); this.k = 0; this.port.onmessage = (e) => { const m = e.data; if (Array.isArray(m)) m.forEach((q) => this.recoit(q)); else this.recoit(m); }; }
-      /* `dans` : dans combien de secondes (une durée) ; le processeur date lui-même, sur sa propre horloge. */
-      recoit(m) { if (m.t === "file") m.l.forEach((q) => { q.at = this.o.t + q.dans; }); this.o.ordre(m); }
+      constructor(o) { super(); this.o = new Orgue(sampleRate, o.processorOptions.jeux); this.k = 0; this.port.onmessage = (e) => { const m = e.data; if (Array.isArray(m)) m.forEach((q) => this.o.recoit(q)); else this.o.recoit(m); }; }
+      /* `dans` : dans combien de secondes (une durée) ; l'orgue date lui-même, sur sa propre horloge (`recoit`). */
       process(_, S) { this.o.rend(S, S[0][0].length); if (++this.k % 12 === 0) this.port.postMessage(this.o.etat()); return true; }
     });
   } else globalThis.OrgueDSP = { Orgue, SPECTRE, FAMILLE };

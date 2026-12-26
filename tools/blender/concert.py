@@ -1,12 +1,15 @@
 # concert.py — LE MOBILIER DU CONCERT (2026-12-26), lu par `nef.py` quand on demande une pièce `co_…` : l'estrade et le gradin des enfants, le petit orgue, les deux pupitres, un candélabre, la chaise de la viole et le tabouret de l'organiste.
 # D'après : l'estrade de planches des Passions de Naarden ; un orgue-coffre flamand du XVIIIe siècle (coffre de noyer, tuyaux de façade, volets peints, claires-voies dorées) ; des pupitres de bois tourné à deux bougies.
-# Les places viennent du jeu (`concert.js`, par `nef-plan.mjs`). USAGE : blender -b -P tools/blender/nef.py -- <dossier> jeu 64 96 co_estrade,co_positif,co_pup0,co_pup1,co_candelabre,co_chaise,co_tabouret     puis tools/build-concert-decor.py
+# Les places viennent du jeu (`concert.js`, par `nef-plan.mjs`). USAGE : blender -b -P tools/blender/nef.py -- <dossier> jeu 64 96 co_estrade,co_nu,co_positif,co_pup0,co_pup1,co_candelabre,co_chaise,co_tabouret     puis tools/build-concert-decor.py
 _E, _C = PL["ESTRADE"], PL["CONCERT"]; EX0, EX1, EY0, EY1, EZ = _E["x"], _E["x"] + _E["w"], Y(_E["y"] + _E["h"]), Y(_E["y"]), _E["z"]
 mat("plancher", "#b98652", 0.6, c2="#9c6c3d", ech=3); mat("joint", "#7a5230", 0.9)
 VOLUME = bool(os.environ.get("VOLUME"))
 if VOLUME:                                            # pour la vue en 3D : un cierge simple (fût, godet, mèche), sa flamme est peinte par le jeu
     def cierge(x, y, z, h, r=0.055): FEUX.append((x, y, z + h, r)); tour([(r * 1.04, z), (r * .98, z + h * .5), (r * .97, z + h - r * .3), (r * .88, z + h), (r * .60, z + h - r * .16), (0.0, z + h - r * .24)], "cire", x, y, 12); tour([(.004, z + h - r * .3), (.003, z + h + r * .7), (0, z + h + r * .72)], "noir", x, y, 5)
-def co_estrade():
+# 2026-12-26 — Guillaume : « la teinte du tapis OU celle des sièges pour avoir plus de contraste ». Le tapis garde son rouge ; les sièges, du même rouge, s'y perdaient : velours vert sombre. (Essayés en jeu : un bleu nuit, qui se confondait avec le bord du tapis et la robe de la violiste.)
+mat("velours", "#2f6349", 0.95)
+def co_nu(): co_estrade(False)                       # l'estrade sans son tapis : ce que la troupe assemble, panneau par panneau, avant de le dérouler
+def co_estrade(tapis=True):
     al = random.Random(12); n = 15; l = (EX1 - EX0) / n
     boite(EX0 + .06, EX1 - .06, EY0 + .06, EY1 - .06, 0, EZ - .05, "noyer"); boite(EX0, EX1, EY0, EY1, EZ - .05, EZ, "plancher")
     # ⚠️ un seul plateau, et des joints fins posés dessus : quinze planches de deux bois faisaient, au trait, un store noir et brun (vu au premier rendu)
@@ -17,12 +20,13 @@ def co_estrade():
     [boite(EX0 + i * q - .04, EX0 + i * q + .04, EY0 + .02, EY0 + .07, 0, EZ - .09, "chene_c", .01) for i in range(m + 1)]; boite(EX0, EX1, EY0 + .015, EY0 + .07, 0, .05, "chene_c", .01)
     [boite(EX1, EX1 + .30 * (2 - k), Y(43.75), Y(42.25), 0, EZ * (k + 1) / 3 + .02, "chene_c", .015) for k in (0, 1)]                 # deux marches, à l'arrière : c'est par là qu'ils montent
     # le tapis : des bandes, un médaillon, des franges ; les instruments et le baryton sont dessus
-    tx0, tx1, ty0, ty1 = 48.98, 51.40, Y(44.05), Y(39.85); z = EZ
-    for d, c in ((0, "tapis"), (.09, "p_ocre"), (.13, "bleu"), (.30, "p_ocre"), (.34, "tapis")): z += .004; boite(tx0 + d, tx1 - d, ty0 + d, ty1 - d, EZ, z, c)
-    al2 = random.Random(5); cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
-    for r, c in ((.62, "p_ocre"), (.57, "bleu"), (.40, "p_ocre"), (.36, "tapis"), (.16, "p_ocre")): z += .003; tour([(r, EZ), (r, z), (0, z)], c, cx, cy, 8, ky=1.5)
-    [tour([(.055, EZ), (.055, z), (0, z)], al2.choice(("p_ocre", "p_vert", "p_blanc")), tx0 + .215 + (tx1 - tx0 - .43) * i / 8, y_, 6) for i in range(9) for y_ in (ty0 + .215, ty1 - .215)]; [tour([(.055, EZ), (.055, z), (0, z)], al2.choice(("p_ocre", "p_vert", "p_blanc")), x_, ty0 + .215 + (ty1 - ty0 - .43) * i / 13, 6) for i in range(1, 13) for x_ in (tx0 + .215, tx1 - .215)]
-    [boite(tx0 + .05 * i, tx0 + .05 * i + .018, y0, y1, EZ, EZ + .006, "p_blanc") for i in range(int((tx1 - tx0) / .05)) for y0, y1 in ((ty0 - .07, ty0), (ty1, ty1 + .07))]
+    if tapis:
+        tx0, tx1, ty0, ty1 = 48.50, 51.10, Y(44.25), Y(39.65); z = EZ
+        for d, c in ((0, "tapis"), (.09, "p_ocre"), (.13, "bleu"), (.30, "p_ocre"), (.34, "tapis")): z += .004; boite(tx0 + d, tx1 - d, ty0 + d, ty1 - d, EZ, z, c)
+        al2 = random.Random(5); cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
+        for r, c in ((.62, "p_ocre"), (.57, "bleu"), (.40, "p_ocre"), (.36, "tapis"), (.16, "p_ocre")): z += .003; tour([(r, EZ), (r, z), (0, z)], c, cx, cy, 8, ky=1.5)
+        [tour([(.055, EZ), (.055, z), (0, z)], al2.choice(("p_ocre", "p_vert", "p_blanc")), tx0 + .215 + (tx1 - tx0 - .43) * i / 8, y_, 6) for i in range(9) for y_ in (ty0 + .215, ty1 - .215)]; [tour([(.055, EZ), (.055, z), (0, z)], al2.choice(("p_ocre", "p_vert", "p_blanc")), x_, ty0 + .215 + (ty1 - ty0 - .43) * i / 13, 6) for i in range(1, 13) for x_ in (tx0 + .215, tx1 - .215)]
+        [boite(tx0 + .05 * i, tx0 + .05 * i + .018, y0, y1, EZ, EZ + .006, "p_blanc") for i in range(int((tx1 - tx0) / .05)) for y0, y1 in ((ty0 - .07, ty0), (ty1, ty1 + .07))]
     g = _C["GRADIN"]; gx0, gx1, gy0, gy1 = g["x"], g["x"] + g["w"], Y(g["y"] + g["h"]), Y(g["y"]); xm = 52.38
     for x0, x1, h in ((gx0, gx1, g["z"][0]), (xm, gx1, g["z"][1])):
         boite(x0 + .03, x1, gy0 + .03, gy1 - .03, EZ, EZ + h - .04, "noyer"); k = 5 if x0 == gx0 else 3; w = (x1 - x0) / k; boite(x0, x1, gy0, gy1, EZ + h - .04, EZ + h, "plancher"); [boite(x0 + i * w - .005, x0 + i * w + .005, gy0, gy1, EZ + h, EZ + h + .001, "joint") for i in range(1, k)]
@@ -60,17 +64,18 @@ def co_candelabre():
 def co_chaise():                                      # la chaise de la viole : on la voit de face, son dossier est derrière elle
     q = _C["CHAISE"]; x, y = q["x"], Y(q["y"]); a = .27
     for sx in (-1, 1): boite(x + sx * a - .03, x + sx * a + .03, y + .25, y + .31, EZ, EZ + 1.30, "noyer", .01); boite(x + sx * a - .03, x + sx * a + .03, y - .29, y - .23, EZ, EZ + .58, "noyer", .01)
-    boite(x - a - .03, x + a + .03, y - .30, y + .30, EZ + .56, EZ + .60, "noyer", .01); boite(x - a, x + a, y - .28, y + .26, EZ + .60, EZ + .66, "tapis", .02); boite(x - a, x + a, y + .26, y + .30, EZ + .82, EZ + 1.24, "tapis", .02); boite(x - a - .03, x + a + .03, y + .25, y + .31, EZ + 1.24, EZ + 1.32, "noyer", .015); [boule(x + s * a, y + .28, EZ + 1.35, .045, "or") for s in (-1, 1)]
+    boite(x - a - .03, x + a + .03, y - .30, y + .30, EZ + .56, EZ + .60, "noyer", .01); boite(x - a, x + a, y - .28, y + .26, EZ + .60, EZ + .66, "velours", .02); boite(x - a, x + a, y + .26, y + .30, EZ + .82, EZ + 1.24, "velours", .02); boite(x - a - .03, x + a + .03, y + .25, y + .31, EZ + 1.24, EZ + 1.32, "noyer", .015); [boule(x + s * a, y + .28, EZ + 1.35, .045, "or") for s in (-1, 1)]
 def co_tabouret():
-    q = _C["TABOURET"]; x, y = q["x"], Y(q["y"]); [tour([(.03, EZ), (.045, EZ + .15), (.025, EZ + .30), (.04, EZ + .56)], "noyer", x + sx * .20, y + sy * .24, 10) for sx in (-1, 1) for sy in (-1, 1)]; boite(x - .26, x + .26, y - .31, y + .31, EZ + .56, EZ + .62, "noyer", .015); boite(x - .24, x + .24, y - .29, y + .29, EZ + .62, EZ + .68, "tapis", .03)
-CONCERT = ["co_estrade", "co_positif", "co_pup0", "co_pup1", "co_candelabre", "co_chaise", "co_tabouret"]
-for _n, _f in zip(CONCERT, (co_estrade, co_positif, co_pupitre(0), co_pupitre(1), co_candelabre, co_chaise, co_tabouret)): groupe(_n, _f)
+    q = _C["TABOURET"]; x, y = q["x"], Y(q["y"]); [tour([(.03, EZ), (.045, EZ + .15), (.025, EZ + .30), (.04, EZ + .56)], "noyer", x + sx * .20, y + sy * .24, 10) for sx in (-1, 1) for sy in (-1, 1)]; boite(x - .26, x + .26, y - .31, y + .31, EZ + .56, EZ + .62, "noyer", .015); boite(x - .24, x + .24, y - .29, y + .29, EZ + .62, EZ + .68, "velours", .03)
+CONCERT = ["co_estrade", "co_nu", "co_positif", "co_pup0", "co_pup1", "co_candelabre", "co_chaise", "co_tabouret"]
+for _n, _f in zip(CONCERT, (co_estrade, co_nu, co_positif, co_pupitre(0), co_pupitre(1), co_candelabre, co_chaise, co_tabouret)): groupe(_n, _f)
 # 2026-12-26 — LE MÊME MOBILIER EN VOLUME, pour la vue en 3D (`components/ferme/concertVolume.js`) : `VOLUME=1 blender -b -P tools/blender/nef.py -- <dossier> jeu 64 64 co_estrade` écrit concert-brut.json et s'arrête ; puis tools/build-concert-decor.py <dossier> monde.
 # Un meuble : ses triangles réunis par matière, en millimètres, depuis son pied (le même repère que `REF`, concertJeu.js), dans NOTRE repère (y vers le sud). Le dessus de l'estrade, joints et tapis compris, se peint dans le jeu : dix mille triangles de moins, et les joints d'un millimètre papillotaient.
 if VOLUME:
     bpy.context.view_layer.update(); _dg = bpy.context.evaluated_depsgraph_get(); _c = _C["CANDELABRES"][0]
-    REF = {"co_estrade": (0, 0), "co_positif": (51.75, 42.80), "co_pup0": (48.80, 41.40), "co_pup1": (50.62, 41.05), "co_candelabre": (_c[0], _c[1]), "co_chaise": (49.55, 40.45), "co_tabouret": (53.40, 41.70)}; _R = {}; _F = {}
+    REF = {"co_estrade": (0, 0), "co_nu": (0, 0), "co_positif": (51.75, 42.80), "co_pup0": (_C["PUPITRES"][0]["x"], _C["PUPITRES"][0]["y"]), "co_pup1": (_C["PUPITRES"][1]["x"], _C["PUPITRES"][1]["y"]), "co_candelabre": (_c[0], _c[1]), "co_chaise": (_C["CHAISE"]["x"], _C["CHAISE"]["y"]), "co_tabouret": (53.40, 41.70)}; _R = {}; _F = {}
     for _n in CONCERT:
+        if _n == "co_nu": continue
         _L = {}
         for o in G[_n]:
             ev = o.evaluated_get(_dg); me = ev.to_mesh(); me.calc_loop_triangles(); m = o.data.materials[0].name; l = bool(len(me.polygons)) and me.polygons[0].use_smooth; mw = o.matrix_world; v = [mw @ q.co for q in me.vertices]; t = [list(q.vertices) for q in me.loop_triangles]; ev.to_mesh_clear(); zs = [q.z for q in v]

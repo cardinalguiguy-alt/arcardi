@@ -11,7 +11,7 @@ import { fileURLToPath } from "url";
 import { installFakeDOM, loadFerme } from "./lib-canvas.mjs";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 installFakeDOM();
-const { nef: N, nefVisite: V, nefCadres: K, orguePieces: OP, orguePartition: PA } = await loadFerme(ROOT, ["nef", "nefVisite", "nefCadres", "orguePieces", "orguePartition"]);
+const { nef: N, nefVisite: V, nefVie: W, nefCadres: K, orguePieces: OP, orguePartition: PA } = await loadFerme(ROOT, ["nef", "nefVisite", "nefVie", "nefCadres", "orguePieces", "orguePartition"]);
 const CH = (await loadFerme(ROOT, ["fermeStrings"])).fermeStrings;
 let fail = 0, nOk = 0; const ok = (c, l, d) => { console.log((c ? "  OK   " : "  FAIL ") + l + (d ? "  —  " + d : "")); c ? nOk++ : fail++; };
 
@@ -41,6 +41,20 @@ console.log("\n=== sœur Marthe ===\n");
 { let marche = 0; for (let i = 0; i < V.FIN; i++) { const L = V.leg(i - 1, i), e = V.ETAPES[i]; marche += L.T; ok(N.libre(...e.p) && [0, 1, 2, 3, 4, 5].every((r) => N.libre(...V.place(i, r))), `« ${e.id} » : elle et six visiteurs tiennent`, L.T.toFixed(1) + " s de marche"); } ok(marche < 60, "la marche ne fait pas la visite", marche.toFixed(0) + " s en tout"); ok(N.libre(...V.SEUIL), "elle attend près de la porte, pas dedans");
   let mur = 0, saut = 0; for (let i = 0; i <= V.FIN; i++) { const L = V.leg(i - 1, i); let av = null; for (let t = 0; t <= L.T + 0.5; t += 0.05) { const g = V.guideA(i - 1, i, t); if (!N.libre(g.x, g.y)) mur++; if (av && Math.hypot(g.x - av.x, g.y - av.y) > V.ALLURE * 0.05 * 1.6) saut++; av = g; } } ok(!mur, "elle ne traverse rien"); ok(!saut, "elle ne saute pas"); }
 for (const e of V.GENS) { let mur = 0, saut = 0, av = null; for (let s = 0; s < 500; s += 0.1) { const q = V.gensA(e, s); if (e.siege == null && !N.libre(q.x, q.y)) mur++; if (av && Math.hypot(q.x - av.x, q.y - av.y) > 0.32) saut++; av = q; } ok(!mur && !saut, `${e.id} : ni mur, ni saut`); }
+
+console.log("\n=== un peu de vie ===\n");
+/* 2026-12-26 — `nefVie.js` : les habituées se lèvent, sœur Marthe fait sa ronde, d'autres sœurs passent (rarement). Avec et sans l'estrade du concert : elle est sur leur chemin. */
+for (const est of [false, true]) {
+  N.poserEstrade(est); const ou = est ? " (estrade montée)" : "";
+  for (const e of [...V.GENS.filter((g) => g.vie), { id: "marthe" }]) {
+    const A = (s) => (e.id === "marthe" ? W.rondeA(s) : V.gensA(e, s, true)), c = e.siege == null ? null : N.CHAISES[e.siege]; let mur = 0, saut = 0, av = null, place = 0, gen = 0, faux = 0, eclair = 0, n = 0;
+    for (let s = 0; s < 700; s += 0.1) { const q = A(s); n++; const rang = c && Math.abs(q.y - c.y) < 0.02 && Math.abs(q.x - c.x) < 0.81; if (!q.dehors && !rang && !N.libre(q.x, q.y)) mur++; if (av && Math.hypot(q.x - av.x, q.y - av.y) > 0.32) saut++; if (av && Math.abs((q.a == null ? 1 : q.a) - (av.a == null ? 1 : av.a)) > 0.2) eclair++; av = q; if (q.siege != null || (!q.moving && (e.id === "marthe" ? Math.hypot(q.x - V.SEUIL[0], q.y - V.SEUIL[1]) < 0.1 : q.geste === "cierge"))) place++; if (q.geste === "genou") { gen++; if (q.dir !== 3 || Math.abs(q.y - N.AXE) > 1.5) faux++; } }
+    ok(!mur && !saut && !eclair, `${e.id}${ou} : ni mur, ni saut, ni apparition`); ok(place / n > 0.5 && gen > 0 && gen / n < 0.08 && !faux, `${e.id}${ou} : à sa place la plupart du temps, une génuflexion de temps en temps, vers l'autel`, Math.round(place / n * 100) + " % du temps à sa place");
+  }
+  let la = 0, tot = 0, mur = 0, saut = 0, faux = 0, eclair = 0, vues = new Set(), jours = 0; for (let j = 0; j < 200; j++) { let un = false; const av = {}; for (let m = 360; m < 1560; m += 0.5) { const L = W.soeursA(m, j, 0.8, Infinity); tot++; if (L.length) { la++; un = true; } for (const k of Object.keys(av)) if (!L.some((q) => q.id === k)) { if (av[k].a > 0.7) eclair++; delete av[k]; } for (const q of L) { if (!N.libre(q.x, q.y)) mur++; if (q.geste === "genou" && q.dir !== 3) faux++; if (av[q.id] ? Math.hypot(q.x - av[q.id].x, q.y - av[q.id].y) > W.ALLURE * 0.4 * 1.3 : q.a > 0.7) saut++; av[q.id] = q; vues.add(W.venueA(m, j, 0.8).v.id); } } if (un) jours++; }
+  ok(!mur && !saut && !eclair && !faux, "les autres sœurs" + ou + " : par la porte, à pied, sans mur ni saut"); ok(la / tot < 0.12 && jours > 100 && vues.size === W.VENUES.length, "et rarement", (la / tot * 100).toFixed(1) + " % du temps, " + jours + " jours sur 200, " + vues.size + " raisons de venir");
+}
+N.poserEstrade(false); { let tard = 0; for (let j = 0; j < 200; j++) for (let m = 900; m < 1560; m += 2) if (W.soeursA(m, j, 0.8, 1000).length) tard++; ok(!tard, "un jour de concert, aucune ne vient l'après-midi"); ok(W.flexion(0) === 0 && W.flexion(V.FLEXION) < 1e-9 && W.flexion(1.8) === 1, "le genou descend, reste, et remonte"); }
 ok(V.gensLa(12 * 60).length === V.GENS.length && V.gensLa(2 * 60).length === 0, "à midi tout le monde est là, à deux heures du matin personne"); 
 { const duree = (id) => { const p = OP.pieceDe(id); return p ? PA.horloge(p).sec(p.fin) : NaN; }, secMin = 0.8, D0 = 360, D1 = 1560, entendues = new Set(); let joue = 0, tot = 0, court = Infinity, coupe = 0;   // le jour du jeu va de 6 h à 2 h, une minute en 0,8 s
   ok(V.PROGRAMMES.flat().every((id) => duree(id) > 5) && OP.PIECES.every((p) => V.PROGRAMMES.flat().includes(p.id)), "maître Aurélien a tout le cahier de l'église à son programme", V.PROGRAMMES.length + " séances, " + OP.PIECES.length + " pièces");

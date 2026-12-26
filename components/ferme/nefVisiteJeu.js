@@ -8,6 +8,7 @@
 import * as N from "./nef";
 import * as G from "./nefVisite";
 import * as A from "./nefArt";
+import * as W from "./nefVie";
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function creerVisiteNef(J) {
@@ -17,7 +18,18 @@ export function creerVisiteNef(J) {
   const moiId = () => String(moi().id), dedans = () => enCours() && Z.v.qui.includes(moiId()), rang = () => Math.max(0, Z.v.qui.filter(la).indexOf(moiId()));
   const corpsDeId = (id) => (id === moiId() ? moi() : h.players().get(id) || [...h.players().values()].find((p) => String(p.id) === id)), la = (id) => { const p = corpsDeId(id); return !!p && p.zone === "nef"; }, nomDe = (id) => (corpsDeId(id) || {}).name || "?";
   const ou = (id) => { const p = corpsDeId(id); return !p ? null : id === moiId() ? pied(p) : pied({ x: p.tx == null ? p.x : p.tx, y: p.ty == null ? p.y : p.ty }); };
-  const guide = () => (Z.v ? G.guideA(Z.v.de, Z.v.i, age()) : { x: G.SEUIL[0], y: G.SEUIL[1], dir: 0, moving: false, la: true }), envoyer = (quoi, q = {}) => h.demande({ kind: "nef", act: "visite", quoi, ...q }), dit = (txt) => X.dit("marthe", txt);
+  /* 2026-12-26 — OÙ ELLE DOIT ÊTRE, ET OÙ ON LA VOIT (`nefVie.js`). Hors visite, elle fait sa ronde, la même chez tous ; mais elle s'arrête chez qui lui parle, et une visite ou un concert la rappellent d'où qu'elle soit. La place d'où elle
+     part et celle où elle doit être ne sont alors plus la même : elle y va EN MARCHANT (`marcher`, une fois par image), jamais d'un bond. `la` reste faux tant qu'elle n'y est pas : elle ne commence pas à raconter en chemin. */
+  const seuil = () => ({ x: G.SEUIL[0], y: G.SEUIL[1], dir: 0, moving: false, la: true }), but = () => (Z.v ? G.guideA(Z.v.de, Z.v.i, age()) : X.vie && X.vie() ? { ...W.rondeA(Date.now() / 1000), la: true } : seuil()), guide = () => Z.vu || but();
+  function marcher(dt, now) {
+    const b = but(), v = Z.vu, bond = !v || dt > 1 || now - (Z.vuT || -1e9) > 1500; Z.vuT = now; const saut = !bond && Math.hypot(b.x - Z.bx, b.y - Z.by) > 8 * dt + 0.3; Z.bx = b.x; Z.by = b.y; if (bond) { Z.vu = b; Z.rej = null; return; }
+    if (!Z.v && (S.choix === "soeur" || X.parle("marthe", now))) { Z.vu = { ...v, moving: false, geste: "", la: true, arret: true }; Z.rej = Z.rej || {}; return; }
+    if (saut && !Z.rej) Z.rej = {}; if (!Z.rej) { Z.vu = b; return; } const d = Math.hypot(b.x - v.x, b.y - v.y), al = Z.v ? 6.2 : 2.5; if (d < Math.max(0.12, al * dt * 1.5)) { Z.vu = b; Z.rej = null; return; }
+    const R = Z.rej; if (!R.P || Math.hypot(R.c[0] - b.x, R.c[1] - b.y) > 0.7) { R.c = [b.x, b.y]; R.P = G.chemin(v.x, v.y, b.x, b.y).slice(1); } while (R.P.length > 1 && Math.hypot(R.P[0][0] - v.x, R.P[0][1] - v.y) < 0.08) R.P.shift(); let x = v.x, y = v.y, reste = al * dt, dir = v.dir;
+    while (reste > 1e-4 && R.P.length) { const [px, py] = R.P[0], ex = px - x, ey = py - y, e = Math.hypot(ex, ey); if (e > 0.01) dir = Math.abs(ex) > Math.abs(ey) * 0.8 ? (ex > 0 ? 3 : 2) : ey > 0 ? 0 : 1; if (e <= reste) { x = px; y = py; reste -= e; R.P.shift(); } else { x += ex / e * reste; y += ey / e * reste; reste = 0; } }
+    Z.vu = { x, y, dir, moving: true, la: false };
+  }
+  const envoyer = (quoi, q = {}) => h.demande({ kind: "nef", act: "visite", quoi, ...q }), dit = (txt) => X.dit("marthe", txt);
   /* Ce qu'elle sait de cette église-ci, ce soir : les phrases s'en servent. */
   function savoir() {
     const q = Z.v ? Z.v.qui.filter(la) : [], a = h.ambiance(); return { n: q.length, moi: moi().name, visite: Z.v ? Z.v.n : 0, nuit: a.nuit > 0.5, matin: a.min < 720, gris: a.soleil < 0.45, pluie: a.pluie > 0.1, neige: a.neige > 0.1, heure: Math.floor(a.min / 60) % 24, soeurs: h.etoiles().filter(Boolean).length, cierges: h.cierges(), joue: X.joue(), organiste: X.organiste(), la: (id) => G.gensLa(a.min).some((e) => e.id === id) };
@@ -64,7 +76,7 @@ export function creerVisiteNef(J) {
   const vise = () => { if (!dedans() || Z.v.i < 0 || Z.k < 0 || performance.now() - Z.flane < 2000) return null; const g = guide(); return g.la ? G.ETAPES[Z.v.i].voir : null; };
   /* Ce qu'il faut tenir dans l'image pendant la visite : ce qu'elle montre, et la rangée la plus basse de ceux qui écoutent. Dès qu'on marche vers l'étape. */
   const cadre = () => { if (!dedans() || Z.v.i < 0 || performance.now() - Z.flane < 2000) return null; const E = G.ETAPES[Z.v.i]; return { voir: E.voir, y: E.p[1] + (E.dir < 2 ? 1 : 0.6) }; };
-  function pieces(D, now) { const g = guide(), b = X.parle("marthe", now); D.push({ y: g.y, fn: () => A.soeur(h.ctx, g.x, g.y, S.salut && now - S.salut < 1400 ? 0 : g.dir, g.moving, now, b) }); }
+  function pieces(D, now) { const g = guide(), b = X.parle("marthe", now); D.push({ y: g.y, fn: () => A.soeur(h.ctx, g.x, g.y, S.salut && now - S.salut < 1400 ? 0 : g.dir, g.moving, now, b, 1, g.geste === "genou" ? W.flexion(g.gt) : 0) }); }
   function vm(o) {
     const v = Z.v; if (!permis()) return o; o.visitable = { peut: !enCours() ? "demande" : v.seul || v.qui.length >= G.MAX || dedans() ? null : "joindre", moi: dedans() }; if (!enCours()) return o; const presents = v.qui.filter(la), chef = presents[0] === moiId(), now = performance.now();
     if (!dedans()) { if (!v.seul && v.i < 0) o.visite = { k: "invite", qui: nomDe(v.chef), dans: Math.max(0, Math.ceil(G.APPEL - age())) }; return o; }
@@ -74,5 +86,5 @@ export function creerVisiteNef(J) {
     if (k === "visite") { S.choix = null; if (X.concert && X.concert()) return true; envoyer("demande", { seul: v === "seul" }); return true; } if (k === "visiteJoindre") { S.choix = null; envoyer("joindre"); return true; }
     if (k === "visiteSuite") { if (dedans() && Z.v.qui.filter(la)[0] === moiId() && (Z.v.i < 0 || Z.k >= 0) && performance.now() - Z.env > 500) { Z.env = performance.now(); envoyer("suite", { i: Z.v.i }); } return true; } if (k === "visiteQuitter") { if (dedans()) { envoyer("quitter"); dit(L().aurevoir); } return true; } return false;
   }
-  return { recu, pas, suivre, montre, guide, pieces, vise, cadre, vm, act, sortir: () => { if (dedans()) envoyer("quitter"); }, dedans, enCours, Z };
+  return { recu, pas, marcher, suivre, montre, guide, pieces, vise, cadre, vm, act, sortir: () => { if (dedans()) envoyer("quitter"); }, dedans, enCours, Z };
 }

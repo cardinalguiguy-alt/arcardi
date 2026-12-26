@@ -19,7 +19,7 @@ def reduit(a, w, h):
     p = a.astype(np.float32); p[..., :3] *= p[..., 3:] / 255; c = [np.asarray(Image.fromarray(p[..., i]).resize((w, h), Image.BOX if a.shape[1] % w == 0 else Image.LANCZOS)) for i in range(4)]
     al = np.clip(c[3], 0, 255); return Image.fromarray((np.dstack([np.clip(q / np.maximum(al, 1e-3) * 255, 0, 255) for q in c[:3]] + [al]) + 0.5).astype(np.uint8), "RGBA")
 C, h5, poids = {}, hashlib.md5(), 0
-for n in ("estrade", "positif", "pup0", "pup1", "candelabre", "chaise", "tabouret"):
+for n in ("estrade", "nu", "positif", "pup0", "pup1", "candelabre", "chaise", "tabouret"):
     u0, u1, v0, v1 = J["cadres"]["co_" + n]; cy = J["H"] - v1; im = {p: np.asarray(Image.open(os.path.join(DIR, f"{p}-co_{n}.png")).convert("RGBA")) for p in ("jour", "nuit")}; ys, xs = np.nonzero(im["jour"][..., 3] > 6); H, W = im["jour"].shape[:2]
     a, b, c, d = max(0, int(xs.min() / art - 1)), max(0, int(ys.min() / art - 1)), min(W // art, int((xs.max() + 1) / art + 2)), min(H // art, int((ys.max() + 1) / art + 2)); w, h = int(c - a), int(d - b); C[n] = dict(x=u0 + a / 16, y=cy + b / 16, w=w / 16, h=h / 16)
     for p, q in im.items():

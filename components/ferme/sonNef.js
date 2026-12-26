@@ -25,6 +25,7 @@ export function nefSon(nom, k = 1, loin = 1) {
   const c = pret(); if (!c || loin < 0.04) return; const t = c.currentTime + 0.005, v = loin;
   if (nom === "pas") { souffle(c, t, 0.05, 900 * k, 380, 1.1, 0.055 * v); ton(c, t, 0.05, 150 * k, 90, 0.045 * v, "triangle"); }
   else if (nom === "chaise") { ton(c, t, 0.16, 210, 150, 0.07 * v, "sawtooth"); souffle(c, t, 0.12, 1100, 600, 3, 0.06 * v); ton(c, t + 0.15, 0.06, 130, 95, 0.10 * v, "triangle"); }
+  else if (nom === "bois") { ton(c, t, 0.07, 190 * k, 120 * k, 0.16 * v, "triangle"); souffle(c, t, 0.05, 1500, 600, 1.4, 0.08 * v); ton(c, t + 0.10, 0.06, 150 * k, 96 * k, 0.09 * v, "triangle"); }      // 2026-12-26 — une planche, une chaise que l'on pose
   else if (nom === "genou") { souffle(c, t, 0.2, 700, 320, 0.8, 0.07 * v); ton(c, t + 0.1, 0.08, 120, 84, 0.09 * v, "triangle"); }
   else if (nom === "porte") { ton(c, t, 0.7, 92, 70, 0.05 * v, "sawtooth"); souffle(c, t + 0.1, 0.5, 420, 260, 1.5, 0.06 * v); ton(c, t + 0.72, 0.32, 74, 46, 0.30 * v); souffle(c, t + 0.72, 0.12, 700, 240, 0.7, 0.16 * v); }
   else if (nom === "verrou") { ton(c, t, 0.05, 420, 300, 0.09 * v, "square"); souffle(c, t, 0.05, 2400, 1200, 2, 0.08 * v); ton(c, t + 0.16, 0.07, 260, 190, 0.09 * v, "square"); }

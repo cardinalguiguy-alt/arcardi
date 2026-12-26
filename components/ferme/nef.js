@@ -67,7 +67,7 @@ export const STATUES = [
 
 /* 2026-12-26 — L'ESTRADE DU CONCERT (docs/chantiers/concert.md), dans la croisée, devant les chaises : posée le matin d'un jour de concert, ôtée la nuit. Elle arrête le pas et change donc les chemins des gens : ce qui
    garde un chemin en mémoire (`nefVisite.js`) le jette quand `chantier()` change. On passe des deux côtés. `z` : la hauteur du plancher. */
-export const ESTRADE = { x: 48.3, y: 38.7, w: 5.9, h: 6.9, z: 0.34 };
+export const ESTRADE = { x: 47.7, y: 38.55, w: 6.5, h: 7.05, z: 0.34 };      // 2026-12-26 — « agrandir un tout petit peu la scène » (Guillaume) : 5,9 × 6,9 avant. Elle gagne vers les chaises ; au nord et au sud, une case de plus et l'on ne ferait plus le tour entre elle et les piles (`verify-concert`)
 let POSEE = false, CHANTIER = 0; export const poserEstrade = (v) => { if (!!v !== POSEE) { POSEE = !!v; CHANTIER++; } }, estradePosee = () => POSEE, chantier = () => CHANTIER;
 /* 2026-12-26 — À L'ÉCART DES MUSICIENS. Guillaume : « on ne doit pas pouvoir s'approcher trop des musiciens pendant le concert, on peut tourner autour de la scène mais pas monter avec eux ». L'estrade arrête déjà le pas ; tant que la troupe est
    là, on s'arrête en plus à `ECART` cases de son bord (1,2 : un mètre ; on passe encore tout autour, `verify-concert` en fait le tour). Seul le JOUEUR y est tenu (`pas`) : la troupe, elle, doit gagner sa place, et `libre` reste la même pour les

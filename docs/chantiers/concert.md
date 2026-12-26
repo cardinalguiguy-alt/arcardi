@@ -80,6 +80,13 @@ Le passage reste libre des deux côtés de l'estrade.
 - À mesurer : une vingtaine de figurines à la fois, avant de dessiner la suite.
 - Si Arcardi devient payant : lui demander avec quelles sonorités de MuseScore le MP3 a été fait.
 
+## Repris le même jour, à sa demande
+- **La scène n'est plus là en permanence** : la troupe l'apporte et la remporte (`concertPorteurs`). Elle est un peu plus grande (6,5 × 7,05).
+- **Plusieurs barytons** : « on entend clairement plusieurs chanteurs » dans le MP3 du *Himmel, reiße*. Ils sont trois, dans les deux vues ; et **deux choristes de plus**, huit en tout.
+- **Les gestes** : « plus réalistes, et moins mous », en 3D ; « un tout petit peu plus » en 2D (l'organiste, le chœur, les flûtes). Attaques franches, corps qui respirent.
+- **Sièges verts**, tapis rouge gardé : le vert contraste avec le rouge, le bleu se perdait la nuit. **Applaudissements** : de vraies mains, prises au Yams, sans les cris.
+- **Maître Aurélien se tait** cinq minutes avant ; un matin de concert, il joue donc très peu.
+
 ## Où ça en est (2026-12-26)
 **Fait, et vu en jeu** : les trois lots, les deux airs, le compte à rebours, le menu dev, les quatre vues, l'écart à l'estrade, le téléphone simulé.
 **Pas fait** : personne n'a ÉCOUTÉ le résultat (niveaux mesurés seulement) ; un vrai iPad, Safari, deux vrais appareils ; le son depuis le parvis et la chambre des cloches n'a été vérifié que par le calcul.

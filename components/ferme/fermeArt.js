@@ -5204,6 +5204,31 @@ export function drawSeated(ctx, sheet, row, px, py) {
   ctx.fillStyle = "rgba(0,0,0,0.30)";
   ctx.fillRect(px + S2.shinInset, py + S2.shinY, 16 - S2.shinInset * 2, 1);
 }
+/* 2026-12-26 — ASSIS DE CÔTÉ, tourné vers la droite. Guillaume, sur les chaises de la cathédrale : « on a l'impression que les personnages sont debout ». `drawSeated` raccourcit les cuisses VERS le bas : juste de face, faux de profil, où
+   l'on ne voyait qu'un corps droit sur deux moignons, posé sur l'assise. De profil, une cuisse est un trait horizontal : elle part du bassin, dépasse le bord de la chaise, plie au genou, et le mollet pend jusqu'au sol.
+   (px, py) : le coin de la feuille ; la dernière ligne du buste (py + 15) est le dessus de l'assise. Tout est pris dans sa feuille : sa jupe fait un giron et tombe aux genoux, son pantalon garde sa couleur, ses mains restent posées sur ses cuisses. */
+export function drawSeatedSide(ctx, sheet, px, py, mains = -1) {
+  const R = 48, h = py + 15; const im = (sx, sy, sw, sh, x, y, w, hh) => ctx.drawImage(sheet, sx, R + sy, sw, sh, x, y, w, hh);
+  im(8, 17, 2, 2, px + 9, h + 2, 2, 3); im(8, 20, 2, 2, px + 9, h + 5, 3, 3);      // la jambe du fond, un pas en retrait
+  ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.fillRect(px + 9, h + 3, 2, 5);
+  im(5, 16, 2, 3, px + 4, h, 9, 3); im(5, 17, 2, 3, px + 11, h + 2, 3, 3); im(4, 20, 2, 3, px + 11, h + 5, 3, 4); im(4, 21, 2, 2, px + 13, h + 7, 2, 2);      // la cuisse, le mollet, le soulier et sa pointe
+  ctx.fillRect(px + 5, h + 2, 6, 1); ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(px + 11, h + 3, 1, 6); ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(px + 10, h, 3, 1);      // l'ombre sous la cuisse et derrière le mollet, le genou qui prend la lumière
+  im(0, 0, 16, 16, px, py, 16, 16);
+  /* 2026-12-26 — QUI APPLAUDIT ASSIS (le public du concert) : `mains`, l'écart entre les paumes, en pixels. L'avant-bras se tend devant la poitrine, manche et peau prises dans sa feuille ; la main qui reposait sur la cuisse disparaît. Peintes à part,
+     d'une seule teinte, les deux paumes claquaient sur les genoux depuis que la posture assise est de profil. */
+  if (mains >= 0) { im(9, 12, 2, 1, px + 7, py + 15, 3, 1); im(9, 11, 1, 1, px + 8, py + 11, 5, 2); ctx.fillStyle = "rgba(0,0,0,0.24)"; ctx.fillRect(px + 8, py + 13, 5, 1); im(8, 15, 1, 1, px + 13, py + 10.5 - mains, 2, 1.5); im(8, 15, 1, 1, px + 13, py + 12 + mains, 2, 1.5); }
+}
+
+/* 2026-12-26 — LA GÉNUFLEXION, de profil, tournée vers la droite (dans la cathédrale, l'autel est toujours à l'est). `b` : de 0 (debout) à 1 (le genou droit à terre). (px, py) : le coin de la feuille, comme `perso`.
+   Le buste descend, le pied de devant avance et la cuisse se couche, le tibia de derrière s'allonge au sol. Tout est pris dans sa feuille, comme `drawSeatedSide`. */
+export function drawGenuflexion(ctx, sheet, px, py, b) {
+  const R = 48, bas = 5 * b, h = py + 16 + bas, g = py + 24, L = g - h, im = (sx, sy, sw, sh, x, y, w, hh) => ctx.drawImage(sheet, sx, R + sy, sw, sh, x, y, w, hh);
+  ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(px + 5 - 4 * b, g - 1, 7 + 7 * b, 1.4);
+  im(5, 16, 2, 3, px + 5 - b, h - 0.5, 3, L - 1); if (b > 0.1) { im(5, 18, 2, 2, px + 6 - 5 * b, g - 2.6, 3 + 3 * b, 2.6); im(4, 21, 2, 2, px + 4.6 - 5 * b, g - 3, 2, 3); }      // derrière : la cuisse, le tibia couché, la pointe du pied
+  im(5, 16, 2, 3, px + 6, h - 0.5, 3 + 3.5 * b, 3); im(5, 18, 2, 3, px + 6.4 + 3 * b, h + 1.6 * b, 3, L - 1.6 * b - 1); im(4, 21, 4, 2, px + 6.4 + 3 * b, g - 2, 4, 2);      // devant : la cuisse, le mollet, le soulier
+  ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(px + 6, h + 2, 3 * b + 1, 0.8);
+  im(0, 0, 16, 16, px, py + bas, 16, 16);
+}
 
 /* ╔════════════════════════════════════════════════════════════════════════════
    ║ ZIP 459 — LES TROIS POSES DU CRATÈRE : IL DÉVALE, IL S'ARC-BOUTE, IL GRIMPE.

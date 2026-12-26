@@ -147,7 +147,7 @@ export function creerMecanique(emet) {
   }
   /* Rappeler une combinaison : rend la liste des tirants qui ont bougé (l'écran les anime, on entend leur claquement). */
   function rappeler(L) { const V = L instanceof Set ? L : new Set(L), B = []; for (const t of TIRANTS) if (tirants.has(t) !== V.has(t)) { tirer(t, V.has(t)); B.push(t); } return B; }
-  return { tirants, touche, relacher, tirer, rappeler, etat: () => bas, tenues, tout: () => { const L = [{ t: "silence" }]; JEUX.forEach((_, i) => L.push({ t: "jeu", j: i, on: jeux[i] ? 1 : 0 })); for (let d = 0; d < 4; d++) for (const k of bas[d]) L.push({ t: "touche", d, k, on: 1 }); for (const d of [POS, REC]) L.push({ t: "trem", d, on: trem[d] ? 1 : 0 }); return L; } };
+  return { tirants, touche, relacher, tirer, rappeler, etat: () => bas, tenues, juste: () => ({ t: "oublie", bas: bas.map((B) => [...B]), jeux: jeux.map((on) => (on ? 1 : 0)) }), tout: () => { const L = [{ t: "silence" }]; JEUX.forEach((_, i) => L.push({ t: "jeu", j: i, on: jeux[i] ? 1 : 0 })); for (let d = 0; d < 4; d++) for (const k of bas[d]) L.push({ t: "touche", d, k, on: 1 }); for (const d of [POS, REC]) L.push({ t: "trem", d, on: trem[d] ? 1 : 0 }); return L; } };
 }
 
 /* LE CLAVIER DE L'ORDINATEUR, par `code` physique (donc le même geste en AZERTY et en QWERTY). Deux rangées par main : les blanches en bas, les noires

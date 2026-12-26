@@ -57,10 +57,11 @@ def mat(nom, c, rug=0.85, metal=0.0, c2=None, bloc=None, ech=1.0, relief=0.0, em
         L.new(col, b.inputs['Base Color'])
         if relief and not genre: bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = relief; bp.inputs['Distance'].default_value = 0.05; n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 7; L.new(g.outputs['Position'], n2.inputs['Vector']); L.new(n2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
     return m
-# 2026-12-26 — LA PEINTURE, sur deux statues et sur la clôture du chœur, nulle part ailleurs (« avec parcimonie ») : des teintes un peu passées, que la pierre reprend par endroits.
-for n_, c_, d_ in (("chair", "#ecd0b2", "#e6d5bd"), ("brun", "#7a5436", "#9a7c5c"), ("blanc", "#f1e8d6", "#e2d5bb"), ("azur", "#355a90", "#7f8fa0"), ("rouge", "#97382f", "#b98672"), ("vert", "#4f7551", "#93a183"), ("ocre", "#c89b4c", "#d9c295"), ("gris", "#8d8579", "#aaa294"), ("eau", "#5f8f98", "#93adac"), ("ombre", "#7d6440", "#6a5334"), ("oeil", "#33241a", "#4a382a"), ("sclere", "#efe7d8", "#e2d7c2"), ("levre", "#c98c78", "#cda18b")): mat("p_" + n_, c_, 0.8, c2=d_, ech=5, genre="peint")
+# 2026-12-26 — LA PEINTURE : la clôture du chœur, et TOUTES les statues (d'abord « avec parcimonie », puis Guillaume : « peindre le reste des statues, ange qui garde la couleur de la pierre pour les ailes »). Les murs restent nus. Des teintes un peu passées, que la pierre reprend par endroits.
+for n_, c_, d_ in (("chair", "#ecd0b2", "#e6d5bd"), ("brun", "#7a5436", "#9a7c5c"), ("blanc", "#f1e8d6", "#e2d5bb"), ("azur", "#355a90", "#7f8fa0"), ("rouge", "#97382f", "#b98672"), ("vert", "#4f7551", "#93a183"), ("ocre", "#c89b4c", "#d9c295"), ("gris", "#8d8579", "#aaa294"), ("eau", "#5f8f98", "#93adac"), ("ombre", "#7d6440", "#6a5334"), ("oeil", "#33241a", "#4a382a"), ("sclere", "#efe7d8", "#e2d7c2"), ("levre", "#c98c78", "#cda18b"), ("levref", "#b96a58", "#c08672"), ("prune", "#6e4350", "#96767a"), ("nuit", "#2f4048", "#66706e"), ("fondor", "#ad8238", "#94702f"), ("moul", "#713a2b", "#8d5c48")): mat("p_" + n_, c_, 0.8, c2=d_, ech=5, genre="peint")
 mat("p_or", "#d9a441", 0.45, 0.45, c2="#c5a468", ech=5, genre="peint")
-PEINTS = ["p_chair", "p_brun", "p_or", "p_blanc", "p_azur", "p_rouge", "p_vert", "p_ocre", "p_gris", "p_eau"]      # le même ordre que `NOMS`, cloture.py
+mat("p_orvif", "#ecc468", 0.42, 0.15, c2="#d9ad58", ech=5, genre="peint")      # l'or des lettres et de la vigne : presque pas de métal, qui renvoyait l'ombre du bas-côté et mangeait le latin
+PEINTS = ["p_chair", "p_brun", "p_or", "p_blanc", "p_azur", "p_rouge", "p_vert", "p_ocre", "p_gris", "p_eau", "p_oeil", "p_sclere", "p_levref", "p_prune", "p_nuit"]      # le même ordre que `NOMS`, cloture.py
 VERRES = []
 def verre(nom, im, jour=1.5, nuit=0.10):      # le vitrail : il brille pour l'œil, et il laisse passer le soleil en le teignant
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear(); m.pass_index = len(M) + 1; M[nom] = m; ID[nom] = m.pass_index
@@ -148,12 +149,14 @@ import numpy as np
 SCULPT = {}; APOTRES = {**{("n", x): q for x, q in zip((39, 33, 27, 21, 15, 9), ("pierre", "andre", "jacques", "jean", "thomas", "jacquesm"))}, **{("s", x): q for x, q in zip((39, 33, 27, 21, 15, 9), ("paul", "philippe", "barthelemy", "matthieu", "simon", "jude"))}, ("n", 62): "reine", ("s", 62): "christ"}      # pourquoi eux, et là : `statues.py`, « L'ICONOGRAPHIE »
 PROPHETES = ("isaie", "jeremie", "ezechiel", "daniel"); PIERRE_ = {k: "statue" for k in range(6)}
 def statue(x, y, z, h, qui, coul=None, mir=False):               # une figure, les pieds en z, tournée vers −Y
-    c = {**({6: "p_oeil", 7: "p_sclere", 8: "p_levre"} if coul else {i: "statue" for i in (6, 7, 8)}), **(coul or PIERRE_)}; q = "b" if MODE == "maille" else "h"      # 2026-12-26 : une statue peinte a les yeux et les lèvres peints
+    c = {9: "statue", **({6: "p_oeil", 7: "p_sclere", 8: "p_levre"} if coul else {i: "statue" for i in (6, 7, 8)}), **(coul or PIERRE_)}; q = "b" if MODE == "maille" else "h"      # 2026-12-26 : une statue peinte a les yeux et les lèvres peints
     cle = (qui, tuple(sorted(coul.items())) if coul else 0)
     if cle not in SCULPT:
         a = np.load(os.path.join(OUT, "st", f"statue-{qui}.npz")); L_ = []; v_, t_ = a[q + "v"].astype(np.float64), a[q + "t"]; n_ = np.cross(v_[t_[:, 1]] - v_[t_[:, 0]], v_[t_[:, 2]] - v_[t_[:, 0]]); N_ = np.zeros_like(v_); [np.add.at(N_, t_[:, i], n_) for i in range(3)]; N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-12      # les normales de la figure ENTIÈRE : calculées par couleur, chaque limite de couleur faisait une arête
+        M_ = a[q + "m"].copy()
+        if qui == "ange": g = v_[t_].mean(1); M_[(M_ == 5) & ((np.abs(g[:, 0]) > .165) | (g[:, 1] > .085) | (g[:, 2] < 1.42))] = 9      # ses ailes ont la matière de ses cheveux ; elles gardent la pierre, eux non
         for m in dict.fromkeys(c.values()):
-            k = np.isin(a[q + "m"], [i for i, n in c.items() if n == m]); t = a[q + "t"][k]
+            k = np.isin(M_, [i for i, n in c.items() if n == m]); t = a[q + "t"][k]
             if not len(t): continue
             u, inv = np.unique(t, return_inverse=True); v = a[q + "v"][u]; t = inv.reshape(-1, 3).astype(np.int32); me = bpy.data.meshes.new(f"st-{qui}-{m}"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(len(t) * 3); me.loops.foreach_set("vertex_index", t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32)); me.update(calc_edges=True); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.append(M[m]); len(me.vertices) == len(u) and me.normals_split_custom_set_from_vertices(N_[u].tolist()); L_.append(me)
         SCULPT[cle] = L_
@@ -218,15 +221,23 @@ def colonne():                                        # au droit d'une pile : le
     for d, r in ((0, 0.20), (-0.34, 0.12), (0.34, 0.12)): cyl(d, -0.66 - (0.10 if not d else 0), ZI, ZN - 0.5, r, "pierre_l", 10)
     for d, r in ((0, 0.26), (-0.34, 0.17), (0.34, 0.17)): feuilles(d, -0.70, ZN - 0.72, r, 7, 0.4)
     for s in (-1, 0, 1): tube([(s * 0.3, -0.8, ZN - 0.2), (s * 0.42, -0.86, ZN + 1.2), (s * 0.7, -0.98, ZN + 2.6)], 0.15, "pierre_l")
-COULS = {("n", 62): {0: "p_rouge", 1: "p_chair", 2: "p_blanc", 3: "p_azur", 4: "p_or", 5: "p_brun"}, ("s", 62): {0: "p_blanc", 1: "p_chair", 2: "p_blanc", 3: "p_rouge", 4: "p_or", 5: "p_brun"}}      # la Vierge reine et le Christ, de part et d'autre de l'autel
-# 2026-12-26 — À L'ENTRÉE, LA COULEUR (Guillaume : « à l'entrée y a bcp de statues qui doivent être peintes », « pas toutes ») : les deux rangs du bas du revers de la façade, saint Jean-Baptiste et sainte Barbe. Les deux rangs du haut restent en pierre : la couleur est
-# à hauteur d'yeux. Au premier rang les quatre grands prophètes, un par niche (`E`, dans le jeu, les raconte) ; au second, quatre des douze petits, sur les mêmes figures vêtues autrement. Chacun son manteau, jamais deux pareils côte à côte.
 _P = lambda robe, manteau, doublure, chev: {0: "p_" + doublure, 1: "p_chair", 2: "p_" + robe, 3: "p_" + manteau, 4: "p_or", 5: "p_" + chev}
+COULS = {("n", 62): _P("blanc", "azur", "rouge", "brun"), ("s", 62): _P("blanc", "rouge", "blanc", "brun")}      # la Vierge reine et le Christ, de part et d'autre de l'autel
+# 2026-12-26 — LE RESTE DES STATUES. Guillaume : « peindre le reste des statues (ange qui garde la couleur de la pierre pour les ailes). Il faut pas trop détailler les visages, seulement un travail de peinture ». Rien n'est resculpté. Les couleurs que la
+#   peinture leur donne d'habitude, quand il y en a : Pierre le bleu et le jaune, Paul et Jean le manteau rouge sur la robe verte, André le manteau vert, Marie le manteau bleu sur la robe rouge, Catherine le rouge des martyrs. Nicolas n'est pas
+#   martyr : sa chasuble est verte, la couleur de la plus grande partie de l'année. Jamais deux manteaux pareils côte à côte, ni face à face.
+VETUS = dict(pierre=_P("ocre", "azur", "blanc", "gris"), andre=_P("blanc", "vert", "ocre", "gris"), jacques=_P("ocre", "prune", "blanc", "brun"), jean=_P("vert", "rouge", "blanc", "ocre"), thomas=_P("blanc", "azur", "ocre", "brun"), jacquesm=_P("ocre", "vert", "blanc", "brun"),
+             paul=_P("vert", "rouge", "blanc", "brun"), philippe=_P("blanc", "prune", "ocre", "brun"), barthelemy=_P("rouge", "blanc", "ocre", "brun"), matthieu=_P("ocre", "azur", "blanc", "gris"), simon=_P("blanc", "vert", "ocre", "gris"), jude=_P("azur", "rouge", "blanc", "brun"),
+             ange=_P("blanc", "vert", "ocre", "ocre"), vierge=_P("rouge", "azur", "blanc", "brun"), catherine=_P("azur", "rouge", "blanc", "ocre"), nicolas=_P("blanc", "vert", "rouge", "gris"))
+peinte = lambda q: (q, VETUS[q])
+HAUT = [[_P("ocre", "vert", "blanc", "brun"), _P("rouge", "azur", "ocre", "gris"), _P("vert", "blanc", "ocre", "brun"), _P("azur", "rouge", "blanc", "gris")], [_P("vert", "rouge", "blanc", "gris"), _P("azur", "blanc", "ocre", "brun"), _P("ocre", "azur", "blanc", "brun"), _P("blanc", "vert", "ocre", "gris")]]      # les deux rangs du haut de la façade
+# 2026-12-26 — À L'ENTRÉE, LA COULEUR (Guillaume : « à l'entrée y a bcp de statues qui doivent être peintes », « pas toutes ») : les deux rangs du bas du revers de la façade, saint Jean-Baptiste et sainte Barbe. Les deux rangs du haut restent en pierre : la couleur est
+# à hauteur d'yeux. Au premier rang les quatre grands prophètes, un par niche (`E`, dans le jeu, les raconte) ; au second, quatre des douze petits, sur les mêmes figures vêtues autrement. Chacun son manteau, jamais deux pareils côte à côte. (Depuis, il a demandé « le reste des statues » : les deux rangs du haut sont peints aussi, `HAUT`.)
 OUEST = [[("isaie", _P("rouge", "azur", "blanc", "gris")), ("jeremie", _P("blanc", "vert", "ocre", "gris")), ("ezechiel", _P("azur", "rouge", "blanc", "gris")), ("daniel", _P("vert", "blanc", "ocre", "brun"))],
          [("ezechiel", _P("azur", "blanc", "ocre", "brun")), ("daniel", _P("blanc", "rouge", "ocre", "ocre")), ("isaie", _P("ocre", "vert", "blanc", "gris")), ("jeremie", _P("rouge", "azur", "blanc", "gris"))]]      # pas de manteau ocre : contre cette pierre, il disparaît
 CHAPELLES = {"baptiste": _P("ocre", "rouge", "blanc", "brun"), "barbe": _P("blanc", "vert", "ocre", "ocre")}      # le poil de chameau sous le manteau rouge du martyr ; des teintes claires, le bas-côté est sombre
 def saint(k):                                         # au sud, tout le pilier est posé en miroir : la figure, elle, garde sa bonne main (`mir`)
-    def f(): socle(0, -1.18, ZI + 1.4, 0.44); statue(0, -1.20, ZI + 1.4, 2.35, APOTRES[k], COULS.get(k), mir=k[0] == "s"); dais(0, -1.14, ZI + 4.15, 0.46, 2.3)
+    def f(): socle(0, -1.18, ZI + 1.4, 0.44); statue(0, -1.20, ZI + 1.4, 2.35, APOTRES[k], COULS.get(k) or VETUS[APOTRES[k]], mir=k[0] == "s"); dais(0, -1.14, ZI + 4.15, 0.46, 2.3)
     return f
 def basse(k, tableau=False, porte=None):              # le mur du bas-côté : une verrière de la vallée, ce qu'on y accroche dessous
     def f():
@@ -287,7 +298,7 @@ def bras_nord():
     x = PL["ROSE"]["x"]; larg = PL["CROISEE"]["x1"] - PL["CROISEE"]["x0"]; n0 = len(G.get("fond", [])); r = PL["ROSE"]; rose("rose", r["z"], r["r"], larg); boite(-larg / 2, larg / 2, -0.32, 0, 13.7, 14.0, "pierre_l", 0.05)
     for i in range(9): q = (i - 4) * 1.14; tour([(0.02, 0)], "pierre_l") if False else None; moulure(q, 0.86, 11.7, 12.7, 13.45, -0.06, 0.07); cyl(q - 0.57, -0.10, 11.6, 12.7, 0.08, "pierre_l", 8); boite(q - 0.4, q + 0.4, -0.02, 0.02, 11.7, 13.1, "pierre_o")
     boite(-larg / 2, larg / 2, -0.26, 0, 11.35, 11.6, "pierre_l", 0.05); [cyl(s * (larg / 2 - 0.45), -0.3, 0, ZN, 0.3, "pierre_l", 12) for s in (-1, 1)]; [feuilles(s * (larg / 2 - 0.45), -0.3, ZN - 0.6, 0.32, 8, 0.45) for s in (-1, 1)]; boite(-larg / 2, larg / 2, -0.12, 0, 0, 0.35, "pierre_l", 0.04)
-    for s in (-1, 1): socle(s * 4.05, -0.58, 4.5, 0.50); statue(s * 4.05, -0.62, 4.5, 2.5, "ange" if s < 0 else "vierge"); dais(s * 4.05, -0.52, 7.4, 0.52, 2.3)
+    for s in (-1, 1): socle(s * 4.05, -0.58, 4.5, 0.50); statue(s * 4.05, -0.62, 4.5, 2.5, *peinte("ange" if s < 0 else "vierge")); dais(s * 4.05, -0.52, 7.4, 0.52, 2.3)
     for o in G["fond"][n0:]: o.matrix_world = tr(x, Y(PL["BRAS"]["n"])) @ o.matrix_basis
 def horloge():
     h = PL["HORLOGE"]; c, r = h["cadran"]["z"], h["cadran"]["r"]; n0 = len(G.get(DANS[0], [])); y = -1.05
@@ -388,23 +399,80 @@ abside("abside", (0, 1)); abside("sud_haut", (2, 3, 4))
 for k in range(9): pose(f"_b{k}", "fond", tr(XB[k], Y(CN))); pose(f"_b{(k * 4 + 2) % 9 if k not in (0, 5) else 8 - k // 5}", "sud_haut", tr(XB[k], Y(CS)) @ MIR)
 for i in range(5): pose(f"_b{(1, 2, 3, 4, 6)[i]}", "fond" if i < 2 else "sud_haut", segment(AG[i], AG[i + 1]))
 def scene_(nom, x, y, z, k):                            # une scène de la clôture (cloture.py), à l'échelle k
-    a = np.load(os.path.join(OUT, "st", f"cloture-{nom}.npz")); q = "b" if MODE == "maille" else "h"
+    import numpy as np
+    a = np.load(os.path.join(OUT, "st", f"cloture-{nom}.npz")); q = "b" if MODE == "maille" else "h"; V_, T_, M_ = a[q + "v"], a[q + "t"], a[q + "m"]
     for i, m in enumerate(PEINTS):
-        t = a[q + "t"][a[q + "m"] == i]
+        t = T_[M_ == i]
         if not len(t): continue
-        u, inv = np.unique(t, return_inverse=True); me = bpy.data.meshes.new(f"cl-{nom}-{m}"); me.from_pydata(a[q + "v"][u].tolist(), [], inv.reshape(-1, 3).tolist()); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.append(M[m]); o = ajoute(bpy.data.objects.new("cl", me)); o.matrix_basis = tr(x, y, z) @ Matrix.Scale(k, 4)
+        u, inv = np.unique(t, return_inverse=True); inv = inv.reshape(-1).astype(np.int32); n = len(t); me = bpy.data.meshes.new(f"cl-{nom}-{m}"); me.vertices.add(len(u)); me.vertices.foreach_set("co", V_[u].astype(np.float32).ravel()); me.loops.add(n * 3); me.loops.foreach_set("vertex_index", inv); me.polygons.add(n); me.polygons.foreach_set("loop_start", np.arange(0, n * 3, 3, dtype=np.int32)); me.polygons.foreach_set("use_smooth", np.ones(n, bool)); me.update(calc_edges=True); me.validate(); me.materials.append(M[m]); o = ajoute(bpy.data.objects.new("cl", me)); o.matrix_basis = tr(x, y, z) @ Matrix.Scale(k, 4)
+# 2026-12-26 — LE DÉCOR DE LA CLÔTURE. Guillaume : « détailler le choir screen, en t'assurant que la liturgie est correcte ». REGARDÉ (Wikimedia Commons, « Panneau deambulatoire ND de Paris », 01 à 22) : le fond n'est pas bleu, il est d'OR, gaufré en
+#   losanges, une rosette dans chacun ; les scènes sont prises entre deux moulures rouge sombre ; au-dessus court une frise de vigne dorée, à grappes ; du côté sud, les scènes sont sous des arcs à redents et une ligne de latin est écrite dessous.
+#   Les phrases sont celles de la Vulgate, là où l'Évangile raconte la scène ; leur traduction et leur fête sont dans les fiches (`nef.cloture`, fermeStrings.js).
+LATIN = dict(nativite="Natus est vobis hodie Salvator", mages="Vidimus stellam eius in oriente", bapteme="Hic est Filius meus dilectus", entree="Hosanna Filio David", cene="Hoc est corpus meum")      # Luc 2,11 · Matthieu 2,2 (tel que le chante la communion de l'Épiphanie, sans « enim ») · 3,17 · 21,9 · 26,26
+def tubes(L_, r, m, res=1):                           # beaucoup de fils en un seul objet
+    c = bpy.data.curves.new("c", 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = res
+    for Q in L_: s = c.splines.new('POLY'); s.points.add(len(Q) - 1); [setattr(s.points[i], "co", (*q, 1)) for i, q in enumerate(Q)]
+    c.materials.append(M[m]); return ajoute(bpy.data.objects.new("c", c))
+def grains(L_, m, seg=8):                             # beaucoup de petites boules (x, y, z, rayon, aplatissement en y) en un seul objet. D'un bloc : ajoutées une à une par `bmesh.ops`, chacune relit toutes les autres, et quatre mille rosettes prenaient plus de cinq minutes
+    import numpy as np
+    nv = max(4, seg - 2); V_ = [(0, 0, 1)] + [(math.sin(math.pi * j / nv) * math.cos(TAU * i / seg), math.sin(math.pi * j / nv) * math.sin(TAU * i / seg), math.cos(math.pi * j / nv)) for j in range(1, nv) for i in range(seg)] + [(0, 0, -1)]; k = lambda j, i: 1 + (j - 1) * seg + i % seg; F = [(0, k(1, i), k(1, i + 1)) for i in range(seg)] + [f for j in range(1, nv - 1) for i in range(seg) for f in ((k(j, i), k(j + 1, i), k(j + 1, i + 1)), (k(j, i), k(j + 1, i + 1), k(j, i + 1)))] + [(len(V_) - 1, k(nv - 1, i + 1), k(nv - 1, i)) for i in range(seg)]
+    V_, F, Q = np.array(V_, np.float32), np.array(F, np.int32), np.array(L_, np.float32); v = V_[None] * (Q[:, 3:4] * np.stack([np.ones(len(Q)), Q[:, 4], np.ones(len(Q))], 1))[:, None] + Q[:, None, :3]; f = (F[None] + (np.arange(len(Q)) * len(V_))[:, None, None]).astype(np.int32).ravel(); n = len(f) // 3
+    me = bpy.data.meshes.new("gr"); me.vertices.add(v.shape[0] * v.shape[1]); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(len(f)); me.loops.foreach_set("vertex_index", f); me.polygons.add(n); me.polygons.foreach_set("loop_start", np.arange(0, n * 3, 3, dtype=np.int32)); me.polygons.foreach_set("use_smooth", np.ones(n, bool)); me.update(calc_edges=True); me.materials.append(M[m]); return ajoute(bpy.data.objects.new("gr", me))
+def pampres(L_, y, m):                                # des feuilles de vigne : cinq lobes, le milieu bombé, les nervures creuses. (x, z, rayon, angle)
+    bm = bmesh.new()
+    for x, z, r, a0 in L_:
+        c = bm.verts.new((x, y - r * .30, z)); R = []
+        for i in range(30):
+            a = TAU * i / 30; l = r * (.60 + .40 * abs(math.cos(2.5 * a)) ** .55) * (1 - .45 * math.exp(-((a - math.pi) / .30) ** 2)); R.append((bm.verts.new((x + .55 * l * math.sin(a + a0), y - r * (.34 - .14 * abs(math.cos(2.5 * a)) ** 6), z + .55 * l * math.cos(a + a0))), bm.verts.new((x + l * math.sin(a + a0), y, z + l * math.cos(a + a0)))))
+        for i in range(30): p, q = R[i], R[(i + 1) % 30]; bm.faces.new((c, q[0], p[0])); bm.faces.new((p[0], q[0], q[1], p[1]))
+    return lie(bm, m, lisse=True)
+def vigne(x0, x1, z, h, y):                           # le rinceau : une tige qui ondule, une feuille et une grappe à chaque tour
+    n = max(2, round((x1 - x0) / (h * 1.55))); p = (x1 - x0) / n; A_ = .26 * h; Q = [(x0 + (x1 - x0) * i / (n * 12), y - .006, z + A_ * math.sin(math.pi * i / 12)) for i in range(n * 12 + 1)]; tubes([Q] + [[(x0 + (i + .5) * p, y - .006, z + (A_ if i % 2 == 0 else -A_)), (x0 + (i + .62) * p, y - .014, z + (.05 if i % 2 == 0 else -.05) * h), (x0 + (i + .52) * p, y - .016, z - (.10 if i % 2 == 0 else -.10) * h)] for i in range(n)], .0065, "p_orvif", 2); pampres([(x0 + (i + .52) * p, z + (-.20 if i % 2 == 0 else .20) * h, .30 * h, (math.pi if i % 2 == 0 else 0) + .25) for i in range(n)], y - .004, "p_orvif")
+    grains([(x0 + (i + 1.02) * p + dx * .062 * h, y - .012, z + dz * .075 * h + (.22 * h if i % 2 == 0 else -.02 * h), .046 * h, .9) for i in range(n - 1) for dz, L_ in ((0, (-1, 0, 1)), (-1, (-1.4, -.5, .5, 1.4)), (-2, (-1, 0, 1)), (-3, (-.5, .5)), (-4, (0,))) for dx in L_], "p_orvif")
+def gaufre(x0, x1, z0, z1, y, pas=.098):              # le fond d'or : un filet en losanges, une rosette au milieu de chacun
+    L_ = []
+    for s in (-1, 1):
+        for i in range(-int((z1 - z0) / pas) - 2, int((x1 - x0) / pas) + int((z1 - z0) / pas) + 3):
+            c = x0 + i * pas; P_ = []      # x = c + s·(z − z0)·0,8
+            za, zb = sorted(((x0 - c) / (.8 * s) + z0, (x1 - c) / (.8 * s) + z0)); za, zb = max(za, z0), min(zb, z1)
+            if zb - za > .01: L_.append([(c + s * .8 * (q - z0), y, q) for q in (za, zb)])
+    tubes(L_, .0040, "p_or"); ro, nz, k = [], pas / 1.6, 0
+    for j in range(int((z1 - z0) / nz) + 1):
+        for i in range(int((x1 - x0) / pas) + 1):
+            x, z = x0 + (i + .5 * (j % 2 == 0)) * pas, z0 + j * nz
+            if x0 + .01 < x < x1 - .01 and z0 + .01 < z < z1 - .01: ro += [(x + .0098 * math.sin(TAU * q / 5), y, z + .0098 * math.cos(TAU * q / 5), .0062, .55) for q in range(5)]
+    grains(ro, "p_or", 6)
 def cloture(l, scenes):                               # 2026-12-26 — un pan de la clôture du chœur : un mur bas à arcature aveugle, les scènes peintes sous des arcs dorés, une corniche à crochets. X de 0 à l, −Y vers le bas-côté
     def f():
-        n = len(scenes); e = l / n; z0, z1 = 1.46, 2.78; na = round(l / .47); a = l / na; arc = lambda i: [((i + .5) * e + (e / 2 - .04) * q, 2.24 + .50 * (math.sqrt(4.04 - (abs(q) + 1) ** 2) - .2) / 1.5436) for q in np.linspace(-1, 1, 21)]      # un arc brisé plus large que haut : `brise` et `ogive` n'en font pas, leur pointe se creusait
-        boite(0, l, -.04, .30, 0, 1.36, "pierre_l"); boite(0, l, -.20, .30, 0, .13, "pierre_l", .03); boite(0, l, -.25, .30, 1.32, z0, "pierre_l", .03); plaque([(0, .10), (l, .10), (l, 1.34), (0, 1.34)], [ogive((i + .5) * a, a - .10, .20, .86, 1.22, 7) for i in range(na)], -.10, .10, "pierre_l")
-        [moulure((i + .5) * a, a - .10, .20, .86, 1.22, -.155, .016) for i in range(na)]; boite(0, l, .20, .30, z0, z1 + .1, "p_azur"); boite(0, l, -.25, .30, z1, z1 + .15, "pierre_l", .03); boite(0, l, -.20, .30, z1 + .15, z1 + .20, "pierre_l", .02)
-        cr = "p_ombre" if MODE == "maille" else "pierre_l"; bord = [(0, 2.24), (0, z1 + .02), (l, z1 + .02), (l, 2.24)] + [q for i in range(n - 1, -1, -1) for q in arc(i)[::-1]]      # ⚠️ dans le volume du jeu, le creux des niches est d'une matière à part, sombre : vu de biais, là où aucun panorama ne porte, il prenait la clarté de la pierre au soleil
-        [plaque(bord, [], a_, b_, m_) for a_, b_, m_ in ([(-.19, -.17, "pierre_l"), (-.17, .05, cr)] if MODE == "maille" else [(-.19, .05, "pierre_l")])]; [boite(x, x + .05, -.16, .22, z0, z1, cr) for x in (0, l - .05)]; MODE == "maille" and boite(.05, l - .05, .05, .20, z1 - .01, z1, cr)      # les deux bouts fermés : on y voyait au travers
-        for i in range(n + 1): x = min(max(i * e, .03), l - .03); (_tour if MODE == "maille" else tour)([(.050, z0), (.050, z0 + .04), (.024, z0 + .08), (.024, 2.17), (.052, 2.23), (.055, 2.27)], "p_or", x, -.20, 5 if MODE == "maille" else 10)      # ⚠️ gardées dans le volume du jeu, qui jette les pièces plus fines que la main : sans elles, leur or se peindrait sur les gens de derrière
-        [tube([(p, -.225, q) for p, q in arc(i)], .020, "p_or") for i in range(n)]
-        if MODE != "maille": [fleuron(tr((i + .5) * a / 2, -.20, z1 + .20), .075, "pierre_l", 5) for i in range(2 * na)]
+        n = len(scenes); e = l / n; z0, z1 = 1.46, 2.78; na = round(l / .47); a = l / na; arc = lambda i: [((i + .5) * e + (e / 2 - .04) * q, 2.24 + .50 * (math.sqrt(4.04 - (abs(q) + 1) ** 2) - .2) / 1.5436) for q in np_lin(-1, 1, 21)]; gros = MODE == "maille"      # un arc brisé plus large que haut : `brise` et `ogive` n'en font pas, leur pointe se creusait
+        boite(0, l, -.04, .30, 0, 1.36, "pierre_l"); boite(0, l, -.20, .30, 0, .13, "pierre_l", .03); boite(0, l, -.25, .30, 1.30, z0, "p_moul" if gros else "pierre_l", .02); plaque([(0, .10), (l, .10), (l, 1.32), (0, 1.32)], [ogive((i + .5) * a, a - .10, .20, .86, 1.22, 7) for i in range(na)], -.10, .10, "pierre_l")
+        [moulure((i + .5) * a, a - .10, .20, .86, 1.22, -.155, .016) for i in range(na)]; boite(0, l, .20, .30, z0, z1 + .1, "p_fondor"); boite(0, l, -.25, .30, z1, z1 + .15, "p_moul" if gros else "pierre_l", .02); boite(0, l, -.20, .30, z1 + .15, z1 + .20, "pierre_l", .02)
+        cr = "p_ombre" if gros else "pierre_l"; bord = [(0, 2.24), (0, z1 + .02), (l, z1 + .02), (l, 2.24)] + [q for i in range(n - 1, -1, -1) for q in arc(i)[::-1]]      # ⚠️ dans le volume du jeu, le creux des niches est d'une matière à part, sombre : vu de biais, là où aucun panorama ne porte, il prenait la clarté de la pierre au soleil
+        [plaque(bord, [], a_, b_, m_) for a_, b_, m_ in ([(-.19, -.17, "p_azur"), (-.17, .05, cr)] if gros else [(-.19, .05, "pierre_l")])]; [boite(x, x + .05, -.16, .22, z0, z1, cr) for x in (0, l - .05)]; gros and boite(.05, l - .05, .05, .20, z1 - .01, z1, cr)      # les deux bouts fermés : on y voyait au travers
+        for i in range(n + 1): x = min(max(i * e, .03), l - .03); (_tour if gros else tour)([(.050, z0), (.050, z0 + .04), (.024, z0 + .08), (.024, 2.17), (.052, 2.23), (.055, 2.27)], "p_or", x, -.20, 5 if gros else 10)      # ⚠️ gardées dans le volume du jeu, qui jette les pièces plus fines que la main : sans elles, leur or se peindrait sur les gens de derrière
+        if not gros:
+            y_ = -.253; gaufre(.05, l - .05, z0, z1, .199); [boite(.0, l, y_ - e_, y_ + .01, za, zb, m_, .003) for za, zb, m_, e_ in ((1.330, 1.432, "p_moul", .0), (z1 + .022, z1 + .128, "p_moul", .0))]; vigne(.02, l - .02, z1 + .075, .098, y_)
+            [tube([(0, y_ - .004, z), (l, y_ - .004, z)], .0085, "p_or") for z in (1.322, 1.440, z1 + .014, z1 + .136)]
+            for i, s in enumerate(scenes):
+                xm = (i + .5) * e; c = bpy.data.curves.new("latin", 'FONT'); c.body = LATIN[s]; c.size = .100; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.extrude = .004; c.font = bpy.data.fonts.load("/System/Library/Fonts/Supplemental/Luminari.ttf", check_existing=True); c.materials.append(M["p_orvif"]); o = ajoute(bpy.data.objects.new("latin", c)); bpy.context.view_layer.update(); k = min(1, (e - .17) / max(.01, o.dimensions.x)); o.matrix_basis = tr(xm, y_ - .004, 1.379) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Diagonal((k, max(k, .82), 1, 1)); w = o.dimensions.x * k / 2 if k < 1 else o.dimensions.x / 2; q = (e / 2 + w) / 2
+                [fleuron(tr(xm + s_ * min(q, e / 2 - .03), y_ - .003, 1.379), .030, "p_or", 6) for s_ in (-1, 1)]      # une fleur entre deux phrases
+            zt = lambda q: 2.24 + .50 * (math.sqrt(4.04 - (abs(q) + 1) ** 2) - .2) / 1.5436; xa = e / 2 - .04
+            for i in range(n):
+                xm = (i + .5) * e; tube([(p, -.225, q) for p, q in arc(i)], .020, "p_or"); tube([(xm + (p - xm) * .955, -.205, q - .030) for p, q in arc(i)], .009, "p_rouge")
+                R_ = []
+                for s_ in (-1, 1):                    # les redents : deux de chaque côté, une perle à la pointe
+                    for qa, qm, qb in ((.99, .76, .50), (.50, .27, .02)):
+                        A_, B_ = Vector((xa * qa, zt(qa) - .02)), Vector((xa * qb, zt(qb) - .02)); T_ = Vector((xa * qm, zt(qm))) + Vector((-.45, -.89)) * .078
+                        R_.append([(xm + s_ * p.x, -.190, p.y) for p in [(1 - u) ** 2 * A_ + 2 * u * (1 - u) * (A_ * .28 + T_ * .72 + Vector((.012, .018))) + u * u * T_ for u in np_lin(0, 1, 7)] + [(1 - u) ** 2 * T_ + 2 * u * (1 - u) * (B_ * .28 + T_ * .72 + Vector((-.012, .018))) + u * u * B_ for u in np_lin(0, 1, 7)][1:]]); grains([(xm + s_ * T_.x, -.192, T_.y - .004, .0165, .9)], "p_or")
+                tubes(R_, .0100, "p_or", 2)
+            for i in range(n + 1):                    # les écoinçons : l'azur, un filet d'or, une rose à trois lobes
+                C_ = [q for q in ([] if i == 0 else [((i - .5) * e + xa * u, zt(u) + .036) for u in np_lin(.22, 1, 9)]) + ([] if i == n else [((i + .5) * e - xa * u, zt(u) + .036) for u in np_lin(1, .22, 9)])]; x_g, x_d = (.012 if i == 0 else C_[0][0]), (l - .012 if i == n else C_[-1][0]); C_ = ([(x_g, z1 - .012)] + ([(x_g, 2.285)] if i == 0 else []) + C_ + ([(x_d, 2.285)] if i == n else []) + [(x_d, z1 - .012)]); plaque(C_, [], -.215, .012, "p_azur"); tube([(p, -.221, q) for p, q in C_], .0050, "p_orvif", True)
+                xc = i * e + (.105 if i == 0 else -.105 if i == n else 0); fleuron(tr(xc, -.221, 2.600), .066, "p_orvif", 6); [fleuron(tr(xc + d, -.221, h_), .026, "p_orvif", 5) for d, h_ in (((-.17, 2.705), (.17, 2.705), (0, 2.715), (-.085, 2.655), (.085, 2.655), (0, 2.485), (0, 2.405)) if 0 < i < n else ((0, 2.715), (-.055 if i == 0 else .055, 2.485), (-.070 if i == 0 else .070, 2.385), (.13 if i == 0 else -.13, 2.700)))]
+        else: [tube([(p, -.225, q) for p, q in arc(i)], .020, "p_or") for i in range(n)]
+        if not gros: [fleuron(tr((i + .5) * a / 2, -.20, z1 + .20), .075, "pierre_l", 5) for i in range(2 * na)]
         [scene_(s, (i + .5) * e, -.015, z0, e / 2.69) for i, s in enumerate(scenes)]
     return f
+np_lin = lambda a, b, n: [a + (b - a) * i / (n - 1) for i in range(n)]
 for i, c in enumerate(PL["CLOTURE"]): groupe(f"_cl{i}", cloture(c["w"], c["scenes"])); pose(f"_cl{i}", "cloture", tr(c["x"] + c["w"], Y(c["y"] + c["h"]) + .30) @ Matrix.Rotation(math.pi, 4, 'Z'))
 def pavement():                                       # le pavement, taillé au plan : dehors, rien
     for c in ([(XO, CS), (68, CS), (68, CN), (XO, CN)], [(XC0, 58), (XC1, 58), (XC1, CS), (XC0, CS)], [(XC0, CN), (XC1, CN), (XC1, 28), (XC0, 28)], [(68, CN), (68, CS)] + PL["ABSIDE_R"][::-1][1:-1], [(0, AXE + 2.6), (XO, AXE + 2), (XO, AXE - 2), (0, AXE - 2.6)]):   # le dernier : ce qu'on voit du parvis par la porte ouverte
@@ -456,8 +524,8 @@ for x in XP[1:-1] + [XC1 + T]: pose("pile", "coupes", tr(x - XO - T, 0)) if x !=
 pose("pileg", "coupes", tr(XC1 - XC0, 0)); pose("pilea", "coupes", tr(AR[3].x - AR[2].x, AR[3].y - AR[2].y)); pose("pilea", "coupes", tr(AR[4].x - AR[2].x, AR[4].y - AR[2].y))
 if MODE != "jeu":
     mur_nef("sud_haut", range(9), YS, -1); piles_nef("sud_haut", XP + XQ, YS, -1)
-    def ouest(): n0 = len(G.get(DANS[0], [])); rose("roseo", 20.0, 5.0, 12.0, ZM + 2.6, 7.4); plaque([(-6, 0), (-1.9, 0)] + ogive(0, 3.8, 0, 3.8, 6.4, 12)[1:-1] + [(1.9, 0), (6, 0), (6, 7.4), (-6, 7.4)], [], 0.5, 1.0, "pierre"); boite(-1.9, 1.9, 0.4, 0.5, 0, 6.4, "chene"); moulure(0, 3.8, 0, 3.8, 6.4, -0.05, 0.16, e=0.1); [[(plaque(ogive(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, 6), [], -0.01, 0.04, "pierre_o"), socle(s * (3 + 1.15 * (j % 2)), -0.33, 1.0 + 3.2 * k, 0.32), statue(s * (3 + 1.15 * (j % 2)), -0.35, 1.0 + 3.2 * k, 1.9, *(OUEST[k][j + 2 if s > 0 else 1 - j] if k < 2 else (PROPHETES[(j + 2 * (k % 2) + (s > 0) + k // 2) % 4], None)), mir=(j + k + (s > 0)) % 2 == 1), moulure(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, -0.05, 0.07)) for j in range(2) for k in range(4)] for s in (-1, 1)]; [setattr(o, "matrix_world", tr(XO, Y(AXE)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
-    def sud_(): n0 = len(G.get(DANS[0], [])); l = XC1 - XC0; rose("roseo", 20.4, 5.0, l, None, 7.0); plaque([(-l / 2, 0), (-1.6, 0)] + ogive(0, 3.2, 0, 3.2, 5.4, 12)[1:-1] + [(1.6, 0), (l / 2, 0), (l / 2, 7.0), (-l / 2, 7.0)], [], 0.5, 1.0, "pierre"); boite(-1.6, 1.6, 0.4, 0.5, 0, 5.4, "chene"); moulure(0, 3.2, 0, 3.2, 5.4, -0.05, 0.14, e=0.1); [(socle(s * 3.6, -0.48, 3.2, 0.48), statue(s * 3.6, -0.5, 3.2, 2.4, "catherine" if s > 0 else "nicolas"), dais(s * 3.6, -0.44, 6.0, 0.5, 1.0)) for s in (-1, 1)]; [setattr(o, "matrix_world", tr((XC0 + XC1) / 2, Y(PL["BRAS"]["s"])) @ Matrix.Rotation(math.pi, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]; [boite(x - .5, x + .5, Y(PL["BRAS"]["s"]), Y(CS), 0, ZM, "pierre") for x in (XC0, XC1)]; [boite(x - .5, x + .5, Y(CS), Y(YS) - .5, ZA + 1, ZM, "pierre") for x in (XC0, XC1)]
+    def ouest(): n0 = len(G.get(DANS[0], [])); rose("roseo", 20.0, 5.0, 12.0, ZM + 2.6, 7.4); plaque([(-6, 0), (-1.9, 0)] + ogive(0, 3.8, 0, 3.8, 6.4, 12)[1:-1] + [(1.9, 0), (6, 0), (6, 7.4), (-6, 7.4)], [], 0.5, 1.0, "pierre"); boite(-1.9, 1.9, 0.4, 0.5, 0, 6.4, "chene"); moulure(0, 3.8, 0, 3.8, 6.4, -0.05, 0.16, e=0.1); [[(plaque(ogive(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, 6), [], -0.01, 0.04, "pierre_o"), socle(s * (3 + 1.15 * (j % 2)), -0.33, 1.0 + 3.2 * k, 0.32), statue(s * (3 + 1.15 * (j % 2)), -0.35, 1.0 + 3.2 * k, 1.9, *(OUEST[k][j + 2 if s > 0 else 1 - j] if k < 2 else (PROPHETES[(j + 2 * (k % 2) + (s > 0) + k // 2) % 4], HAUT[k - 2][j + 2 if s > 0 else 1 - j])), mir=(j + k + (s > 0)) % 2 == 1), moulure(s * (3 + 1.15 * (j % 2)), 0.9, 1.0 + 3.2 * k, 3.0 + 3.2 * k, 3.7 + 3.2 * k, -0.05, 0.07)) for j in range(2) for k in range(4)] for s in (-1, 1)]; [setattr(o, "matrix_world", tr(XO, Y(AXE)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]
+    def sud_(): n0 = len(G.get(DANS[0], [])); l = XC1 - XC0; rose("roseo", 20.4, 5.0, l, None, 7.0); plaque([(-l / 2, 0), (-1.6, 0)] + ogive(0, 3.2, 0, 3.2, 5.4, 12)[1:-1] + [(1.6, 0), (l / 2, 0), (l / 2, 7.0), (-l / 2, 7.0)], [], 0.5, 1.0, "pierre"); boite(-1.6, 1.6, 0.4, 0.5, 0, 5.4, "chene"); moulure(0, 3.2, 0, 3.2, 5.4, -0.05, 0.14, e=0.1); [(socle(s * 3.6, -0.48, 3.2, 0.48), statue(s * 3.6, -0.5, 3.2, 2.4, *peinte("catherine" if s > 0 else "nicolas")), dais(s * 3.6, -0.44, 6.0, 0.5, 1.0)) for s in (-1, 1)]; [setattr(o, "matrix_world", tr((XC0 + XC1) / 2, Y(PL["BRAS"]["s"])) @ Matrix.Rotation(math.pi, 4, 'Z') @ o.matrix_basis) for o in G[DANS[0]][n0:]]; [boite(x - .5, x + .5, Y(PL["BRAS"]["s"]), Y(CS), 0, ZM, "pierre") for x in (XC0, XC1)]; [boite(x - .5, x + .5, Y(CS), Y(YS) - .5, ZA + 1, ZM, "pierre") for x in (XC0, XC1)]
     groupe("sud_haut", lambda: (ouest(), sud_()))
     def voutes():
         for x in [XO + k * T for k in range(NB)] + XQ[:2]: voute(x, x + T, Y(YS), Y(YN), ZN, ZC - ZN); voute(x, x + T, Y(YN), Y(CN), ZI, 4.6, 10, 0.11); voute(x, x + T, Y(CS), Y(YS), ZI, 4.6, 10, 0.11)
@@ -578,7 +646,7 @@ if any(n.startswith("co_") for n in PIECES): [LN.append(lampe('POINT', x, y, PL[
 if MODE == "pano":                                    # 2026-12-26 — la clôture a ses propres lampes, qui n'éclairent qu'elle : le bas-côté garde son ombre, et rien d'autre n'est à recalculer
     sur = bpy.data.collections.new("cloture"); [sur.objects.link(o) for o in G["cloture"]]
     for c in PL["CLOTURE"]:
-        for L_, z, e, c_ in ((LJ, 3.9, 25 * c["w"], (1.0, 0.90, 0.74)), (LN, 3.6, 5.5 * c["w"], (1.0, 0.70, 0.40))): a = lampe('AREA', c["x"] + c["w"] / 2, c["y"] - 2.9, z, e, c_, shape='RECTANGLE', size=c["w"], size_y=.5); a.rotation_euler = (math.radians(-56), 0, 0); a.visible_camera = False; a.light_linking.receiver_collection = sur; L_.append(a)
+        for L_, z, e, c_ in ((LJ, 3.15, 27 * c["w"], (1.0, 0.91, 0.78)), (LN, 3.05, 6 * c["w"], (1.0, 0.70, 0.40))): a = lampe('AREA', c["x"] + c["w"] / 2, c["y"] - 2.9, z, e, c_, shape='RECTANGLE', size=c["w"], size_y=.5); a.rotation_euler = (math.radians(-70), 0, 0); a.visible_camera = False; a.light_linking.receiver_collection = sur; L_.append(a)
 voir = lambda n, v=True, r=True: [(setattr(o, "visible_camera", v), setattr(o, "hide_render", not r)) for o in G.get(n, [])]
 if MODE == "jeu":
     a = lampe('AREA', 38, 58, 34, 11500, (1.0, 0.95, 0.85), shape='RECTANGLE', size=80, size_y=26); a.rotation_euler = (math.radians(34), 0, 0); LJ.append(a); a = lampe('AREA', 38, 44, 30, 2600, (0.80, 0.88, 1.0), shape='RECTANGLE', size=80, size_y=16); LJ.append(a); sun.hide_render = True
@@ -595,7 +663,8 @@ if MODE == "jeu":
         [voir(g, False, False) for g in ("sud_haut", "voutes", "lustres")]
         for n in (["ensemble"] if SEULS and SEULS[0] == "ensemble" else noms):
             if SEULS and n not in SEULS and not (n.startswith("fond") and "fond" in SEULS): continue
-            gr = "fond" if n.startswith("fond") else n; [voir(g, n == "ensemble" or g == gr or g in AVEC.get(gr, ()), True) for g in G if not g.startswith("_") and g not in ("sud_haut", "voutes", "lustres")]; P.cadre(sc, cam, (0, W, 0, H) if n == "ensemble" else cadre_de(n))
+            # 2026-12-26 — l'estrade se rend SANS ses meubles : elle gardait leurs ombres, visibles tant que la troupe n'avait encore rien posé dessus (et sous l'autre morceau, dont les places changent). Le jeu peint l'ombre de chaque meuble (`concertJeu.js`)
+            gr = "fond" if n.startswith("fond") else n; [voir(g, n == "ensemble" or g == gr or g in AVEC.get(gr, ()), not (g.startswith("co_") and g != gr and (gr in ("co_estrade", "co_nu") or g == "co_nu"))) for g in G if not g.startswith("_") and g not in ("sud_haut", "voutes", "lustres")]; P.cadre(sc, cam, (0, W, 0, H) if n == "ensemble" else cadre_de(n))
             if n == "ensemble": sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = os.path.join(OUT, f"ensemble-{passe}.png"); bpy.ops.render.render(write_still=True)
             else: P.exr(sc, f"{passe}-{n}")
             print("PIÈCE", passe, n, "OK", flush=True)
@@ -695,7 +764,8 @@ else:
                     p = o.matrix_world.translation
                     if not o.data or not o.data.name.startswith("st-") or o.name.startswith("_") or p.x < 1 or p.y < 1 or "marie" in o.data.name: continue
                     k = (("nord" if 1 < p.y - ax < 6 else "sud" if -6 < p.y - ax < -1 else "chapn" if p.y > ax else "chaps") + ("h" if p.z > 6 else "")) if p.x < 8 and abs(p.y - ax) > 1 and p.x < 4 else f"{o.data.name.split('-')[1]}-{round(p.x)}-{round(p.y)}"; QUOI.setdefault(k, []).append(o)
-        else: QUOI = {f"cl{i}": [o for o in G["cloture"] if c["x"] - .1 < o.matrix_world.translation.x < c["x"] + c["w"] + .1] for i, c in enumerate(PL["CLOTURE"])}
+        else: QUOI = {}
+        if "cloture" in os.environ["RETOUCHE"] or not os.environ["RETOUCHE"].startswith("statues"): QUOI |= {f"cl{i}": [o for o in G["cloture"] if c["x"] - .1 < o.matrix_world.translation.x < c["x"] + c["w"] + .1] for i, c in enumerate(PL["CLOTURE"])}
         for k, (s_, x) in enumerate(COULS if not os.environ["RETOUCHE"].startswith("statues") else {}): QUOI[f"st{k}"] = [o for g in ("mur2", "abside", "sud_haut", "mur1") for o in G.get(g, []) if o.data.name.startswith("st-") and (o.matrix_world.translation.xy - Vector((x, Y(PL["VAISSEAU"][s_])))).length < 2.2]
         # 2026-12-26 — ce qui se voit, demandé au volume allégé (`maille`, à lancer d'abord) : `sc.ray_cast` prenait trois minutes par paquet sur l'église entière
         import numpy as np; zz = np.load(os.path.join(OUT, "maille.npz"), allow_pickle=True); VV, TT, n0 = [], [], 0
