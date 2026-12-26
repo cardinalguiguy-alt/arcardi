@@ -15,7 +15,14 @@ Douze demandes de Guillaume, reçues d'un coup ou pendant le travail.
 - **La clôture du chœur** (`tools/blender/cloture.py`, `cloture()` de nef.py) refaite d'après les photos de celle de Notre-Dame : fond d'or gaufré, habits semés de fleurs, galons, visages peints, frise de vigne, écoinçons bleus, une phrase de la Vulgate sous chaque scène, traduite dans la fiche.
   Fautes corrigées : le nimbe à croix revient au Christ seul, donc aussi à l'Enfant ; onze apôtres sont nimbés, Judas non ; Marie est couchée, comme au XIVe siècle, et non à genoux devant la crèche.
   ⚠️ Les couleurs se coupent NET (`tranche`) : peintes par facettes, chaque bord était en dents de scie. ⚠️ `bmesh.ops` ajouté dans une boucle relit tout à chaque fois : quatre mille rosettes prenaient plus de cinq minutes, une demi-seconde d'un bloc (`grains`).
-**Reste à vérifier en jeu** : les grandes images de l'église (statues peintes, clôture vue de loin, murs vus du dessus), en cours de calcul au moment d'écrire.
+- **Le concert ne hoquette plus** (`sonConcert.js`, `components/ferme/sonTranches.js`) : l'enregistrement se lisait par une balise `<audio>` reliée au contexte, qui accrochait dès que la machine peinait et qu'on faisait sauter pour la recaler. Il se décode par tranches de huit secondes, posées plus de dix
+  secondes d'avance sur l'horloge du son : trois secondes de page gelée ne s'entendent plus (mesuré : aucun trou, écart de 0,03 s au plus).
+- **Viole et violoncelles** agrandis d'un cinquième, genoux écartés, jupe creusée (`GROS`, `OUVERT`, concertVolume.js ; `ecart`, nefFigures.js) : à leur taille réelle, ils disparaissaient derrière les jambes d'une figurine à grosse tête.
+- **La viole a son modèle à elle** (`components/ferme/gambeVolume.js`), d'après deux violes du Metropolitan Museum (504476, 503396) : tête sculptée, sept cordes et sept chevilles (la partie descend sous le do du violoncelle), sept frettes nouées à leur vraie place, ouïes en C pointes vers le dehors, rose, double filet,
+  touche et cordier marquetés, érable ondé. ⚠️ `FG.tube` d'un seul anneau n'a aucune épaisseur : les cordes des violoncelles ne se voyaient pas.
+- **Ce que personne ne voit dans la clôture** (nefMonde.js, nature 3,6) garde l'or ou le brun de la niche : de biais, il y avait des trous noirs derrière la colombe et dans les arcs.
+**Vu en jeu** : la clôture et la façade peinte, jour et nuit ; les murs vus du dessus, jour et nuit ; la viole jouée, au salut, de près et de la salle ; le public qui applaudit. **Pas vu, pas écouté** : personne n'a écouté le résultat ; un vrai iPad, Safari ; la page qu'on quitte pour de vrai. Les vues de repli sans WebGL
+(`vue-choeur`, `vue-nef`, `vue-orgue`) montrent encore l'église d'avant la peinture. **Supabase** : rien à faire.
 
 ## 2026-12-26 (fin) — LE CONCERT DANS LA CATHÉDRALE, ET LES STATUES DE L'ENTRÉE PEINTES
 

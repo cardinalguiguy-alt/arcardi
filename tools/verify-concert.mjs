@@ -1,6 +1,6 @@
 /* verify-concert.mjs — LE CONCERT DE LA CATHÉDRALE (2026-12-26) : le jour et l'heure, la place de chacun, les pas, et les gestes contre la partition. Usage : node tools/verify-concert.mjs */
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { loadFerme } from "./lib-canvas.mjs";
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), { nef: N, nefVisite: V, concert: K, orguePieces: OP, orguePartition: PA, fermeConstants: C } = await loadFerme(ROOT, ["nef", "nefVisite", "concert", "orguePieces", "orguePartition", "fermeConstants"]);
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), { nef: N, nefVisite: V, concert: K, sonTranches: ST, orguePieces: OP, orguePartition: PA, fermeConstants: C } = await loadFerme(ROOT, ["nef", "nefVisite", "concert", "sonTranches", "orguePieces", "orguePartition", "fermeConstants"]);
 let fail = 0, bon = 0; const ok = (c, t, d = "") => { if (c) bon++; else fail++; console.log(`  ${c ? "OK  " : "FAIL"} ${t}${d ? "  —  " + d : ""}`); }, hm = (m) => `${Math.floor(m / 60) % 24} h ${String(Math.round(m % 60)).padStart(2, "0")}`;
 
 console.log("\n=== quand ===\n");
@@ -48,4 +48,12 @@ for (const S of SOIRS) {
   ok(S.applaudit(S.fin + 1) === 0 && S.applaudit(S.fin + 6) === 1, "un silence après la dernière note, puis on applaudit");
 }
 ok(K.moment(1, K.DEBUT) === null && K.moment(2, K.DEBUT + 10) === "musique" && K.moment(2, 500) === "avant", "les moments de la soirée"); ok(K.soireeDe("himmel").phrases("choeur").length === 8, "le petit chœur du premier air chante huit phrases");
+
+/* 2026-12-26 — l'enregistrement se lit par tranches (`sonTranches.js`) : elles doivent se suivre sans rien perdre ni répéter, et chacune emporter de quoi se décoder juste. */
+console.log("\n=== le son, par tranches ===\n");
+for (const [nom, nt] of [["ach-windet", 13753], ["himmel-reisse", 8596]]) { const d = new Uint8Array(fs.readFileSync(path.join(ROOT, "public/concert", nom + ".mp3"))), F = ST.trames(d), T = Array.from({ length: F.n }, (_, i) => ST.tranche(F, i)), pas = ST.PAR_TRAME / F.hz;
+  ok(F.o.length - 1 === nt && d.length - F.o[nt] < 200, `${nom} : toutes les trames sont lues, jusqu'au bout du fichier`, `${nt} trames, ${F.n} tranches de ${F.D.toFixed(3)} s`);
+  ok(T.every((q, i) => F.o.includes(q.a) && F.o.includes(q.b) && Math.abs(F.o.indexOf(q.a) * pas + q.de - i * F.D) < 1e-9), `${nom} : chaque tranche commence où finit la précédente`);
+  ok(T.every((q, i) => (i === 0 || Math.abs(q.de - ST.AVANT * pas) < 1e-9) && F.o.indexOf(q.b) >= Math.min(nt, (i + 1) * F.N + ST.APRES)), `${nom} : chacune emporte ${ST.AVANT} trames devant et ${ST.APRES} derrière`); }
+ok(ST.trames(new Uint8Array(64)) === null, "un fichier qui n'est pas un MP3 est refusé, sans boucler");
 console.log(`\n${fail ? "❌ " + fail + " contrôle(s) en échec" : "✅ Tous les contrôles passent."} (${bon} verts)\n`); process.exit(fail ? 1 : 0);

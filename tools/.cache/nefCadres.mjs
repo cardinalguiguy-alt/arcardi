@@ -41,4 +41,4 @@ export const CADRES = {
   vantail_s: { x: 2.875, y: 42.75, w: 2.0, h: 1.375, tri: 44.06 },
 };
 /* L'empreinte des images : elle voyage dans leur adresse, pour que personne ne garde une ancienne statue. */
-export const VERSION = "139773a4";
+export const VERSION = "b076ae05";

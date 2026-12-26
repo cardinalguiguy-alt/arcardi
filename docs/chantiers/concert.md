@@ -72,7 +72,7 @@ Le passage reste libre des deux côtés de l'estrade.
 3. **De près** : les vues proches, les habits brodés, l'arrivée du public, le salut, les applaudissements.
 
 ## Pièges déjà vus
-- Le son par une balise `<audio>` reliée à la réverbération, pas décodé d'un bloc : 3 min 44 décodées prennent 79 Mo de mémoire, trop pour un iPad. Se recaler sur l'heure du jeu à l'arrivée et si l'écart dépasse 0,3 s.
+- Le son n'est ni décodé d'un bloc (3 min 44 prennent 79 Mo, trop pour un iPad), ni lu par une balise `<audio>` reliée à la réverbération (elle accroche dès que la machine peine) : par tranches de huit secondes, posées d'avance (`components/ferme/sonTranches.js`). On ne se recale sur l'heure du jeu qu'au-delà de 0,25 s, deux fois de suite.
 - Les séances de maître Aurélien se comptent par jour : en sauter une le soir du concert décale tout, et `verify-nef` exige que chaque pièce soit jouée. Sa séance de 16 h 45 peut durer jusqu'à minuit : elle saute en entier.
 - `corps()` (nefFigures.js) n'a que quatre poses et des mains en boule : les bras visent un point (`plie`), donc l'archet et la flûte se posent d'après les mains, jamais l'inverse. Bras courts (0,53 case) : la taille des instruments se règle sur
   leur portée, pas sur les centimètres seuls (`docs/PIEGES.md`, personnage chibi).
@@ -86,6 +86,7 @@ Le passage reste libre des deux côtés de l'estrade.
 - **Les gestes** : « plus réalistes, et moins mous », en 3D ; « un tout petit peu plus » en 2D (l'organiste, le chœur, les flûtes). Attaques franches, corps qui respirent.
 - **Sièges verts**, tapis rouge gardé : le vert contraste avec le rouge, le bleu se perdait la nuit. **Applaudissements** : de vraies mains, prises au Yams, sans les cris.
 - **Maître Aurélien se tait** cinq minutes avant ; un matin de concert, il joue donc très peu.
+- **Viole et violoncelles** « trop petits et mangés par les jambes du musicien en 3D » : un cinquième de plus, genoux écartés. **« Détaille bien la viole, elle doit être belle »** : son modèle à elle, `components/ferme/gambeVolume.js`, d'après https://www.metmuseum.org/art/collection/search/504476 et https://www.metmuseum.org/art/collection/search/503396.
 
 ## Où ça en est (2026-12-26)
 **Fait, et vu en jeu** : les trois lots, les deux airs, le compte à rebours, le menu dev, les quatre vues, l'écart à l'estrade, le téléphone simulé.
