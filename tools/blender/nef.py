@@ -18,7 +18,7 @@ import piscine as P
 PL = json.load(open(os.path.join(OUT, "plan.json"))); W, H, AXE, Z, T = PL["W"], PL["H"], PL["AXE"], PL["Z"], PL["TRAVEE"]; P.W, P.PPC, P.SPP = W, FIN, SPP; TAU = 2 * math.pi; random.seed(4); Y = lambda y: H - y
 YN, YS, CN, CS = PL["VAISSEAU"]["n"], PL["VAISSEAU"]["s"], PL["COTES"]["n"], PL["COTES"]["s"]; sc, cam = P.scene()
 for m in list(bpy.data.materials): bpy.data.materials.remove(m)
-M, ID, NUIT = {}, {}, []
+M, ID, NUIT = {}, {}, []; DESSUS = MODE in ("jeu", "soleil")
 
 # ─── LES MATIÈRES ────────────────────────────────────────────────────────────
 def lin(h):
@@ -41,6 +41,8 @@ def grain(N, L, g, col, b, genre, relief):
     if genre == "peint": col = fois(col, rampe(noise(1, 1, 1, 6, 8, .72), .34, .58, (.74, .72, .70), (1.03, 1.03, 1.03)))
     return col
 def mat(nom, c, rug=0.85, metal=0.0, c2=None, bloc=None, ech=1.0, relief=0.0, emi=None, im=None, genre=None):
+    # 2026-12-26 — LA VUE DU DESSUS GARDE SA PIERRE : le grain et les petites assises sont faits pour l'œil qui est dans l'église ; dessinés de haut ils fonçaient et roussissaient tout (Guillaume : « la couleur déjà présente est bonne, j'aime bien la clarté »). Les peintures des statues, elles, restent.
+    if DESSUS and not nom.startswith("p_"): genre = None; bloc = (1.25, 0.62) if bloc == (0.90, 0.42) else bloc
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear(); b = N.new('ShaderNodeBsdfPrincipled'); o = N.new('ShaderNodeOutputMaterial'); L.new(b.outputs[0], o.inputs[0]); m.pass_index = len(M) + 1; M[nom] = m; ID[nom] = m.pass_index
     b.inputs['Base Color'].default_value = lin(c); b.inputs['Roughness'].default_value = rug; b.inputs['Metallic'].default_value = metal
     if emi: b.inputs['Emission Color'].default_value = lin(emi[0]); b.inputs['Emission Strength'].default_value = emi[1]; NUIT.append((b, emi[1], emi[2]))
@@ -50,7 +52,7 @@ def mat(nom, c, rug=0.85, metal=0.0, c2=None, bloc=None, ech=1.0, relief=0.0, em
         g = N.new('ShaderNodeNewGeometry'); s = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], s.inputs[0]); n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.55 * ech; n.inputs['Detail'].default_value = 8; n.inputs['Roughness'].default_value = 0.66; L.new(g.outputs['Position'], n.inputs['Vector']); r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = 0.34; r.color_ramp.elements[1].position = 0.66; r.color_ramp.elements[0].color = lin(c2 or c); r.color_ramp.elements[1].color = lin(c); L.new(n.outputs['Fac'], r.inputs[0]); col = r.outputs[0]
         if bloc:      # l'appareil : des assises, lues le long du mur quel que soit son sens
             nz = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['True Normal'], nz.inputs[0]); ab = N.new('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; L.new(nz.outputs[0], ab.inputs[0]); gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.71; L.new(ab.outputs[0], gt.inputs[0]); mx = N.new('ShaderNodeMix'); L.new(gt.outputs[0], mx.inputs[0]); L.new(s.outputs[0], mx.inputs[2]); L.new(s.outputs[1], mx.inputs[3])
-            co = N.new('ShaderNodeCombineXYZ'); L.new(mx.outputs[0], co.inputs[0]); L.new(s.outputs[2], co.inputs[1]); br = N.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1; br.inputs['Brick Width'].default_value = bloc[0]; br.inputs['Row Height'].default_value = bloc[1]; br.inputs['Mortar Size'].default_value = 0.009; br.inputs['Color1'].default_value = (1, 1, 1, 1); br.inputs['Color2'].default_value = (0.75, 0.70, 0.63, 1); br.inputs['Mortar'].default_value = (0.56, 0.48, 0.38, 1); br.inputs['Mortar Smooth'].default_value = 0.35; tn = N.new('ShaderNodeTexNoise'); tn.inputs['Scale'].default_value = 3.1; L.new(g.outputs['Position'], tn.inputs['Vector']); ta = N.new('ShaderNodeVectorMath'); ta.operation = 'SCALE'; ta.inputs[3].default_value = 0.022; su = N.new('ShaderNodeVectorMath'); su.operation = 'SUBTRACT'; su.inputs[1].default_value = (.5, .5, .5); L.new(tn.outputs['Color'], su.inputs[0]); L.new(su.outputs[0], ta.inputs[0]); ad = N.new('ShaderNodeVectorMath'); (L.new(N.new('ShaderNodeUVMap').outputs[0], ad.inputs[0]) if nom == "voute" else L.new(co.outputs[0], ad.inputs[0])); L.new(ta.outputs[0], ad.inputs[1]); L.new(ad.outputs[0], br.inputs['Vector']); mu = N.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs[0].default_value = 1; L.new(col, mu.inputs[6]); L.new(br.outputs[0], mu.inputs[7]); col = mu.outputs[2]
+            co = N.new('ShaderNodeCombineXYZ'); L.new(mx.outputs[0], co.inputs[0]); L.new(s.outputs[2], co.inputs[1]); br = N.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1; br.inputs['Brick Width'].default_value = bloc[0]; br.inputs['Row Height'].default_value = bloc[1]; br.inputs['Mortar Size'].default_value = 0.018 if DESSUS else 0.009; br.inputs['Color1'].default_value = (1, 1, 1, 1); br.inputs['Color2'].default_value = (0.80, 0.76, 0.70, 1) if DESSUS else (0.75, 0.70, 0.63, 1); br.inputs['Mortar'].default_value = (0.52, 0.43, 0.33, 1) if DESSUS else (0.56, 0.48, 0.38, 1); br.inputs['Mortar Smooth'].default_value = 0.1 if DESSUS else 0.35; tn = N.new('ShaderNodeTexNoise'); tn.inputs['Scale'].default_value = 3.1; L.new(g.outputs['Position'], tn.inputs['Vector']); ta = N.new('ShaderNodeVectorMath'); ta.operation = 'SCALE'; ta.inputs[3].default_value = 0.0 if DESSUS else 0.022; su = N.new('ShaderNodeVectorMath'); su.operation = 'SUBTRACT'; su.inputs[1].default_value = (.5, .5, .5); L.new(tn.outputs['Color'], su.inputs[0]); L.new(su.outputs[0], ta.inputs[0]); ad = N.new('ShaderNodeVectorMath'); (L.new(N.new('ShaderNodeUVMap').outputs[0], ad.inputs[0]) if nom == "voute" else L.new(co.outputs[0], ad.inputs[0])); L.new(ta.outputs[0], ad.inputs[1]); L.new(ad.outputs[0], br.inputs['Vector']); mu = N.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs[0].default_value = 1; L.new(col, mu.inputs[6]); L.new(br.outputs[0], mu.inputs[7]); col = mu.outputs[2]
         if genre: col = grain(N, L, g, col, b, genre, relief)
         L.new(col, b.inputs['Base Color'])
         if relief and not genre: bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = relief; bp.inputs['Distance'].default_value = 0.05; n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 7; L.new(g.outputs['Position'], n2.inputs['Vector']); L.new(n2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
@@ -502,7 +504,11 @@ if MODE == "maille":
     TOUT_B = []; GX, GY, MEILLEURS, bilan = [4 + 2 * i for i in range(38)], [29.5 + 2 * j for j in range(14)], [], []
     for y in GY:
         for x in GX:
-            o = Vector((x, Y(y), 1.8)); B_ = np.zeros((220, len(YX)), np.float32); nb = 0
+            o = Vector((x, Y(y), 1.8))
+            # 2026-12-26 — le milieu de la case peut tomber DANS une pile : l'œil n'y voit que de la pierre, et le choix s'y faisait au hasard. On le pousse vers l'endroit le plus dégagé de la case.
+            aise = lambda p_: min((arbre.ray_cast(p_, Vector((math.cos(TAU * q / 12), math.sin(TAU * q / 12), 0)))[3] or 9) for q in range(12))
+            if aise(o) < .45: o = max([o] + [Vector((x + a_, Y(y + b_), 1.8)) for a_ in (-.85, 0, .85) for b_ in (-.85, 0, .85)], key=lambda p_: aise(p_) - (9 if arbre.ray_cast(p_, Vector((0, 0, -1)))[3] is None else 0))
+            B_ = np.zeros((220, len(YX)), np.float32); nb = 0
             for i, d in enumerate(DIRS):
                 P_, N_, _, dist = arbre.ray_cast(o, d)
                 if P_ is None or P_.z < 0.05 or dist < 0.05: B_[i] = 1; continue                                   # le pavement a sa propre image
@@ -511,10 +517,27 @@ if MODE == "maille":
                     w = P_ - q; l = w.length; c = abs(N_.dot(w)) / l; h_ = arbre.ray_cast(q, w / l, l - 0.12 - 0.01 * l)[0]
                     if h_ is None: B_[i, j] = min(1.0, math.sqrt(max(0.02, c) / l ** 2 / e))
             TOUT_B.append(B_.copy()); choix, m, V_ = [], np.zeros(220, np.float32), np.where(B_ > 0, .6 + .4 * B_, 0)      # voir compte plus que voir finement : un endroit que personne ne voit est un aplat
-            # 2026-12-26 — la clôture peinte passe d'abord : d'où l'on aperçoit une de ses scènes, le point de vue qui les montre le mieux est du nombre (elle tient peu de place dans l'église, et l'on venait du fond du bas-côté vers des figures sans lumière)
+            # 2026-12-26 — la clôture peinte passe d'abord : elle tient peu de place dans l'église, et on la regarde à un mètre, de biais. D'où l'on en voit quelque chose, on prend le point de vue qui la montre le mieux ; à moins de six mètres, jusqu'à trois qui se complètent, sinon des silhouettes se découpent derrière les figures.
             if y < 36.4:
-                sc_ = [Vector((c_["x"] + c_["w"] - (i + .5) * c_["w"] / len(c_["scenes"]), Y(c_["y"] - .06), z)) for c_ in PL["CLOTURE"] for i in range(len(c_["scenes"])) for z in (1.75, 2.15)]; libre = lambda a_, p_: arbre.ray_cast(a_, (p_ - a_).normalized(), (p_ - a_).length - .1)[0] is None; vus = [p_ for p_ in sc_ if (p_ - o).length < 11 and libre(o, p_)]
-                if vus: no_ = [sum(max(0.05, abs((p_ - q).normalized().y)) / (p_ - q).length for p_ in vus if (p_ - q).length < 6 and libre(q, p_)) for q in YX]; j = int(np.argmax(no_)); choix.append(j); m = V_[:, j].copy()
+                pts = []
+                for c_ in PL["CLOTURE"]:
+                    for u_ in np.linspace(.04, .96, int(c_["w"] * 5)):
+                        for z_ in (1.6, 1.85, 2.1, 2.35, 2.6):
+                            d = Vector((c_["x"] + u_ * c_["w"], Y(c_["y"] + .12), z_)) - o
+                            if d.length > 11: continue
+                            d.normalize(); P_, N_, _, dist = arbre.ray_cast(o, d)
+                            if P_ is not None and P_.z > 1.44 and c_["y"] - .1 < H - P_.y < c_["y"] + .6 and c_["x"] - .1 < P_.x < c_["x"] + c_["w"] + .1: pts.append((P_, N_, abs(N_.dot(d)) / dist ** 2, dist))
+                if pts:
+                    w_ = np.array([q[2] for q in pts]); vc = np.zeros((len(pts), len(YX)), np.float32)
+                    for j, q in enumerate(YX):
+                        for i, (P_, N_, _, _) in enumerate(pts):
+                            w = P_ - q; l = w.length; c = abs(N_.dot(w)) / l
+                            if l < 9 and c > .10 and arbre.ray_cast(q, w / l, l - .05)[0] is None: vc[i, j] = min(1.0, .5 + c / l)
+                    mc = np.zeros(len(pts), np.float32)
+                    for _ in range(3 if min(q[3] for q in pts) < 6 else 1):
+                        g_ = (np.maximum(vc, mc[:, None]) * w_[:, None]).sum(0) - (mc * w_).sum(); g_[choix] = -1; j = int(np.argmax(g_))
+                        if g_[j] < .03 * w_.sum(): break
+                        choix.append(j); mc = np.maximum(mc, vc[:, j]); m = np.maximum(m, V_[:, j])
             for _ in range(4 - len(choix)): g_ = np.maximum(V_, m[:, None]).sum(0); g_[choix] = -1; j = int(np.argmax(g_)); choix.append(j); m = np.maximum(m, V_[:, j])
             m3 = np.max(B_[:, choix[:3]], axis=1); MEILLEURS.append(choix); bilan.append((x, y, float((m3 <= 0).mean()), float(m3.mean()), nb))
     np.savez_compressed(os.path.join(OUT, "voit.npz"), B=np.array(TOUT_B, np.float16)); np.savez(os.path.join(OUT, "meilleurs.npz"), gx=GX, gy=GY, c=np.array(MEILLEURS), b=np.array(bilan)); ici = [q for q in bilan if 23 < q[0] < 45 and 37 < q[1] < 47]; print("REGARD parmi les chaises : trous", round(100 * sum(q[2] for q in ici) / len(ici), 1), "% finesse", round(sum(q[3] for q in ici) / len(ici), 2), flush=True)

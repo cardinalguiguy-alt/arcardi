@@ -8,7 +8,7 @@
    ⚠️ LA LUMIÈRE S'AJOUTE (`lighter`) PAR-DESSUS TOUT, GENS COMPRIS : c'est ce qui fait qu'on la traverse. Elle est calculée pour cela (`tools/nef-soleil.py`).
    ========================================================================== */
 import * as N from "./nef";
-import { CADRES as NEF, CRANS } from "./nefCadres";
+import { CADRES as NEF, CRANS, VERSION } from "./nefCadres";
 import { CADRES as CLOCHER } from "./clocherCadres";
 import { imageTenace, chercherFichier } from "./bitmapAssets";
 import * as FG from "./nefFigures";   // 2026-12-25 — les gens en volume dans la vue à 360°
@@ -17,8 +17,9 @@ const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v
 
 /* ── LES IMAGES ── une par pièce, par cran, de jour et de nuit ; on ne charge que ce qu'on voit, et on prépare ce qui est autour. */
 const IMG = new Map(), pret = (i) => i.complete && i.naturalWidth > 0;
-/* `nom?version` : la version voyage dans l'adresse. Le navigateur garde une image sans jamais redemander si elle a changé : sans elle, une image refaite resterait l'ancienne chez ceux qui sont déjà venus. */
-const adresse = (nom) => { const [a, v] = nom.split("?"); return `/town/nef/${a}.webp${v ? "?" + v : ""}`; };
+/* `nom?version` : la version voyage dans l'adresse. Le navigateur garde une image sans jamais redemander si elle a changé : sans elle, une image refaite resterait l'ancienne chez ceux qui sont déjà venus.
+   2026-12-26 — les pièces de la vue du dessus aussi (`VERSION`, nefCadres.js) : une image reprise après une coupure de réseau (`force-cache`) restait l'ancienne. */
+const adresse = (nom) => { const [a, w] = nom.split("?"), v = w || (/^(?!cl-).*-z\d$/.test(a) ? VERSION : ""); return `/town/nef/${a}.webp${v ? "?" + v : ""}`; };
 export function image(nom) { let i = IMG.get(nom); if (!i) { i = imageTenace(adresse(nom)); IMG.set(nom, i); } return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
 /* 2026-12-25 — LES TRÈS GRANDES (la vue, sa distance) SE DÉCODENT HORS DU FIL DU JEU, à partir du fichier. ⚠️ Mesuré : `img.decode()` ne sert à rien, le navigateur oublie l'image et la redécode à la première recopie (100 ms de gel) ;
    `createImageBitmap(img)` la décode sur place ; `createImageBitmap(blob)`, seul, ne gèle rien. Le fichier (moins d'un mégaoctet) reste en mémoire, l'image décodée (cinquante) se ferme aussitôt donnée à la carte graphique. */
@@ -95,8 +96,8 @@ export function flamme(ctx, x, y, n, now, nk, k = 1) {
   const v = Math.sin(now / 130 + n * 2.1) * 0.5 + Math.sin(now / 71 + n * 5.3) * 0.3, X = x * T, Y = y * T, h = (2.6 + v * 0.5) * k, o = ctx.globalCompositeOperation; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (0.34 + 0.40 * nk) * (0.9 + v * 0.1); const r = (9 + 9 * nk) * k; ctx.drawImage(halo("#ffb04a", 32), X - r, Y - h / 2 - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = o;
   ctx.fillStyle = "#ff9a2e"; ctx.beginPath(); ctx.moveTo(X + v * 0.4, Y - h); ctx.quadraticCurveTo(X + 0.9 * k, Y - h * 0.35, X, Y); ctx.quadraticCurveTo(X - 0.9 * k, Y - h * 0.35, X + v * 0.4, Y - h); ctx.fill(); ctx.fillStyle = "#fff3c0"; ctx.fillRect(X - 0.3 * k, Y - h * 0.5, 0.6 * k, h * 0.42);
 }
-/* ⚠️ Chaque flamme se trie avec ce qui la porte : posées à la fin, elles brûlaient par-dessus qui passe devant (docs/PIEGES.md). */
-const A = N.AUTEL, E = N.EMMARCHEMENT, FLAMMES = [...[0.35, 0.75, 1.15, 2.65, 3.05, 3.45].map((q) => [A.x + A.w - 0.35, A.y + A.h - q, 2.63, 1, A.y + A.h]), [E.x + 0.75, E.y + 0.8, 2.68, 1.25, E.y + 0.9], [E.x + 0.75, E.y + E.h - 0.8, 2.68, 1.25, E.y + E.h - 0.7], [N.MADONE.x - 0.42, N.MADONE.y + 0.2, 1.7, 0.8, 30.2], [N.MADONE.x + 0.42, N.MADONE.y + 0.2, 1.7, 0.8, 30.2]];
+/* ⚠️ Chaque flamme se trie avec ce qui la porte : posées à la fin, elles brûlaient par-dessus qui passe devant (docs/PIEGES.md). Leur hauteur est celle des mèches de Blender (`feux`, monde.json) : `verify-nef` compare. */
+const A = N.AUTEL, E = N.EMMARCHEMENT; export const FLAMMES = [...[0.35, 0.75, 1.15, 2.65, 3.05, 3.45].map((q) => [A.x + A.w - 0.35, A.y + A.h - q, 2.41, 1, A.y + A.h]), [E.x + 0.75, E.y + 0.8, 2.68, 1.25, E.y + 0.9], [E.x + 0.75, E.y + E.h - 0.8, 2.68, 1.25, E.y + E.h - 0.7], [N.MADONE.x - 0.42, N.MADONE.y + 0.2, 1.7, 0.8, 30.2], [N.MADONE.x + 0.42, N.MADONE.y + 0.2, 1.7, 0.8, 30.2]];
 export function flammes(D, ctx, now, nk, vue) { FLAMMES.forEach(([x, y, z, k, tri], i) => { if (x > vue.x0 - 1 && x < vue.x1 + 1 && y - z > vue.y0 - 1 && y - z < vue.y1 + 1) D.push({ y: tri + 0.01, fn: () => flamme(ctx, x, y - z, i, now, nk, k) }); }); }
 /* LE BRÛLOIR : douze cierges au plus ; le dernier allumé grandit. (`n` de l'hôte, `quand` : l'heure où j'ai vu le compte changer.) */
 export const placeCierge = (i) => { const b = N.BRULOIR, k = Math.floor(i / 4), j = [1, 2, 0, 3][i % 4]; return [b.x + 0.28 + j * (b.w - 0.56) / 3, b.y + b.h - 0.14 - k * 0.3, 0.86 + k * 0.24]; };

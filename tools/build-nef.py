@@ -5,7 +5,7 @@
  USAGE : python3 tools/build-nef.py <dossier des rendus> <dossier des portraits> [pieces|soleil|vues|images ...]     (sans rien : tout ce qui est là)
  Une pièce absente du dossier garde ses images et son cadre.
 """
-import json, os, re, sys
+import hashlib, json, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -57,7 +57,7 @@ if "pieces" in QUOI and os.path.exists(os.path.join(DIR, "cadres-rendu.json")):
     with ThreadPoolExecutor(3) as ex:
         for r in ex.map(une, L): cadres.update(r)
     print("pièces refaites :", ", ".join(L) or "aucune")
-    open(f_cadres, "w").write("/* ÉCRIT PAR tools/build-nef.py — ne pas modifier à la main. Où se pose chaque image de la cathédrale (en cases, coin nord-ouest) et sa ligne de tri (`null` : le fond).\n   Les images : public/town/nef/<pièce>-<jour|nuit>-z<cran>.webp */\nexport const CRANS = [1, 2, 3, 4];\nexport const CADRES = {\n" + "".join(f"  {n}: " + "{ " + ", ".join(f"{k}: {json.dumps(round(v, 4) if isinstance(v, float) else v)}" for k, v in cadres[n].items()) + " },\n" for n in sorted(cadres)) + "};\n")
+    open(f_cadres, "w").write("/* ÉCRIT PAR tools/build-nef.py — ne pas modifier à la main. Où se pose chaque image de la cathédrale (en cases, coin nord-ouest) et sa ligne de tri (`null` : le fond).\n   Les images : public/town/nef/<pièce>-<jour|nuit>-z<cran>.webp */\nexport const CRANS = [1, 2, 3, 4];\nexport const CADRES = {\n" + "".join(f"  {n}: " + "{ " + ", ".join(f"{k}: {json.dumps(round(v, 4) if isinstance(v, float) else v)}" for k, v in cadres[n].items()) + " },\n" for n in sorted(cadres)) + "};\n/* L'empreinte des images : elle voyage dans leur adresse, pour que personne ne garde une ancienne statue. */\nexport const VERSION = \"" + hashlib.md5(b"".join(open(os.path.join(OUT, f), "rb").read() for f in sorted(os.listdir(OUT)) if re.match(r"(?!cl-).*-z\d\.webp$", f))).hexdigest()[:8] + "\";\n")
 if "soleil" in QUOI:
     for i in range(7):
         p = os.path.join(DIR, f"soleil-{i}.png")
