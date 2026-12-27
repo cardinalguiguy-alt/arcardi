@@ -1,5 +1,14 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-27 (soir, suite) — LA CATHÉDRALE : L'AUBE, LE CRÉPUSCULE, ET UNE ARRIVÉE EN FONDU ENCHAÎNÉ
+
+Guillaume : « pas de passage nuit jour sans transition dans l'église », « luminosité aube et crépuscule à avoir », « le rendu doit être beau et évident » ; puis « retirer la rosace pour le chargement, je préfère le fondu enchaîné ».
+- **L'heure** : `LUM.heureDedans` (`lumiere.js`) rend la part de nuit `f`, sur l'heure SEULE : l'ancien seuil (`amb.nuit > 0.5`) basculait aussi avec un orage ou un éclair. Le crépuscule dure près de trois minutes réelles, l'aube une minute vingt.
+- **Le fondu en 3D** (`nefMonde.js`, `verse`, `avancer`) : chaque point de vue garde une image, dans laquelle celle vers quoi l'on va se verse par quarante-huitièmes. Rien de plus par image dessinée ; une image de plus en mémoire par point de vue, le temps du passage. Gens, meubles, statues, vitraux, rayons, bougies du concert suivent la même part. ⚠️ `V.nuit` est un NOMBRE de 0 à 1 partout dans le moteur : ne plus écrire `V.nuit ? a : b`.
+- **La couleur** (`teintesDe`, `nefFigures.js`) : le soir, l'or par la grande rose (ouest) et le chœur bleu ; à l'aube, l'inverse ; entre les deux, l'heure bleue ; la nuit monte du sol. La même, en dégradé, sur la vue du dessus (`teinter`, `nefJeu.js`). La chambre des cloches et la mairie ont le fondu et la teinte, sans direction.
+- **L'arrivée** (`photographier`, `fondre`, `nefJeu.js`) : la dernière image de la ville reste, on avance vers la porte, l'église s'y fond dès qu'elle est entière. Plus de noir. Pour une animation fixe à la place (son idée) : la dessiner dans `fondre`. La mairie garde sa coupole d'attente.
+Mesuré (Chrome, Mac) : 60 images par seconde pendant le rattrapage d'un saut d'heure, la pire à 22 ms ; 1,3 s de la porte à l'église entière. **Pas vu** : son Safari, un téléphone, un concert au crépuscule, la chambre des cloches au crépuscule.
+
 ## 2026-12-27 (soir) — LA MAIRIE NEUVE : UN HALL SOUS UNE COUPOLE, ET L'ARRIVÉE DANS LA CATHÉDRALE
 
 Guillaume : « sois ambitieux […] qualité beauté, réalisme et performance », « j'aime les intéractions avec les employés et guides », « je dois être wowed ». La fiche (plan, références, ce qui reste à décider) : `docs/chantiers/mairie.md`.

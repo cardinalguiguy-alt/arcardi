@@ -4563,7 +4563,7 @@ export const FERME_STR = {
     },
     /* 2026-12-25 — LA CATHÉDRALE (`nefJeu.js`). Sœur Marthe parle à quelqu'un : des phrases entières, ses goûts, ses manies, un peu d'humour ; jamais un cartel de musée. */
     nef: {
-      bienvenue: "⛪ La cathédrale de Valley Town", charge: "La cathédrale de Valley Town", attente: ["Le labyrinthe n'a qu'un seul chemin : impossible de s'y perdre.", "V : lever les yeux, et voir l'église en trois dimensions.", "Un soir sur trois, des musiciens s'installent à la croisée.", "On peut demander un morceau à maître Aurélien, à l'orgue."], vueVient: "Les yeux se lèvent : la vue arrive…", dehors: "⛪ Te revoilà sur le parvis.", pasDeCarte: "Pas de plan ici : lève plutôt les yeux.",
+      bienvenue: "⛪ La cathédrale de Valley Town", charge: "La cathédrale de Valley Town", vueVient: "Les yeux se lèvent : la vue arrive…", dehors: "⛪ Te revoilà sur le parvis.", pasDeCarte: "Pas de plan ici : lève plutôt les yeux.",
       /* 2026-12-25 — LA CHAMBRE DES CLOCHES (`clocherJeu.js`) */
       clocher: {
         bienvenue: "🔔 La chambre des cloches. Elles sont trois, et chacune a sa corde.", volee: "🔔 Les trois ensemble, à toute volée ! Les pigeons s’en souviendront.", voleeNef: "🔔 Là-haut, quelqu’un sonne à toute volée.",
@@ -7523,7 +7523,7 @@ export const FERME_STR = {
       invites: { mvPorte: "E: push the door", mvSortir: "E: go out to the square", mvLeonie: "E: talk to Léonie", mvCours: "E: read the prices", mvMaire: "E: knock at the mayor's door", mvHuissier: "E: ask Barnabé the way", mvMaquette: "E: lean over the town", mvGeometre: "E: talk to Clémence", mvVisiteur: "E: say hello", mvAsseoir: "E: sit down", mvLever: "E: stand up", mvQuitter: "E: step back" },
     },
     nef: {
-      bienvenue: "⛪ The cathedral of Valley Town", charge: "The cathedral of Valley Town", attente: ["The labyrinth has only one path: you cannot get lost.", "V: look up, and see the church in three dimensions.", "One evening in three, musicians set up at the crossing.", "You can ask Master Aurélien for a piece on the organ."], vueVient: "Looking up: the view is on its way…", dehors: "⛪ Back on the forecourt.", pasDeCarte: "No map in here: look up instead.",
+      bienvenue: "⛪ The cathedral of Valley Town", charge: "The cathedral of Valley Town", vueVient: "Looking up: the view is on its way…", dehors: "⛪ Back on the forecourt.", pasDeCarte: "No map in here: look up instead.",
       /* 2026-12-25 — THE BELL CHAMBER (`clocherJeu.js`) */
       clocher: {
         bienvenue: "🔔 The bell chamber. There are three of them, each with its own rope.", volee: "🔔 All three at once, in full swing! The pigeons will remember this.", voleeNef: "🔔 Up there, someone is ringing all the bells.",

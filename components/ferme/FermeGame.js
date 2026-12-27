@@ -20393,7 +20393,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const zt = zoneTransRef.current;
     if (!zt.active) return;
     const elapsed = performance.now() - zt.t0;
-    if (!zt.swapped && elapsed >= C.ZONE_FADE_MS) {
+    if (!zt.swapped && elapsed >= (zt.dest === "nef" ? 180 : C.ZONE_FADE_MS)) {      // 2026-12-27 — la cathédrale s'ouvre en fondu enchaîné sur la ville (`nefJeu.js`, `S.photo`) : pas de noir à attendre
       zt.swapped = true;
       const m = meRef.current;
       /* ----------------------------------------------------------------
@@ -20744,11 +20744,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         pushToast(L.darkPassageReturnToast, true);
       }
     }
-    if (elapsed >= C.ZONE_FADE_MS * 2) zt.active = false;
+    if (elapsed >= (zt.dest === "nef" ? 500 : C.ZONE_FADE_MS * 2)) zt.active = false;
   }
   function zoneFadeAlpha() {
     const zt = zoneTransRef.current;
-    if (!zt.active) return 0;
+    if (!zt.active || zt.dest === "nef") return 0;
     const elapsed = performance.now() - zt.t0;
     if (elapsed < C.ZONE_FADE_MS) return elapsed / C.ZONE_FADE_MS;
     if (elapsed < C.ZONE_FADE_MS * 2) return 1 - (elapsed - C.ZONE_FADE_MS) / C.ZONE_FADE_MS;
@@ -32491,7 +32491,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     });
     /* 2026-12-25 — LA CATHÉDRALE (`nefJeu.js`). Même contrat ; `etoiles` : les sept sœurs retrouvées, dans l'ordre des portraits ; `avant` garde l'instrument :
        devenir l'hôte ne coupe pas la musique. */
-    const ambianceDedans = () => { const W = wxFrame(), nuit = Math.max(0, Math.min(1, LUM.nightFromSky(skyNow()))); return { nuit, min: E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()), minf: C.DAY_START_MIN + Math.max(0, Math.min(1, (Date.now() - sharedRef.current.dayStartAt) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN),      /* 2026-12-26 — la minute avec ses décimales : `min` avance par pas de 0,8 s, trop gros pour un archet */ soleil: Math.max(0, 1 - (W.dark || 0) * 1.6), pluie: W.rain || 0, neige: W.snow || 0 }; };
+    const ambianceDedans = () => { const W = wxFrame(), nuit = Math.max(0, Math.min(1, LUM.nightFromSky(skyNow()))); return { nuit, min: E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()), minf: C.DAY_START_MIN + Math.max(0, Math.min(1, (Date.now() - sharedRef.current.dayStartAt) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN),      /* 2026-12-26 — la minute avec ses décimales : `min` avance par pas de 0,8 s, trop gros pour un archet */ soleil: Math.max(0, 1 - (W.dark || 0) * 1.6), pluie: W.rain || 0, neige: W.snow || 0, heure: LUM.heureDedans(C.DAY_START_MIN + Math.max(0, Math.min(1, (Date.now() - sharedRef.current.dayStartAt) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN), daySkyBounds()) }; };
     nefRef.current = creerNef({
       C, ctx, canvas, avant: nefRef.current, L: () => L.nef, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom, jour: () => sharedRef.current.day | 0, sprites: () => spritesRef.current, fin: persoHdOn,
       position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, assisDeCote, flechir, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher, distClocher: nefDistClocher, saison: () => E.seasonOf().key,

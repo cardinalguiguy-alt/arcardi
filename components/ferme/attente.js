@@ -12,23 +12,7 @@ const melange = (c, k) => { const n = parseInt(c.slice(1), 16), f = (d) => Math.
 function verre(g, trace, c, k, cx, cy, r) { g.beginPath(); trace(); g.fillStyle = melange(c, 0.16 + 0.84 * k); g.fill(); if (k > 0.02) { const d = g.createRadialGradient(cx, cy, 0, cx, cy, r); d.addColorStop(0, `rgba(255,240,205,${0.55 * k})`); d.addColorStop(1, "rgba(255,240,205,0)"); g.fillStyle = d; g.fill(); } }
 /* Dans l'ordre où ils s'allument : du cœur vers le bord, un tour après l'autre. `k(i)` : la part du i-ème sur `n`. */
 const part = (u, i, n) => doux((u * (n + 1.5) - i) / 1.5);
-export function rosace(g, X, Y, R, u, t) {
-  const n1 = 12, n2 = 12, n = 1 + n1 + n2 * 2; g.save(); g.translate(X, Y); g.lineJoin = "round";
-  const lueur = g.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.9); lueur.addColorStop(0, `rgba(120,110,190,${0.20 * u})`); lueur.addColorStop(1, "rgba(120,110,190,0)"); g.fillStyle = lueur; g.fillRect(-R * 2, -R * 2, R * 4, R * 4);
-  g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = "#1b151d"; g.fill();
-  for (let i = 0; i < n2; i++) {                            // au bord : des quatre-feuilles, et entre elles des écoinçons
-    const a = TAU * (i + 0.5) / n2 - TAU / 4, r = R * 0.815, x = r * Math.cos(a), y = r * Math.sin(a), q = R * 0.135, k = part(u, 1 + n1 + i, n), v = 0.94 + 0.06 * Math.sin(t / 700 + i * 2.1);
-    verre(g, () => { for (let j = 0; j < 4; j++) { const b = a + TAU * j / 4; g.moveTo(x + q * 0.52 * Math.cos(b) + q * 0.56, y + q * 0.52 * Math.sin(b)); g.arc(x + q * 0.52 * Math.cos(b), y + q * 0.52 * Math.sin(b), q * 0.56, 0, TAU); } }, VERRES[(i * 3 + 1) % 8], k * v, x, y, q * 1.2);
-    const b = TAU * i / n2 - TAU / 4, s = R * 0.90; verre(g, () => g.arc(s * Math.cos(b), s * Math.sin(b), R * 0.046, 0, TAU), VERRES[(i * 5 + 3) % 8], part(u, 1 + n1 + n2 + i, n), s * Math.cos(b), s * Math.sin(b), R * 0.05);
-  }
-  for (let i = 0; i < n1; i++) {                            // les pétales
-    const a = TAU * i / n1 - TAU / 4, l = TAU / n1 * 0.40, r0 = R * 0.255, r1 = R * 0.535, v = 0.94 + 0.06 * Math.sin(t / 900 + i * 1.3), xm = R * 0.50 * Math.cos(a), ym = R * 0.50 * Math.sin(a);
-    verre(g, () => { g.moveTo(r0 * Math.cos(a - l * 0.7), r0 * Math.sin(a - l * 0.7)); g.lineTo(r1 * Math.cos(a - l), r1 * Math.sin(a - l)); g.arc(r1 * Math.cos(a) * Math.cos(l), r1 * Math.sin(a) * Math.cos(l), r1 * Math.sin(l), a - TAU / 4, a + TAU / 4); g.lineTo(r0 * Math.cos(a + l * 0.7), r0 * Math.sin(a + l * 0.7)); g.closePath(); }, VERRES[(i * 5) % 8], part(u, 1 + i, n) * v, xm, ym, R * 0.20);
-  }
-  verre(g, () => { for (let j = 0; j < 6; j++) { const b = TAU * j / 6; g.moveTo(R * 0.10 * Math.cos(b) + R * 0.075, R * 0.10 * Math.sin(b)); g.arc(R * 0.10 * Math.cos(b), R * 0.10 * Math.sin(b), R * 0.075, 0, TAU); } g.moveTo(R * 0.08, 0); g.arc(0, 0, R * 0.08, 0, TAU); }, "#d99a2b", part(u, 0, n), 0, 0, R * 0.2);
-  g.strokeStyle = "#6d6272"; for (const [r, w] of [[1, 0.030], [0.965, 0.008], [0.655, 0.014], [0.215, 0.016]]) { g.lineWidth = R * w; g.beginPath(); g.arc(0, 0, R * r, 0, TAU); g.stroke(); }
-  g.restore();
-}
+/* 2026-12-27 : la rosace de la cathédrale est retirée à sa demande, l'arrivée y est un fondu enchaîné (`nefJeu.js`, `fondre`). */
 /* La coupole de la mairie, vue d'en dessous : quatre rangs de caissons qui se dorent, puis l'oculus où le jour se lève. */
 export function coupole(g, X, Y, R, u, t) {
   const N = 16, C = [[0.98, 0.79], [0.77, 0.62], [0.60, 0.48], [0.465, 0.375]], n = N * C.length + 1; g.save(); g.translate(X, Y);

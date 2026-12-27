@@ -95,6 +95,14 @@ export function nightFromSky(sky) {
   return NIGHT_MAX * Math.max(0, Math.min(1, k));
 }
 
+/* 2026-12-27 — L'HEURE VUE DE DEDANS (cathédrale, chambre des cloches, hôtel de ville). Guillaume : « pas de passage nuit jour sans transition dans l'église ». La vue en 3D basculait d'un coup quand l'obscurité passait la moitié.
+   `f` : la part de nuit, 0 à 1, sur l'heure seule (ni l'orage ni un éclair n'y touchent : ils la faisaient basculer aussi). `matin` : vers où l'on va. `ciel` : la couleur du ciel, qui teinte ce qui entre par les vitraux.
+   L'aube du dehors dure quarante-huit secondes ; dedans, elle prend une heure et demie de jeu, soit plus d'une minute. */
+export function heureDedans(tmin, bounds) {
+  const doux = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }, b = bounds || { dawnStart: 330, dawnEnd: 390, duskStart: 1020, duskMid: 1200, deepEnd: 1380 }, matin = tmin < 720;
+  return { f: matin ? 1 - doux(b.dawnStart - 10, b.dawnEnd + 30, tmin) : doux(b.duskStart + 60, b.deepEnd - 30, tmin), matin, ciel: skyAt(tmin, bounds) };
+}
+
 /* ── 1 bis. L'ORAGE ET SES ÉCLAIRS ─────────────────────────────────────────
    L'orage n'est plus un voile gris posé par-dessus : il ASSOMBRIT le ciel,
    donc les lampes, elles, restent vives. L'éclair est une pure fonction du

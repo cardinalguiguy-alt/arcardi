@@ -173,6 +173,7 @@ title("1. tout bitmap passe par la table");
     ["mairieArt.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(c, -l * T / 2'],
     ["nefJeu.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; const bas = W > H'],
     ["nefJeu.js", 'q.xy[1] - p.xy[1]); g.imageSmoothingEnabled = true;'],
+    ["nefJeu.js", "ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true; ctx.drawImage(S.photo"],      // 2026-12-27 : la photo de la ville qui se fond dans la cathédrale, agrandie en continu
     ["clocherArt.js", 'ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;'],      // 2026-12-25 — la campagne au loin derrière la tour : un panorama photographié, étiré plein écran
   ];
   let smoothTrue = 0, smoothOk = 0;
