@@ -1,126 +1,82 @@
 # Inventaire tactile des jeux d'Arcardi, hors ferme et échecs (2026-12-27)
 
-**Rien n'a été corrigé.** 21 jeux, ouverts et joués en 820 × 1106 (portrait) et 1180 × 746 (paysage).
+**Les 9 gênes ont été traitées le 2026-12-27** ; ce qui reste de chacune est écrit sous elle. L'inventaire de
+départ (21 jeux joués en 820 × 1106 et 1180 × 746) comptait 0 jeu cassé, 9 avec une gêne, 12 qui marchent.
 
-**Bilan : 0 cassé, 9 avec une gêne, 12 qui marchent.** La gêne la plus sérieuse est le **Puzzle** : un glissement
-rapide ne déplace pas la pièce.
+Tout est limité à l'écran tactile (`pointer: coarse` ou `pointerType` autre que la souris), sauf la correction du
+Puzzle, qui répare aussi la souris. Aucune règle de jeu n'a changé. Les styles sont en fin de `app/globals.css`
+(section « TACTILE »). Aucune manipulation Supabase.
 
-## Comment ça a été joué
+## Comment ça a été vérifié
 
-- Chrome sans tête, écran tactile émulé (`pointer: coarse`, 5 doigts, densité 2), vrais événements tactiles
-  (`Input.dispatchTouchEvent`), son coupé. Ce n'est ni un iPad ni Safari.
-- Serveurs déjà lancés réutilisés sans les arrêter (3100, et `tools/fake-supabase.mjs` sur 54321). La base (salons,
-  joueurs, profils) était simulée dans mon navigateur.
-- Jeux à deux : deux contextes isolés, « Alice » (hôte) et « Bruno ».
-- Arbre de travail du 27 après-midi, avec des modifications non commitées d'autres sessions (ferme, Where's that,
-  `globals.css`) faites pendant la même journée. Les numéros de ligne sont ceux de ce moment-là.
-
-**Critère.** *Gêne* : un geste du tour normal échoue, ou un contrôle qu'il faut toucher fait moins de 32 px de côté,
-ou le jeu entier est réduit au point de se lire mal. *Cassé* : impossible de jouer un tour.
+- Chrome sans tête, écran tactile émulé, vrais événements tactiles, son coupé, base de données simulée.
+  Téléphone : 375 × 812 debout et 812 × 375 couché ; tablette : 820 × 1106 et 1180 × 746 ; souris : 1280 × 800.
+- Les tailles ci-dessous sont des pixels à l'écran, réduction automatique comprise. Ce n'est ni un iPad, ni un
+  iPhone, ni Safari.
 
 ## Vue d'ensemble
 
-| Jeu | Verdict | En une ligne |
+| Jeu | État | En une ligne |
 |---|---|---|
-| Puzzle | **gêne (sérieuse)** | un glissement vif ne déplace pas la pièce |
-| Diapason | **gêne** | en paysage, tout est réduit à 57 %, boutons de 21 à 23 px |
-| Le Louvre | **gêne** | en paysage, labyrinthe réduit à 65 %, pavé de 30 px |
-| Mot Mystère | **gêne** | touches de 30 à 34 px de large, avec de la place libre autour |
-| Petit Bac | **gêne** | étoile de bonus de 21 × 14 px |
-| Bataille navale | **gêne** | pastille pour tourner un navire de 20 × 20 px |
-| Yahtzee | **gêne** | lignes de score de 29 à 32 px, un seul appui inscrit le score |
-| Petits Chevaux | **gêne (légère)** | pions de 28 px en paysage, cadre du plateau coupé en portrait |
-| GoldMines | **gêne (légère)** | cases de 31 px en paysage |
-| Puissance 4 | marche | |
-| Quiz Éclair | marche | |
-| Worldle | marche | |
-| Où's that | marche, **sans le panorama** | Street View non testable ici |
-| Uno Chromatik | marche | |
-| Président | marche | |
-| Rami | marche | |
-| 10 000 | marche | |
-| Piano Escape Room | marche | |
-| Course de calcul | marche | |
-| Tu préfères | marche | |
-| Échos | marche | |
+| Puzzle | corrigé | le glissement vif pose la pièce |
+| Diapason | corrigé | flèches de 37 à 44 px ; sur téléphone la page défile |
+| Le Louvre | corrigé | pavé de 44 à 52 px |
+| Mot Mystère | corrigé | touches élargies ; 30 px au mieux sur un téléphone debout |
+| Petit Bac | corrigé | étoile de 34 à 40 px |
+| Bataille navale | corrigé | toucher un navire posé le tourne ; plateau agrandi sur téléphone |
+| Yahtzee | corrigé | deux appuis pour inscrire, lignes de 34 à 40 px |
+| Petits Chevaux | corrigé | zone d'appui élargie, cadre entier |
+| GoldMines | corrigé, **reste sur téléphone** | cases de 35 à 46 px sur tablette, 29 px sur téléphone |
 
-Aucune erreur JavaScript ni console relevée pendant les parties.
+## Gêne par gêne
 
-## Les gênes, une par une
+### Puzzle
+`components/puzzle/PuzzleGame.js` : `appendChild` passe avant `setPointerCapture`. Le défaut existait aussi à la
+souris. Vérifié : trois pièces posées par des glissements vifs, debout, couché et à la souris. « Mélanger » est plus
+haut (44 px avant réduction). Reste : les pièces se recouvrent beaucoup dans le bac.
 
-### Puzzle — gêne sérieuse
-Fichier : `components/puzzle/PuzzleGame.js:422-476`.
+### Diapason
+Au doigt, la réduction automatique s'arrête à 85 % (`TOUCH_MIN_SCALE`, `app/room/[code]/page.js`) ; en paysage la
+scène est à gauche, les cadrans à droite ; l'interrupteur, le tube et le chandelier ont une zone d'appui invisible.
+Flèches : 37 px sur téléphone, 39 px en 820 × 1106, 44 px en 1180 × 746 (sans défiler). Interrupteur : 35 px
+debout, 44 couché, 67 sur tablette. Chapitre 1 joué à deux au doigt jusqu'au chapitre 2.
 
-- Joué à 12 pièces. Un glissement lent (3 à 22 px par événement) pose les pièces, dans les deux formats.
-- Un glissement vif (45 à 50 px par événement, environ 0,3 s) **ne déplace pas la pièce** : elle reste dans l'état
-  « en train d'être tirée », et le lâcher n'est jamais reçu.
-- Cause vérifiée : à la ligne 430, `piecesLayer.appendChild(g)` réinsère la pièce juste après
-  `g.setPointerCapture` (ligne 428), ce qui lâche la capture (`hasPointerCapture` vaut `false` pendant le geste).
-  Contre-essai dans la page, `appendChild` neutralisé : la capture tient et le même geste vif pose la pièce.
-- Dans le bac, les pièces se recouvrent beaucoup (certaines presque entièrement cachées). « Mélanger » : 31 px de haut.
+### Le Louvre
+Plancher à 85 %, pavé de 52 px, et en paysage le plan et son pavé côte à côte. En 1180 × 746 : pavé 52 px sans
+défiler ; en 820 × 1106 : 50 px, la page ne dépasse plus ; sur téléphone : 44 px. Sur un téléphone, la page défile debout,
+et couché au coup 7. Coups 1 à 7 ouverts ; le labyrinthe n'a pas été traversé en entier.
 
-### Diapason — gêne
-Fichiers : `app/room/[code]/page.js:874-881` (réduction automatique), `components/diapason/DiapasonGame.js`
-(tout est empilé en une colonne), `components/diapason/RoomIllustration.js:15-19` (l'interrupteur).
+### Mot Mystère
+Touches : 30 × 46 sur téléphone debout (dix touches par rangée, pas plus large possible), 38 × 38 couché (grille à
+gauche, clavier à droite), 40 × 40 à 46 × 46 sur tablette. Un mot saisi et validé au doigt.
 
-- Portrait : marche (interrupteur, porte, cadrans réglés à deux, boîte à musique, une mauvaise réponse casse bien
-  une corde). Flèches des cadrans : 32 × 32. Interrupteur de la lumière, premier geste du jeu : 22 × 33.
-- Paysage : devant la porte, le jeu entier passe à **57 %**. Flèches 21 à 23 px, « i » 18 px, textes très petits,
-  alors que les deux tiers de la largeur restent vides. Interrupteur : 20 × 32.
-- Pas tactile, vu en passant : une fois la lumière allumée, la porte affiche encore « Vous ne distinguez rien »
-  (`DiapasonGame.js:418-421`).
+### Petit Bac
+Étoile de l'hôte : 34 à 40 px. L'étoile donne le bonus, la case à côté refuse la réponse. Sur un téléphone debout,
+la colonne du second joueur se voit en faisant défiler le tableau (c'était déjà le cas).
 
-### Le Louvre — gêne
-Fichiers : `components/heist/HeistRoom.js:704-730` (labyrinthe), `app/globals.css:2307` et `:2316`,
-`app/room/[code]/page.js:874-881`.
+### Bataille navale
+- **Au doigt, un appui sur un navire posé le tourne** (`NavalGame.js`). Avant, il le renvoyait au bac : on le
+  retire maintenant en le glissant hors de la grille. À la souris, rien ne change. Un navire sans place autour ne
+  tourne pas.
+- Téléphone debout : le plateau dépassait à droite (panneau de 195 px). Il prend toute la largeur, sans réduction :
+  cases d'environ 33 px. Couché : environ 30 px. En combat, debout, la grille adverse tient la largeur.
+- Reste : la pastille ⟳ n'a pas grossi (on n'en a plus besoin). Elle flotte loin au-dessus des navires verticaux, et
+  la consigne dit « la zone de droite » alors que le bac est dessous sur un téléphone debout.
+- Pas joué au doigt : une partie entière sur téléphone couché (la scène de combat y reste petite, environ 190 px).
 
-- Coups 1 à 5 résolus au doigt dans les deux formats (code, lasers, coffre à cadran, vitrines, ronde du gardien).
-- Coup 6, le labyrinthe : le pavé répond et le guide voit le déplacement.
-- Portrait : pavé de 46 px ; la page dépasse de 28 px (1134 pour 1106).
-- Paysage : réduit à **65 %** chez l'explorateur (76 % chez le guide). Pavé **30 × 30**, labyrinthe de 214 px, avec
-  une large bande vide de chaque côté.
+### Yahtzee
+Au doigt, le premier appui choisit la ligne (« touche encore »), le second inscrit ; toucher une autre ligne change
+le choix. À la souris, un clic inscrit comme avant. Lignes : 34 px sur téléphone (feuille sur deux colonnes), 40 sur
+tablette.
 
-### Mot Mystère — gêne
-Fichier : `components/WordGuess.js:332` (`maxWidth: 34`).
+### Petits Chevaux
+La zone d'appui d'un pion jouable déborde le pion : environ 38 px sur un téléphone debout, 34 couché, alors que le
+pion dessiné fait 18 à 20 px. Tablette : pions de 37 à 42 px. Le cadre ne dépasse plus ; en paysage les boutons sont
+à gauche du plateau. Au doigt, un pion a été déplacé par un appui à côté de lui.
 
-- Un mot saisi et validé dans les deux formats.
-- Touches : 34 × 45 en portrait, **30 × 38** en paysage, alors que le panneau a de la place.
-
-### Petit Bac — gêne
-Fichiers : `components/petitbac/PetitBacGame.js:687-690`, `app/globals.css:4790`.
-
-- Manche complète à deux en portrait (saisie, « J'ai fini », compte à rebours, correction, accepter ou refuser une
-  case, bonus, validation des points) ; en paysage jusqu'à la correction.
-- L'étoile de bonus de l'hôte mesure **21 × 14 px**. 🔀 de la préparation : 30 × 30.
-
-### Bataille navale — gêne
-Fichier : `components/naval/NavalGame.js:162-170` (pastille ⟳, cercle de rayon 11).
-
-- Contre le bot : navire glissé depuis le bac, rotation, tirs, réponse du bot, vue 3D et tir en 3D.
-- La pastille qui tourne un navire posé fait **20 × 20** (environ 18 en paysage). Le placement automatique (🎲)
-  permet de s'en passer, pas de tourner un navire précis.
-
-### Yahtzee — gêne
-Fichiers : `components/yahtzee/YahtzeeGame.js:761`, `app/globals.css:3659`.
-
-- Lancers, dés gardés au doigt, dé glissé, relance.
-- Lignes de score de **32 px** (29 en paysage), séparées de 2 px, et **un seul appui inscrit le score**, sans
-  confirmation : une erreur de doigt est définitive. Des dés peuvent se chevaucher dans le plateau.
-
-### Petits Chevaux — gêne légère
-Fichier : `app/globals.css:1140` (`68vh` en mode agrandi).
-
-- Contre un bot : dé, déplacement d'un pion au doigt, roue de la fortune.
-- Paysage : pions sur le parcours **28 × 28**.
-- Portrait : le cadre fait 740 px dans un panneau de 689, sa bordure droite est coupée d'environ 11 px et le plateau
-  est décentré. Le plateau lui-même reste entier.
-
-### GoldMines — gêne légère
-Fichiers : `components/goldmines/GoldMinesGame.js`, `app/globals.css:3155` (grille bornée à 440 px).
-
-- Contre le bot : plusieurs cases creusées.
-- Cases de 35 px en portrait, **31 px** en paysage (grille de 120 cases). La dynamite était grisée à ce moment-là :
-  pas essayée.
+### GoldMines
+Cases : 35 px en 820 × 1106, 46 en 1180 × 746, **29 sur téléphone** (debout : onze colonnes dans 375 px ; couché :
+plateau entier dans la hauteur). Des cases creusées au doigt, debout et couché.
 
 ## Ceux qui marchent
 
@@ -141,25 +97,21 @@ Fichiers : `components/goldmines/GoldMinesGame.js`, `app/globals.css:3155` (gril
 
 ## Commun à tous
 
-- **La réduction automatique en paysage** (`app/room/[code]/page.js:874-881`, jusqu'à 55 %) évite de faire défiler,
-  mais rétrécit aussi les cibles. C'est la cause des deux gênes en paysage (Diapason, Louvre).
-- Le bouton « i » des règles mesure 32 × 32 (`app/globals.css:4040`), et jusqu'à 18 px quand le jeu est réduit.
+Pas traité (hors des neuf gênes) :
+
+- Le bouton « i » des règles mesure 32 × 32 (`app/globals.css:4040`), et moins quand le jeu est réduit.
 - Des textes parlent du clavier sur un écran tactile : « barre Espace » (Quiz, Petits Chevaux, 10 000 ;
-  `lib/i18n.js:78, 320, 338, 689`).
-- En portrait, les boutons flottants de droite mordent parfois sur la bordure du panneau, sans couvrir de contrôle.
+  `lib/i18n.js`).
+- Les boutons flottants de droite mordent parfois sur le panneau ; sur un téléphone debout ils peuvent passer
+  devant le haut d'un plateau pendant qu'on fait défiler.
 - Salon : boutons FR/EN de 26 px de haut, trophée de 26 × 26.
+- Diapason : une fois la lumière allumée, la porte affiche encore « Vous ne distinguez rien » (pas tactile).
 
-## Ce que je n'ai pas pu essayer
+## Ce qui n'a pas pu être essayé
 
-- **Un vrai iPad ou iPhone, et Safari.** Donc aussi : zoom au double appui, rebond de page, gestes du système,
-  encoche et barres, sensation réelle du doigt.
-- **Le clavier virtuel** : sa hauteur, ce qu'il recouvre (à vérifier sur Worldle, Course de calcul, code du
-  Louvre, Échos).
-- **Le panorama Street View** de Where's that : Google refuse la clé sur `localhost`. Le mode série de pays et le
-  duel à plusieurs n'ont pas été essayés non plus.
-- **Le son** (coupé) : la boîte à musique de Diapason se joue à l'oreille, je ne l'ai pas entendue.
-- **Le vrai réseau et le vrai Supabase** : latence, présence en ligne, reconnexion.
-- **Trois joueurs humains ou plus.**
-- **Des parties entières**, sauf Piano et une course de calcul. En particulier : Louvre coup 6 non traversé et coup 7
-  non joué ; Puzzle à 24 et 54 pièces ; Diapason au-delà de la boîte à musique ; Échos au-delà du chapitre 3.
-- **Les jeux qu'on atteint seulement par la ferme** (Candy Luge, Crystal, etc.) : exclus avec elle.
+- **Un vrai iPad ou iPhone, et Safari** : zoom au double appui, rebond de page, gestes du système, encoche,
+  sensation réelle du doigt.
+- **Le clavier virtuel** : sa hauteur et ce qu'il recouvre (Worldle, Course de calcul, code du Louvre, Échos).
+- **Le panorama Street View** de Where's that (refusé sur `localhost`), le mode série et le duel à plusieurs.
+- **Le son** (coupé), **le vrai réseau et le vrai Supabase**, **trois joueurs humains ou plus**.
+- **Des parties entières** des neuf jeux corrigés ; Puzzle à 24 et 54 pièces.

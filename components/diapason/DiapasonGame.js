@@ -423,7 +423,7 @@ export default function DiapasonGame({ room, me, isHost, players, t, lang, onFin
   const showDiorama = chapter !== 2;
 
   return (
-    <div className="panel" style={{ maxWidth: "min(880px, 94vw)" }}>
+    <div className="panel diapason-panel" style={{ maxWidth: "min(880px, 94vw)" }}>
       <h1>{t("diapasonTitle")}</h1>
 
       {phase !== "playing" && (
@@ -493,7 +493,9 @@ export default function DiapasonGame({ room, me, isHost, players, t, lang, onFin
       )}
 
       {phase === "playing" && puzzle && (
-        <div>
+        // `split` : au doigt, en paysage, la scène passe à gauche et le reste à droite
+        // (globals.css, « TACTILE »). Sans effet à la souris (2026-12-27).
+        <div className={"diapason-play" + (isPlayer && showDiorama ? " split" : "")}>
           {isPlayer && (
             <div className="diapason-topbar">
               <div className="diapason-role-badge">
@@ -514,7 +516,7 @@ export default function DiapasonGame({ room, me, isHost, players, t, lang, onFin
           ) : (
             <>
               {showDiorama && (
-                <>
+                <div className="diapason-scene">
                   <div className={"diapason-stage-wrap" + (wrongShake ? " shake" : "")}>
                     <RoomIllustration
                       side={mySide}
@@ -549,7 +551,7 @@ export default function DiapasonGame({ room, me, isHost, players, t, lang, onFin
                   )}
 
                   <p className="hint diapason-examine-box">{examine ? examineText() : defaultHint}</p>
-                </>
+                </div>
               )}
 
               {/* ---------- Épreuve 1 : cadrans de la porte ---------- */}

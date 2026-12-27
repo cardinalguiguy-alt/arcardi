@@ -578,6 +578,10 @@ export default function YahtzeeGame({ room, me, isHost, players, t, lang, onFini
   const allHeld = hasRolled && myHeld.every(h => h === true);
   const canRoll = isMyTurn && rollsLeft > 0 && !allHeld && !shuffling;
   const canScore = isMyTurn && hasRolled && !shuffling;
+  // Au doigt, un premier appui MARQUE la ligne, le second l'inscrit (2026-12-27) :
+  // une erreur de doigt était définitive. À la souris, un clic inscrit, comme avant.
+  const [armed, setArmed] = useState(null);
+  useEffect(() => { setArmed(null); }, [dice, canScore]);
   const myCard = cards[me.id] || null;
 
   function toggleHold(i) {
@@ -754,15 +758,21 @@ export default function YahtzeeGame({ room, me, isHost, players, t, lang, onFini
     const isFree = myCard && filled === null;
     const potential = canScore && isFree ? scoreCategory(catId, dice) : null;
     const selectable = canScore && isFree;
+    const armedHere = selectable && armed === catId;
     return (
       <button
         type="button"
         key={catId}
-        className={"yz-row" + (selectable ? " selectable" : "") + (filled !== null ? " done" : "")}
-        onClick={() => { if (selectable) scoreCategoryClick(catId); }}
+        className={"yz-row" + (selectable ? " selectable" : "") + (filled !== null ? " done" : "") + (armedHere ? " selected" : "")}
+        onClick={() => {
+          if (!selectable) return;
+          if (!armedHere && window.matchMedia("(pointer: coarse)").matches) { setArmed(catId); return; }
+          setArmed(null);
+          scoreCategoryClick(catId);
+        }}
         disabled={!selectable}
       >
-        <span className="yz-row-label">{t(CAT_LABEL_KEY[catId])}</span>
+        <span className="yz-row-label">{t(CAT_LABEL_KEY[catId])}{armedHere && <small> · {t("yzTapAgain")}</small>}</span>
         <span className="yz-row-value">
           {filled !== null ? filled : potential !== null ? <em>{potential}</em> : "—"}
         </span>

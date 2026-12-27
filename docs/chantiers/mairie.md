@@ -44,5 +44,18 @@ et un pour le tableau des cours, chacun dans ses fichiers, une fois le plan écr
 Tournée « avant » : `--pour avant-mairie` (hall, étage, façade).
 Fait : cette fiche ; le plan du hall (`components/ferme/mairie.js`, que le jeu ne lit pas encore) ; le modèle du hall (`tools/blender/mairie.py`) et ses **images témoins**, jour et nuit : `docs/chantiers/mairie-temoin.jpg`.
 Appris en le bâtissant : douze colonnes cachaient le comptoir et le tableau (huit suffisent, et le lanterneau de la façade a huit pans) ; vu du dessus, l'anneau que portent les colonnes couvre le mur du nord au-dessus de 4 cases : rien d'utile n'y va.
-**À JUGER PAR LUI** : l'image témoin (le style, les couleurs, la taille du hall). ⚠️ Rien de la suite avant sa réponse : ni les trois autres pièces, ni le branchement dans le jeu.
-Reste : les trois pièces ; collision et marche ; la zone dans `FermeGame.js` ; la maquette vivante ; le tableau ; l'huissier, la géomètre, Léonie ; la vue en 3D ; les sons ; à deux.
+**L'image témoin montrée le 27, sa réponse : « on poursuit ».** Le style est donc gardé ; les noms, les textes et les réglages restent à juger en jeu.
+
+## Fait le 2026-12-27 (le récit : README ferme, journal du jour)
+1. **Le plan complet** (`mairie.js`) : hall, vestibule, salle des mariages, salle des plans, antichambre ; marche, sièges, lieux ; banc `verify-mairie`.
+2. **Le décor** (`tools/blender/mairie.py`, `mairie_salles.py`, `mairie_yeux.py`) et **les images** (`tools/build-mairie.py`, `tools/build-mairie-yeux.py` → `public/town/mairie/`, et deux `hv-*.json` dans `public/town/nef/`).
+3. **Le branchement** : zone `mairie`, `C.MAIRIE_NEUVE` (à `false`, l'ancien hall revient, il est toujours là).
+4. **La vie** : Léonie ; Barnabé l'huissier, qui guide en marchant et nous attend ; Clémence la géomètre ; des visiteurs aux bancs ; la ville en miniature (heure, neige, nuages, fenêtres, un drapeau par joueur, on s'y penche) ; le tableau des cours ;
+   la pendule à l'heure, qui bat ; le soleil et la lune par l'oculus ; la porte de l'antichambre qui s'ouvre quand on approche.
+5. **La vue en 3D du hall** (V, `mairieYeux.js`) : on y marche, on s'y assoit, on y parle, on suit Barnabé ; la frise des maires en lettres d'or autour de la coupole.
+Interrupteurs (`AJOUTS`) : `mairieVie`, `mairieSoleil`, `mairieYeux`.
+
+## Reste, à décider avec lui
+- Le jour du scrutin (isoloir, urne, dépouillement) et la cérémonie de mariage dans la salle de l'ouest : la salle est là, on s'y assoit, rien ne s'y passe encore.
+- Clémence qui porte une pièce à la maquette quand la ville change ; l'affiche du jour au vestibule.
+- Le bureau du maire garde sa scène 3D d'avant.

@@ -1788,7 +1788,9 @@ export default function PetitsChevaux({ room, me, isHost, players, t, lang, onFi
     const sumAvailable = !!(isMyTurn && settled && movablePlan && movablePlan.sum.length > 0 && dice && dice.b != null && !dice.used[0] && !dice.used[1] && !pendingMystery && !pendingCapture && !pendingTarget);
 
     content = (
-      <div>
+      // `ludo-play` : au doigt, en paysage, le plateau passe à droite des commandes
+      // (globals.css, « TACTILE », 2026-12-27). Sans effet à la souris.
+      <div className="ludo-play">
         <div className="ludo-players-row" style={{ marginBottom: 12 }}>
           {order.map(color => (
             <span key={color} className={"ludo-turn-chip" + (color === currentColor ? " active" : "")} style={{ "--accent-color": `var(${COLORS[color].css})` }}>
@@ -2058,6 +2060,8 @@ export default function PetitsChevaux({ room, me, isHost, players, t, lang, onFi
                   }}
                 >
                   <span className="ludo-token-pin" />
+                  {/* zone d'appui élargie, au doigt seulement (globals.css) */}
+                  {(canPick || isTargetable) && <span className="ludo-hit" />}
                 </div>
               );
             }));

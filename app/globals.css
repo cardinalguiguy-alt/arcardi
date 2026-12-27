@@ -7578,8 +7578,8 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
    curseur descend de l'une vers l'autre. */
 .ferme-notif{
   position:fixed; top:104px; right:12px; z-index:40;
-  display:flex; flex-direction:column; align-items:flex-end; gap:8px;
-  max-width:min(300px, 76vw);
+  display:flex; flex-direction:column; align-items:flex-end; gap:6px;
+  max-width:min(260px, 76vw);
 }
 
 .ferme-notif-pill{
@@ -7614,7 +7614,7 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
    et `pointer-events:none` replié pour qu'un panneau invisible n'intercepte
    jamais un clic destiné au jeu — c'était tout le problème de départ. */
 .ferme-notif-list{
-  display:flex; flex-direction:column; gap:6px; width:280px; max-width:76vw;
+  display:flex; flex-direction:column; gap:4px; width:240px; max-width:76vw;
   max-height:0; opacity:0; visibility:hidden;
   transform:translateY(-6px);
   pointer-events:none;
@@ -7622,7 +7622,7 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
   transition:max-height .26s cubic-bezier(.22,.61,.36,1), opacity .2s ease, transform .26s cubic-bezier(.22,.61,.36,1), visibility 0s linear .26s;
 }
 .ferme-notif.open .ferme-notif-list{
-  max-height:min(62vh, 560px); opacity:1; visibility:visible;
+  max-height:min(50vh, 420px); opacity:1; visibility:visible;
   transform:translateY(0);
   pointer-events:auto;
   overflow-y:auto;
@@ -7631,14 +7631,14 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
 
 .ferme-notif-card{
   position:relative;
-  background:#f5eeda; border:1px solid #6b4a2e; border-radius:10px;
-  padding:8px 10px; display:flex; gap:10px; align-items:center; color:#1d1d1d;
+  background:#f5eeda; border:1px solid #6b4a2e; border-radius:8px;
+  padding:5px 8px; display:flex; gap:7px; align-items:center; color:#1d1d1d;
   box-shadow:0 2px 8px rgba(0,0,0,.28);
 }
 .ferme-notif-card.alert{ border-color:#c0392b; }
 .ferme-notif-card.clickable{ cursor:pointer; }
 .ferme-notif-card.clickable:hover{ background:#faf4e4; }
-.ferme-notif-body{ font-size:12px; line-height:1.35; padding-right:14px; }
+.ferme-notif-body{ font-size:11px; line-height:1.3; padding-right:14px; }
 .ferme-notif-x{
   position:absolute; top:2px; right:4px; padding:2px;
   border:none; background:transparent; color:#6b4a2e;
@@ -7870,8 +7870,9 @@ div.ferme-usage{ margin-bottom:10px; }
   position:fixed; bottom:76px; left:12px; width:330px; max-height:180px; overflow:hidden;
   display:flex; flex-direction:column-reverse; z-index:9; pointer-events:none; gap:2px;
 }
+.ferme-chatlog i{ font-style:normal; opacity:.6; }
 .ferme-chatlog div{
-  background:rgba(20,16,8,.65); color:#f4e4c0; font-size:12px; padding:3px 8px;
+  background:rgba(20,16,8,.65); color:#f4e4c0; font-size:11.5px; line-height:1.3; padding:2px 7px;
   border-radius:4px; max-width:100%; word-wrap:break-word;
 }
 .ferme-chatlog b{ color:var(--f-gold); }
@@ -7880,10 +7881,27 @@ div.ferme-usage{ margin-bottom:10px; }
   font-family:inherit; font-size:13px; padding:6px 8px; border:3px solid var(--f-wood);
   border-radius:6px; background:#fff8e8; color:var(--f-ink);
 }
-.ferme-toasts{ position:fixed; top:70px; left:50%; transform:translateX(-50%); z-index:30; display:flex; flex-direction:column; gap:6px; align-items:center; }
+.ferme-toasts{ position:fixed; top:70px; left:50%; transform:translateX(-50%); z-index:30; display:flex; flex-direction:column; gap:4px; align-items:center; width:max-content; max-width:min(520px, 92vw); }
 .ferme-toast{
   background:var(--f-paper); border:3px solid var(--f-wood); border-radius:6px; color:var(--f-ink);
   font-weight:bold; font-size:13px; padding:6px 16px; animation:fermeToastIn .2s;
+}
+/* 2026-12-27 — la PILE, plus compacte (Guillaume). Les deux bandeaux isolés (blessure, immunité) gardent la taille d'avant. */
+.ferme-toasts .ferme-toast{ font-size:12px; line-height:1.3; padding:3px 10px; border-width:2px; text-align:center; }
+.ferme-toast i{ font-style:normal; opacity:.6; }
+/* 2026-12-27 — LE BOUTON DES MESSAGES DÉFILANTS (voir `avis.js`). Discret : petit, pâle tant que les messages passent ; barré et plein quand
+   ils sont coupés, pour qu'on sache d'où vient le silence. Au-dessus du sifflet (`.ferme-whistle-btn`, centré, 52 px). */
+.ferme-avis-fab{
+  position:fixed; left:16px; top:calc(50% - 80px); z-index:41; width:40px; height:40px; padding:0;
+  display:flex; align-items:center; justify-content:center; font-size:18px; line-height:1; cursor:pointer;
+  border-radius:50%; border:2px solid var(--f-wood); background:var(--f-paper); opacity:.72;
+}
+.ferme-avis-fab:hover{ opacity:1; }
+.ferme-avis-fab.off{ opacity:.95; background:var(--f-paper-d); }
+.ferme-avis-fab.off::after{ content:""; position:absolute; left:5px; right:5px; top:50%; height:3px; margin-top:-1.5px; border-radius:2px; background:#a33a1f; transform:rotate(-45deg); }
+@media (max-height:500px){
+  .ferme-avis-fab{ left:auto; right:9px; top:54px; }
+  .ferme-wait-pill{ right:calc(env(safe-area-inset-right, 0px) + 58px); }
 }
 @keyframes fermeToastIn{ from{ transform:translateY(-14px); opacity:0; } }
 .ferme-prompt{
@@ -7911,6 +7929,7 @@ div.ferme-usage{ margin-bottom:10px; }
 
 @media (max-width:620px){
   .ferme-chatlog, .ferme-chat-input{ width:220px; }
+  .ferme-chatlog div{ font-size:11px; }
   .ferme-slot{ width:40px; height:40px; }
 }
 
@@ -9618,7 +9637,7 @@ body:has(.ferme-star-recap) .ferme-toasts{ top:212px; }
 
 /* ── 2026-12-22 — les bains municipaux (`BainsHud.js`) : l'écran de la course, des plongeons, du toboggan et de la cabine ── */
 .bains-hud { position: fixed; inset: 0; pointer-events: none; z-index: 40; color: #f6ecd4; font-family: "Futura", "Century Gothic", "Trebuchet MS", sans-serif; }
-html[data-bains="geste"] .ferme-toolbar, html[data-bains="geste"] .ferme-touch-pad, html[data-bains="geste"] .ferme-touch-btns, html[data-bains="geste"] .ferme-prompt { opacity: 0; pointer-events: none; }
+html[data-bains="geste"] .ferme-avis-fab, html[data-bains="geste"] .ferme-toolbar, html[data-bains="geste"] .ferme-touch-pad, html[data-bains="geste"] .ferme-touch-btns, html[data-bains="geste"] .ferme-prompt { opacity: 0; pointer-events: none; }
 /* 2026-12-24 — sur un petit écran, le chronomètre passait sous les boutons ronds et sur le panneau de la caisse : ils s'effacent le temps de l'effort */
 @media (max-width: 1000px), (max-height: 560px) { html[data-bains="geste"] .ferme-quick-fab, html[data-bains="geste"] .ferme-settings-fab, html[data-bains="geste"] .ferme-hud { opacity: 0; pointer-events: none; } }
 .bains-doigt { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
@@ -9798,3 +9817,183 @@ body:has(.nef-sonne) .ferme-toolbar { opacity: 0; pointer-events: none; transiti
 @media (max-width: 620px) { .nef-carte { top: calc(50% + 29px); max-height: calc(100dvh - 86px); } }      /* sous les boutons ronds du haut : ils mordaient sur le titre */
 @media (max-width: 620px) { .nef-aide span { display: none; } .nef-musique { top: calc(env(safe-area-inset-top, 0px) + 152px); max-width: 62vw; } }
 @media (prefers-reduced-motion: reduce) { .nef-plans, .nef-carte, .nef-legende, .nef-aide, .nef-musique, .nef-hud .nef-geste { animation: none; } }
+
+/* ==========================================================================
+   TACTILE — gênes au doigt relevées le 2026-12-27
+   (docs/chantiers/tactile-autres-jeux.md). Tout est sous `pointer: coarse` :
+   à la souris, rien ne change.
+   ========================================================================== */
+
+/* Zones d'appui invisibles de Diapason (RoomIllustration.js). */
+.dia-hit{ fill:transparent; pointer-events:none; }
+.diapason-scene{ display:contents; }
+@media (pointer: coarse){
+  .dia-hit{ pointer-events:all; }
+  .diapason-interval-btn, .diapason-play .btn.ghost{ min-height:40px; }
+  .diapason-play .diapason-dial-control .btn{ min-width:44px; min-height:44px; }
+}
+/* Paysage : la scène à gauche, le récit et les cadrans à droite. La hauteur
+   presque divisée par deux évite la réduction de tout le jeu. */
+@media (pointer: coarse) and (orientation: landscape){
+  .diapason-panel:has(.diapason-play.split){ max-width:min(1100px, 96vw) !important; }
+  .diapason-play.split{
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); column-gap:16px;
+    grid-template-rows:auto auto auto auto 1fr; align-items:start;
+  }
+  .diapason-play.split > *{ grid-column:2; }
+  .diapason-play.split > .diapason-topbar{ grid-column:1 / -1; }
+  .diapason-play.split > .diapason-scene{ display:block; grid-column:1; grid-row:2 / -1; }
+  .diapason-play.split .diapason-scene .diapason-stage-wrap{ margin-top:0; }
+  .diapason-play.split .diapason-dial-row{ gap:8px; }
+  .diapason-play.split .diapason-dial-control{ min-width:72px; padding:8px 6px; }
+}
+
+/* Le Louvre : en partie, au doigt et en paysage, l'en-tête à gauche et le coup à
+   droite (au coup 6, le plan et son pavé côte à côte). */
+@media (pointer: coarse){
+  .heist-maze-dpad{ grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,52px); }
+}
+@media (pointer: coarse) and (orientation: landscape){
+  .heist-panel:has(.heist-comm-banner){
+    max-width:min(1100px, 96vw) !important;
+    display:grid; grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr); column-gap:18px;
+    grid-template-rows:repeat(10, auto) 1fr; align-content:start; align-items:start;
+  }
+  .heist-panel:has(.heist-comm-banner) > *{ grid-column:1; }
+  .heist-panel:has(.heist-comm-banner) > .crossfade-stage{ grid-column:2; grid-row:1 / -1; }
+  .heist-maze-chapter{ display:flex; flex-direction:column; }
+  .heist-maze-chapter .heist-maze{ order:-1; margin-top:0; gap:8px; flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; }
+  .heist-maze-chapter .heist-maze-canvas{ width:min(300px, 66vh); }
+  .heist-maze-chapter .heist-maze-controls{ width:168px; }
+}
+/* 2026-12-27 — l'hôtel de ville (`MairieHud.js`) : ce que montre la ville en miniature, et l'huissier qu'on suit. */
+body:has(.mairie-ville) .ferme-toolbar { opacity: 0; pointer-events: none; transition: opacity .35s; }
+.mairie-ville { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%); pointer-events: auto; box-sizing: border-box; width: min(620px, calc(100vw - 24px)); display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 6px 12px; padding: 14px 16px; text-align: center; background: rgba(30, 20, 16, .94); border: 2px solid #b98a3c; border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); animation: nef-parait .4s ease-out both; }
+.mairie-ville h3 { margin: 0 0 2px; font-size: 21px; color: #ffe2a0; } .mairie-ville p { margin: 0; font-size: 15.5px; line-height: 1.4; min-height: 2.8em; }
+.nef-hud .mairie-ville button { padding: 0; min-height: 48px; font-size: 26px; line-height: 1; } .nef-hud .mairie-ville button.fermer { grid-column: 1 / -1; justify-self: center; font-size: 15px; min-height: 42px; padding: 6px 22px; }
+.mairie-suivre { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 74px); transform: translateX(-50%); pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 6px 8px 6px 18px; background: rgba(30, 20, 16, .92); border: 2px solid #b98a3c; border-radius: 26px; font-size: 15.5px; animation: nef-parait .4s ease-out both; }
+@media (max-width: 760px) { .mairie-suivre { top: calc(env(safe-area-inset-top, 0px) + 128px); width: max-content; } }
+@media (max-height: 520px) { .mairie-ville { left: auto; right: calc(env(safe-area-inset-right, 0px) + 12px); transform: none; width: min(300px, 40vw); padding: 10px 12px; } }
+
+/* Une consigne qui n'a de sens qu'au doigt. */
+.only-coarse{ display:none; }
+@media (pointer: coarse){ .only-coarse{ display:inline; } }
+
+/* Petit Bac : l'étoile de bonus de l'hôte (21 × 14 px) devient une vraie cible,
+   à droite de la case ; la réponse et les points s'écartent pour lui faire place. */
+@media (pointer: coarse){
+  .pb-cell:has(.pb-bonus-btn){ padding:6px 46px 20px 10px; height:54px; }
+  .pb-cell:has(.pb-bonus-btn) .pb-pts{ top:auto; right:auto; bottom:4px; left:10px; }
+  .pb-bonus-btn{ top:50%; bottom:auto; right:3px; width:40px; height:40px; padding:0; margin-top:-20px; font-size:19px; opacity:.45; }
+  .pb-setup-swap{ min-width:40px; min-height:40px; }
+  .pb-cell:has(.pb-bonus-btn) .pb-answer{ display:inline-block; min-width:64px; }
+}
+/* … et sur un téléphone debout, les catégories passent à la ligne : sur une seule,
+   elles prenaient la largeur et les réponses s'écrivaient une lettre par ligne. */
+@media (pointer: coarse) and (max-width: 520px){
+  .game-stage .panel:has(.pb-table){ padding-left:10px; padding-right:10px; }
+  .pb-cathead{ white-space:normal; width:80px; font-size:11px; padding-left:2px; padding-right:4px; }
+}
+
+/* Yahtzee : lignes de score à la taille d'un doigt (elles faisaient 17 à 32 px). */
+@media (pointer: coarse){
+  .yz-row{ min-height:40px; touch-action:manipulation; }
+  .yz-row-label small{ font-weight:600; color:var(--p3); }
+  /* la scène ne déborde plus du panneau sur un petit écran */
+  .yz-arena > *{ min-width:0; }
+}
+/* Petit écran (téléphone debout ou couché) : la feuille sur deux colonnes, sinon
+   treize lignes hautes comme un doigt ne tiennent pas avec les dés. */
+@media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (max-height: 500px){
+  .game-stage .panel.yz-panel{ padding-left:10px; padding-right:10px; }
+  .yz-arena-left{ flex-direction:row; align-items:flex-start; justify-content:center; gap:6px; }
+  .yz-col{ flex:1 1 0; min-width:0; }
+  .yz-row{ padding:2px 7px; gap:4px; font-size:11.5px; line-height:1.15; }
+  .yz-subtotal, .yz-total{ padding:6px 4px; font-size:11px; }
+}
+@media (pointer: coarse) and (max-width: 720px){
+  .yz-arena{ grid-template-columns:minmax(0,1fr); }
+}
+
+/* Mot Mystère : des touches plus larges (34 px au plus, 19 sur un téléphone). */
+.wg-board{ display:contents; }
+@media (pointer: coarse){
+  .wg-key{ max-width:52px !important; min-height:46px; touch-action:manipulation; }
+}
+@media (pointer: coarse) and (max-width: 520px){
+  /* les dix touches d'une rangée ont besoin de toute la largeur : la porte et la page se resserrent */
+  body.stage-focus .wrap-room:has(.wg-panel){ padding-left:4px; padding-right:4px; }
+  .door-stage:has(.wg-panel){ padding-left:3px; padding-right:3px; }
+  .game-stage .panel.wg-panel{ padding-left:4px; padding-right:4px; max-width:100% !important; }
+  .wg-kb-row{ gap:3px !important; }
+}
+/* Téléphone couché : grille à gauche, clavier à droite, sinon tout rétrécit. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px){
+  .game-stage .panel.wg-panel{ max-width:min(720px, 92vw) !important; padding:10px 12px; }
+  .wg-board{ display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:14px; grid-template-rows:repeat(5, auto) 1fr; align-content:start; }
+  .wg-board > *{ grid-column:2; }
+  .wg-board > .wg-grid{ grid-column:1; grid-row:1 / -1; align-content:start; gap:4px !important; }
+  .wg-grid > div{ gap:4px !important; }
+  .wg-tile{ width:34px !important; font-size:16px !important; }
+  .wg-kb-row{ gap:3px !important; }
+}
+/* 2026-12-27 — le rond des messages passait par-dessus la fiche de Barnabé, sur téléphone */
+:root:has(.nef-carte) .ferme-avis-fab { display: none; }
+
+/* Bataille navale, téléphone debout : le panneau ne faisait que 195 px sur 375, le
+   plateau (217) dépassait à droite et les navires, qu'on touche pour les tourner,
+   15 à 18 px d'épaisseur. Il prend toute la largeur. */
+@media (pointer: coarse) and (max-width: 520px){
+  body.stage-focus .wrap-room:has(.naval-panel){ padding-left:4px; padding-right:4px; }
+  .ocean-stage:has(.naval-panel){ padding-left:3px; padding-right:3px; }
+  .game-stage .panel.naval-panel{ width:100%; max-width:100% !important; padding-left:4px; padding-right:4px; }
+  .naval-arena.placing{ width:100%; }
+  .naval-arena.placing .naval-board-wrap, .naval-arena.placing .naval-tray{ width:100%; }
+}
+
+/* … et couché : le plateau tient dans la hauteur. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px){
+  .naval-arena.placing .naval-board-wrap{ width:min(400px, calc(100vh - 20px)); }
+}
+
+/* Puzzle : « Mélanger » (31 px de haut). */
+@media (pointer: coarse){ .puzzle-shuffle-btn{ min-height:44px; } }
+
+/* Petits Chevaux et GoldMines. */
+.ludo-hit{ display:none; }
+@media (pointer: coarse){
+  .ludo-hit{ display:block; position:absolute; inset:-28%; }
+  /* le cadre ne dépasse plus du panneau (sa bordure droite était coupée) */
+  .ludo-board-frame{ width:min(820px, 100%, 74vh); }
+  body.stage-focus .ludo-panel .ludo-board-frame{ width:min(740px, 100%, 68vh); }
+}
+@media (pointer: coarse) and (max-width: 520px){
+  body.stage-focus .wrap-room:has(.ludo-play, .gm-play){ padding-left:4px; padding-right:4px; }
+  .door-stage:has(.ludo-play, .gm-play){ padding-left:3px; padding-right:3px; }
+  body.stage-focus .game-stage .panel.ludo-panel, .game-stage .panel.gm-panel{ padding-left:4px; padding-right:4px; max-width:100% !important; }
+  body.stage-focus .ludo-panel .ludo-board-frame{ border-width:5px; }
+  .gm-play .gm-grid{ gap:2px; padding:4px; width:calc(100vw - 22px); }
+}
+/* Sur un téléphone la case d'un Petit Cheval fait 18 à 20 px : on élargit davantage l'appui. */
+@media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (max-height: 500px){
+  .ludo-hit{ inset:-45%; }
+}
+@media (pointer: coarse) and (orientation: landscape){
+  .game-stage .panel.ludo-panel:has(.ludo-play){ max-width:min(1100px, 96vw) !important; }
+  .ludo-play{ display:grid; grid-template-columns:minmax(150px,1fr) auto; column-gap:14px; grid-template-rows:repeat(5, auto) 1fr; align-content:start; align-items:start; }
+  .ludo-play > *{ grid-column:1; }
+  .ludo-play > .ludo-board-frame{ grid-column:2; grid-row:1 / -1; }
+  body.stage-focus .ludo-panel .ludo-play > .ludo-board-frame{ width:min(740px, 62vw, calc(100vh - 120px)); }
+  .game-stage .panel.gm-panel:has(.gm-play){ max-width:min(1000px, 96vw) !important; }
+  .gm-play{ display:grid; grid-template-columns:minmax(200px,1fr) auto; column-gap:14px; grid-template-rows:repeat(6, auto) 1fr; align-content:start; align-items:start; }
+  .gm-play > *{ grid-column:1; }
+  .gm-play > .gm-grid{ grid-column:2; grid-row:1 / -1; width:min(560px, 58vw, calc(100vh - 120px)); max-width:none; margin:0; }
+}
+/* Téléphone couché : le plateau prend presque toute la hauteur, quitte à défiler
+   un peu ; le titre lui cède la place. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px){
+  .game-stage .panel.ludo-panel:has(.ludo-play) > h1, .game-stage .panel.gm-panel:has(.gm-play) > h1{ display:none; }
+  .game-stage .panel.ludo-panel:has(.ludo-play), .game-stage .panel.gm-panel:has(.gm-play){ padding-top:6px; padding-bottom:6px; }
+  body.stage-focus .ludo-panel .ludo-play > .ludo-board-frame{ width:min(62vw, calc(100vh - 36px)); border-width:5px; }
+  .gm-play > .gm-grid{ width:min(58vw, calc(100vh - 28px)); gap:2px; padding:4px; }
+}

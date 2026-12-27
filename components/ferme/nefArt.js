@@ -10,6 +10,7 @@
 import * as N from "./nef";
 import { CADRES as NEF, CRANS, VERSION } from "./nefCadres";
 import { CADRES as CLOCHER } from "./clocherCadres";
+import { CADRES as MAIRIE, VERSION as V_MAIRIE } from "./mairieCadres";      // 2026-12-27 — l'hôtel de ville, sous le préfixe `hv-`, dans son dossier à lui
 import { CADRES as CONCERT, VERSION as V_CONCERT } from "./concertCadres";   // 2026-12-26 — le mobilier du concert : le préfixe `co-`, et sa propre empreinte
 import { imageTenace, chercherFichier } from "./bitmapAssets";
 import * as FG from "./nefFigures";   // 2026-12-25 — les gens en volume dans la vue à 360°
@@ -20,30 +21,40 @@ const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v
 const IMG = new Map(), pret = (i) => i.complete && i.naturalWidth > 0;
 /* `nom?version` : la version voyage dans l'adresse. Le navigateur garde une image sans jamais redemander si elle a changé : sans elle, une image refaite resterait l'ancienne chez ceux qui sont déjà venus.
    2026-12-26 — les pièces de la vue du dessus aussi (`VERSION`, nefCadres.js) : une image reprise après une coupure de réseau (`force-cache`) restait l'ancienne. */
-const adresse = (nom) => { const [a, w] = nom.split("?"), v = w || (a.startsWith("co-") ? V_CONCERT : /^(?!cl-).*-z\d$/.test(a) ? VERSION : ""); return `/town/nef/${a}.webp${v ? "?" + v : ""}`; };
-export function image(nom) { let i = IMG.get(nom); if (!i) { i = imageTenace(adresse(nom)); IMG.set(nom, i); } return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
+const adresse = (nom) => { if (nom.startsWith("hv-")) { const [n, q] = nom.slice(3).split("?"); return `/town/mairie/${n}.webp?v=${q || V_MAIRIE}`; } const [a, w] = nom.split("?"), v = w || (a.startsWith("co-") ? V_CONCERT : /^(?!cl-).*-z\d$/.test(a) ? VERSION : ""); return `/town/nef/${a}.webp${v ? "?v=" + v : ""}`; };      // 2026-12-27 — `v=` : `next.config.mjs` le reconnaît, et le navigateur garde alors l'image un an sans la redemander
+export function image(nom, rang = null) { let i = IMG.get(nom); if (!i) { i = imageTenace(adresse(nom), rang); IMG.set(nom, i); } else if (rang === "high" && !pret(i)) i.fetchPriority = rang; return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
 /* 2026-12-25 — LES TRÈS GRANDES (la vue, sa distance) SE DÉCODENT HORS DU FIL DU JEU, à partir du fichier. ⚠️ Mesuré : `img.decode()` ne sert à rien, le navigateur oublie l'image et la redécode à la première recopie (100 ms de gel) ;
    `createImageBitmap(img)` la décode sur place ; `createImageBitmap(blob)`, seul, ne gèle rien. Le fichier (moins d'un mégaoctet) reste en mémoire, l'image décodée (cinquante) se ferme aussitôt donnée à la carte graphique. */
-const FICHIERS = new Map(), fichier = (nom) => { let f = FICHIERS.get(nom); if (!f) { f = chercherFichier(adresse(nom), 5); FICHIERS.set(nom, f); f.catch(() => FICHIERS.delete(nom)); } return f; };
+const FICHIERS = new Map(), fichier = (nom) => { let f = FICHIERS.get(nom); if (!f) { f = chercherFichier(adresse(nom), 5); FICHIERS.set(nom, f); f.then(() => ARRIVES.add(nom), () => FICHIERS.delete(nom)); } return f; }, ARRIVES = new Set();
 /* Rend tout de suite un objet qui se remplira : `im` (null si l'image ne viendra pas), `fait`, et `ferme()`. */
 function decoder(nom, brut) {
   const o = { im: null, fait: false, mort: false, ferme() { o.mort = true; if (o.im && o.im.close) o.im.close(); o.im = null; } }, pose = (im) => { if (o.mort) { if (im && im.close) im.close(); } else { o.im = im; o.fait = true; } }, repli = () => { const i = image(nom), f = () => pose(i.naturalWidth ? i : null); if (i.complete) f(); else { i.addEventListener("load", f); i.addEventListener("error", f); } };
   if (typeof createImageBitmap !== "function") repli(); else fichier(nom).then((b) => (brut ? createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }).catch(() => createImageBitmap(b)) : createImageBitmap(b))).then(pose).catch(repli); return o;
 }
+/* 2026-12-27 — D'AVANCE. Guillaume : « peut-être calculer les images avant de spawn ? ou dans le train ». Les petites images de toute l'église (un demi-mégaoctet par lumière) viennent dès le train ou la ville, trois à la fois et en dernier (`low`) : elles ne prennent la place de rien.
+   Sur le parvis, `zoom` donné, celles de la taille exacte. Rend vrai quand il ne reste rien à demander. */
+export function prechauffer(nk, zoom = 0, table = CADRES) {
+  const P = nk < 0.01 ? ["jour"] : nk > 0.99 ? ["nuit"] : ["jour", "nuit"], z = zoom ? cranDe(zoom) : 0; let vol = 0; for (const i of IMG.values()) if (!i.complete) vol++; if (vol > 2) return false;
+  for (const q of z ? [CRANS[0], z] : [CRANS[0]]) for (const p of P) for (const [n, c] of Object.entries(table)) { if (table === CADRES && q !== CRANS[0] && c.x > 42 && !REPETE.test(n)) continue; const k = `${n}-${p}-z${q}`; if (!IMG.has(k)) { image(k, "low"); if (++vol > 2) return false; } } return vol === 0;
+}
+/* La vue en 3D de l'entrée, d'avance elle aussi, mais seulement une fois le reste arrivé : son volume et les cinq fichiers du premier regard. */
+export const YEUX_ENTREE = [...N.YEUX.keys()].sort((a, b) => Math.hypot(N.YEUX[a][0] - 4, N.YEUX[a][1] - 42) - Math.hypot(N.YEUX[b][0] - 4, N.YEUX[b][1] - 42)).slice(0, 4);
 const cranDe = (zoom) => CRANS.find((z) => z >= zoom - 0.01) || CRANS[CRANS.length - 1], touche = (c, v, m) => c.x < v.x1 + m && c.x + c.w > v.x0 - m && c.y < v.y1 + m && c.y + c.h > v.y0 - m;
 /* 2026-12-25 — la chambre des cloches (`clocherArt.js`) se charge et se pose comme le reste, sous le préfixe `cl-`. Les cloches ont leurs planches à elles. */
 export const AILLEURS = Object.fromEntries(Object.entries(CLOCHER).filter(([n]) => !n.startsWith("cloche")).map(([n, c]) => ["cl-" + n, c]));
 export const DU_CONCERT = Object.fromEntries(Object.entries(CONCERT).map(([n, c]) => ["co-" + n, c]));
-const CADRES = NEF, TOUS = { ...NEF, ...AILLEURS, ...DU_CONCERT };
+export const DE_LA_MAIRIE = Object.fromEntries(Object.entries(MAIRIE).map(([n, c]) => ["hv-" + n, c]));
+const CADRES = NEF, TOUS = { ...NEF, ...AILLEURS, ...DU_CONCERT, ...DE_LA_MAIRIE };
 const REPETE = /^(pile|pileg|pilea|chaise0|chaise1|prie)$/;
 const uneLa = (n, p) => CRANS.some((q) => { const i = IMG.get(`${n}-${p}-z${q}`); return i && pret(i); });   // cette pièce, à un cran quelconque
 /* Rend 2 quand tout ce qu'on voit est là, net ; 1 quand il y en a au moins une version (un autre cran, ou le jour pour la nuit : `piece` s'en sert) ; sinon la part (moins de 1) des pièces vues qui sont là.
    2026-12-25 — RÉSEAU LENT : les plus petites images d'abord (la salle entière en 0,4 Mo), puis celles du cran, puis ce qui est autour. Demandées toutes ensemble, elles se partageaient un filet de réseau et rien n'arrivait. */
-export function charger(zoom, nk, vue, table = CADRES) {
+export function charger(zoom, nk, vue, table = CADRES, tout = false) {      // `tout` : on n'a pas encore ouvert, chaque pièce compte, vue ou non
   const z = cranDe(zoom), P = nk < 0.01 ? ["jour"] : nk > 0.99 ? ["nuit"] : ["jour", "nuit"], vus = [], pres = [];
-  for (const [n, c] of Object.entries(table)) { if (REPETE.test(n) || touche(c, vue, 0.5)) vus.push(n); else if (touche(c, vue, 12)) pres.push(n); }
-  const petit = (n, p) => image(`${n}-${p}-z${CRANS[0]}`), nues = vus.filter((n) => !uneLa(n, "jour") && !uneLa(n, "nuit")); if (nues.length) { for (const n of nues) petit(n, nk > 0.5 ? "nuit" : "jour"); return 1 - nues.length / vus.length; }   // une version d'abord, celle de l'heure
+  for (const [n, c] of Object.entries(table)) { if (tout || REPETE.test(n) || touche(c, vue, 0.5)) vus.push(n); else if (touche(c, vue, 12)) pres.push(n); }
+  const petit = (n, p) => image(`${n}-${p}-z${CRANS[0]}`, "high"), nues = vus.filter((n) => !uneLa(n, "jour") && !uneLa(n, "nuit")); if (nues.length) { for (const n of nues) petit(n, nk > 0.5 ? "nuit" : "jour"); return 1 - nues.length / vus.length; }   // une version d'abord, celle de l'heure
   const manque = vus.flatMap((n) => P.filter((p) => !uneLa(n, p)).map((p) => [n, p])); if (manque.length) { for (const [n, p] of manque) petit(n, p); return 1; }
+  if (tout) return charger(zoom, nk, vue, table);      // toutes les petites sont là : les nettes, seulement ce qu'on voit
   let net = true; for (const n of vus) for (const p of P) if (!pret(image(`${n}-${p}-z${z}`))) net = false; if (!net) return 1; for (const n of pres) for (const p of P) image(`${n}-${p}-z${z}`); return 2;
 }
 /* `dx`, `dy` : le décalage, en cases, pour une pièce répétée ; `coupe` : [x0, x1], n'en peindre qu'une tranche ; `tourne` : l'appelant a tourné le dessin (une roue, un oiseau), on lisse et rien ne se cale au pixel. */
@@ -221,7 +232,7 @@ export function creerRegard({ monde = true, lieu = null } = {}) {
     else { neuve = gl.createTexture(); yield* Sc.verser(neuve, p.W, p.H, p.peint, false); a.ferme(); if (b && b.im) yield* Sc.fond(b.im, v); if (pret(is)) Sc.astre(is); if (tex) gl.deleteTexture(tex); tex = neuve; neuve = null; }
     ferme(); cle = k; de = v; nuitDe = nuit;
   }
-  const lit = () => { if (!volume) { volume = { fait: false, j: null }; const v = volume; fetch(`/town/nef/${pre}monde.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw 0; return r.blob(); }).catch(() => chercherFichier(`/town/nef/${pre}monde.json`, 5)).then((b) => b.text()).then((t) => { v.j = JSON.parse(t); v.version = v.j.version || ""; v.fait = true; }).catch(() => { v.fait = true; volume = null; }); } return volume; }, SO_ = { volume: lit, decoder: (n) => decoder(pre + (volume && volume.version ? n + "?" + volume.version : n)), prevoir: (n) => { fichier(pre + (volume && volume.version ? n + "?" + volume.version : n)).catch(() => {}); } };
+  const lit = () => { if (!volume) { volume = { fait: false, j: null }; const v = volume; fetch(`/town/nef/${pre}monde.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw 0; return r.blob(); }).catch(() => chercherFichier(`/town/nef/${pre}monde.json`, 5)).then((b) => b.text()).then((t) => { v.j = JSON.parse(t); v.version = v.j.version || ""; v.fait = true; }).catch(() => { v.fait = true; volume = null; }); } return volume; }, SO_ = { volume: lit, decoder: (n) => decoder(pre + (volume && volume.version ? n + "?" + volume.version : n)), prevoir: (n) => { const k = pre + (volume && volume.version ? n + "?" + volume.version : n); DEMANDES.add(k); fichier(k).catch(() => {}); } }, DEMANDES = new Set();
   const repli = !lieu;      // la chambre des cloches n'a pas de panorama fixe d'avant : sans volume, on y reste dans la vue du jeu
   const parVolume = (v) => !!(typeof v === "object" && !v.fixe && Mo && !Mo.rate);
   function charge(v, nuit, vus) {
@@ -241,7 +252,7 @@ export function creerRegard({ monde = true, lieu = null } = {}) {
   }
   const lacher = (tout) => { if (gl) { if (Mo) Mo.lacher(tout); oublie(); Sc.lacher(tout); if (tex) gl.deleteTexture(tex); tex = null; } suite = null; cle = veut = de = ""; plat = null; };
   const possible = () => monde && (!c || !!(gl && Mo && !Mo.rate));      // la vue depuis n'importe où n'a de sens que calculée
-  return { S, peindre, appreter, eveiller, ouvrir, lacher, parVolume, possible, etat: () => (Mo ? { ...Mo.etat, rate: Mo.rate } : null), projete: (w, h, l, t) => projete(S, w, h, l, t) };
+  return { S, peindre, appreter, eveiller, ouvrir, lacher, parVolume, possible, /* 2026-12-27 — la part arrivée de ce que la vue demande, de 0 à 1 : l'attente la montre (`nefJeu.js`) */ avance: () => { const n = DEMANDES.size; let k = 0; for (const q of DEMANDES) if (ARRIVES.has(q)) k++; return (volume && volume.fait ? 0.2 : 0) + (n ? 0.8 * k / n : 0); }, prevoir: (nuit) => { const v = lit(); if (!v.fait) return; const p = nuit ? "nuit" : "jour"; for (const n of ["pave-" + p, "verres", "statues-" + p, ...YEUX_ENTREE.map((i) => `oeil-${i}-${p}`)]) SO_.prevoir(n); }, etat: () => (Mo ? { ...Mo.etat, rate: Mo.rate } : null), projete: (w, h, l, t) => projete(S, w, h, l, t) };
 }
 /* Un bout de la vue de l'orgue, à plat et en miroir : ce que l'organiste voit dans son rétroviseur. Rend de quoi y poser les gens. */
 export function retroviseur(g, w, h, nuit) { const im = image(`vue-orgue-${nuit ? "nuit" : "jour"}`); if (!pret(im)) return null; const W = im.width, H = im.height, ch = 1.02, sw = ch / TAU * W, sh = sw * h / w, y0 = (0.5 + 0.40 / Math.PI) * H - sh / 2, x0 = 0.75 * W - sw / 2; g.save(); g.translate(w, 0); g.scale(-1, 1); g.imageSmoothingEnabled = true; g.drawImage(im, x0, y0, sw, sh, 0, 0, w, h); g.restore(); return (x, y, z) => { const [l, t, d] = versAngles("orgue", x, y, z), X = ((0.5 + l / TAU) * W - x0) / sw * w, Y = ((0.5 - t / Math.PI) * H - y0) / sh * h; return [w - X, Y, W / TAU / d / sw * w]; }; }

@@ -1,5 +1,21 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-27 (soir) — LA MAIRIE NEUVE : UN HALL SOUS UNE COUPOLE, ET L'ARRIVÉE DANS LA CATHÉDRALE
+
+Guillaume : « sois ambitieux […] qualité beauté, réalisme et performance », « j'aime les intéractions avec les employés et guides », « je dois être wowed ». La fiche (plan, références, ce qui reste à décider) : `docs/chantiers/mairie.md`.
+- **Le lieu** (zone `mairie`, `mairie.js`) : la rotonde de Dublin, huit colonnes, une coupole à caissons ; à l'ouest la salle des mariages, à l'est celle des plans, au nord l'antichambre du maire. Images de Blender, le même chargeur que la cathédrale (`nefArt.js`, noms en `hv-`). `C.MAIRIE_NEUVE` à `false` rend l'ancien hall.
+- **Les gens** (`mairieJeu.js`) : Barnabé l'huissier conduit où l'on veut, en marchant, et attend qui traîne ; Clémence la géomètre ; Léonie garde tous ses sujets. ⚠️ Dans le code, Barnabé s'appelle `firmin` et Clémence `odile` : ces deux prénoms étaient déjà pris dans la ville.
+- **Ce qui vit** (`mairieArt.js`), sans un message réseau : la ville en miniature (heure, neige, nuages, fenêtres, un drapeau par joueur), le tableau des cours à palettes, la pendule à l'heure, le soleil et la lune par l'oculus, la porte qui s'ouvre quand on approche.
+- **La vue en 3D** (V, `mairieYeux.js`) : troisième lieu de `nefMonde.js`, sans lointain (`lieu.loin` absent). Elle vit par `R.decor`, le crochet du concert : tableau, pendule, frise des maires (`E.mayorOf`, mandat par mandat), drapeaux, rayon de lumière calculé le long du regard. Douze points de vue.
+- **La cathédrale à l'arrivée** : le sol noir venait de l'ordre des images, pas de sa machine (récit : `docs/PIEGES.md`, « OUVRIR UN LIEU »). Trois rangs dans `charger`, l'attente est une rosace qui se colore à mesure (`attente.js`), les images se demandent d'avance sur le parvis (`prechauffer`), et V attend au lieu d'échouer.
+Essayé dans Chrome et dans le moteur de Safari (WebKit), à la souris et sur téléphone simulé. **Pas vu** : son Safari, un vrai iPad, deux joueurs dans la mairie. Aucune manipulation Supabase.
+
+## 2026-12-27 — LES MESSAGES QUI DÉFILENT, COUPÉS EN UN CLIC
+
+Guillaume : « réduire le menu de notifications ou désactiver les messages défilants en un clic ». Bouton 💬 à l'écran et ligne dans la roue ⚙️, retenus par machine ; `avis.js` (pur) tient la règle : **dans le doute, le message reste**.
+Le tri et ce qui se tait : `docs/PROJETS.md` §22. Deux leçons pour la suite : un message neuf venu tout seul s'écrit `pushToast(msg, true)` (sans le `true`, il reste affiché même coupé) ; une annonce du fil répond au geste de quelqu'un grâce à `by`, que `broadcastChat` pose depuis la demande en cours chez l'hôte (aucun envoi de plus).
+La pile est limitée à trois et ne répète plus (« ×2 ») ; la liste de la cloche est resserrée. Vu en jeu à la souris et sur téléphone simulé, debout et couché, ferme et Valley Town. **Pas vu** : deux vrais appareils, un vrai iPad. Aucune manipulation Supabase.
+
 ## 2026-12-27 (suite) — LA CATHÉDRALE : LES GRANDES PORTES DE BOIS, ET LA VUE EN 3D QUI S'OUVRE ENTIÈRE
 
 Guillaume : « améliorer les portes en bois de l'église vues de l'intérieur par 3D » ; « les images apparaissent pas toutes en même temps : par exemple les lumières ont tendance à arriver en retard ».

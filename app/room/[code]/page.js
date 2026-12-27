@@ -86,6 +86,11 @@ const GAME_META = {
   puzzle:   { icon: "🧩", accent: "--acc-puzzle", nameKey: "namePuzzle", tagKey: "tagPuzzle", stage: "door" }, // pas de minPlayers : jouable seul (jeu n°21) ; mode collaboratif prévu dans un prochain zip
   ferme:    { icon: "🌾", accent: "--acc-ferme", nameKey: "nameFerme", tagKey: "tagFerme", maxPlayers: 8, stage: "door" }, // "Ferme Vallée" (jeu n°22) : ferme coopérative temps réel, jouable seul aussi ; monde partagé host-authoritative
 };
+// Au doigt, plancher de la réduction automatique du mode agrandi (2026-12-27) : pour
+// ces jeux, mieux vaut défiler un peu que réduire les boutons sous la taille d'un
+// doigt (Diapason tombait à 55 %, flèches de 21 px). À la souris : 55 % partout,
+// comme avant.
+const TOUCH_MIN_SCALE = { diapason: 0.85, heist: 0.85, petitbac: 0.85, yahtzee: 0.85, goldmines: 1, ludo: 0.85, naval: 0.85 };
 const STAGE_COMPONENT = { door: DoorStage, curtain: CurtainStage, flash: FlashStage, video: VideoStage, ocean: OceanStage };
 const GAME_ORDER = ["quiz", "wordle", "worldle", "ousthat", "petitbac", "tupreferes", "connect4", "chess", "ludo", "naval", "chromatik", "president", "rami", "goldmines", "yahtzee", "tenk", "piano", "echoes", "diapason", "heist", "calcrace", "puzzle", "ferme"];
 
@@ -877,7 +882,11 @@ export default function Room() {
             // ici (mieux vaut un jeu clairement réduit que du contenu coupé
             // en bas d'écran) — seuil de 3 % pour ne pas re-rendre (ni
             // re-glisser) pour deux pixels.
-            const s = Math.max(0.55, avail / natural);
+            const coarse = window.matchMedia("(pointer: coarse)").matches;
+            let floor = (coarse && TOUCH_MIN_SCALE[room?.current_game]) || 0.55;
+            // Bataille navale, téléphone debout : à l'échelle 1, une case fait la taille d'un doigt.
+            if (coarse && room?.current_game === "naval" && window.innerWidth <= 520) floor = 1;
+            const s = Math.max(floor, avail / natural);
             return Math.abs(prev - s) > 0.03 ? Math.round(s * 100) / 100 : prev;
           }
           // Ça tient dans l'écran : AVANT de remonter à l'échelle 1 tout

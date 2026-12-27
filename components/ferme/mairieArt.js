@@ -1,0 +1,118 @@
+/* =============================================================================
+   mairieArt.js — L'HÔTEL DE VILLE, DEDANS : CE QUI SE PEINT (2026-12-27)
+   -----------------------------------------------------------------------------
+   Les images viennent de Blender (`tools/blender/mairie.py`, `tools/build-mairie.py`) et se chargent comme celles de la cathédrale (`nefArt.js`, préfixe `hv-`). Ici, ce qui bouge : le soleil par l'oculus, la ville en miniature,
+   le tableau des cours, l'heure de la pendule. Le jeu : `mairieJeu.js` ; le plan : `mairie.js`.
+   ========================================================================== */
+import * as A from "./nefArt";
+import * as M from "./mairie";
+const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), frac = (v) => v - Math.floor(v), alea = (n) => frac(Math.sin(n * 127.1 + 11.7) * 43758.5453);
+export const TABLE = A.DE_LA_MAIRIE, pose = (v) => Math.round(v * 16) / 16;      // un décalage tombe sur un pixel d'art : l'image reste nette
+const ANTE = /antichambre|huissier/, enAnte = (n) => ANTE.test(n);
+/* Les pièces qu'on ne rend qu'une fois et qu'on pose partout : [image, le premier exemplaire, les autres]. */
+const nord = M.COLONNES.filter((c) => !c.sud), sud = M.COLONNES.filter((c) => c.sud), P0 = M.polaire(M.HALL.r - 0.75, M.PLANTES_HALL[5]), POTS = M.RONDS.filter((q) => q.r === 0.48);
+/* ⚠️ Lequel Blender a rendu se lit sur l'image, pas sur l'ordre du plan : c'est l'exemplaire dont le milieu tombe au milieu du cadre. Supposé « le premier », les colonnes se posaient à côté de leur socle. */
+const rendu = (n, L) => { const c = TABLE["hv-" + n], mx = c ? c.x + c.w / 2 : 0, my = c ? c.y + c.h : 0; return [...L].sort((p, q) => Math.hypot(p.x - mx, p.y + 0.8 - my) - Math.hypot(q.x - mx, q.y + 0.8 - my))[0]; };
+const REP = [["colonne", rendu("colonne", nord), nord, 0.78], ["souche", rendu("souche", sud), sud, 0.78], ["fauteuil", rendu("fauteuil", M.FAUTEUILS), M.FAUTEUILS, -0.3], ["chaise", M.CHAISES[8], M.CHAISES, 0.3], ["tiroir", M.TIROIRS[0], M.TIROIRS, M.TIROIRS[0].h], ["plante", { x: P0[0], y: P0[1] }, POTS, 0.42]];
+const REPETE = new Set(REP.map((r) => "hv-" + r[0])), PARTOUT = new Set(["hv-plante"]);
+/* Les images de la pièce où l'on est (l'antichambre, ou tout le reste). */
+const TABLES = [true, false].map((a) => Object.fromEntries(Object.entries(TABLE).filter(([n]) => PARTOUT.has(n) || enAnte(n) === a)));
+export const charger = (zm, nk, vue, ante, tout) => { if (tout) { const la = A.charger(zm, nk, vue, TABLE, true); return la < 1 ? la : A.charger(zm, nk, vue, TABLES[ante ? 0 : 1]); } return A.charger(zm, nk, vue, TABLES[ante ? 0 : 1]); };
+export const prechauffer = (nk, zoom) => A.prechauffer(nk, zoom, TABLE);
+const voit = (n, v, dx = 0, dy = 0) => { const c = TABLE[n]; return !!c && c.x + dx < v.x1 && c.x + dx + c.w > v.x0 && c.y + dy < v.y1 && c.y + dy + c.h > v.y0; };
+const ORDRE = ["hv-fond_mariages", "hv-fond_plans", "hv-fond_vestibule", "hv-fond_hall", "hv-fond_antichambre"];
+/* Ce qu'on voit par les joints : au passage d'une salle à l'autre, deux dalles de Blender se touchent à un cheveu près, et le noir du dehors y dessinait un filet. */
+export function dessous(ctx, nk) { ctx.fillStyle = nk > 0.5 ? "#6a5f56" : "#d9cdb0"; for (const [x, y, w, h] of [[12.55, 24.3, 1.6, 3.2], [29.85, 24.3, 1.6, 3.2], [19.6, 35.6, 4.8, 1.2]]) ctx.fillRect(x * T, y * T, w * T, h * T); }
+export function fond(ctx, zm, nk, vue, ante) { for (const n of ORDRE) if (enAnte(n) === ante && voit(n, vue)) A.piece(ctx, n, zm, nk); }
+/* Une feuille de palmier passait à travers le mur de sa salle. */
+const murs = (q) => { const s = M.SALLES[M.salleDe(q.x, q.y)]; return s && s.w ? [s.x - 0.05, s.x + s.w + 0.05] : null; };
+export function debout(D, ctx, zm, nk, vue, ante) {
+  for (const [n, c] of Object.entries(TABLE)) if (c.tri != null && !REPETE.has(n) && n !== "hv-comptoir" && enAnte(n) === ante && voit(n, vue)) D.push({ y: c.tri, fn: () => A.piece(ctx, n, zm, nk) });
+  for (const [n, o, L, d] of REP) for (const q of L) { const s = M.salleDe(q.x, q.y) === "antichambre", dx = pose(q.x - o.x), dy = pose(q.y - o.y); if (s === ante && voit("hv-" + n, vue, dx, dy)) D.push({ y: q.y + d, fn: () => A.piece(ctx, "hv-" + n, zm, nk, dx, dy, n === "plante" ? murs(q) : null) }); }
+  /* Le comptoir suit le mur rond : par tranches d'un quart de case, chacune à la profondeur de SA face avant ; d'un bloc, Léonie passait devant à un bout et derrière à l'autre. */
+  const k = TABLE["hv-comptoir"]; if (k && !ante && voit("hv-comptoir", vue)) for (let x = k.x; x < k.x + k.w; x += 0.25) { const u = clamp(x + 0.125 - M.HALL.x, -M.COMPTOIR.r0, M.COMPTOIR.r0), y = M.HALL.y - Math.sqrt(M.COMPTOIR.r0 ** 2 - u * u); D.push({ y, fn: () => A.piece(ctx, "hv-comptoir", zm, nk, 0, 0, [x, x + 0.25]) }); }
+}
+
+/* ── LE SOLEIL PAR L'OCULUS ── un disque au sol, qui fait le tour du hall dans la journée, et la colonne de lumière qui le porte. `force` : ce que le ciel laisse passer. */
+export function soleil(ctx, d, force, lune = false) {
+  if (!d || force < 0.03) return; const x = d.x * T, y = d.y * T, r = d.r * T, k = d.k * force; ctx.save(); ctx.globalCompositeOperation = "lighter";
+  const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 1.12); g.addColorStop(0, `rgba(${lune ? "150,176,255" : "255,226,160"},${0.30 * k})`); g.addColorStop(0.80, `rgba(${lune ? "150,176,255" : "255,214,140"},${0.27 * k})`); g.addColorStop(1, `rgba(${lune ? "150,176,255" : "255,200,120"},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.15, 0, TAU); ctx.fill();
+  const l = ctx.createRadialGradient(x, y, r, x, y, r * 4.2); l.addColorStop(0, `rgba(${lune ? "150,176,255" : "255,206,130"},${0.10 * k})`); l.addColorStop(1, `rgba(${lune ? "150,176,255" : "255,206,130"},0)`); ctx.fillStyle = l; ctx.fillRect(x - r * 4.2, y - r * 4.2, r * 8.4, r * 8.4); ctx.restore();
+}
+/* À midi, le disque passe sur la ville en miniature : ses toits prennent le soleil. */
+export function soleilMaquette(ctx, d, force, lune) { if (!d) return; const Q = M.MAQUETTE; ctx.save(); ctx.beginPath(); ctx.rect((Q.x - Q.l / 2) * T, (Q.y - Q.p / 2 - Q.z) * T, Q.l * T, Q.p * T); ctx.clip(); soleil(ctx, { ...d, y: d.y - Q.z * 0.6 }, force * 0.62, lune); ctx.restore(); }
+export function rayon(ctx, d, force, now, lune = false) {
+  if (!d || force < 0.03) return; const x = d.x * T, y = d.y * T, r = d.r * T, k = d.k * force, hx = (M.HALL.x * 1.0) * T, hy = (M.HALL.y - 15.5) * T, w = r * 0.72; ctx.save(); ctx.globalCompositeOperation = "lighter";
+  /* des bords fondus : sept cônes emboîtés, du plus large au plus étroit ; d'un seul tenant, on lisait un trapèze posé sur la ville en miniature */
+  for (let i = 0; i < 7; i++) { const e = 1.18 - i * 0.13, a = k * 0.021, g = ctx.createLinearGradient(hx, hy, x, y); g.addColorStop(0, `rgba(${lune ? "150,176,255" : "255,226,170"},0)`); g.addColorStop(0.45, `rgba(${lune ? "150,176,255" : "255,226,170"},${a})`); g.addColorStop(0.86, `rgba(${lune ? "150,176,255" : "255,216,152"},${a * 0.8})`); g.addColorStop(1, `rgba(${lune ? "150,176,255" : "255,214,150"},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(hx - w * e, hy); ctx.lineTo(hx + w * e, hy); ctx.lineTo(x + r * e, y); ctx.lineTo(x - r * e, y); ctx.closePath(); ctx.fill(); }
+  for (let i = 0; i < 34; i++) { const u = frac(alea(i) + now / (26000 + 14000 * alea(i + 50))), v = 0.30 + 0.70 * u, a = (alea(i + 90) - 0.5) * 1.7 + 0.12 * Math.sin(now / 2300 + i), px = hx + (x - hx) * v + a * (w + (r - w) * v), py = hy + (y - hy) * v; ctx.fillStyle = `rgba(${lune ? "150,176,255" : "255,236,196"},${(0.55 * k * Math.sin(Math.PI * u) * (0.5 + 0.5 * Math.sin(now / 900 + i * 2.3))).toFixed(3)})`; ctx.fillRect(px, py, 0.6, 0.6); } ctx.restore();
+}
+
+/* ── LA VILLE EN MINIATURE ── tout y est vrai : l'heure, le temps qu'il fait, et un drapeau pour chaque joueur qui s'y promène. `v` : { nuit, pluie, neige, hiver, gens: [{ id, x, y, nom, moi }], maisons: [[x, y]…], lieu: { x, y } }. */
+const FANIONS = ["#e0483e", "#3f7fd8", "#e8b23a", "#4fa860", "#b05ac8", "#f08a3c"]; export const teinte = (id) => { let n = 0; for (const c of String(id)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return FANIONS[n % FANIONS.length]; };
+export function maquette(ctx, now, v) {
+  const Q = M.MAQUETTE, x0 = (Q.x - Q.l / 2) * T, y0 = (Q.y - Q.p / 2 - Q.z) * T, w = Q.l * T, h = Q.p * T, e = Q.ech * T, t = now / 1000; ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+  if (v.hiver) { ctx.globalCompositeOperation = "screen"; ctx.fillStyle = "rgba(206,220,240,.46)"; ctx.fillRect(x0, y0, w, h); ctx.globalCompositeOperation = "source-over"; }
+  if (v.nuit > 0.02) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = `rgba(92,100,168,${0.62 * v.nuit})`; ctx.fillRect(x0, y0, w, h); ctx.globalCompositeOperation = "lighter"; (v.maisons || []).forEach(([mx, my], i) => { if (alea(i + 3) > 0.82 && v.nuit > 0.9) return; const a = v.nuit * (0.75 + 0.25 * Math.sin(t * 1.7 + i)), X = x0 + mx * e, Y = y0 + my * e; ctx.fillStyle = `rgba(255,190,96,${0.95 * a})`; ctx.fillRect(X - 0.5, Y - 0.6, 0.9, 0.9); ctx.fillStyle = `rgba(255,170,80,${0.13 * a})`; ctx.beginPath(); ctx.arc(X, Y, 2.6, 0, TAU); ctx.fill(); }); ctx.globalCompositeOperation = "source-over"; }
+  /* trois nuages de coton, au bout d'un fil : leur ombre glisse sur les toits, et ils pleuvent ou neigent quand il pleut ou neige dehors */
+  const gris = clamp((v.pluie || 0) * 1.4, 0, 1), ciel = 1 - 0.55 * (v.nuit || 0); for (let i = 0; i < 3; i++) { const u = frac(t / (170 + 40 * i) + i * 0.37), cx = x0 - 14 + u * (w + 28), cy = y0 + h * (0.20 + 0.29 * i) + 1.5 * Math.sin(t / 3 + i * 2); ctx.fillStyle = "rgba(20,30,40,.16)"; for (const [a, b, r] of [[-4, 0, 3.4], [0, -0.6, 4.6], [4.4, 0.2, 3.2]]) { ctx.beginPath(); ctx.ellipse(cx + a + 2, cy + b + 9, r, r * 0.62, 0, 0, TAU); ctx.fill(); }
+    if (v.pluie > 0.05 || v.neige > 0.05) for (let j = 0; j < 9; j++) { const q = frac(t * (v.neige > 0.05 ? 0.35 : 1.5) + alea(j + i * 9)); ctx.fillStyle = v.neige > 0.05 ? "rgba(255,255,255,.95)" : "rgba(150,190,235,.8)"; ctx.fillRect(cx - 6 + 12 * alea(j * 3 + i), cy + 2 + q * 7, 0.45, v.neige > 0.05 ? 0.45 : 1.3); }
+    const c = Math.round((246 - 92 * gris) * ciel); for (const [a, b, r] of [[-4, 0.6, 2.9], [4.4, 0.8, 2.7], [0, -0.7, 4.1], [-2, -1.6, 2.4]]) { ctx.fillStyle = `rgba(${c},${c},${Math.min(255, c + 9)},.93)`; ctx.beginPath(); ctx.ellipse(cx + a, cy + b, r, r * 0.66, 0, 0, TAU); ctx.fill(); } } ctx.restore();
+  if (v.lieu) { const X = x0 + v.lieu.x * e, Y = y0 + v.lieu.y * e, s = 1 + 0.12 * Math.sin(t * 4), g = ctx.createRadialGradient(X, Y, 0, X, Y, 9 * s); g.addColorStop(0, "rgba(255,226,140,.75)"); g.addColorStop(1, "rgba(255,206,110,0)"); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(X - 12, Y - 12, 24, 24); ctx.restore(); ctx.strokeStyle = "#ffe6a0"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(X, Y, 4.6 * s, 0, TAU); ctx.stroke(); }
+  for (const p of [...(v.gens || [])].sort((a, b) => a.y - b.y)) { const X = x0 + clamp(p.x * e, 0, w), Y = y0 + clamp(p.y * e, 0, h), c = teinte(p.id); ctx.fillStyle = "rgba(10,14,20,.35)"; ctx.beginPath(); ctx.ellipse(X + 0.8, Y + 0.2, 1.7, 0.7, 0, 0, TAU); ctx.fill(); ctx.fillStyle = "#e9d6a4"; ctx.fillRect(X - 0.25, Y - 8, 0.6, 8.2); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(X + 0.3, Y - 8); for (let i = 1; i <= 5; i++) ctx.lineTo(X + 0.3 + i, Y - 8 + 0.45 * Math.sin(t * 5 + i) * (i / 5)); for (let i = 5; i >= 0; i--) ctx.lineTo(X + 0.3 + i, Y - 4.8 - (i / 5) * 0.5 + 0.45 * Math.sin(t * 5 + i) * (i / 5)); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#ffe9b0"; ctx.beginPath(); ctx.arc(X, Y - 8.4, 0.75, 0, TAU); ctx.fill(); }
+}
+
+/* ── LE TABLEAU DES COURS ── à palettes, comme dans les gares : les lettres basculent une à une. Peint à part, puis posé en biais sur le mur rond. `L` : [[nom, "+12 %", couleur]…] ; il en montre cinq et tourne. */
+const TB = { c: null, avant: [], cible: [], t: 0, page: -1, cle: "" }, MARGE = 3, UTILE = 15, COL = MARGE + UTILE, RANGS = 6, CW = 10, CH = 22;      // `MARGE` : le bout de l'anneau cache les trois premières palettes, on les laisse vides
+export const toileCours = () => ({ c: TB.c, v: TB.v || 0 });
+/* Fait basculer les palettes sur leur toile ; rien n'est posé sur le mur. */
+export function cours(now, L, titre) {
+  if (typeof document === "undefined" || !L.length) return; const page = Math.floor(now / 11000) % Math.max(1, Math.ceil(L.length / (RANGS - 1))), cle = titre + L.map((l) => l[0] + l[1]).join() + page;
+  if (cle !== TB.cle) { TB.cle = cle; TB.avant = TB.cible; const r = [[titre, "#f0c860"], ...L.slice(page * (RANGS - 1), (page + 1) * (RANGS - 1)).map(([n, p, c]) => [n.toUpperCase().slice(0, UTILE - p.length).padEnd(UTILE - p.length) + p, c, COL - p.length])]; while (r.length < RANGS) r.push(["", "#fff"]); TB.cible = r.map(([s, c, k]) => [(" ".repeat(MARGE) + s).slice(0, COL).padEnd(COL), c, k]); TB.t = now; if (cours.bat) cours.bat(); }
+  const u = now - TB.t; if (!TB.c || u < 2600 || TB.fini !== TB.cle) {
+    if (!TB.c) { TB.c = document.createElement("canvas"); TB.c.width = COL * CW + 8; TB.c.height = RANGS * CH + 8; } const g = TB.c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#12100e"; g.fillRect(0, 0, TB.c.width, TB.c.height); g.font = "bold 14px Menlo, Consolas, monospace"; g.textAlign = "center"; g.textBaseline = "middle"; let fini = true;
+    for (let r = 0; r < RANGS; r++) for (let i = 0; i < COL; i++) { const de = TB.avant[r] ? TB.avant[r][0][i] : " ", B = TB.cible[r], k = clamp((u - i * 55 - r * 130) / 420, 0, 1); if (k < 1) fini = false; const bat = de !== B[0][i] && k > 0 && k < 1, ch = k >= 1 ? B[0][i] : bat ? (k < 0.75 ? "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[(i * 7 + r * 5 + Math.floor(k * 9)) % 26] : B[0][i]) : de, X = 4 + i * CW + CW / 2, Y = 4 + r * CH + CH / 2, s = bat ? 0.35 + 0.65 * Math.abs(Math.cos(k * 9 * Math.PI)) : 1;
+      g.fillStyle = "#26231f"; g.fillRect(X - CW / 2 + 0.7, Y - CH / 2 + 1.5, CW - 1.4, CH - 3); if (ch !== " ") { g.save(); g.translate(X, Y + 1); g.scale(1, s); g.fillStyle = B[2] == null || i >= B[2] ? B[1] : "#f2ead8"; g.fillText(ch, 0, 0); g.restore(); } g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(X - CW / 2, Y - 0.5, CW, 1); }
+    if (fini) TB.fini = TB.cle; TB.v = (TB.v || 0) + 1; }
+}
+export function tableau(ctx, nuit) {
+  if (!TB.c) return;
+  const q = M.TABLEAU, [x, y] = M.polaire(M.HALL.r - 0.36, q.a), sx = Math.sin(q.a), sy = Math.cos(q.a), w = q.l * T, h = (q.z1 - q.z0) * T; ctx.save(); ctx.transform(sx, sy, 0, 1, x * T, (y - q.z1) * T); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = 1 - 0.30 * nuit; ctx.drawImage(TB.c, -w / 2, 0, w, h); ctx.restore(); ctx.imageSmoothingQuality = "low";
+}
+/* Le nom d'un endroit, ou d'un joueur, au-dessus de la maquette : lisible à tous les crans. */
+export function etiquette(ctx, txt, x, y, k) { ctx.save(); ctx.font = `bold ${7 * k}px Georgia, serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const w = ctx.measureText(txt).width + 7 * k; ctx.fillStyle = "rgba(20,14,12,.86)"; ctx.fillRect(x - w / 2, y - 5.5 * k, w, 11 * k); ctx.fillStyle = "#c79a45"; ctx.fillRect(x - w / 2, y + 5.5 * k, w, 0.7 * k); ctx.fillStyle = "#fbeecb"; ctx.fillText(txt, x, y + 0.4 * k); ctx.restore(); }
+
+/* ── LA PENDULE ── l'heure du jeu, et son balancier. Deux toiles, posées sur la caisse que Blender a peinte (vue du dessus) et dans la vue en 3D. */
+const PN = { k: null, b: null, v: 0, m: -1 }, toile = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+export function toilePendule(min, now) {
+  if (!PN.k) { PN.k = toile(128, 128); PN.b = toile(84, 280); } const m = Math.floor(min * 2) / 2;
+  if (m !== PN.m) { PN.m = m; PN.v++; const g = PN.k.getContext("2d"); g.clearRect(0, 0, 128, 128); g.save(); g.translate(64, 64); g.fillStyle = "#c08d34"; g.beginPath(); g.arc(0, 0, 63, 0, TAU); g.fill(); g.fillStyle = "#f7efda"; g.beginPath(); g.arc(0, 0, 55, 0, TAU); g.fill(); g.fillStyle = "#2a1c14"; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * TAU / 12); g.fillRect(i % 3 ? -1.5 : -3, -51, i % 3 ? 3 : 6, i % 3 ? 9 : 14); g.restore(); }
+    g.strokeStyle = "#1d130e"; g.lineCap = "round"; for (const [a, l, w] of [[(m / 720) * TAU, 27, 7], [(m % 60) / 60 * TAU, 42, 4.5]]) { g.lineWidth = w; g.beginPath(); g.moveTo(-Math.sin(a) * 8, Math.cos(a) * 8); g.lineTo(Math.sin(a) * l, -Math.cos(a) * l); g.stroke(); } g.fillStyle = "#c08d34"; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.restore(); }
+  { const g = PN.b.getContext("2d"), a = 0.115 * Math.sin(now / 1000 * Math.PI); g.fillStyle = "#17120f"; g.fillRect(0, 0, 84, 280); const o = g.createLinearGradient(0, 0, 84, 0); o.addColorStop(0, "rgba(255,220,160,.10)"); o.addColorStop(0.35, "rgba(255,220,160,0)"); g.fillStyle = o; g.fillRect(0, 0, 84, 280); g.save(); g.translate(42, -26); g.rotate(a); g.fillStyle = "#b98a3a"; g.fillRect(-2, 0, 4, 244); const r = g.createRadialGradient(-8, 226, 3, 0, 236, 25); r.addColorStop(0, "#fff0bd"); r.addColorStop(0.45, "#e0ab45"); r.addColorStop(1, "#8a5f1f"); g.fillStyle = r; g.beginPath(); g.arc(0, 236, 24, 0, TAU); g.fill(); g.restore(); }
+  return { cadran: PN.k, v: PN.v, balancier: PN.b, b: Math.floor(now / 33) };
+}
+export function pendule(ctx, min, now, nk) {
+  const P = toilePendule(min, now), a = M.PENDULE.a, r = M.HALL.r - 0.1, mur = (c, r1, l, z0, z1) => { const [x, y] = M.polaire(r1, a); ctx.save(); ctx.transform(Math.sin(a), Math.cos(a), 0, 1, x * T, (y - z1) * T); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(c, -l * T / 2, 0, l * T, (z1 - z0) * T); ctx.restore(); };
+  ctx.save(); ctx.globalAlpha = 1 - 0.22 * nk; mur(P.balancier, r - 0.455, 0.42, 0.95, 2.35); mur(P.cadran, r - 0.57, 0.66, 2.72, 3.38); ctx.restore(); ctx.imageSmoothingQuality = "low";
+}
+let LU = null;
+export function lueur() { if (LU) return LU; LU = toile(64, 64); const g = LU.getContext("2d"), r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, "rgba(255,226,150,1)"); r.addColorStop(0.16, "rgba(255,196,96,.95)"); r.addColorStop(0.30, "rgba(255,170,80,.34)"); r.addColorStop(1, "rgba(255,150,60,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return LU; }
+/* La tache de soleil (ou de lune), pour la vue en 3D : un disque au bord fondu, où passe l'ombre des douze rayons de fer de l'oculus. */
+const TA = [null, null];
+export function tache(lune) { if (TA[lune]) return TA[lune]; const c = TA[lune] = toile(256, 256), g = c.getContext("2d"), k = lune ? "120,150,230" : "255,222,150", r = g.createRadialGradient(128, 128, 20, 128, 128, 126); r.addColorStop(0, `rgba(${k},.52)`); r.addColorStop(0.72, `rgba(${k},.46)`); r.addColorStop(0.84, `rgba(${k},.16)`); r.addColorStop(1, `rgba(${k},0)`); g.fillStyle = r; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "destination-out"; g.filter = "none"; for (const [w, a] of [[9, 0.12], [5, 0.16]]) { g.strokeStyle = `rgba(0,0,0,${a})`; g.lineWidth = w; for (let i = 0; i < 6; i++) { const q = i * Math.PI / 6; g.beginPath(); g.moveTo(128 - Math.cos(q) * 126, 128 - Math.sin(q) * 126); g.lineTo(128 + Math.cos(q) * 126, 128 + Math.sin(q) * 126); g.stroke(); } g.beginPath(); g.arc(128, 128, 56, 0, TAU); g.stroke(); } return c; }
+/* ── LA FRISE DES MAIRES ── autour du tambour de la coupole, en lettres d'or : la devise de la ville, puis chaque mandat et son maire (références : la verrière de Manchester). Le texte se répète pour faire le tour juste. */
+const FR = { c: null, k: null, v: 0 }, ROMAIN = (n) => { let s = ""; for (const [v, r] of [[50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]) while (n >= v) { s += r; n -= v; } return s; };
+export function frise(maires) {
+  const k = maires.join("|"); if (FR.k === k) return FR; if (!FR.c) FR.c = toile(4096, 88); FR.k = k; FR.v++;
+  const g = FR.c.getContext("2d"), P = ["PARVA VRBS MAGNVM COR", ...maires.map(([n, nom]) => `${ROMAIN(n)} · ${nom.toLocaleUpperCase()}`)]; g.clearRect(0, 0, 4096, 88); g.font = "600 58px Georgia, 'Times New Roman', serif"; g.textBaseline = "middle"; const mot = (t) => [...t].reduce((s, c) => s + g.measureText(c).width + 5, 0), ecart = 92, un = P.reduce((s, t) => s + mot(t) + ecart, 0), n = Math.max(1, Math.floor(4096 / un)), L = Array.from({ length: n }, () => P).flat(), libre = (4096 - un * n) / L.length, serre = Math.min(1, 4096 / un), or = g.createLinearGradient(0, 14, 0, 74); or.addColorStop(0, "#ffe9a8"); or.addColorStop(0.5, "#e2b04e"); or.addColorStop(1, "#a8742a");
+  let x = 0; g.save(); g.scale(serre, 1); const lettre = (c, X, Y) => { g.fillStyle = "rgba(10,28,20,.75)"; g.fillText(c, X + 2.5, Y + 3.5); g.fillStyle = or; g.fillText(c, X, Y); }; for (const t of L) { for (const c of t) { lettre(c, x, 45); x += g.measureText(c).width + 5; } const m = x + (ecart + Math.max(0, libre)) / 2 - 2; g.fillStyle = or; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 - TAU / 4, r = i % 2 ? 5 : 15; g.lineTo(m + Math.cos(a) * r, 45 + Math.sin(a) * r); } g.fill(); x += ecart + Math.max(0, libre); } g.restore(); return FR;
+}
+/* Un drapeau et un nuage, à plat, pour la vue en 3D. */
+const DR = new Map(); let NU = null;
+export function fanion(c) { let q = DR.get(c); if (q) return q; q = toile(64, 80); const g = q.getContext("2d"); g.fillStyle = "#e9d6a4"; g.fillRect(29, 6, 5, 74); g.fillStyle = "#ffe9b0"; g.beginPath(); g.arc(31, 6, 6, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(34, 11); g.quadraticCurveTo(46, 5, 62, 13); g.lineTo(62, 35); g.quadraticCurveTo(46, 27, 34, 35); g.closePath(); g.fill(); g.fillStyle = "rgba(255,255,255,.22)"; g.fillRect(34, 14, 28, 5); DR.set(c, q); return q; }
+export function nuage() { if (NU) return NU; NU = toile(256, 112); const g = NU.getContext("2d"); for (const [x, y, r] of [[70, 66, 40], [120, 48, 48], [176, 62, 42], [214, 76, 26], [40, 78, 24]]) { const q = g.createRadialGradient(x - r * 0.25, y - r * 0.35, r * 0.1, x, y, r); q.addColorStop(0, "rgba(255,255,255,.98)"); q.addColorStop(0.62, "rgba(238,243,250,.90)"); q.addColorStop(1, "rgba(214,224,238,0)"); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } return NU; }
+/* ── LA PORTE DE L'ANTICHAMBRE ── ses deux battants sont dans l'image du fond : on les replie sur leurs gonds. `k` : 0 fermée, 1 ouverte. */
+export function porte(ctx, zm, nk, k) {
+  if (k < 0.01) return; const x0 = 20.44, x1 = 23.56, y0 = 12.9, y1 = 16.62, mi = 22, e = 1 - 0.80 * k; ctx.save(); ctx.beginPath(); ctx.rect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); ctx.clip(); const g = ctx.createLinearGradient(0, y0 * T, 0, y1 * T); g.addColorStop(0, "#3a1218"); g.addColorStop(0.55, "#6d2430"); g.addColorStop(0.72, "#d8c8a4"); g.addColorStop(1, "#efe2c2"); ctx.fillStyle = g; ctx.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); ctx.fillStyle = "rgba(143,38,48,.92)"; ctx.beginPath(); ctx.moveTo(21.35 * T, y1 * T); ctx.lineTo(22.65 * T, y1 * T); ctx.lineTo(22.5 * T, (y0 + 2.75) * T); ctx.lineTo(21.5 * T, (y0 + 2.75) * T); ctx.fill(); if (nk > 0) { ctx.fillStyle = `rgba(28,14,30,${0.45 * nk})`; ctx.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); }
+  for (const s of [0, 1]) { const gond = s ? x1 : x0; ctx.save(); ctx.translate(gond * T, 0); ctx.scale(e, 1); ctx.translate(-gond * T, 0); ctx.beginPath(); ctx.rect((s ? mi : x0) * T, y0 * T, (mi - x0) * T, (y1 - y0) * T); ctx.clip(); A.piece(ctx, "hv-fond_hall", zm, nk, 0, 0, null, true); ctx.fillStyle = `rgba(20,8,6,${0.34 * k})`; ctx.fillRect((s ? mi : x0) * T, y0 * T, (mi - x0) * T, (y1 - y0) * T); ctx.restore(); } ctx.restore();
+}

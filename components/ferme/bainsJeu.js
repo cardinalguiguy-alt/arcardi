@@ -212,7 +212,7 @@ export function creerBains(h) {
     if (av < B.SEAU.plein && q.u >= B.SEAU.plein && q.u - av < 2) son("bois", 1, B.SEAU.x, B.SEAU.y);
     if (av < B.SEAU.bascule + 0.4 && q.u >= B.SEAU.bascule + 0.4 && q.u - av < 2) son("seau", 1, B.SEAU.x, B.SEAU.y);
     if (av < B.SEAU.bascule + 0.95 && q.u >= B.SEAU.bascule + 0.95 && q.u - av < 2) { eclab(seau.x, seau.y, 1.9, now); for (const [ax, ay] of [[-1.5, 0.2], [1.4, -0.3], [0.3, 0.8]]) eclab(seau.x + ax, seau.y + ay, 0.9, now); for (let i = 0; i < 4; i++) BA.rond(F, B.SEAU.x, B.SEAU.y, 1.4 + i * 0.7, now + i * 170); }
-    if (q.verse > 0.25 && q.u > B.SEAU.bascule + 0.9 && B.sousLeSeau(x, y) && now - S.douche > 5000 && !S.act) { S.douche = now; h.toast(h.L().douche[Math.floor(Math.random() * h.L().douche.length)]); }
+    if (q.verse > 0.25 && q.u > B.SEAU.bascule + 0.9 && B.sousLeSeau(x, y) && now - S.douche > 5000 && !S.act) { S.douche = now; h.toast(h.L().douche[Math.floor(Math.random() * h.L().douche.length)], true); }
   }
   /* « Ouverte de 7 h à 22 h » : le maître-nageur siffle, on a quelques secondes pour sortir, puis on est raccompagné. */
   function fermeture(now) {

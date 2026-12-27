@@ -42,7 +42,7 @@ export function creerVisiteNef(J) {
   function recu(q) {
     const v = G.lireVisite(q); if (!v || !permis()) return; const av = Z.v, ici = moi().zone === "nef", neuve = !av || av.n !== v.n; Z.v = v;
     if (neuve || av.i !== v.i) Object.assign(Z, { t: performance.now(), arr: 0, k: -1, kt: 0, dure: 0, fini: 0, rel: 0, env: 0, route: 0, chemin: null, seule: 0, txtDe: null });
-    if (neuve && ici && v.i < 0) { if (v.chef === moiId()) dit(v.seul ? L().dabord : L().appel(G.APPEL)); else if (!v.seul) son("etape"); } if (neuve && !ici && !v.seul && v.i < 0 && moi().zone === "town") h.toast(L().ville(nomDe(v.chef)));
+    if (neuve && ici && v.i < 0) { if (v.chef === moiId()) dit(v.seul ? L().dabord : L().appel(G.APPEL)); else if (!v.seul) son("etape"); } if (neuve && !ici && !v.seul && v.i < 0 && moi().zone === "town") h.toast(L().ville(nomDe(v.chef)), true);
     if (!neuve && ici && v.qui.length > av.qui.length) { const n = v.qui.find((p) => !av.qui.includes(p)); if (n && n !== moiId()) h.toast(L().rejoint(nomDe(n))); else if (n) { Z.flane = -1e9; h.toast(L().bienvenue); } }
   }
   const lignes = () => { const c = Z.v.n + "/" + Z.v.i; if (Z.txtDe !== c) { Z.txtDe = c; Z.txt = G.phrases(L(), G.ETAPES[Z.v.i].id, savoir()); } return Z.txt; };

@@ -82,12 +82,14 @@ function EntranceContent({ onTube, onSwitch }) {
     <>
       {/* Interrupteur, mur gauche */}
       <g className="dia-hotspot" onClick={onSwitch}>
+        <rect className="dia-hit" x="25" y="250" width="120" height="120" />
         <rect x="72" y="290" width="26" height="40" rx="3" fill="#5a4d36" />
         <circle cx="85" cy="322" r="5" fill="#C9A24B" />
       </g>
 
       {/* Tube acoustique, mur droit */}
       <g className="dia-hotspot" onClick={onTube}>
+        <rect className="dia-hit" x="602" y="168" width="120" height="120" />
         <ellipse cx="618" cy="228" rx="15" ry="19" fill="#7a6a4e" />
         <rect x="616" y="219" width="92" height="18" rx="9" fill="#8a7a5a" />
         <rect x="616" y="219" width="92" height="7" rx="3.5" fill="#a08a60" opacity="0.5" />
@@ -132,6 +134,10 @@ function DoorContent({ dialSymbols, otherCode, accent, doorGlow, onDoor, onPlaqu
   );
 }
 
+/* `.dia-hit` (2026-12-27) : zone d'appui invisible autour d'un petit objet, pour le
+   doigt. Elle ne répond qu'à un pointeur grossier (globals.css) : à la souris, la
+   zone cliquable reste exactement le dessin. */
+
 /* Note (zip 79) : l'ancienne épreuve 2 "La Clé" (cachettes à fouiller dans un
    débarras + grille verrouillée) a été remplacée par "L'Accord" (boîte à
    musique + intervalle sonore), rendue hors du diorama SVG par DiapasonGame.
@@ -147,6 +153,7 @@ function SanctuaryContent({ dialSymbols, otherCode, accent, lockGlow, candelabra
 
       {/* Candélabre (mur gauche) : allumé, il rend lisible la tablette. */}
       <g className="dia-hotspot" onClick={onCandelabra}>
+        <rect className="dia-hit" x="48" y="110" width="96" height="200" />
         {candelabraLit && (
           <circle cx="96" cy="150" r="60" fill="url(#dia-lamp-glow)" filter="url(#dia-soft-glow)" opacity="0.9" />
         )}

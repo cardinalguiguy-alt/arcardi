@@ -275,8 +275,10 @@ export default function WordGuess({ room, me, isHost, players, onFinish, t, lang
       {!secret && !isHost && <p className="muted">{t("waitStart")}</p>}
 
       {secret && (
-        <>
-          <div style={{ display: "grid", gap: 6, marginBottom: 6 }}>
+        // `wg-board` : au doigt, sur un écran couché et bas, la grille passe à gauche
+        // et le clavier à droite (globals.css, « TACTILE »). Sans effet ailleurs.
+        <div className="wg-board">
+          <div className="wg-grid" style={{ display: "grid", gap: 6, marginBottom: 6 }}>
             {Array.from({ length: MAX_TRIES }).map((_, row) => {
               const g = guesses[row];
               const letters = g ? g.word.split("") : (row === guesses.length ? current.padEnd(WORD_LEN, " ").split("") : Array(WORD_LEN).fill(" "));
@@ -287,7 +289,7 @@ export default function WordGuess({ room, me, isHost, players, onFinish, t, lang
                   {letters.map((l, i) => {
                     const shown = g && i < revealedCount;
                     return (
-                      <div key={i} style={{
+                      <div key={i} className="wg-tile" style={{
                         /* Taille fluide (audit mobile 2026-07) : à 56px fixes, les 5
                            tuiles + les écarts (304px) dépassaient la largeur interne du
                            panneau sur iPhone/Android étroits — le rétrécissement flex ne
@@ -317,13 +319,13 @@ export default function WordGuess({ room, me, isHost, players, onFinish, t, lang
           )}
 
           {!done && !finished && (
-            <div style={{ display: "grid", gap: 6, marginBottom: 6 }}>
+            <div className="wg-kb" style={{ display: "grid", gap: 6, marginBottom: 6 }}>
               {kb.map((row, i) => (
-                <div key={i} style={{ display: "flex", gap: 5, justifyContent: "center" }}>
+                <div key={i} className="wg-kb-row" style={{ display: "flex", gap: 5, justifyContent: "center" }}>
                   {row.map(l => {
                     const st = letterMap[l];
                     return (
-                      <button key={l} className={st ? "" : "btn ghost"}
+                      <button key={l} className={"wg-key " + (st ? "" : "btn ghost")}
                         style={{
                           /* Largeur fluide (audit mobile 2026-07) : la rangée AZERTY de
                              10 touches × 30px (+ écarts) réclamait ~345px, plus que la
@@ -386,7 +388,7 @@ export default function WordGuess({ room, me, isHost, players, onFinish, t, lang
           {isHost && !finished && (
             <button className="btn ghost" style={{ marginTop: 14 }} onClick={hostEndRound}>⏭️ {t("endRoundNow")}</button>
           )}
-        </>
+        </div>
       )}
     </div>
   );

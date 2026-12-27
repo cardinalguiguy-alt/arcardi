@@ -32,9 +32,9 @@ export async function chercherFichier(url, essais = Infinity) {
   }
 }
 /* Une `Image` qui finit toujours par venir : la voie normale d'abord, `chercherFichier` si elle échoue. L'appelant lit `naturalWidth`, ou écoute `load`. */
-export function imageTenace(url) {
+export function imageTenace(url, rang = null) {
   const im = new Image(); let repris = false;
-  im.decoding = "async";
+  im.decoding = "async"; if (rang) im.fetchPriority = rang;      // 2026-12-27 — ⚠️ avant `src` : après, le navigateur a déjà rangé la demande
   im.addEventListener("error", () => {
     if (repris) return; repris = true;
     chercherFichier(url).then((b) => { const local = URL.createObjectURL(b); im.addEventListener("load", () => URL.revokeObjectURL(local), { once: true }); im.src = local; });

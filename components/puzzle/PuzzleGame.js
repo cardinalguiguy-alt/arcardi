@@ -423,9 +423,13 @@ export default function PuzzleGame({ room, me, isHost, players, onFinish, t, lan
       g.addEventListener("pointerdown", e => {
         if (piece.settled) return;
         dragging = true;
-        g.setPointerCapture(e.pointerId);
         g.classList.add("puzzle-dragging");
+        // ⚠️ REMONTER LA PIÈCE D'ABORD, CAPTURER ENSUITE (2026-12-27). `appendChild`
+        // retire le nœud avant de le remettre, et un nœud retiré perd sa capture :
+        // dans l'autre ordre, un geste vif sortait de la pièce et ne la déplaçait
+        // pas (souris comme doigt), elle restait « tirée ».
         piecesLayer.appendChild(g);
+        g.setPointerCapture(e.pointerId);
         const pt = toSvgPoint(svg, e);
         offX = pt.x - piece.curX; offY = pt.y - piece.curY;
       });

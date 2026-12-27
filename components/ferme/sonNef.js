@@ -35,6 +35,9 @@ export function nefSon(nom, k = 1, loin = 1) {
   else if (nom === "page") { souffle(c, t, 0.30, 1900, 4200, 0.7, 0.06 * v); souffle(c, t + 0.24, 0.10, 3000, 1400, 1, 0.05 * v); }
   else if (nom === "heure") { cloche(c, t, 440, 0.075 * v, 3.6); }
   else if (nom === "quart") { cloche(c, t, 880, 0.028 * v, 1.8); cloche(c, t + 0.5, 698.5, 0.028 * v, 2); }
+  else if (nom === "tic") { souffle(c, t, 0.018, 2100 * k, 1100, 2.2, 0.030 * v, 0.2); ton(c, t, 0.03, 620 * k, 380, 0.016 * v, "triangle", 0.25); }      // la pendule de la mairie
+  else if (nom === "palette") { souffle(c, t, 0.025, 3200 * k, 1700, 1.6, 0.030 * v, 0.25); ton(c, t, 0.02, 900 * k, 500, 0.010 * v, "square", 0.2); }      // 2026-12-27 — une lettre du tableau des cours, à la mairie
+  else if (nom === "toc") for (const d of [0, 0.17, 0.34]) { ton(c, t + d, 0.07, 240, 130, 0.13 * v, "triangle", 0.4); souffle(c, t + d, 0.04, 1300, 600, 1.4, 0.06 * v, 0.4); }
   else if (nom === "balai") souffle(c, t, 0.34, 1500, 2600, 0.8, 0.018 * v);
   else if (nom === "note") cloche(c, t, SEPT[(k | 0) % 7] / 2, 0.030 * v, 2.4);
   else if (nom === "centre") SEPT.forEach((f, i) => cloche(c, t + i * 0.24, f, 0.034 * v, 3));

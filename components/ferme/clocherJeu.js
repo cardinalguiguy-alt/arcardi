@@ -29,7 +29,7 @@ export function creerClocher(h, X) {
   /* Une même boucle dans la chambre (à chaque image), dans la nef et en ville (quatre fois par seconde : `balance` rend l'instant exact de chaque coup). */
   function balancer(dt, now) {
     let n = 0; Q.c.forEach((q, i) => { if (q.vif > 0 || q.s.w || q.s.a) { const c = K.CLOCHES[i], av = q.s.w; q.vif = K.balance(q.s, c, dt, (f, t) => frappe(i, f, dt > 0.1 ? t : 0)) ? 1 : 0; if (ici() && av * q.s.w < 0 && Math.abs(q.s.a) > 0.35) son("bois", clamp(Math.abs(q.s.a), 0, 1)); } q.saut *= Math.exp(-dt * 6); if (Math.abs(q.saut) < 0.002) q.saut = 0; if (q.vif && K.amplitude(q.s, K.CLOCHES[i]) > VOLEE && now - q.frappe < 3500) n++; });
-    if (n === 3 && now - Q.volee > 45000) { Q.volee = now; if (ici()) h.toast(L().volee); else if (moi().zone === "nef") h.toast(L().voleeNef); }
+    if (n === 3 && now - Q.volee > 45000) { Q.volee = now; if (ici()) h.toast(L().volee, true); else if (moi().zone === "nef") h.toast(L().voleeNef, true); }
   }
   const entendu = () => { for (const p of h.players().values()) if (!p.sleeping && (p.zone === "nef" || (p.zone === "town" && (!h.distClocher || h.distClocher(p) < 110)))) return true; return false; };
   /* Un coup de corde. Le mien d'abord, tout de suite ; puis il part, si quelqu'un peut l'entendre. */
@@ -41,7 +41,7 @@ export function creerClocher(h, X) {
   function recu(q) { const m = moi(); if (!q || String(q.de) === String(m.id)) return; const i = q.c | 0, c = Q.c[i]; if (!c || !Array.isArray(q.s)) return; const [a, w, b, v] = q.s.map((x) => (Number.isFinite(+x) ? clamp(+x, -9, 9) : 0)), av = c.s.a + c.saut; Object.assign(c.s, { a, w, b, v }); c.saut = clamp(av - a, -0.6, 0.6); c.vif = 1; c.qui = String(q.de); c.recu = performance.now(); if (ici()) son("corde", 0.5); }
 
   /* ── ENTRER, REDESCENDRE ── */
-  function entrer() { const m = moi(), now = performance.now(); place(K.ARRIVEE.x, K.ARRIVEE.y); m.dir = 3; m.moving = false; Q.arrive = now; Q.poudre = []; const nuit = h.ambiance().nuit > 0.5; Q.oiseaux = K.PERCHOIRS.map(([x, y, z, s], g) => ({ x, y, z, s, g, X: x, Y: y, Z: z, vol: false, t: now + g * 900, pic: 0, ou: nuit && z < 1 ? 1 : 0 })); if (nuit) Q.oiseaux.forEach((p) => { if (p.ou) { p.vol = false; p.parti = 1e15; } }); setTimeout(() => { if (ici() && !Q.vu) { Q.vu = true; h.toast(L().bienvenue); } }, 1500); }
+  function entrer() { const m = moi(), now = performance.now(); place(K.ARRIVEE.x, K.ARRIVEE.y); m.dir = 3; m.moving = false; Q.arrive = now; Q.poudre = []; const nuit = h.ambiance().nuit > 0.5; Q.oiseaux = K.PERCHOIRS.map(([x, y, z, s], g) => ({ x, y, z, s, g, X: x, Y: y, Z: z, vol: false, t: now + g * 900, pic: 0, ou: nuit && z < 1 ? 1 : 0 })); if (nuit) Q.oiseaux.forEach((p) => { if (p.ou) { p.vol = false; p.parti = 1e15; } }); setTimeout(() => { if (ici() && !Q.vu) { Q.vu = true; h.toast(L().bienvenue, true); } }, 1500); }
   const quitter = () => { silence(); };
 
   /* ── CE QUE E FERAIT ICI ── */

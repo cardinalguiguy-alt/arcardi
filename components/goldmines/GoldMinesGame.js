@@ -590,7 +590,8 @@ export default function GoldMinesGame({ room, me, isHost, players, t, lang, onFi
     else statusText = t("gmSpectating");
 
     content = (
-      <div>
+      // `gm-play` : au doigt, en paysage, la mine passe à droite (globals.css, « TACTILE »).
+      <div className="gm-play">
         {/* Duel : deux cartes de mineur face à face, progression vers 13. */}
         <div className="gm-duel">
           {seats.map((s, i) => (

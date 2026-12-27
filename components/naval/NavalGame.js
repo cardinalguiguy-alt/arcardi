@@ -721,6 +721,12 @@ export default function NavalGame({ room, me, isHost, players, t, lang, onFinish
       setMyPlacements(prev => prev.filter(p => p.id !== id));
     }
     const d = { id, horiz, r: -1, c: -1, valid: false };
+    // AU DOIGT, TOUCHER un navire posé (sans le déplacer) le tourne (2026-12-27) : la
+    // pastille ⟳ fait 11 à 20 px à l'écran, et l'agrandir assez couvrait les voisins.
+    // La souris ne change pas : elle garde la pastille.
+    if (fromBoard && e.pointerType && e.pointerType !== "mouse") {
+      d.tapFrom = myPlacements.find(p => p.id === id); d.x0 = e.clientX; d.y0 = e.clientY;
+    }
     dragRef.current = d; setDrag(d);
     setDragPos({ x: e.clientX, y: e.clientY });
     // Capture du pointeur sur le plateau (élément STABLE, jamais démonté) :
@@ -745,31 +751,43 @@ export default function NavalGame({ room, me, isHost, players, t, lang, onFinish
     const nd = { ...d, r, c, valid };
     dragRef.current = nd; setDrag(nd);
   }
-  function onDragUp() {
+  function onDragUp(e) {
     window.removeEventListener("pointermove", onDragMove);
     const d = dragRef.current;
     if (d && d.pointerId != null && setupBoardRef.current) {
       try { setupBoardRef.current.releasePointerCapture(d.pointerId); } catch (err) {}
     }
-    if (d && d.valid) {
+    if (d && d.tapFrom && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 10) {
+      // Un appui, pas un glissement : on repose le navire, tourné si la place le permet.
+      const rot = rotatedPlacement(d.tapFrom);
+      setMyPlacements(prev => [...prev.filter(p => p.id !== d.id), rot || d.tapFrom]);
+      if (rot) setOris(o => ({ ...o, [d.id]: rot.horiz }));
+      playTokenDrop();
+    } else if (d && d.valid) {
       setMyPlacements(prev => [...prev.filter(p => p.id !== d.id), { id: d.id, r: d.r, c: d.c, horiz: d.horiz }]);
       setOris(o => ({ ...o, [d.id]: d.horiz }));
       playTokenDrop();
     }
     dragRef.current = null; setDrag(null); setDragPos(null);
   }
-  function rotateShip(id) {
-    if (submitted) return;
-    const p = myPlacements.find(x => x.id === id); if (!p) return;
+  // Le navire `p` tourné autour de son milieu, ou null s'il n'y a pas la place.
+  function rotatedPlacement(p) {
+    const id = p.id;
     const [rows0, cols0] = dims(id, p.horiz);
     const cr = p.r + rows0 / 2, cc = p.c + cols0 / 2;
     const nh = !p.horiz;
     const [rows1, cols1] = dims(id, nh);
     let r1 = Math.round(cr - rows1 / 2), c1 = Math.round(cc - cols1 / 2);
     r1 = Math.max(0, Math.min(N - rows1, r1)); c1 = Math.max(0, Math.min(N - cols1, c1));
-    if (fitsLocal(id, r1, c1, nh, id)) {
-      setMyPlacements(prev => prev.map(x => x.id === id ? { id, r: r1, c: c1, horiz: nh } : x));
-      setOris(o => ({ ...o, [id]: nh }));
+    return fitsLocal(id, r1, c1, nh, id) ? { id, r: r1, c: c1, horiz: nh } : null;
+  }
+  function rotateShip(id) {
+    if (submitted) return;
+    const p = myPlacements.find(x => x.id === id); if (!p) return;
+    const rot = rotatedPlacement(p);
+    if (rot) {
+      setMyPlacements(prev => prev.map(x => x.id === id ? rot : x));
+      setOris(o => ({ ...o, [id]: rot.horiz }));
       playTokenDrop();
     }
   }
@@ -999,7 +1017,7 @@ export default function NavalGame({ room, me, isHost, players, t, lang, onFinish
                 <button className="btn naval-done-btn" disabled={!validPlacements(myPlacements)} onClick={submitFleet} style={{ width: "100%" }}>
                   ✓ {t("navalDone")}
                 </button>
-                <p className="naval-tray-hint">{t("navalDragHint")}</p>
+                <p className="naval-tray-hint">{t("navalDragHint")}<span className="only-coarse"> {t("navalTapHint")}</span></p>
               </div>
             )}
           </div>

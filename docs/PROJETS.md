@@ -32,7 +32,7 @@ Dans la réponse elle-même, pas un renvoi vers ce fichier, et en mots simples (
 |---|---|---|---|
 | 1 | ⏸️ REMIS À PLUS TARD PAR LUI le 2026-12-27 (« pas besoin à ce stade ») : ne pas le reproposer. Protéger les sauvegardes : `ferme_saves` lisible et écrasable par tout compte connecté, aucun historique | `components/ferme/SECURITE.md` §3-4 | ⚠️ valider le SQL avant tout ; mot de passe libre ou PIN |
 | 2 | Where's that : les images peuvent s'arrêter vers le 2027-01-04 (fin du délai de l'essai Google) : à surveiller, pas à coder | — | dire si elles deviennent noires |
-| 3 | **La mairie** | §19 | les pièces, ce qu'on y fait à plusieurs, le mariage |
+| 3 | ✅ **La mairie, FAITE le 2026-12-27**, à lui faire jouer ; restent le jour du scrutin et la cérémonie de mariage | `docs/chantiers/mairie.md` | son jugement en jeu ; ce qu'on fait au mariage |
 | 4 | **La boutique Garfield et le salon de coiffure** | §19, §1 | ce qu'on y fait entre amis |
 | 5 | **Le tribunal**, avec le procès du jour | §19 | les règles du procès |
 | 6 | La cathédrale, quatre points | §24 | quelle porte, toile ou moulures ; ce qui gêne dans les voiles |
@@ -759,7 +759,7 @@ Le volet « outils de prof » (factures, « Mes comptes », StudioCards) est dan
   règles et les sauvegardes. Les anciens dessins restent derrière un interrupteur jusqu'à son jugement.
 - **À lui demander, en une fois** : ce qu'il aime déjà et qu'on garde ; une ferme réelle ou un film qui lui ressemble ; plutôt soigné ou plutôt vécu.
 
-## 19. LES INTÉRIEURS DE L'ÉGLISE, DE LA MAIRIE ET DU TRIBUNAL, SUR LE MODÈLE DE LA PISCINE (demandé dans la nuit du 24 au 25 décembre 2026 — L'ÉGLISE EST FAITE le 25, la mairie et le tribunal restent à faire)
+## 19. LES INTÉRIEURS DE L'ÉGLISE, DE LA MAIRIE ET DU TRIBUNAL, SUR LE MODÈLE DE LA PISCINE (demandé dans la nuit du 24 au 25 décembre 2026 — L'ÉGLISE EST FAITE le 25, LA MAIRIE le 27 ; le tribunal reste à faire)
 
 > « on va refaire les intérieurs de la mairie, de l'église et du tribunal sur le modèle de la piscine pour les activités, interactions, qualité etc. […] tu peux
 > au moins préparer, orchestrer, regarder ce que tu pourras remplacer ou redessiner, reconcevoir ». Tout ce qui suit est PROPOSÉ, sauf les constats.
@@ -885,10 +885,17 @@ Deux airs de Bach de sa main, en alternance un soir sur trois. Récit : journal 
 
 Dans la nef et dans la chambre des cloches : `components/ferme/nefGestes.js`, interrupteur `nefAgir`. Récit : journal du 2026-12-26 (suite), `components/ferme/README.md`.
 
-## 22. RETIRER LES NOTIFICATIONS DE LA FERME PAR LES PARAMÈTRES (demandé le 2026-12-25, REMIS À PLUS TARD par lui le même jour — rien de codé)
+## 22. RETIRER LES NOTIFICATIONS DE LA FERME (demandé le 2026-12-25, FAIT le 2026-12-27 — à juger en jeu)
 
-« Notifications de la ferme qui sont gênantes, qu'on doit pouvoir retirer par les paramètres. » Un interrupteur dans la roue des réglages (`settingsOpen`, FermeGame.js), gardé en `localStorage` comme le zoom (`ferme_zoom_level`),
-qui tait la pile `ferme-toasts` (`pushToast`). ⚠️ À trier d'abord : ce qui répond à un geste du joueur (« pas assez d'or ») doit rester, ce qui arrive tout seul se tait. Libellés FR et EN, `verify-strings`.
+« Notifications de la ferme qui sont gênantes, qu'on doit pouvoir retirer par les paramètres » (25) ; « réduire le menu de notifications ou désactiver les messages défilants en un clic » (27).
+Un bouton 💬 (colonne des ronds, au-dessus du sifflet ; en haut à droite sur un téléphone couché) et la même ligne dans la roue ⚙️, gardés en `localStorage` (`ferme_avis_off`). La règle et le tri : `components/ferme/avis.js`.
+- **Se tait, coupé** : la bienvenue ; le nouveau jour et la météo ; la recette de la piscine ; les messages en passant une porte, en prenant le train ou en rentrant à la maison ; les deux astuces (patin, park) ; la fête qui se prépare ; l'ambiance du cratère et l'astuce de l'étoile ;
+  les cloches, la douche, une visite ou un disque lancés par quelqu'un d'autre ; dans le fil, les annonces du jeu qui ne répondent pas à votre geste (habitants, visiteurs, ventes et exploits des autres, Greg, Soan, Harald). La cloche 🔔 ne bat plus.
+- **Reste, coupé ou non** : ce que les joueurs écrivent (et les répliques signées d'un nom) ; les refus, erreurs et pertes ; la réponse à votre geste, fil compris (`by`, posé par l'hôte dans le message qui part déjà) ; ce qui vous nomme ; qui arrive et qui part ; le saccage, l'or payé, le loup (⚠️ 🐺 🩸) ;
+  la récompense d'une quête (🎯) ; les nouvelles de la quête de l'étoile, les invitations, les fins de location ; la liaison. ⚠️ **Dans le doute, le message reste** : `pushToast` ne tait que les appels marqués (`pushToast(msg, true)`).
+- **Plus compact, coupé ou non** : trois messages au plus en haut (les venus seuls partent d'abord), un message répété devient « ×2 » ; cinq lignes au fil, annonces 8 s au lieu de 13 ; la liste de la cloche plus petite (240 px).
+- **Ce qui reste à faire ou à juger** : le compte à rebours du concert (il a sa croix), la carte ✦ de la quête et l'affiche de la piscine ne sont pas touchés ; les rumeurs d'habitants signées d'un nom défilent encore (les taire ? à lui de dire) ;
+  pas essayé à deux vrais appareils, ni sur un vrai iPad.
 
 ## 23. LES FLAMMES ET LES CIERGES DE LA CATHÉDRALE, PLUS RÉALISTES (demandé le 2026-12-25, REMIS À PLUS TARD par lui le même jour — une première version est en place)
 

@@ -5103,6 +5103,7 @@ export const TOWN_CHURCH = { x: 133, y: 16, w: 18, h: 5 };
 /* 2026-12-25 — LA PORTE DE L'ÉGLISE ouvre sur la cathédrale (zone « nef », `nefJeu.js`). `false` rend l'ancienne église (zone « court », étage `church`), qui est
    restée entière. ⚠️ Une constante et pas un interrupteur du menu : réglé écran par écran, deux amis seraient dans la même église à deux endroits, sans se voir. */
 export const NEF_NEUVE = true;
+export const MAIRIE_NEUVE = true;      // 2026-12-27 — l'hôtel de ville refait dedans (`mairieJeu.js`) ; `false` rend celui d'avant
 
 /* ╔══════════════════════════════════════════════════════════════════════════
    ║ 2026-09-27 (nuit) — LE GRAND ESCALIER DE L'ÉGLISE : UNE VOLÉE DROITE, DANS
@@ -7951,6 +7952,7 @@ export const DEV_TELEPORTS = [
   { key: "townPlaza",     zone: "town" },  // la place centrale, devant la fontaine
   { key: "townPool",      zone: "town" },  // 2026-12-22 : devant la piscine (ou sa palissade)
   { key: "townBains",     zone: "bains" }, // 2026-12-22 : dans la piscine, même avant son ouverture (`bainsJeu.js`)
+  { key: "townMairie",    zone: "mairie" },   // 2026-12-27 : dans l'hôtel de ville (`mairieJeu.js`)
   { key: "townNef",       zone: "nef" },   // 2026-12-25 : dans la cathédrale (`nefJeu.js`)
   { key: "townPark",      zone: "town" },  // 2026-10-12 : le skatepark de l'ancienne place (son entrée est) — le park n'y est que posé (menu dev) ou au printemps
   { key: "townPlaceEast", zone: "town" },  // 2026-10-12 : l'allée de l'est de l'ancienne place, d'où l'on regarde le chantier (la place est fermée)

@@ -1119,7 +1119,9 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
       const explorerAvatar = (roles.A && roles.A.avatar) || "🙂";
       const myRole = amA ? "explorer" : amB ? "guide" : "spectator";
       return (
-        <div>
+        // `heist-maze-chapter` : au doigt, en paysage, le plan passe en tête (globals.css,
+        // « TACTILE », 2026-12-27) — il faut voir le plan et le pavé en même temps.
+        <div className="heist-maze-chapter">
           <h2 style={{ fontSize: 17, margin: "10px 0 6px" }}>{t("heistMazeTitle")}</h2>
           <p className="hint">{t("heistMazeStory")}</p>
           {!isPlayer ? <p className="muted">{t("heistSpectatorNote")}</p>
@@ -1189,7 +1191,7 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
   }
 
   return (
-    <div className="panel" style={{ maxWidth: "min(820px, 94vw)" }}>
+    <div className="panel heist-panel" style={{ maxWidth: "min(820px, 94vw)" }}>
       <h1>{t("heistTitle")}</h1>
 
       {phase === "playing" && (
