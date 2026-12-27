@@ -8,6 +8,7 @@
    ⚠️ CHAQUE AJOUT A SON INTERRUPTEUR (`AJOUTS`, FermeGame.js, lus par `h.ajout`) : poolFish, poolStars, poolSpyglass, poolHorn, poolToast, poolParrots, poolWaves, poolGym, poolVolley.
    ⚠️ RÉSEAU : tout tient dans la position et le geste (`ba`), sauf le volley : un message par touche, et seulement s'il y a quelqu'un d'autre dans la serre.
    ========================================================================== */
+import { creerSable, dansTerrain } from "./sableVolley";      // 2026-12-27 — le terrain se laboure à mesure qu'on joue
 import * as B from "./bains";
 import * as ET from "./bainsEtages";
 import * as LA from "./bainsLieuxArt";
@@ -163,13 +164,15 @@ export function creerLieux(J) {
     const [x, y] = pied(moi()), r = V.juger(a, x, y, tot ? p : null); v.jugee = M.n; if (!r) return; v.touches = (v.touches || 0) + 1; v.note = { t: performance.now(), k: r.juste > 0.8 ? "parfait" : r.juste > 0.45 ? "bien" : p != null ? "tard" : null }; const d = S.pousse || [0, 0], q = { juste: r.juste, vx: d[0] || null, vy: d[1] || null };
     v.saut = performance.now(); if (v.arb) { V.toucher(M, v.moi, { ...q, attaque: r.juste > 0.8 }); frappeVue(M); envoyer(V.emballer(M)); } else { bruitBallon(M); envoyer({ k: "touche", n: M.n, j: Math.round(r.juste * 100) / 100, x: q.vx, y: q.vy }); }
   }
+  /* 2026-12-27 — le relief du terrain ; pendant un match il remplace les empreintes posées de `bainsJeu.js` (`F.laboure`). */
+  const SABLE = creerSable(); F.laboure = (x, y, now) => SABLE.jeu(now) && dansTerrain(x, y);
   function pasVolley(dt, now) {
     const v = S.vol; if (!v) return; const M = v.M; if (v.moi >= 0) { const [x, y] = pied(moi()), T2 = ET.VOLLEY; if (moi().zone !== "bains" || x < T2.x0 - 4.5 || x > T2.x1 + 4.5 || y < T2.y0 - 4 || y > T2.y1 + 3.6) { quitterVolley(); return; } }
     if (!v.arb && now - v.t > 14000 && M.phase !== "fin") { S.vol = null; return; } if (v.arb) for (let i = 0; i < 4; i++) { const j = M.J[i]; if (j.id && i !== v.moi && !humain(i)) { j.id = null; j.bot = Object.keys(EQUIPIERS).find((b) => !M.J.some((q) => q.bot === b)); } }
     // un arrivant reçoit le match en cours ; et tant que rien ne se passe (un service qui tarde), un rappel toutes les six secondes : sans lui, l'autre croyait le match fini
     if (v.arb) { const pu = public_(); if (pu && (!v.pub || now - (v.envoi || 0) > 6000)) envoyer(V.emballer(M)); v.pub = pu; }
     jugerMoi(v); const ph = M.phase, ev = V.pas(M, dt, humain, (i, r) => (i === v.moi ? r < 0.12 : r < 0.75)); for (const e of ev) { if (e.k === "touche") frappeVue(M); if (e.k === "touche" || e.k === "point" || e.k === "fin") envoyer(V.emballer(M)); if (e.k !== "touche") sonPhase(M); } if (v.arb && ph === "point" && M.phase === "service") envoyer(V.emballer(M));
-    if (v.finT && now - v.finT > 5200) S.vol = null;
+    if (moi().zone === "bains" && pied(moi())[1] > ET.Y3) SABLE.pas(M, now); if (v.finT && now - v.finT > 5200) S.vol = null;
   }
 
   /* ── UN PAS DE TEMPS ── `a` : mon geste ; rend vrai si le geste est d'ici (on ne marche pas). */
@@ -227,7 +230,7 @@ export function creerLieux(J) {
   function sol(now, dt, vue, amb, N) {
     if (N === "rdc" && amb.nuit > 0.05 && vue.x0 < 63 && vue.x1 > 57 && vue.y0 < 8) LA.porteNuit(ctx, now, amb.nuit);
     if (N !== "rdc") LA.lueurs(ctx, now, amb.nuit, N); if (N === "etage") LA.scintille(ctx, now); if (N === "toit") for (const q of TER) q.sol(now, amb, h.zoom(), vue); if (N !== "serre") return; const [x, y] = pied(moi()); if (vue.x0 < 27) LA.carpes(ctx, now, dt, appat(now), amb.nuit);
-    if (vue.x1 > 38) LA.vagues(ctx, now, Z.houle || 0, Z.cretes || [], amb.nuit); const v = S.vol; if (v && v.M.arc && (v.M.phase === "jeu" || v.M.phase === "point")) { const M = v.M, b = V.ballon(M.arc, Math.min(M.t, M.arc.d * 1.06)); LA.ombreBallon(ctx, b, M.phase === "jeu" ? { x: M.arc.x1, y: M.arc.y1, u: M.t / M.arc.d, juste: M.arc.d - M.t < 0.2 } : null, M.but === v.moi && v.moi >= 0); }
+    if (vue.x1 > 38) LA.vagues(ctx, now, Z.houle || 0, Z.cretes || [], amb.nuit); if (vue.x1 > ET.VOLLEY.x0 - 1.5 && vue.y1 > ET.VOLLEY.y0 - 1.5) SABLE.dessiner(ctx, now); const v = S.vol; if (v && v.M.arc && (v.M.phase === "jeu" || v.M.phase === "point")) { const M = v.M, b = V.ballon(M.arc, Math.min(M.t, M.arc.d * 1.06)); LA.ombreBallon(ctx, b, M.phase === "jeu" ? { x: M.arc.x1, y: M.arc.y1, u: M.t / M.arc.d, juste: M.arc.d - M.t < 0.2 } : null, M.but === v.moi && v.moi >= 0); }
   }
   /* Une pièce ouverte au milieu : la bande centrale de l'image ouverte, de la largeur des battants écartés. */
   function pieces(D, now, dt, vue, amb, N, zm) {

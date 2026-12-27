@@ -30,7 +30,7 @@ export const NEF = [
   /* 2026-12-26 — les statues à fiche : celles d'en haut demandent qu'on lève les yeux, et de viser juste (`angle`), comme les vitraux ; celles de l'entrée sont à hauteur d'homme */
   ...N.STATUES.map((s, n) => ({ k: "nefStatue", a: [s.x, s.y, s.z + s.h * 0.55], l: 0.45, z0: s.z + 0.2, z1: s.z + s.h, r: s.z > 5 ? 11 : s.z > 2.5 ? 9 : 4.6, angle: 0.14, n, libre: s.z >= 2 ? N.leve : null, si: (x, y) => (x - s.x) * s.n[0] + (y - s.y) * s.n[1] > 0.4 })),
   { k: "nefLaby", a: [N.LABY.x - N.LABY.r + 1.1, N.LABY.y, 0.05], l: 0.7, z0: 0, z1: 1.2, r: 3.2, angle: 0.5, point: true, si: (x, y) => x < N.LABY.x - N.LABY.r + 0.5 && Math.abs(y - N.LABY.y) < 1.5 },
-  ...N.PRIE.map((p, i) => sol("nefPrier", p.x, p.y, 2.2, 0.35, 1.0, { i, si: (x) => x < p.x + 0.1 })), ...N.CHAISES.map((c, i) => sol("nefAsseoir", c.x, c.y, 2.3, 0.3, 1.15, { i })),
+  ...N.PRIE.map((p, i) => sol("nefPrier", p.x, p.y, 2.2, 0.35, 1.0, { i, si: (x) => x < p.x + 0.1 })), ...N.SIEGES.map((c, i) => sol("nefAsseoir", c.x, c.y, 2.3, 0.3, 1.15, { i })),
 ];
 /* ── LA CHAMBRE DES CLOCHES ── les deux balcons : on y va, puis on regarde dehors ; arrivé, il n'y a plus rien à proposer. */
 export const CLOCHER = [

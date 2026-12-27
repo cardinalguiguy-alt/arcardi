@@ -5,7 +5,7 @@
    cibles se contredisent en permanence (croisière, virage, freinage d'approche) ;
    regardée une minute, la voiture a toujours l'air d'aller au bon endroit — et
    tourne en rond une fois sur cent, sur un trajet qu'on n'a pas essayé. On
-   n'essaie pas : on rejoue les 132 trajets, à 60 images par seconde, avec la
+   n'essaie pas : on rejoue tous les trajets, à 60 images par seconde, avec la
    VRAIE fonction du moteur (`E.taxiStep`) sur le VRAI réseau routier.
 
    Ce qu'il vérifie, dans l'ordre de ce qui coûterait le plus cher :
@@ -48,7 +48,7 @@ ok(stops.every(s => nav.comp[Math.floor(s.y) * nav.w + Math.floor(s.x)] === nav.
    "⚠️ chaque arrêt est SUR le réseau principal",
    "sinon on propose une destination où le taxi ne peut pas aller");
 
-console.log("\n=== Les 132 trajets, rejoués image par image ===\n");
+console.log(`\n=== Les ${stops.length * (stops.length - 1)} trajets, rejoués image par image ===\n`);
 const CFG = {
   SPEED: C.TAXI_SPEED, ACCEL: C.TAXI_ACCEL, BRAKE: C.TAXI_BRAKE,
   CORNER_MIN: C.TAXI_CORNER_MIN, LOOKAHEAD: C.TAXI_LOOKAHEAD,
@@ -307,6 +307,19 @@ console.log("\n=== La forme du trajet (433) ===\n");
      "rotation cumulée : " + (sumSpin / nP).toFixed(0) + "° en moyenne, " + maxSpin.toFixed(0) + "° au pire (" + worstSpin + ")");
   ok(maxDetour < 1.12, "aucun détour",
      "le pire trajet fait ×" + maxDetour.toFixed(2) + " la distance minimale (" + worstDet + ")");
+}
+
+/* 2026-12-27 — « Chez moi », et la ville telle qu'on la joue (le marché en haut, la place selon la saison). */
+console.log("\n=== Chez soi, et la ville de chaque saison ===\n");
+{
+  const homes = C.TOWN_HOUSES.map(h => E.townTaxiHome(tw, h));
+  ok(homes.every(h => h && nav.comp[Math.floor(h.y) * nav.w + Math.floor(h.x)] === nav.main), "chaque maison a son trottoir",
+     homes.length + " maisons, la marche la plus longue : " + Math.max(...homes.map(h => h ? h.walk : 99)) + " cases");
+  for (const [nom, w] of [["marché", E.townMarketWorld(tw)], ["hiver", E.townWinterWorld(tw)]]) {
+    const n2 = E.townRoadNav(w), st = [...E.townTaxiStops(w), ...C.TOWN_HOUSES.map(h => E.townTaxiHome(w, h))];
+    const de = st[0], bad = st.filter(s => !s || (s !== de && !(E.townRoadPath(w, de.x, de.y, s.x, s.y) || []).length));
+    ok(st.length === stops.length + homes.length && !bad.length, "ville « " + nom + " » : tout est desservi depuis la gare", st.length + " arrêts, " + n2.mainN + " cases d'artère");
+  }
 }
 
 console.log("\n=== Le démarrage et le freinage ===\n");

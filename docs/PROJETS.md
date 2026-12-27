@@ -925,3 +925,39 @@ Ses mots : « le style des personnages 3D est trop playmobil, comparé aux magni
 - **D'où vient l'aspect** : les corps sont SCULPTÉS PAR LE CODE d'après les dessins de 32 × 48 pixels (`components/ferme/nefFigures.js`), d'où les membres lisses, les mains en boule, les revers flous, les chapeaux bosselés. Le difficile : de vrais visages, mains et plis, en gardant chaque tenue, chaque coupe, chaque teinte, et des gestes bien animés.
 - **La piste qu'il propose** (le même jour) : « examiner s'il existe des outils en ligne free access pour te permettre de sculpter des formes à partir de modèles déjà existants, et si cela se prêterait à notre jeu ». À vérifier pour chacun : la LICENCE (usage, modification, publication), le poids (iPad), et si les tenues et les coupes du jeu s'y posent encore. Blender, déjà là, sait reprendre et resculpter un modèle. Aucun outil n'a encore été cherché.
 - **Se croise avec la boutique et le salon** : les cinq chapeaux et les cinq tenues doivent y être refaits en vraies formes. En parler avant, pour ne pas les faire deux fois.
+
+## 26. RENDRE LE RESTE DE LA VILLE AUSSI ATTIRANT QUE LA PISCINE ET L'ÉGLISE (demandé le 2026-12-27 — à réfléchir AVEC LUI, rien de codé)
+
+Guillaume : « la piscine et l'église sont devenues les deux attractions majeures de la map, il faudra réfléchir à des missions ou des manières de rendre le reste de la ville fun. un marché en 3D ? ou des activités autour de la maison hantée, un mystère ? »
+- **Recommandé (dit à lui le même jour) : LE MYSTÈRE d'abord.** Une enquête fait circuler dans toute la ville, là où un marché en 3D n'ajoute qu'une halte : des indices au marché, dans la crypte ou la chambre des cloches, aux archives du tribunal et de la mairie, et la maison hantée au bout. À deux ou trois, chacun peut tenir un morceau d'indice.
+- Le marché en 3D : la vue en 3D de l'église (`nefMonde.js`) et ses gestes (`nefGestes.js`) sont le modèle, mais dehors il y a la météo, l'heure et la foule : plus cher.
+- À relier : les services (§15, lot 3, « qui reviennent chaque soir »), Halloween sur la place l'automne (§4), l'idée « type From » (§17, attendre qu'IL en reparle).
+- **À trancher avec lui** : une histoire unique ou un mystère qui se renouvelle ; seul ou à plusieurs ; à quel point ça fait peur.
+
+## 27. LA CASCADE ET LA GROTTE DE LA SERRE, À LA PISCINE, À REFAIRE EN DÉTAIL (demandé le 2026-12-27, « pour plus tard » — rien de codé)
+
+Ses mots : « la cascade et la grotte de la serre sont cheap, à détailler ». Où : la serre du toit (`tools/blender/jungle.py`, `bainsEtages.js`, `bainsLieuxArt.js` ; carte des fichiers au §5). Pistes : roche
+stratifiée et moussue au lieu de blocs lisses, nappe d'eau en plusieurs filets qui se brisent sur des ressauts, bruine et éclaboussures au pied, l'intérieur de la grotte (parois humides, reflets d'eau au
+plafond, stalactites, lumière qui filtre à travers la chute). Chercher d'abord de vraies cascades de serre et de jardin botanique, et mesurer le poids des images (la serre pèse déjà 30 Mo).
+Les traces de pas sur le sable, demandées avec elles, sont FAITES (2026-12-27, `pasSable`, `bainsArt.js`).
+
+## 28. LE TOBOGGAN DE LA PISCINE : LA PENTE, LA VITESSE, ET UNE FIN QUI SE TIENT (demandé le 2026-12-27 — rien de codé)
+
+Ses mots : « améliorer grandement les sensations steep et speed dans le toboggan, et la cohérence vers la fin. On rentre à nouveau à l'intérieur du complexe pour finir dans la piscine ». Le code : `bainsTube.js`
+(la descente vue du dedans), `bainsLieux.js`. Pistes : une vraie chute au départ (l'horizon qui bascule, le temps suspendu avant la pente), des virages relevés où l'on monte sur la paroi, le champ qui
+s'ouvre et les joints du tube qui défilent plus vite avec la vitesse, l'eau qui gicle, le son qui se resserre ; à la fin, le tube repasse le mur du bâtiment (on voit la façade arriver, la lumière du jour
+devenir celle de la halle, l'écho changer), puis la ligne droite et le bassin, d'où l'on ressort dans l'eau à l'endroit exact du plan. Mesurer la durée et l'aisance avant et après.
+
+## 29. FRANZ, L'HISTORIEN DE L'ARCHITECTURE, ET SA VISITE DE LA CATHÉDRALE (demandé le 2026-12-27, « projet futur » — rien de codé)
+
+Ses mots : « une visite guidée d'un historien de l'architecture et de l'art qui va nous expliquer les parties de l'église et l'époque, avec une précision stylistique et historique. Un jeune homme aux lunettes qui s'appelle Franz fera ça ».
+La mécanique existe : `nefVisite.js`, `nefVisiteJeu.js` (sœur Marthe) et Barnabé à l'hôtel de ville (`mairieJeu.js`). Franz doit s'en distinguer : Marthe raconte la vie et la foi du lieu, lui la construction, les styles et les dates. Pistes :
+le vocabulaire montré du doigt (arcade, triforium, lancette, trilobe, doubleau, clef), le regard qui se lève tout seul vers ce qu'il nomme dans la vue en 3D, un parcours au choix (dix minutes ou une seule partie), des questions qu'on lui pose.
+Les sources sont déjà réunies : `docs/chantiers/cathedrale-zones-nues.md` (Viollet-le-Duc, Laon, Châlons, Le Mans, Lund) ; chaque date et chaque terme vérifié sur une source avant d'être écrit. ⚠️ C'est une église inventée : il dit « à la manière de Laon, vers 1190 », jamais une fausse histoire donnée pour vraie.
+
+## 30. LA CRYPTE DE LA CATHÉDRALE (demandé le 2026-12-27, « projet important », À FAIRE AVANT FRANZ, §29 — rien de codé)
+
+Ses mots : « une crypte sur le modèle de St Genès Bordeaux aussi, ou d'autres grandes cryptes et fondations, racontant une histoire du lieu encore plus ancienne ».
+**Recherches, plan et histoire proposés : `docs/chantiers/crypte.md`** (le 2026-12-27 ; l'histoire en cinq étapes et les règles de jour et de nuit sont VALIDÉES ; un sol accidenté, puis un long tunnel et des galeries à EXCAVER, demandés le même soir). La grande crypte ancienne de Bordeaux est celle de Saint-Seurin ; rien trouvé pour Saint-Genès.
+Pistes : un escalier dans le bas-côté, une salle basse voûtée sur des colonnes toutes différentes ; plus bas, des fondations plus vieilles que l'église (un mur romain, une mosaïque, un puits), qui racontent qui vivait dans la vallée avant Valley Town ;
+peu de lumière, des lampes qu'on porte, un écho court. Peut porter le mystère de la ville (§26). Méthode : recherches, plan, maquettes à juger, puis construction. Franz y aurait sa plus belle halte.

@@ -7558,7 +7558,7 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
    vite. Chaque entrée porte son nom ET la marche finale (voir taxiWalk). */
 .ferme-taxi-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:6px; margin-top:10px; }
 .ferme-taxi-stop{ display:flex; flex-direction:column; align-items:flex-start; gap:2px;
-  padding:8px 10px; text-align:left; line-height:1.2; }
+  padding:5px 10px; text-align:left; line-height:1.2; }   /* 2026-12-27 : dix-sept arrêts, tous visibles d'un coup */
 .ferme-taxi-stop span{ font-size:11px; opacity:.72; }
 /* Le bouton flottant devient jaune quand une course est en cours : c'est le seul
    endroit où l'on peut annuler, il doit se voir. */

@@ -57,6 +57,10 @@ export function eauA(x, y) {
   return ETANG.some((E) => dansE(E, x, y)) && !dansR(PONT, x, y) ? { id: "etang", prof: 0.5 } : null;
 }
 export const EAUX = { etoiles: 10, pont: 11, crique: 11, etang: 7 };
+/* 2026-12-27 — LE SABLE SEC DE LA SERRE : là où les pas s'impriment. La lisière est celle de `lisiere` (tools/blender/bains_etages.py) : la même courbe, un peu en retrait. L'eau se demande à part (`eauA`). */
+export const surSable = (x, y) => { const v = y - Y3; return v > 8 && v < JARDIN.H - 1 && x < 66.6 && x > 38.9 + 1.15 * Math.sin(v * 0.21 + 0.8) + 0.55 * Math.sin(v * 0.47 + 2.0) && !(x > PAILLOTE.x - 0.2 && x < PAILLOTE.x + PAILLOTE.w + 0.2 && y > PAILLOTE.y - 0.2 && y < PAILLOTE.y + PAILLOTE.h + 0.2) && !surCorde(x, y); };
+/* les cordes tendues du terrain : on les enjambe, on ne s'imprime pas dessus */
+const surCorde = (x, y) => { const V = VOLLEY, m = 0.42, dx = Math.min(Math.abs(x - V.x0), Math.abs(x - V.x1)), dy = Math.min(Math.abs(y - V.y0), Math.abs(y - V.y1)); return (dx < m && y > V.y0 - m && y < V.y1 + m) || (dy < m && x > V.x0 - m && x < V.x1 + m); };
 export const surPlage = (x, y) => y > PLAGE_S.y - 1.8 && y < Y3 + 24 && Math.abs(x - PLAGE_S.x) < PLAGE_S.l;
 export function enfonce(x, y) {
   const e = eauA(x, y); if (!e) return 0; if (e.id !== "crique") return EAUX[e.id]; let d = 0; for (const E of CRIQUE) { const q = Math.hypot((x - E[0]) / E[2], (y - E[1]) / E[3]); if (q < 1) d = Math.max(d, (1 - q) * E[3]); }

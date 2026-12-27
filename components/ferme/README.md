@@ -1,5 +1,29 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-27 (nuit) — LA CATHÉDRALE : LES CINQ LANCETTES, LES ARCS PEINTS, LE CALENDRIER
+
+Trois des quatre zones nues, sur les styles que Guillaume a choisis (`docs/chantiers/cathedrale-zones-nues.md` : les sources, ses choix ; l'autel ne change pas). La géométrie : `tools/blender/ornements.py`, exécuté par `nef.py`.
+- **Le mur du bras sud** (d'après Laon) : une grande arche autour de la porte, une arcature et son banc de chaque côté, un passage, cinq lancettes de vitrail derrière leur claire-voie, sous la rose. Nicolas et Catherine s'écartent (`STATUES`).
+- **Le bas-côté sud** (Saint-Jean de Châlons, Viollet-le-Duc) : l'arcature trilobée peinte, sur un banc continu. Elle remplace les toiles étoilées et deux fausses portes nées de la copie du mur nord. Le nord garde les portraits.
+- **On s'assoit sur ces bancs** : `BANCS`, puis `SIEGES` = les chaises et les bancs (le numéro d'une chaise ne change pas) ; tourné vers la nef (`dos`). La collision s'arrête au bord du banc.
+- **L'horloge** : le calendrier (`tools/blender/peintures/calendrier.jpg`), et DE VRAIES AIGUILLES EN 3D, où le cadran n'en avait aucune : `aiguilles` (`nefMonde.js`), l'heure, les minutes, le mois, le calendrier, la lune. Refaites quand la minute change.
+- **Performance** : le détail est peint par les images ; le volume ne garde que les masses (`LEGER`, ornements.py). Sans cela, 1,18 million de triangles ; avec, 358 000 au lieu de 325 000 avant le chantier.
+- **Lumière** : une lampe douce par travée et une pour l'horloge, qui n'éclairent qu'elles (`light_linking`, comme la clôture). La teinte de la pierre ne bouge pas ailleurs.
+- **Recalculer** : `RETOUCHE=ornements … pano 4096 32 …`, et `ZONES="x0,y0,x1,y1;…" … pano 4096 64 pave` pour des bouts du pavement ; `ZONES=… build-nef-monde.py <dossier> images retouche=<avant>` recoud les deux.
+
+## 2026-12-27 (nuit) — LES PAS DANS LE SABLE DE LA SERRE
+
+Sur la plage de la serre, chacun laisse de vraies empreintes de pieds nus, le gauche puis le droit, dans le sens de la marche ; elles s'effacent en trois quarts de minute, quatre fois plus vite au ras des vagues. `pasSable` et `planSable` (`bainsArt.js`) : une planche de 24 directions, un
+`drawImage` par trace, 420 au plus. `surSable` (`bainsEtages.js`) dit où l'on s'imprime : ni l'eau, ni la paillote, ni les cordes du terrain. Déduit de la position chez chacun : rien de plus sur le réseau. Ailleurs, les pas mouillés n'ont pas changé.
+**Le terrain de volley se laboure à mesure qu'on joue** (« ça doit être moins lisse à mesure qu'on joue ») : `sableVolley.js`, une grille de hauteurs où chaque appui des quatre joueurs creuse et pousse un bourrelet, où les sauts et le ballon marquent plus fort, et où tout se
+mélange. Seul l'endroit touché se recalcule. Le relief reste deux minutes après le match, puis s'aplanit. Déduit du match chez chacun : rien sur le réseau.
+
+## 2026-12-27 (soir) — LE TAXI DESSERT LES LIEUX NOUVEAUX
+
+Quatre arrêts de plus dans `townTaxiStops` (piscine, boulodrome, salon, maison hantée), « Chez moi » (`townTaxiHome`, à part : il change d'un joueur à l'autre), et la grand-place nommée d'après ce qu'elle
+porte (patinoire, skatepark). La piscine n'est proposée qu'à partir de son chantier : avant, c'est une prairie. L'ordre du menu : chez soi, les lieux que tout le monde va voir, le reste (`taxiStopsForMe`).
+`verify-taxi` rejoue les 240 trajets et vérifie les 27 maisons et les villes de saison. Vu en jeu : le menu, une course jusqu'à la piscine (18 s).
+
 ## 2026-12-27 (soir, suite) — LA CATHÉDRALE : L'AUBE, LE CRÉPUSCULE, ET UNE ARRIVÉE EN FONDU ENCHAÎNÉ
 
 Guillaume : « pas de passage nuit jour sans transition dans l'église », « luminosité aube et crépuscule à avoir », « le rendu doit être beau et évident » ; puis « retirer la rosace pour le chargement, je préfère le fondu enchaîné ».

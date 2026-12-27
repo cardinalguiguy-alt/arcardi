@@ -1,10 +1,20 @@
 # La cathédrale : habiller les zones nues
 
-**État (2026-12-27, 19 h) : les recherches sont commencées, AUCUNE maquette, rien de codé.** Ordre donné par Guillaume : « tu me proposeras des maquettes d'améliorations après avoir fait de nombreuses recherches sur les cathédrales early gothic. le but est de rester dans le style actuel mais tu devras te renseigner. Après, nous reprendrons froufrou et garfield et l'hdv ».
+**État (2026-12-27, nuit) : RÉALISÉ dans l'église, vue du dessus et 3D (README de la ferme, journal en tête). Reste : son jugement en jeu, et la tapisserie ailleurs.** Sa demande : des recherches sur le premier gothique, des maquettes, puis son choix.
 **Suite** : regarder de vraies photos (liste en bas), puis des maquettes de chaque zone, dessinées par-dessus nos propres vues en 3D ; il choisit ; ensuite seulement Blender (`tools/blender/nef.py`, `RETOUCHE` pour ne recalculer qu'un bout d'image).
 **Ne doit pas changer** (ses décisions) : la teinte et la clarté de la pierre, les vitraux de Valley Town, les voûtes, le portail ouest et ses statues, les portes, l'horloge et sa place. Photos d'avant : `tools/out/tournee/avant-garfield/cathedrale-zones-nues.jpg` (sur son Mac, hors du dépôt).
 
 **La forme demandée par lui (2026-12-27)** : après 19 h 40, croiser le dictionnaire de Viollet-le-Duc (« excellent choix ») avec de vraies photos, puis lui proposer « quelques maquettes rapides sous forme d'artefacts », pour qu'il « juge, choisisse le style de décoration ou d'ornements ». Donc UNE page, une zone à la fois, deux ou trois styles côte à côte par-dessus nos vues, la recommandation dite, un choix à cliquer ; pas de longue liste (il l'a déjà trouvée rebutante).
+
+## CE QU'IL A CHOISI (2026-12-27, 20 h 30)
+La page : https://claude.ai/artifact/CEMXPPJZ14PvsXNH7NKgJh (privée ; il coche, puis colle ses choix). Quatre zones, dix styles, vrais rendus du modèle de l'église, à comparer à « aujourd'hui » :
+- **mur sud** : A les cinq lancettes (ma préférence), B la galerie des saints, C la tapisserie de la vallée ; **autel** : A Arras, B Notre-Dame de Paris (ma préférence) ;
+- **bas-côtés** : A arcs de Châlons en pierre, B les mêmes peints (ma préférence), C arcs ronds du Mans ; **bas de l'horloge** : A le calendrier (ma préférence, l'aiguille suivrait la date), B les douze travaux des mois.
+
+**⚠️ SES CHOIX (2026-12-27, 20 h 30)** : mur sud, **les cinq lancettes** ; autel, « **on ne touche pas, on garde l'autel simple actuel** » ; bas-côtés, **arcs de Châlons, peints** ; horloge, **le calendrier de la vallée**.
+« J'aime beaucoup la tapisserie, qu'on pourrait peut-être ajouter ailleurs ? » : proposé, le grand patio de l'hôtel de ville (préféré), le bureau du maire, une petite version à accrocher chez soi, une série des saisons.
+
+**Les autres maquettes** (`maq.py`, `autel_arras`, `autel_paris`, la tapisserie, les mois) restent dans `tools/out/tournee/references/cathedrale/maquettes/` (hors du dépôt). La tapisserie servira ailleurs : `tap.py` la dessine.
 
 ## Ce que disent les sources
 Viollet-le-Duc, *Dictionnaire raisonné de l'architecture française*, articles [Arcature](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Arcature), [Autel](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Autel), [Transsept](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Transsept), [Rose](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Rose), lus par extraits. ⚠️ Il écrit au XIXe siècle et restaure volontiers ce qu'il suppose : à croiser avec des photos.
@@ -23,5 +33,16 @@ Viollet-le-Duc, *Dictionnaire raisonné de l'architecture française*, articles 
 5. **Le bas de l'horloge** : un calendrier des douze mois de la ferme (semer, faucher, vendanger…), sur les quatre panneaux unis.
 6. **Les voiles violets** : lui demander d'abord ce qui le gêne (`docs/PROJETS.md` §24, point 3).
 
-## Pas encore trouvé, à chercher
-Des PHOTOS (aucune regardée pour l'instant) : les bras de Laon, Noyon et Soissons vus de l'intérieur ; les lancettes sous la rose sud de Chartres ; le tableau de l'autel d'Arras ; les arcatures d'Amiens et du Mans ; les travaux des mois sculptés d'Amiens et de Paris. Une source moderne sur l'autel d'Arras.
+## Images regardées le 2026-12-27 (copies sur son Mac, hors du dépôt : `tools/out/tournee/references/cathedrale/`)
+- **Le bras NORD de Laon** ([photo, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Laon_Cath%C3%A9drale_Notre-Dame_Innen_Nord-Querschiff_2.jpg)) : LE modèle du mur sud. De bas en haut : deux grandes arches jumelles, les portes au fond dans l'ombre ; un cordon ; quatre lancettes de vitrail sous de petits arcs, derrière un passage ; puis la rose, neuf médaillons ronds percés dans le mur plein. Presque aucun mur nu : chaque étage a son ombre.
+  Chez nous il n'y a qu'une porte (3,2 de large, bras de 11) : une arche par-dessus la porte et une arcature de chaque côté, plutôt que les deux arches. Le bras SUD de Laon a perdu sa rose pour une grande verrière : à ne pas copier.
+- **L'arcature de Châlons** (Viollet-le-Duc, fig. 5, domaine public) : LE modèle des bas-côtés. Arcs trilobés à une seule moulure ronde, retombant sur une colonnette DÉTACHÉE du mur (chapiteau à feuilles recourbées, base sur un dé), le tout sur un banc mouluré ; un cordon au-dessus. Lisible de loin, peu de détail : il convient à notre style.
+- **Le Mans** (fig. 1) et une arcature romane à arcs ronds : plus anciennes et plus lourdes ; un deuxième style à montrer, sous la fenêtre de chaque travée.
+- **L'autel d'Arras** (Viollet-le-Duc, t. II, fig. 8, XIIIe, d'après un tableau du XVIe) : LE modèle du maître-autel. Table de marbre blanc sur colonnettes, le devant en arcature à quatre-feuilles ; un retable bas couvert d'une étoffe semée de fleurs de lis ; SIX colonnes d'argent et de vermeil portant six anges qui tiennent les instruments de la Passion ; des tringles entre elles, où glissent les rideaux, sur les côtés seulement ; derrière, une pile de marbre rehaussée d'or, une petite Vierge sous un dais, un crucifix tout en haut ; une crosse dorée d'où pend le ciboire au bout d'une chaînette. Deux marches devant.
+- **L'autel de Notre-Dame de Paris** (même tome, fig. 9, fin XIIIe, d'après une gravure de 1662) : le deuxième style. Quatre colonnes de cuivre et quatre anges, autel et retable vêtus d'étoffe, et derrière, un haut baldaquin à gâble et pinacles qui porte la châsse. Plus haut et plus lisible de loin, depuis la nef.
+- **La Messe de saint Gilles** (Maître de saint Gilles, vers 1500, National Gallery, domaine public) : les COULEURS. Rideau vert vif, devant d'autel rouge damassé, nappe blanche à bord brodé, retable d'or à figures sous arcades, tapis à motifs. Plus tardif que notre église : pour les étoffes et l'or, pas pour les formes.
+- **L'horloge de Lund** (photos du domaine public) : LE modèle du bas de l'horloge. Trois étages : cadran en haut ; une petite scène au milieu (la Vierge, deux figures) sous une dentelle de bois ; en bas un grand disque clair, anneaux de dates rouges et noires, saint Laurent au centre, signes du zodiaque dorés sur bleu nuit dans les coins. Chez nous : disque des mois de la ferme, quatre saisons dans les coins.
+- ⚠️ Source à préférer désormais : **Gutenberg a les volumes entiers avec leurs gravures** (t. I : n° 30781, t. II : n° 30782 ; images `https://www.gutenberg.org/cache/epub/30782/images/032.png`), sans la limite de Wikimedia.
+
+## Pas encore trouvé, à chercher (utile, pas bloquant pour les maquettes)
+Les lancettes de Chartres sud ; les travaux des mois d'Amiens (l'article « Zodiaque » du dictionnaire, t. IX).

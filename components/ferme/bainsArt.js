@@ -120,7 +120,7 @@ export function lueur(ctx, now, nk) {
 }
 
 /* ── LES EFFETS : RONDS, GOUTTES, ÉCUME, TRACES DE PAS, VAPEUR ─────────────── */
-export function creerEffets() { return { ronds: [], gouttes: [], ecume: [], pas: [], vap: [], couronnes: [], impacts: [] }; }
+export function creerEffets() { return { ronds: [], gouttes: [], ecume: [], pas: [], sable: [], vap: [], couronnes: [], impacts: [] }; }
 const pousse = (L, o, max) => { L.push(o); if (L.length > max) L.splice(0, L.length - max); };
 export const rond = (F, x, y, k = 1, now = performance.now()) => pousse(F.ronds, { x, y, k, t: now }, 60);
 /* `F.mousse(x, y, k, r)` : l'écume de l'eau simulée (`BE.mousser`) ; sans carte graphique, les petits carrés d'avant. */
@@ -134,9 +134,25 @@ export function gerbe(F, x, y, k, now = performance.now()) {
   for (let i = 0; i < 3; i++) rond(F, x, y, (0.7 + i * 0.5) * k, now + i * 130); if (F.vraie && F.mousse) F.mousse(x, y, 1.1, 0.35 + 0.35 * k); else for (let i = 0; i < 5 * k; i++) ecume(F, x + (Math.random() - 0.5) * k, y + (Math.random() - 0.5) * 0.6 * k, 1 + k, now);
 }
 export function trace(F, x, y, dir, now = performance.now()) { pousse(F.pas, { x, y, dir, t: now }, 160); }
+/* 2026-12-27 — LES PAS DANS LE SABLE (Guillaume : « et les traces de pieds sur le sable de la greenhouse »). C'étaient les pas mouillés du carrelage, deux petits rectangles gris. Ici un pied nu : le talon, la plante, cinq orteils, creusés dans le
+   sable : le fond dans l'ombre du bord nord-ouest, d'où vient le jour, un bourrelet clair de l'autre côté. Dessinés une fois, vingt-quatre directions par pied, sur UNE planche ; une trace coûte un `drawImage`. */
+const DIR_S = 24, COTE_S = 64, ART_S = 8.6, PIED_S = 1.42; let planS = null;
+function planSable() {
+  if (planS) return planS; const c = document.createElement("canvas"); c.width = DIR_S * COTE_S; c.height = 2 * COTE_S; const g = c.getContext("2d"), k = COTE_S / ART_S * PIED_S;
+  const pied = (a, s, dx, dy, gros) => { g.save(); g.translate(COTE_S / 2 + dx * k, COTE_S / 2 + dy * k); g.rotate(a); g.scale(k, k * s); g.beginPath(); const o = (x, y, rx, ry, r = 0) => { g.moveTo(x + (rx + gros) * Math.cos(r), y + (rx + gros) * Math.sin(r)); g.ellipse(x, y, rx + gros, ry + gros, r, 0, TAU); };
+    o(-1.15, 0, 0.62, 0.52); o(-0.35, 0.22, 0.75, 0.30); o(0.62, 0.02, 0.72, 0.68, 0.12); [[1.52, -0.42, 0.27], [1.62, -0.06, 0.20], [1.54, 0.22, 0.18], [1.38, 0.46, 0.16], [1.16, 0.66, 0.14]].forEach(([x, y, r]) => o(x, y, r, r)); g.fill("nonzero"); g.restore(); };
+  for (let s = 0; s < 2; s++) for (let i = 0; i < DIR_S; i++) { const a = i / DIR_S * TAU, m = s ? 1 : -1; g.save(); g.beginPath(); g.rect(i * COTE_S, s * COTE_S, COTE_S, COTE_S); g.clip(); g.translate(i * COTE_S, s * COTE_S);
+    g.fillStyle = "rgba(255,253,238,0.85)"; pied(a, m, 0.24, 0.26, 0.12); g.fillStyle = "rgba(164,120,62,0.85)"; pied(a, m, 0, 0, 0.02); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(218,182,118,0.92)"; pied(a, m, 0.22, 0.24, -0.02); g.globalCompositeOperation = "source-over"; g.restore(); }
+  return (planS = c);
+}
+export function pasSable(F, x, y, a, cote, vie = 48000, now = performance.now()) { pousse(F.sable, { x, y, i: ((Math.round(a / TAU * DIR_S) % DIR_S) + DIR_S) % DIR_S, s: cote ? 1 : 0, t: now, vie }, 420); }
+function sables(ctx, F, now) {
+  if (!F.sable.length) return; F.sable = F.sable.filter((p) => now - p.t < p.vie); const P = planSable(), av = ctx.globalAlpha;
+  for (const p of F.sable) { const u = (now - p.t) / p.vie; ctx.globalAlpha = av * Math.min(1, (1 - u) * 1.7) * 0.92; ctx.drawImage(P, p.i * COTE_S, p.s * COTE_S, COTE_S, COTE_S, p.x * T - ART_S / 2, p.y * T - ART_S / 2, ART_S, ART_S); } ctx.globalAlpha = av;
+}
 /* Ce qui est à plat, sous les corps : les pas mouillés sur le carrelage, les ronds et l'écume sur l'eau. */
 export function effetsBas(ctx, F, now, vraie) {   // `vraie` : l'eau simulée fait elle-même ses ronds
-  F.pas = F.pas.filter((p) => now - p.t < 14000);
+  sables(ctx, F, now); F.pas = F.pas.filter((p) => now - p.t < 14000);
   for (const p of F.pas) { const u = (now - p.t) / 14000; ctx.fillStyle = `rgba(52,72,84,${(0.30 * (1 - u)).toFixed(3)})`; const X = p.x * T, Y = p.y * T, v = p.dir < 2; ctx.fillRect(X - (v ? 0.75 : 1.25), Y - (v ? 1.25 : 0.75), v ? 1.5 : 2.5, v ? 2.5 : 1.5); ctx.fillRect(X - 1.5, Y - 0.5 - (v ? 2 : 0), 1, 0.5); }
   F.ronds = F.ronds.filter((r) => now - r.t < 1500);
   if (!vraie) for (const r of F.ronds) { const u = (now - r.t) / 1500; if (u < 0 || !B.eauA(r.x, r.y)) continue; const R = (2 + 15 * u) * r.k; for (const [d, c, a] of [[0, "255,255,255", 0.62], [-1.4, "20,86,110", 0.20]]) { if (R + d < 1) continue; ctx.strokeStyle = `rgba(${c},${(a * (1 - u)).toFixed(3)})`; ctx.lineWidth = 0.75; ctx.beginPath(); ctx.ellipse(r.x * T, r.y * T, R + d, (R + d) * 0.52, 0, 0, TAU); ctx.stroke(); } }

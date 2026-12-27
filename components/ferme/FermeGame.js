@@ -12964,11 +12964,19 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     t.path = path; t.i = 1; t.phase = "leaving"; t.leaveAt = performance.now();
     setTaxiPhase("leaving");
   }
+  /* 2026-12-27 — les arrêts proposés : d'abord chez soi, puis les lieux que tout le monde va voir, puis le reste de
+     la ville dans l'ordre du moteur. */
+  function taxiStopsForMe(tw) {
+    if (!tw) return [];
+    const tete = ["church", "pool", "plaza", "market", "hall", "boules"], all = E.townTaxiStops(tw).filter(z => z.key !== "pool" || piscineEtape());   // avant le chantier, c'est une prairie
+    const home = E.townTaxiHome(tw, C.TOWN_HOUSES[Object.keys(farmersRef.current || {}).sort().indexOf(me.id)]);
+    return [...(home ? [home] : []), ...tete.map(k => all.find(z => z.key === k)).filter(Boolean), ...all.filter(z => !tete.includes(z.key))];
+  }
   /* Lancer la course vers l'arrêt choisi. */
   function taxiGoTo(stopKey) {
     const t = taxiRef.current, tw = taxiWorld();
     if (!t || t.phase !== "asking" || !tw) return;
-    const st = E.townTaxiStops(tw).find(z => z.key === stopKey);
+    const st = taxiStopsForMe(tw).find(z => z.key === stopKey);
     if (!st) return;
     const path = E.townRoadPath(tw, t.x, t.y, st.x, st.y);
     if (!path || path.length < 2) { pushToast(L.taxiUnreachable); return; }
@@ -46709,7 +46717,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
            marches sans comprendre pourquoi. */}
       {taxiMenu && (() => {
         const tw3 = townWorldRef.current;
-        const stops = tw3 ? E.townTaxiStops(tw3) : [];
+        const stops = taxiStopsForMe(tw3);
         return (
           <div className="ferme-modal open" onClick={() => { setTaxiMenu(false); taxiAlight(false); }}>
             <div className="panel ferme-modal-panel" onClick={e => e.stopPropagation()}>
@@ -46718,7 +46726,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
               <div className="ferme-taxi-list">
                 {stops.map(st => (
                   <button key={"taxi-" + st.key} className="ferme-taxi-stop" onClick={() => taxiGoTo(st.key)}>
-                    <b>{L.taxiStop(st.key)}</b>
+                    <b>{L.taxiStop(st.key !== "plaza" ? st.key : tw3.rink ? "plazaRink" : tw3.skatepark ? "plazaSkate" : "plaza")}</b>
                     <span>{L.taxiWalk(Math.round(st.walk || 0))}</span>
                   </button>
                 ))}

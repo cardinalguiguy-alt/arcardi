@@ -10236,6 +10236,11 @@ export function townTaxiStops(tw) {
     ["belvedere",C.TOWN_BELVEDERE.x + C.TOWN_BELVEDERE.w / 2, C.TOWN_BELVEDERE.y + C.TOWN_BELVEDERE.h + 2],
     ["artisans", C.TOWN_ARTISANS.x + 3,                   C.TOWN_ARTISANS.y + C.TOWN_ARTISANS.h / 2],
     ["cemetery", C.TOWN_CEMETERY.x + C.TOWN_CEMETERY.w / 2, C.TOWN_CEMETERY.y + C.TOWN_CEMETERY.h + 2],
+    /* 2026-12-27 — les lieux ouverts depuis (demande de Guillaume). */
+    ["pool",     PI.PORTE.x + PI.PORTE.w / 2,             PI.LIEU.y + PI.LIEU.h + 2],
+    ["boules",   (BD.BOULO_TILES.x0 + BD.BOULO_TILES.x1 + 1) / 2, BD.BOULO_TILES.y0 - 2],
+    ["salon",    C.townShopDoorX(C.TOWN_SHOP_MODELS.salon), C.TOWN_SALON.y + C.TOWN_SALON.h + 2],
+    ["ruin",     C.TOWN_RUIN.x + C.TOWN_HOUSE_W / 2,      C.TOWN_RUIN.y + 5],
   ];
   const list = [];
   for (const [key, x, y] of src) {
@@ -10252,6 +10257,14 @@ export function townTaxiStops(tw) {
   }
   TOWN_TAXI_CACHE.w = tw; TOWN_TAXI_CACHE.list = list;
   return list;
+}
+
+/* 2026-12-27 — L'ARRÊT « CHEZ MOI » : le trottoir devant la maison d'un joueur (sa parcelle de `TOWN_HOUSES`).
+   À part de la liste : il change d'un joueur à l'autre, elle est gardée pour toute la ville. */
+export function townTaxiHome(tw, hsn) {
+  if (!tw || !hsn) return null;
+  const near = townRoadNear(tw, hsn.x + C.TOWN_HOUSE_W / 2, hsn.y + C.TOWN_HOUSE_H + 1, 26, true, true);
+  return near ? { key: "home", x: near.x, y: near.y, walk: +near.d.toFixed(1) } : null;
 }
 
 /* ╔══════════════════════════════════════════════════════════════════════════

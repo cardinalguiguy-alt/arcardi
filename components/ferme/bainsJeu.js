@@ -12,6 +12,7 @@
    change. Nager, s'éclabousser, laisser des traces de pas se DÉDUISENT de la position, chez chacun (`suivre`).
    ⚠️ LES DATES REÇUES SONT CELLES DE LA RÉCEPTION ; un plongeon reçu est REJOUÉ ici (`pasPlongeon`), jamais échantillonné.
    ========================================================================== */
+import * as ET from "./bainsEtages";      // 2026-12-27 — le sable
 import * as B from "./bains";
 import * as BA from "./bainsArt";
 import * as BE from "./bainsEau";
@@ -291,7 +292,10 @@ export function creerBains(h) {
     if (id2 !== q.eau && d < 2) { q.t = now; q.entre = !!id2 && !q.eau; if (q.entre) { if (!B.surPlage(x, y)) { const k = B.PROFOND[id2] ? 0.75 : 0.4; eclab(x, y, k, now); son("plouf", k, x, y); } else q.entre = false; } else if (!id2) { BA.rond(F, q.x, q.y, 1, now); q.sec = 0; } }
     q.eau = id2; if (d > 0.002) { const c = Math.atan2(vy, vx); let dc = c - q.cap; dc -= Math.round(dc / (Math.PI * 2)) * Math.PI * 2; q.cap += dc * Math.min(1, dt * 9); }
     if (id2) { const sp = Math.min(3.2, d / Math.max(dt, 0.004)); BE.pousser(EAUX, x + Math.cos(q.cap) * 0.35, y + Math.sin(q.cap) * 0.35, -0.005 * sp * dt * 60, 0.5); if (id2 === "bassin") nageurs.push({ x, y, vy: vy / Math.max(dt, 0.004) }); if (!bouge) BE.pousser(EAUX, x, y, Math.sin(now / 330 + x * 7) * 0.006 * dt * 60, 0.5); if (bouge) { q.ph += dt * (1.3 + Math.min(1.3, d / Math.max(dt, 0.001) * 0.32)); if (Math.floor(q.ph) !== q.main) { q.main = Math.floor(q.ph); { const X = x + Math.cos(q.cap) * 0.8, Y = y + Math.sin(q.cap) * 0.8; BA.rond(F, X, Y, 0.35, now); onde(X, Y, 0.35); if (B.PROFOND[id2]) mainDansLEau(X, Y, q, sp); } if (id2 !== "lagon") son("main", 0.8, x, y); } bouillon(q, x, y, sp, B.PROFOND[id2], dt, now); } else if (Math.random() < dt * 0.7) BA.rond(F, x, y, 0.8, now); }
-    else { if (B.pediluve(x, y)) { q.sec = 0; if (q.pas + d > 0.42) { BA.rond(F, x, y, 0.4, now); BA.ecume(F, x, y, 0.5, now); son("main", 0.4, x, y); } } q.sec += dt; q.pas += d; if (q.sec < 11 && q.pas > 0.42) { q.pas = 0; q.cote = !q.cote; const a = q.cote ? 0.09 : -0.09; BA.trace(F, x + (dir < 2 ? a : 0), y + (dir < 2 ? 0 : a), dir, now); } }
+    else { if (B.pediluve(x, y)) { q.sec = 0; if (q.pas + d > 0.42) { BA.rond(F, x, y, 0.4, now); BA.ecume(F, x, y, 0.5, now); son("main", 0.4, x, y); } } q.sec += dt; q.pas += d;
+      /* 2026-12-27 — le sable garde les pas de chacun, sec ou mouillé. La direction est celle du pas entier, d'une trace à l'autre. Au ras des vagues, la mer les reprend quatre fois plus vite. */
+      if (y > 300 && ET.surSable(x, y)) { if (q.sx == null || Math.hypot(x - q.sx, y - q.sy) > 1.5) { q.sx = x; q.sy = y; } const sx = x - q.sx, sy = y - q.sy; if (Math.hypot(sx, sy) > 0.52) { const a = Math.atan2(sy, sx), s = (q.cote = !q.cote) ? 0.15 : -0.15; if (!F.laboure || !F.laboure(x, y, now)) BA.pasSable(F, x - Math.sin(a) * s, y + Math.cos(a) * s, a, q.cote, B.surPlage(x, y) ? 12000 : 48000, now); q.sx = x; q.sy = y; } }
+      else if (q.sec < 11 && q.pas > 0.42) { q.pas = 0; q.cote = !q.cote; const a = q.cote ? 0.09 : -0.09; BA.trace(F, x + (dir < 2 ? a : 0), y + (dir < 2 ? 0 : a), dir, now); } }
     q.x = x; q.y = y; return q;
   }
   const feuille = (p, l, expr) => { const sp = h.sprites(), f = h.fin() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, l, false, expr || "neutre", null) : null; return f ? { f, k: f.__hdK || 1 } : { f: sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, l), k: 1 }; };

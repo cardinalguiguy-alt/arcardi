@@ -46,6 +46,12 @@ if AV:                                                # 2026-12-26 — recoudre 
                 b = np.asarray(Image.open(os.path.join(D, f"bout-{v}-{k}-{p}.png")).convert("RGB")).astype(np.float32); h, w = b.shape[:2]; X, Y = int(x0 * W_), H_ - int(y0 * H_) - h; g = lambda n, bas, haut: np.minimum(np.minimum((np.arange(n) + 1) / 14, 1) if bas else np.ones(n), np.minimum((n - np.arange(n)) / 14, 1) if haut else np.ones(n))
                 m = (g(h, Y > 0, Y + h < H_)[:, None] * g(w, X > 0, X + w < W_ - 1)[None])[..., None]; z = a[Y:Y + h, X:X + w]; e = np.abs(np.asarray(Image.fromarray(np.clip(z - b + 128, 0, 255).astype(np.uint8)).resize((max(1, w // 8), max(1, h // 8)), Image.BOX)).astype(float) - 128).max(2); pire = max(pire, float(np.median(np.concatenate([e[0], e[-1], e[:, 0], e[:, -1]])))); a[Y:Y + h, X:X + w] = z * (1 - m) + b * m
             Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)).save(os.path.join(D, f"pano-{v}-{p}.png")); print("cousu", v, p, len(L), "bouts, écart au bord", round(pire, 1), "sur 255")
+    for p in ("jour", "nuit"):                        # 2026-12-27 — le pavement aussi se recoud, quand `ZONES` (nef.py) n'en a refait que des bouts ; mêmes chiffres ici, par la variable du même nom
+        if os.environ.get("ZONES") and os.path.exists(os.path.join(D, f"bpave-0-{p}.png")):
+            a = np.asarray(Image.open(os.path.join(AV, f"pave-{p}.png")).convert("RGB")).astype(np.float32).copy(); H_, W_ = a.shape[:2]
+            for k, q in enumerate(os.environ["ZONES"].split(";")):
+                x0, y0, x1, y1 = map(float, q.split(",")); b = np.asarray(Image.open(os.path.join(D, f"bpave-{k}-{p}.png")).convert("RGB")).astype(np.float32); h, w = b.shape[:2]; X, Y = int(x0 / 80 * W_), H_ - int((1 - (y1 - 28) / 30) * H_) - h; r = lambda n: np.minimum(np.minimum((np.arange(n) + 1) / 14, 1), np.minimum((n - np.arange(n)) / 14, 1)); m = (r(h)[:, None] * r(w)[None])[..., None]; a[Y:Y + h, X:X + w] = a[Y:Y + h, X:X + w] * (1 - m) + b * m
+            Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)).save(os.path.join(D, f"pave-{p}.png")); print("pavé recousu", p)
     with ThreadPoolExecutor(4) as e: list(e.map(coudre, [(v, L, p) for v, L in json.load(open(os.path.join(D, "retouche.json"))).items() for p in ("jour", "nuit") if os.path.exists(os.path.join(D, f"bout-{v}-0-{p}.png"))]))      # 2026-12-27 — quatre à la fois : quarante images l'une après l'autre prenaient des minutes
 if "images" in QUOI:
     def convertir(f):

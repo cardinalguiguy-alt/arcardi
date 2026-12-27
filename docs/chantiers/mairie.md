@@ -10,6 +10,18 @@ la cérémonie après la séance à deux. **Rien de tout cela n'a été confirm�
 **Ne doit pas changer** : la façade ; Léonie et ses sujets (`HALL_TOPICS`) ; le bureau du maire en 3D (`MaireScene.js`) ; aucun sujet de conversation ne donne d'or ni d'objet ; les trois repères de la quête (`clerkNPC`, `of: "mayorDesk"`, le chevron
 `starHallInnerTarget`) ; aucune donnée sauvegardée de plus, aucune manipulation Supabase.
 
+
+## ⏭️ SES DEMANDES DU 2026-12-27 (soir), POUR UNE AUTRE PASSE — rien de codé
+**« garde les changements de l'hdv pour une autre passe, le temps que je juge ton amélioration de la cathé » : n'y pas toucher avant son jugement sur la cathédrale.**
+Guillaume : « agrandir les dimensions des pièces de l'hdv, et que la maquette soit beaucoup plus proche de la réalité de la ville. spécialement en 3D. sans copier coller les gemini / enlever les nuages / on garde en projet de préciser l'intéraction avec le maire, qui est encore dessiné avec les anciennes formes ».
+0. **LE PLAN EST À REFAIRE, à une échelle réaliste et vraisemblable** : « la taille des salles n'est pas franchement réaliste et proportionnelle, il faut la mettre à une échelle réaliste et rendre le plan vraisemblable, avec un sublime patio couvert d'un toit de verre haut assez grand ? ». Proposé en réponse : le patio sous verrière comme cœur, les salles rangées autour (galerie à l'étage), la ville en miniature au milieu, la lumière du ciel et la météo lues à travers le verre. Avant de dessiner : chercher de vrais hôtels de ville à cour couverte et leurs cotes, puis lui montrer le plan et des maquettes comme pour la cathédrale.
+1. **Pièces plus grandes** (plan, collision, images de Blender, vue en 3D : tout suit les cotes de `mairie.js`).
+2. **La ville en miniature fidèle à la vraie Valley Town**, surtout dans la vue en 3D : rues, bâtiments et parc à leur vraie place, lus sur la carte du jeu, chaque bâtiment REMODELÉ en volume ; jamais les images Gemini plaquées.
+3. **ENLEVER les nuages** (il n'en veut plus du tout ; une réponse de Claude écrivait « plus de nuages », à ne pas lire comme « davantage »).
+4. **La précision des positions assises**, ici d'abord, « mais ailleurs aussi » (cathédrale, piscine, chez soi, bancs de la ville) : mesurer l'écart entre le corps et chaque siège, dans la vue du dessus et en 3D.
+5. **Les inscriptions dorées et les poutres** : « les textes sont trop nets et donnent l'impression d'être ajoutés sur la surface, à retravailler pour le réalisme des dorures ; mais aussi des poutres ». Lettres gravées ou posées à la feuille DANS le modèle Blender (creux, bord irrégulier, or usé qui prend la lumière de la salle), jamais écrites par-dessus l'image ; poutres : fil du bois, arêtes abattues, chevilles, noircissement.
+6. En projet, pas maintenant : la scène avec le maire, encore dessiné avec les anciennes formes (`MaireScene.js`, `maireBureau.js`), et ce qu'on y fait.
+
 ## Références
 - **Rotonde de l'hôtel de ville de Dublin** (photos : Wikimedia Commons, recherche « city hall rotunda interior dome ») : colonnes cannelées en cercle, coupole à caissons bleu-gris percée d'un oculus vitré, couloir circulaire derrière les colonnes,
   lustres de laiton entre elles. C'est le modèle du hall : notre façade porte justement un lanterneau vert au milieu du toit.

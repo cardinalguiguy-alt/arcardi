@@ -1,0 +1,82 @@
+# La crypte de la cathédrale
+
+**État (2026-12-27, nuit) : l'histoire en cinq étapes est VALIDÉE par Guillaume (« j'aime cette idée ») ; ses règles de jour et de nuit sont ci-dessous. Rien n'est codé dans le jeu.** À faire avant Franz (`docs/PROJETS.md` §29 et §30).
+Ses mots : « une crypte sur le modèle de St Genès Bordeaux aussi, ou d'autres grandes cryptes et fondations, racontant une histoire du lieu encore plus ancienne ».
+⚠️ Aucune source trouvée ne mentionne une crypte à Saint-Genès de Bordeaux ; celle qui est connue est à SAINT-SEURIN. À lui confirmer.
+
+## Ce que disent les sources (lues le 2026-12-27)
+- **[Saint-Seurin, Bordeaux](https://fr.wikipedia.org/wiki/Basilique_Saint-Seurin_de_Bordeaux)** : un cimetière antique (épitaphe des années 365-385), une église du Ve siècle, une autre du XIe ; la crypte a trois vaisseaux, deux escaliers coudés, des sarcophages du VIe siècle
+  à chrismes et à vignes, le tombeau de saint Fort. Au début du XVIIIe, on remblaie le sol : elle disparaît. Légende : l'olifant de Roland posé sur l'autel. Des colonnes et des chapiteaux gallo-romains
+  ([guide Michelin](https://www.viamichelin.pt/web/Sitio-turistico/Bordeaux-33000-Basilica_of_St_Seurin-172173ac69ff)) ; bâti étudié par [Anne Michel, 2009](https://oskar-bordeaux.fr/handle/20.500.12278/81983).
+- **[Jouarre](https://fr.wikipedia.org/wiki/Cryptes_de_Jouarre)** (vers 630-680) : deux rangées de trois fûts gallo-romains réemployés, tous différents, chapiteaux de marbre blanc des Pyrénées, un mur en petit appareil posé en losanges ; des tombeaux qu'on a vidés, et un où restait l'empreinte du linceul.
+- **[Saint-Bénigne, Dijon](https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-B%C3%A9nigne_de_Dijon)** (1001-1018) : une rotonde souterraine, trois cercles de colonnes (8, 16, 24, à vérifier) ; comblée en 1792, retrouvée en 1844.
+- **[Saint-Germain, Auxerre](https://fr.wikipedia.org/wiki/Abbaye_Saint-Germain_d%27Auxerre)** : une chambre centrale et un couloir qui en fait le tour ; des peintures du IXe siècle, retrouvées en 1927.
+- **[San Clemente, Rome](https://en.wikipedia.org/wiki/San_Clemente,_Rome)** : le modèle de la descente dans le temps. L'église du XIIe siècle, dessous celle du IVe, dessous encore une salle romaine de 9,6 sur 6 mètres. Chaque époque a comblé la précédente pour bâtir.
+
+## Le parti proposé : on descend de siècle en siècle
+Une église inventée : aucune date donnée pour vraie, « à la manière de ». Quatre âges, un par palier, et l'eau tout en bas.
+1. **La descente** : un escalier coudé dans le bas-côté sud, côté chœur, derrière une grille basse. La musique de l'orgue s'éteint à chaque marche ; l'écho raccourcit.
+2. **La salle aux colonnes** (vers l'an mil ; Saint-Seurin, Jouarre) : trois vaisseaux bas, voûtes d'arêtes, douze colonnes dont aucune n'est pareille : cannelée, torse, veinée, l'une trop courte sur un socle. Entre elles, les FONDATIONS des piliers de la cathédrale, énormes, posées sans
+   ménagement au milieu de la salle : on comprend d'un regard que l'église du dessus est plus jeune. Un mur garde des peintures à demi effacées.
+3. **Les tombeaux** (VIe siècle) : cinq cuves de pierre, vignes et oiseaux. L'une n'a pas de nom ; son couvercle est poussé d'une main.
+4. **La maison romaine** (IVe siècle) : par une brèche, un angle de pièce, des murs en losanges, une MOSAÏQUE DES QUATRE SAISONS dont il manque des morceaux ; dessous, les pilettes du chauffage.
+5. **La source** : au plus bas, un bassin rond, l'eau qui va au lac. C'est pour elle que tous se sont installés là, les uns après les autres. Rien d'autre à inventer : c'est la raison du lieu.
+
+**L'essai d'ambiance** (2026-12-27) : https://claude.ai/artifact/XMNtScWzhwmxtwrvhKhzav (three.js, tout fabriqué dans la page : volumes, matières, sons). On y marche de jour et de nuit, à la lampe ; la fuite est essayée depuis neuf endroits. Ce qu'il apprend pour le jeu : **l'ombre sans personne est un volume qui n'écrit ni couleur ni profondeur
+mais projette son ombre** (`colorWrite: false`, `castShadow`) : elle grandit, glisse et se déforme toute seule avec la lampe ; une silhouette VOILÉE trouble, une tête ronde sur un corps fait un pion. ⚠️ Le trajet de la fuite se choisit UNE fois au départ : recalculé en route, il hésitait entre deux travées et ne sortait jamais.
+
+## ⚠️ SES RÈGLES : LE JOUR ET LA NUIT (2026-12-27)
+Ses mots : « pas besoin d'en faire un lieu effrayant, la journée la crypte serait éclairée, seulement la nuit la crypte serait fermée au public mais possibilité de forcer le passage en 3D discrètement si Marthe ne regarde pas. À ce moment-là on n'a que notre lampe torche et
+possibilité de tomber sur des ombres chelous. Pas de gros screamer mais une ambiance un peu angoissante. […] Un bouton E permettra de remonter en courant, à partir de la 3D. »
+- **Le jour** : ouverte, éclairée, paisible. On visite, on lit, on rassemble la mosaïque.
+- **La nuit** : la grille est fermée. On la force depuis la vue en 3D, seulement si sœur Marthe ne regarde pas : son regard (un cône, arrêté par les piles : `N.voir`) et le bruit (courir s'entend). Prise sur le fait, elle raccompagne, sans punir : « C'est fermé la nuit. »
+- **Dedans, la nuit** : la lampe torche pour seule lumière. **E : remonter en courant**, de partout et à tout moment, jusqu'à la nef.
+- **Jamais** : un cri ou une image qui saute au visage, une poursuite, une perte. Rien n'attrape personne ; on remonte quand on veut.
+
+**Ce qui fait monter l'angoisse** (PROPOSÉ ; une chose à la fois, rarement, jamais deux fois de suite au même endroit) :
+1. **L'ombre sans personne** : la torche projette au mur la silhouette de quelqu'un, et il n'y a personne entre elle et le mur. On bouge la lampe, elle glisse comme une vraie ; on revient, elle n'y est plus.
+2. **Le pas de trop** : nos pas résonnent ; quand on s'arrête, il y en a un de plus.
+3. **La goutte qui se tait** : la source goutte sans cesse. Quand elle s'arrête, on l'entend.
+4. **Ce qui a bougé dans notre dos** : le couvercle de la tombe sans nom, un peu plus ouvert qu'à l'aller ; une statue tournée vers nous.
+5. **L'orgue** : une seule note, très grave, tenue, tout là-haut ; il n'y a personne à la console.
+6. **La lampe qui faiblit** près de la tombe sans nom, et reprend dès qu'on s'éloigne.
+7. **À deux, on ne voit pas la même chose** : l'ombre n'apparaît que chez l'un (« tu l'as vue ? »). Tirée chez chacun : rien sur le réseau.
+8. **La remontée** : en courant, le faisceau saute, le souffle s'entend, et les pas de derrière accélèrent aussi, puis s'arrêtent net à la grille. Marthe, en haut : « Vous êtes tout pâle. »
+On n'explique jamais les ombres. Le jour, au même endroit, un détail peut répondre (une tombe à la même silhouette) : c'est au joueur de faire le lien.
+⚠️ Un réglage pour qui n'aime pas ça : dans `AJOUTS`, les ombres ont leur propre interrupteur ; sans elles, la crypte de nuit n'est que sombre.
+
+## ⚠️ LE SOL, LE TUNNEL, LES FOUILLES (Guillaume, 2026-12-27, après l'essai)
+Ses mots : « le sol est trop plat et préparé pour être une bonne crypte. […] Au bout de la crypte il faudra imaginer un très long tunnel de roches inquiétant qui mène à des grottes anciennes, ou à un mystère. Une zone inaccessible qu'il s'agira d'excaver et de libérer pour découvrir des galeries antiques et des salles souterraines. »
+Et sur la qualité : l'essai n'est « pas du tout au niveau du reste de l'église ». Il ne servait qu'à l'ambiance ; le vrai lieu se sculpte et s'éclaire dans Blender, comme l'église.
+
+**Le sol** : jamais un dallage neuf. Des dalles de tailles inégales, affaissées, basculées, creusées au passage ; par plaques elles manquent, et l'on marche sur la terre battue ou sur le rocher ; des marches usées au milieu ; des flaques dans les creux ; des dalles de tombes de guingois. Plus on descend, moins il est fait de main d'homme : dalles, terre, roche nue.
+La marche doit suivre ce relief (la hauteur se lit sous les pieds, rien sur le réseau).
+
+**L'étendue et les cordes** (ses mots : « la crypte doit être plus étendue, avec des zones protégées par des cordes de sécurité ou chaînes comme à Bordeaux St Seurin ») : plus vaste que l'essai (21 mètres sur 9), qui n'avait qu'une salle et une pièce : des chapelles latérales, un couloir qui fait le tour (Auxerre), des recoins où l'on n'entre pas.
+Des cordes entre des poteaux de laiton, des chaînes sur des bornes : devant les tombeaux, autour de la mosaïque, au bord des fouilles ouvertes, avec leur petit écriteau. On regarde par-dessus, on ne passe pas : de jour. **De nuit, on peut les enjamber** (PROPOSÉ) : ce qu'on n'atteint jamais le jour devient ce qu'on vient voir la nuit ; une chaîne qui se balance encore quand on arrive fait une peur de plus.
+⚠️ Une corde entre dans la collision, et doit se voir de la même place en vue du dessus et en 3D. À regarder avant de dessiner : des photos de la crypte de Saint-Seurin, pour copier leurs vraies cordes.
+
+**Différentes profondeurs** (demandé par lui) : jamais un seul plan. Trois ou quatre niveaux qui se voient l'un l'autre : la salle aux colonnes, deux ou trois marches plus bas les tombeaux, une fosse de fouille ouverte où l'on voit d'en haut les murs romains, la maison en contrebas, la source au fond, puis le tunnel qui plonge. On domine avant de descendre.
+Des passerelles de bois sur les fosses, des échelles d'archéologue. La hauteur d'un joueur se lit sous ses pieds ; ⚠️ une passerelle au-dessus d'une fosse est une case à deux sols (`docs/PIEGES.md`).
+
+**Le tunnel** : au bout, derrière la source, un éboulement. On sent l'air passer entre les pierres, la flamme penche : il y a quelque chose derrière. Une fois ouvert, un boyau très long, taillé puis naturel, où l'on ne voit jamais le bout : il tourne, se resserre, descend ; des étais, des coups de pic, des niches de lampes noircies. Puis il s'ouvre d'un coup sur le vide.
+**Derrière** : galeries antiques, salles souterraines, grottes. La lampe n'atteint pas l'autre bord.
+
+**Le modèle réel : [Naours](https://atlasobscura.com/places/cite-souterraine-de-naours-underground-city-of-naours) (Somme)**. L'entrée bouchée par un effondrement, oubliée, retrouvée en décembre 1887 par l'abbé Danicourt ; [déblayée avec l'aide de toute la population](https://fr.geneawiki.com/wiki/80584_-_Naours), [dix-huit ans de travaux](https://www.inrap.fr/sites/inrap.fr/files/atoms/files/cp_souterrains_naours_14-18.pdf) ;
+28 galeries, 300 chambres, plus de deux kilomètres. Aussi, tout près de Bordeaux : [Saint-Émilion](https://www.showcaves.com/english/fr/subterranea/SaintEmilion.html), une église de 38 mètres creusée dans le rocher, des catacombes dessous, l'ermitage d'un moine ; et [Aubeterre](https://fr.aleteia.org/2018/04/09/saint-jean-daubeterre-leglise-souterraine-la-plus-vaste-deurope/), une nef taillée dans la falaise.
+
+**Les fouilles, un ouvrage de toute la ferme** (PROPOSÉ) : on déblaie ENSEMBLE, comme à Naours. Chaque soirée fait avancer le front : on dégage les pierres, on étaie (le bois vient de la scierie de Tristan), on éclaire. Par paliers, chacun ouvrant une salle et livrant un objet ; l'archéologue tient le journal des fouilles, les habitants en parlent, certains descendent voir.
+Un palier se mérite sans s'éterniser : une soirée à deux doit toujours ouvrir quelque chose. Le mystère de la ville (`docs/PROJETS.md` §26) trouve là son bout. ⚠️ L'avancement est une donnée sauvegardée : sa forme est à valider par lui avant d'écrire.
+**L'ordre de fabrication** : la crypte d'abord, avec l'éboulement au fond, qu'on voit sans pouvoir passer (la promesse) ; les fouilles ensuite, comme un second chantier.
+
+## Ce qu'on y fait
+- **Porter la lumière** (la nuit) : une lampe torche ; elle éclaire à quelques pas, fait bouger les ombres des colonnes, et rase les gravures qu'on ne voit pas autrement. À deux, chacun sa lampe : on voit deux fois plus.
+- **Rassembler la mosaïque** : les tesselles manquantes se trouvent dans la vallée, une saison à la fois. L'ouvrage est commun à la ferme. Il peut porter le mystère de la ville (`docs/PROJETS.md` §26). ⚠️ Donnée sauvegardée : sa forme est à valider avant d'écrire.
+- **Un seul gardien**, une archéologue qui fouille : elle brosse, note, s'interrompt pour montrer. Franz (§29) y aurait sa plus belle halte.
+
+## La technique
+Le modèle est la chambre des cloches : la même zone `nef`, un autre morceau de l'axe (`clocher.js`, x > 90), donc rien de plus sur le réseau. Vue du dessus et vue en 3D (`nefMonde.js`, qui sait déjà ouvrir un second lieu). Une salle basse et sans soleil demande moins de points de vue que
+la nef ; la lampe portée est une vraie lumière ajoutée au volume, ce que le moteur ne fait pas encore : l'essayer EN PREMIER, sur une salle grise. Sons : l'écho court, la goutte, l'orgue assourdi.
+
+## Ce qui reste à trancher avec lui
+1. La mosaïque à rassembler : oui, non, plus tard. 2. Les idées d'angoisse à garder. 3. Ce qu'il y a au bout du tunnel, et si l'on creuse ensemble, palier par palier. Puis des maquettes (la salle aux colonnes, la mosaïque, la source), comme pour la cathédrale.

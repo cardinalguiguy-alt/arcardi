@@ -26,10 +26,14 @@ export const polyAbside = (r) => [90, 54, 18, -18, -54, -90].map((a) => [ABSIDE.
 /* L'ORGUE : le nid d'hirondelle, accroché à la sixième travée ; sa porte est dans le bas-côté, son escalier dans le mur. ⚠️ 2026-12-26 — `porte.x` valait 36, le milieu de la travée ; `nef.py` l'a percée à
    0,95 de son bord gauche : on proposait de monter à l'orgue devant un mur nu, et de regarder le vitrail devant la porte. */
 export const ORGUE = { x: 36, l: 5.4, z0: 10.9, z1: 26.4, avance: 2.5, siege: { x: 36, y: 37.75, z: 13.45 }, porte: { x: 33.95, y: 31.5 } };
-export const HORLOGE = { x: 50.5, y: 28, l: 5, h: 10.6, cadran: { z: 5.1, r: 1.62 }, lune: { z: 8.35, r: 0.6 }, niche: { z: 9.35 } }, ROSE = { x: 50.5, z: 20.4, r: 5 };
+export const HORLOGE = { x: 50.5, y: 28, l: 5, h: 10.6, cadran: { z: 5.1, r: 1.62 }, calend: { z: 1.63, r: 1.12 }, lune: { z: 8.35, r: 0.6 }, niche: { z: 9.35 } }, ROSE = { x: 50.5, z: 20.4, r: 5 };
 export const LABY = { x: 15, y: AXE, r: 5.3, n: 11 };
 /* Les chaises : quatorze rangées, deux blocs de quatre, tournées vers le chœur. */
 export const CHAISES = []; for (let i = 0; i < 13; i++) for (const y0 of [37.95, 43.35]) for (let j = 0; j < 4; j++) CHAISES.push({ x: 24.2 + i * 1.6, y: y0 + j * 0.95 });
+/* 2026-12-27 — LES BANCS DE PIERRE au pied des arcatures (`ornements.py`) : deux places par travée du bas-côté sud, sous un arc, et deux de chaque côté de la porte du bras sud. On y est assis dos au mur, tourné vers la nef (`dos`).
+   `SIEGES` = les chaises, puis les bancs : le numéro d'une chaise ne change pas (il voyage sur le réseau et le concert s'en sert). */
+export const BANCS = [...[...Array(TRAVEES).keys()].map((k) => OUEST + k * TRAVEE), CHOEUR.x0, CHOEUR.x0 + TRAVEE].flatMap((x) => [1.65, 4.35].map((d) => ({ x: x + d, y: COTES.s - 0.30, dos: true }))).concat([46.2, 47.4, 53.6, 54.8].map((x) => ({ x, y: BRAS.s - 0.90, dos: true })));
+export const SIEGES = [...CHAISES, ...BANCS];
 export const STALLES = [{ x: 57.2, y: 36.95, w: 8.2, h: 1.15, s: 1 }, { x: 57.2, y: 45.95, w: 8.2, h: 1.15, s: -1 }], AUTEL = { x: 68.2, y: 40.1, w: 1.7, h: 3.8 }, EMMARCHEMENT = { x: 66.2, y: 38.6, w: 5.6, h: 6.8 }, MARCHE = { x: 69.95, y: 40.5, w: 1.1, h: 3.0, z: 0.68 };
 /* 2026-12-25 — LA HAUTEUR DU SOL. Guillaume : « ajouter une marche derrière l'autel pour être au niveau en 1ère personne ». L'autel est sur trois degrés que Blender avait bâtis, mais la vue gardait l'œil à la hauteur de la nef : derrière
    la table, on la regardait par en dessous. `solA` rend la hauteur sous les pieds, degré par degré, et le marchepied de chêne en plus : l'œil et les gens s'y posent. Les mêmes chiffres servent à `autel()` (tools/blender/nef.py). */
@@ -47,11 +51,10 @@ export const PRIE = [39.4, 40.7, 43.3, 44.6].map((y) => ({ x: 63.6, y })), BRULO
 export const YEUX = [[8.5, 42], [17.5, 42], [25.5, 42], [33, 42], [40.5, 42], [50.5, 42], [60.4, 43.2], [66.6, 45.6], [12, 33.9], [24, 33.9], [36, 33.9], [12, 50.1], [24, 50.1], [36, 50.1], [50.5, 32.8], [50.5, 52], [59.1, 34], [62, 50.1], [75.9, 42], [72.6, 34.4], [72.6, 49.6], [70.6, 42, 2.63], [64.3, 34], [61.5, 32.8], [57.5, 35], [5.1, 42]].map(([x, y, z = 1.95]) => [x, y, z]);      // 21 : debout sur la marche, derrière l'autel ; 16, 22, 23 et 24 : devant la clôture du chœur, de face et de biais
 export const TRAVEE_X = (k) => (k < TRAVEES ? OUEST + (k + 0.5) * TRAVEE : CHOEUR.x0 + (k - TRAVEES + 0.5) * TRAVEE);
 export const TABLEAUX = [1, 2, 3, 4, 6, 7, 8].map((k, i) => ({ i, k, x: TRAVEE_X(k), y: COTES.n, z: 1.95, w: 1.6, h: 1.9 }));
-/* 2026-12-26 — LES CADRES SANS PORTRAIT, ceux du mur sud et du tour de l'autel : le jeu y tend un ciel étoilé. Au sud, `nef.py` permute les travées pour que les verrières ne se répètent pas en face d'elles-mêmes (la même formule, ici) :
+/* 2026-12-26 — LES CADRES SANS PORTRAIT, ceux du tour de l'autel : le jeu y tend un ciel étoilé (2026-12-27 : ceux du mur sud ont laissé la place à l'arcature peinte, `tools/blender/ornements.py`). Au sud, `nef.py` permute les travées pour que les verrières ne se répètent pas en face d'elles-mêmes (la même formule, ici) :
    posées aux places du nord, les toiles laissaient cinq cadres noirs, dont un derrière l'autel, et deux toiles sans cadre. Chaque toile : [x, y] à gauche puis à droite, pour qui la regarde. */
 export const AU_SUD = (k) => (k === 0 ? 8 : k === 5 ? 7 : (k * 4 + 2) % 9);      // le vitrail qu'on voit au sud, dans la travée `k`
-export const CADRES_S = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => TABLEAUX.some((t) => t.k === AU_SUD(k))).map(TRAVEE_X);
-export const TOILES = [...CADRES_S.map((x) => [x + 0.80, COTES.s - 0.175, x - 0.80, COTES.s - 0.175]), ...[0, 1, 2, 3, 4].map((i) => { const A = polyAbside(ABSIDE.R), [ax, ay] = A[i], [bx, by] = A[i + 1], l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, d = 0.80 * l / TRAVEE, mx = (ax + bx) / 2 - uy * 0.175, my = (ay + by) / 2 + ux * 0.175; return [mx - ux * d, my - uy * d, mx + ux * d, my + uy * d]; })];
+export const TOILES = [0, 1, 2, 3, 4].map((i) => { const A = polyAbside(ABSIDE.R), [ax, ay] = A[i], [bx, by] = A[i + 1], l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, d = 0.80 * l / TRAVEE, mx = (ax + bx) / 2 - uy * 0.175, my = (ay + by) / 2 + ux * 0.175; return [mx - ux * d, my - uy * d, mx + ux * d, my + uy * d]; });
 export const VITRAUX = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ k, x: TRAVEE_X(k), z0: 3.35, z1: 8.05, l: 2.7 })), CLOCHER = { x: TRAVEE_X(0) + 1.9, y: COTES.n };
 /* 2026-12-26 — LES STATUES QUI ONT UNE FICHE (Guillaume : « des fiches brèves en décrivant certaines dans la liturgie »). `f` : la fiche (`nef.statues`, fermeStrings.js), l'Annonciation en a une pour deux ;
    (x, y, z) : les pieds de la statue, `h` sa hauteur, `n` : vers où elle regarde. Les places sont celles de `tools/blender/nef.py` (`statue`), qui prend aussi leur portrait d'ici (`… pano 900 48 statues`). */
@@ -61,7 +64,7 @@ export const STATUES = [
   { id: "pierre", f: 6, x: 39, y: VAISSEAU.n + 1.2, z: 9.0, h: 2.35, n: [0, 1] }, { id: "paul", f: 7, x: 39, y: VAISSEAU.s - 1.2, z: 9.0, h: 2.35, n: [0, -1] },
   { id: "reine", f: 8, x: 62, y: VAISSEAU.n + 1.2, z: 9.0, h: 2.35, n: [0, 1] }, { id: "christ", f: 9, x: 62, y: VAISSEAU.s - 1.2, z: 9.0, h: 2.35, n: [0, -1] },
   { id: "ange", f: 10, x: 50.5 - 4.05, y: BRAS.n + 0.62, z: 4.5, h: 2.5, n: [0, 1] }, { id: "vierge", f: 10, x: 50.5 + 4.05, y: BRAS.n + 0.62, z: 4.5, h: 2.5, n: [0, 1] },
-  { id: "nicolas", f: 11, x: 50.5 + 3.6, y: BRAS.s - 0.5, z: 3.2, h: 2.4, n: [0, -1] }, { id: "catherine", f: 12, x: 50.5 - 3.6, y: BRAS.s - 0.5, z: 3.2, h: 2.4, n: [0, -1] },
+  { id: "nicolas", f: 11, x: 50.5 + 3.95, y: BRAS.s - 1.06, z: 3.35, h: 2.3, n: [0, -1] }, { id: "catherine", f: 12, x: 50.5 - 3.95, y: BRAS.s - 1.06, z: 3.35, h: 2.3, n: [0, -1] },
   { id: "marie", f: 13, x: MADONE.x, y: MADONE.y, z: 1.4, h: 2.2, n: [0, 1] },
 ];
 
@@ -83,7 +86,7 @@ const R0 = 0.28, dansR = (R, x, y, m) => x > R.x - m && x < R.x + R.w + m && y >
 const BLOCS = [...VANTAUX.map((v) => ({ x: v.x, y: v.y, w: v.l, h: v.e })), ...STALLES, ...CLOTURE, AUTEL, BRULOIR, { x: LUTRIN.x - 0.35, y: LUTRIN.y - 0.3, w: 0.7, h: 0.6 }, { x: HORLOGE.x - 2.7, y: HORLOGE.y, w: 5.4, h: 1.7 }, { x: MADONE.x - 0.7, y: MADONE.y - 0.6, w: 1.4, h: 0.9 }, ...PRIE.map((p) => ({ x: p.x + 0.15, y: p.y - 0.42, w: 0.62, h: 0.84 }))], CH = CHAISES.map((c) => ({ x: c.x - 0.36, y: c.y - 0.36, w: 0.72, h: 0.72 }));
 export function dedans(x, y, m = R0) {
   if (Math.abs(y - PORTE.y) < PORTE.l / 2 - 0.1 - m && x > PORTE.x - PORTE.mur && x < PORTE.x + 1) return true;   // le seuil du grand portail, dans l'épaisseur du mur
-  if (x >= CROISEE.x0 + 0.5 + m && x <= CROISEE.x1 - 0.5 - m && y >= BRAS.n + 0.75 + m && y <= BRAS.s - 0.25 - m) return true; if (y < COTES.n + 0.55 + m || y > COTES.s - 0.3 - m || x < OUEST + 0.35 + m) return false;
+  if (x >= CROISEE.x0 + 0.5 + m && x <= CROISEE.x1 - 0.5 - m && y >= BRAS.n + 0.75 + m && y <= BRAS.s - (Math.abs(x - PORTE_SUD.x) < 2.2 - m ? 0.25 : 1.2) - m) return true; if (y < COTES.n + 0.55 + m || y > COTES.s - 0.58 - m || x < OUEST + 0.35 + m) return false;
   return x <= ABSIDE.x ? true : Math.hypot(x - ABSIDE.x, y - AXE) < ABSIDE.R * 0.951 - 0.35 - m;
 }
 /* 2026-12-26 — ce qui arrête un regard vers le haut : les murs et les piles, pas les meubles. La cuve baptismale, à hauteur de genou, cachait saint Jean-Baptiste à l'invite « Regarder la statue ». */
