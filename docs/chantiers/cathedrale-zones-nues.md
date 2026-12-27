@@ -1,0 +1,25 @@
+# La cathédrale : habiller les zones nues
+
+**État (2026-12-27, 19 h) : les recherches sont commencées, AUCUNE maquette, rien de codé.** Ordre donné par Guillaume : « tu me proposeras des maquettes d'améliorations après avoir fait de nombreuses recherches sur les cathédrales early gothic. le but est de rester dans le style actuel mais tu devras te renseigner. Après, nous reprendrons froufrou et garfield et l'hdv ».
+**Suite** : regarder de vraies photos (liste en bas), puis des maquettes de chaque zone, dessinées par-dessus nos propres vues en 3D ; il choisit ; ensuite seulement Blender (`tools/blender/nef.py`, `RETOUCHE` pour ne recalculer qu'un bout d'image).
+**Ne doit pas changer** (ses décisions) : la teinte et la clarté de la pierre, les vitraux de Valley Town, les voûtes, le portail ouest et ses statues, les portes, l'horloge et sa place. Photos d'avant : `tools/out/tournee/avant-garfield/cathedrale-zones-nues.jpg` (sur son Mac, hors du dépôt).
+
+## Ce que disent les sources
+Viollet-le-Duc, *Dictionnaire raisonné de l'architecture française*, articles [Arcature](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Arcature), [Autel](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Autel), [Transsept](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Transsept), [Rose](https://fr.wikisource.org/wiki/Dictionnaire_raisonn%C3%A9_de_l%E2%80%99architecture_fran%C3%A7aise_du_XIe_au_XVIe_si%C3%A8cle/Rose), lus par extraits. ⚠️ Il écrit au XIXe siècle et restaure volontiers ce qu'il suppose : à croiser avec des photos.
+- **Les murs bas ne sont presque jamais nus** : les bas-côtés sont « presque toujours tapissés dans leurs soubassements » d'arcatures peu saillantes, sur des colonnettes détachées qui reposent sur un BANC de pierre continu (Le Mans, Souvigny). L'arc trilobé est celui de 1220-1230 (Châlons, Amiens) ; l'arc brisé seul vient après.
+- **Une rose ne se pose pas sur un mur plein** : elle repose sur une galerie ajourée, le triforium qui fait le tour du bras.
+- **Le maître-autel d'une cathédrale n'a souvent PAS de retable** : une table simple, une clôture de voiles et de courtines, une crosse au dossier où pend le ciboire. Celui d'Arras (XIIIe siècle, connu par un tableau) ; ailleurs, quatre colonnes de cuivre, quatre anges portant des cierges, de grands rideaux sur des tringles, un crucifix.
+- **La peinture** : un badigeon blanc ou blanc jaunâtre, avec des dessins fins en ocre rouge. À Chartres, la couche du XIIIe siècle est un ocre pâle à joints tracés, avec des clefs de voûte peintes ([France Today](https://francetoday.com/culture/architecture/chartres-the-famous-cathedral-is-newly-restored/), [Chartres tourisme](https://www.chartres-tourisme.com/en/the-cathedral/history-of-chartres-cathedral/restoration-work)) ; cette restauration est contestée.
+- **Les horloges** : à [Lund](https://en.wikipedia.com/wiki/Lund_astronomical_clock), le bas est un CALENDRIER sous le cadran de l'heure ; à [Strasbourg](https://en.wikipedia.org/wiki/Strasbourg_astronomical_clock), le socle portait un homme zodiacal peint et un globe ; à [Münster](https://en.wikipedia.org/wiki/M%C3%BCnster_astronomical_clock), douze scènes de mois.
+- **Lincoln** ([Smarthistory](https://smarthistory.org/?p=20572)) : arcatures doubles, arcs trilobés, chapiteaux fleuris, sans doute peintes.
+
+## Les pistes, à dessiner en maquettes (PROPOSÉES, à trancher par lui)
+1. **Le mur du bras sud.** a. (recommandé) la galerie : une rangée d'arcs profonds sous la rose, avec un passage sombre derrière, et une arcature trilobée sur son banc de chaque côté de la porte ; b. la même, avec cinq hautes lancettes de vitrail entre la galerie et la porte, comme à Chartres (plus de lumière, donc plus d'images à recalculer) ; c. une grande tapisserie de Valley Town pendue sous la galerie.
+2. **L'autel.** a. (recommandé) l'autel d'Arras : colonnes de laiton, anges porteurs de cierges, courtines, crosse et ciboire suspendu, devant d'autel brodé ; b. la même table avec un retable doré.
+3. **Les bas-côtés.** a. (recommandé) l'arcature trilobée et son banc de pierre, où l'on pourrait S'ASSEOIR, à la place des toiles bleues à étoiles ; b. garder les toiles, chacune avec son sujet.
+4. **La pierre de tout près** : un grain plus fin, des traces d'outil, des joints nets, sans toucher à la teinte.
+5. **Le bas de l'horloge** : un calendrier des douze mois de la ferme (semer, faucher, vendanger…), sur les quatre panneaux unis.
+6. **Les voiles violets** : lui demander d'abord ce qui le gêne (`docs/PROJETS.md` §24, point 3).
+
+## Pas encore trouvé, à chercher
+Des PHOTOS (aucune regardée pour l'instant) : les bras de Laon, Noyon et Soissons vus de l'intérieur ; les lancettes sous la rose sud de Chartres ; le tableau de l'autel d'Arras ; les arcatures d'Amiens et du Mans ; les travaux des mois sculptés d'Amiens et de Paris. Une source moderne sur l'autel d'Arras.
