@@ -36,9 +36,9 @@ export const CADRES = {
   prie: { x: 63.125, y: 37.8125, w: 1.375, h: 2.125, tri: 39.82 },
   stalle_n: { x: 57.0, y: 31.5625, w: 8.625, h: 6.625, tri: 38.1 },
   stalle_s: { x: 57.0, y: 45.25, w: 8.625, h: 1.9375, tri: 47.1 },
-  sud: { x: 1.6875, y: 29.8125, w: 77.4375, h: 28.3125, tri: 99 },
+  sud: { x: 1.6875, y: 29.875, w: 77.4375, h: 28.25, tri: 99 },
   vantail_n: { x: 2.875, y: 38.75, w: 2.0, h: 1.4375, tri: 40.1 },
   vantail_s: { x: 2.875, y: 42.75, w: 2.0, h: 1.375, tri: 44.06 },
 };
 /* L'empreinte des images : elle voyage dans leur adresse, pour que personne ne garde une ancienne statue. */
-export const VERSION = "b076ae05";
+export const VERSION = "8f93ac88";

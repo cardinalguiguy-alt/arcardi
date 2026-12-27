@@ -295,21 +295,33 @@ export function notePlongeon(s) {
 
 /* ── LE TOBOGGAN ──────────────────────────────────────────────────────────
    Vu de l'intérieur. Le tube serpente (`courbe`) ; le corps monte dans les virages ; se pencher du bon côté garde la vitesse. `s` : l'abscisse, en mètres. */
-export const TUBE = { long: 92, v0: 7, vMax: 17 };
-export const courbe = (s) => 0.9 * Math.sin(s * 0.085) + 0.65 * Math.sin(s * 0.047 + 1.3) + 0.25 * Math.sin(s * 0.19 + 0.4);
-export const pente = (s) => 0.55 + 0.35 * Math.sin(s * 0.06 + 2.2);
+/* 2026-12-27 — LA CHUTE. Guillaume : « améliorer grandement les sensations steep et speed, et la cohérence vers la fin. On rentre à nouveau à l'intérieur du complexe pour finir dans la piscine », puis « une plus grande accélération et une décélération progressive ».
+   Avant : on partait déjà lancé (25 km/h), on plafonnait à 40, rien ne freinait. Le modèle : les toboggans à trappe (Kilimanjaro, Brésil : 60 degrés, 90 km/h). Le seuil (deux secondes au bord du vide), la chute, un replat où l'on tourne, une seconde chute dans le noir, la façade qu'on traverse
+   (`mur`), et la ligne droite de la halle où l'eau s'accumule et freine (`eauTube`). */
+const lis = (a, b, s) => { const u = Math.max(0, Math.min(1, (s - a) / (b - a))); return u * u * (3 - 2 * u); };
+export const TUBE = { long: 178, v0: 1.6, vMax: 27, mur: 128 };
+export const eauTube = (s) => lis(130, 176, s);
+export const courbe = (s) => (0.95 * Math.sin((s - 34) * 0.075) + 0.35 * Math.sin(s * 0.17)) * lis(34, 50, s) * (1 - lis(128, 146, s));
+export const pente = (s) => 0.10 + 0.98 * lis(3, 11, s) - 0.80 * lis(30, 44, s) + 0.62 * lis(54, 64, s) - 0.72 * lis(84, 104, s) - 0.17 * lis(118, 130, s);      // en radians, positif vers le bas
 export function departTube() { return { s: 0, v: TUBE.v0, a: 0, va: 0, t: 0, fin: 0, tours: 0 }; }
 /* Où court le filet d'eau dans le tube (0 en bas, positif vers la droite) : il monte à l'extérieur du virage, et c'est là qu'on glisse le mieux. */
-export const filet = (s, v) => -Math.atan(courbe(s) * v * v * 0.0050);
-/* Réglé par simulation (2026-12-22, `verify-bains`) : ne rien faire 13 s, se pencher avec un quart de seconde de retard 9 s, parfait 8,75 s. */
+export const filet = (s, v) => -Math.atan(courbe(s) * v * v * 0.0042);
+/* Réglé par simulation (2026-12-27, `verify-bains`) : ne rien faire 16,1 s, regarder devant soi et se pencher avec un quart de seconde de retard 14,6 s, parfait 13,8 s.
+   ⚠️ À 80 km/h la gravité décide presque de tout : pour que le geste compte, l'eau monte bien plus haut que le corps ne va tout seul (0,0042 contre 0,003), et hors d'elle on frotte dès 0,24 radian. */
 export function pasTube(q, dt, appui) {                            // `appui` : −1, 0 ou 1
   if (q.fin) return null;
-  q.t += dt; const c = courbe(q.s), f = -c * q.v * q.v * 0.030;      // la force du virage pousse vers l'extérieur, plus haut que l'eau
-  q.va += (f * 2.5 + appui * 7 - Math.sin(q.a) * 6 - q.va * 5 - (Math.abs(q.a) > 1.5 ? Math.sign(q.a) * (Math.abs(q.a) - 1.5) * 90 : 0)) * dt; q.a += q.va * dt;
+  q.t += dt; const c = courbe(q.s), f = -c * q.v * q.v * 0.003;      // la force du virage pousse vers l'extérieur, plus haut que l'eau
+  q.va += (f * 2.5 + appui * 9 - Math.sin(q.a) * 6 - q.va * 8 - (Math.abs(q.a) > 1.5 ? Math.sign(q.a) * (Math.abs(q.a) - 1.5) * 90 : 0)) * dt; q.a += q.va * dt;
   q.juste = Math.abs(q.a - filet(q.s, q.v));                       // l'écart à l'eau : hors du filet, on frotte
-  q.v += (pente(q.s) * 5.2 - 0.17 * q.v - Math.min(1.5, Math.max(0, q.juste - 0.22)) * 4.4) * dt; q.v = Math.max(4.5, Math.min(TUBE.vMax, q.v)); q.s += q.v * dt;
+  q.v += (9.1 * Math.sin(pente(q.s)) - 0.45 - 0.0052 * q.v * q.v - Math.min(1.4, Math.max(0, q.juste - 0.24)) * 7 - eauTube(q.s) * 0.030 * q.v * q.v) * dt; q.v = Math.max(1.4 + 4.2 * lis(6, 20, q.s), Math.min(TUBE.vMax, q.v)); q.s += q.v * dt;
   if (q.s >= TUBE.long) { q.fin = q.t; return "eau"; }
   return null;
+}
+/* 2026-12-27 — la part du parcours faite au bout de `t` secondes par qui se laisse aller : l'ombre des autres dans les tronçons de verre file, puis ralentit, comme eux. */
+let ALLURE = null;
+export function partTube(t) {
+  if (!ALLURE) { ALLURE = [0]; const q = departTube(); while (!q.fin && ALLURE.length < 400) { for (let i = 0; i < 9 && !q.fin; i++) pasTube(q, 1 / 90, 0); ALLURE.push(q.s / TUBE.long); } }
+  const i = Math.max(0, t * 10), k = Math.floor(i); if (k + 1 >= ALLURE.length) return 1; return ALLURE[k] + (ALLURE[k + 1] - ALLURE[k]) * (i - k);
 }
 
 /* ── LES THERMES, ET LE CORPS (lot 2) ─────────────────────────────────────
@@ -430,6 +442,8 @@ export const ERE = 2;
 export function migrerBains(b) {
   const r = { ere: ERE }, vieux = !!b && (b.ere | 0) !== ERE, propre = (e) => (Array.isArray(b && b[e]) ? b[e] : []).filter((q) => q && q.id != null && Number.isFinite(q.v)).map((q) => ({ id: String(q.id), n: String(q.n || "?").slice(0, 16), v: +q.v })).slice(0, 5); for (const e of EPREUVES) r[e] = vieux ? [] : propre(e);
   if (vieux && EPREUVES.some((e) => propre(e).length)) r.avant = Object.fromEntries(EPREUVES.map((e) => [e, propre(e)])); else if (b && b.avant && typeof b.avant === "object") r.avant = b.avant;
+  /* 2026-12-27 — la descente est deux fois plus longue : un temps d'avant (moins de douze secondes) ne se battrait plus jamais. Il rejoint `avant`, comme à chaque ère, il n'est pas détruit ; les deux autres tableaux ne bougent pas. */
+  const courts = r.tube.filter((q) => q.v < 12); if (courts.length) { r.tube = r.tube.filter((q) => q.v >= 12); r.avant = { ...(r.avant || {}), tube: [...(r.avant && Array.isArray(r.avant.tube) ? r.avant.tube : []), ...courts].slice(0, 10) }; }
   /* Lot 2 : le corps et le vestiaire passent par ici aussi — un champ oublié dans la migration s'effacerait au premier record inscrit. */
   for (const k of ["corps", "vestiaire"]) { const o = b && b[k]; if (o && typeof o === "object") { const v = {}; for (const [id, q] of Object.entries(o).slice(0, 24)) { if (k === "vestiaire" ? typeof q === "string" : q && typeof q === "object") v[id] = k === "vestiaire" ? q.slice(0, 40) : { f: Math.max(0, Math.min(100, +q.f || 0)), p: Math.max(0, Math.min(100, +q.p || 0)), gf: Math.max(0, +q.gf || 0), gp: Math.max(0, +q.gp || 0), j: q.j | 0 }; } if (Object.keys(v).length) r[k] = v; } }
   const f = b && b.fant; if (f && r.course[0] && r.course[0].id === String(f.id) && Array.isArray(f.d)) r.fant = { id: String(f.id), g: f.g === "f" ? "f" : "m", o: f.o | 0, d: tracePropre(f.d) };   // 2026-12-24 — la nage du recordman, pour nager à côté
@@ -437,7 +451,7 @@ export function migrerBains(b) {
 }
 /* Le parcours d'une course : la distance toutes les demi-secondes, en dixièmes de case (des entiers : trois cents octets). */
 export const tracePropre = (d) => (Array.isArray(d) ? d.slice(0, 250).map((v) => Math.max(0, Math.min(520, Math.round(+v) || 0))) : []);
-export const plausible = (e, v) => Number.isFinite(v) && (e === "course" ? v > 14 && v < 120 : e === "plongeon" ? v >= 0 && v <= 10 : e === "tube" ? v > 4 && v < 40 : false);
+export const plausible = (e, v) => Number.isFinite(v) && (e === "course" ? v > 14 && v < 120 : e === "plongeon" ? v >= 0 && v <= 10 : e === "tube" ? v >= 12 && v < 40 : false);
 export function inscrire(b, e, id, n, v, nage = null) {
   const t = migrerBains(b); if (!EPREUVES.includes(e) || !plausible(e, v)) return { b: t, rang: 0 };
   const moi = t[e].find((q) => q.id === String(id)); if (moi && !mieux(e, v, moi.v)) return { b: t, rang: 0 };

@@ -4,6 +4,11 @@
 Ses mots : « une crypte sur le modèle de St Genès Bordeaux aussi, ou d'autres grandes cryptes et fondations, racontant une histoire du lieu encore plus ancienne ».
 ⚠️ Aucune source trouvée ne mentionne une crypte à Saint-Genès de Bordeaux ; celle qui est connue est à SAINT-SEURIN. À lui confirmer.
 
+## ⏭️ LE RENDU PROPOSÉ, À JUGER PAR LUI AVANT TOUTE CONSTRUCTION (2026-12-27, nuit)
+« tu proposeras un rendu possible avant de sculpter la crypte ». Quatre images de Blender au niveau de l'église (l'essai jouable ne l'était « pas du tout ») : https://claude.ai/artifact/F8QkWbq3sh4eT8Ja7EpxtB : la salle aux colonnes de jour et à la lampe (une ombre debout sur le pilier, que personne ne porte), les tombeaux, la fouille et sa mosaïque.
+Le modèle : `tools/blender/crypte_reliefs.py` (rinceaux, chrisme, mosaïque, en python), puis `tools/blender/crypte.py` (usage en tête ; vues `salle`, `tombeau`, `fosse`, `chapiteau`), une demi-minute par image d'essai. La salle : 15 m sur 9, voûtes sur sept colonnes toutes différentes, fondations de la cathédrale posées en travers, trois niveaux
+(la fouille à −1,20 m, la salle, les tombeaux trois marches plus bas), dalles affaissées et manquantes, cordes sur poteaux, escalier et son jour, brèche et éboulis vers le tunnel. **Reste, s'il dit oui** : le plan entier (galeries, puits, tunnel), les panoramas comme pour l'église (`nef.py`, `nefMonde.js`), la vue du dessus, la nuit jouée.
+
 ## Ce que disent les sources (lues le 2026-12-27)
 - **[Saint-Seurin, Bordeaux](https://fr.wikipedia.org/wiki/Basilique_Saint-Seurin_de_Bordeaux)** : un cimetière antique (épitaphe des années 365-385), une église du Ve siècle, une autre du XIe ; la crypte a trois vaisseaux, deux escaliers coudés, des sarcophages du VIe siècle
   à chrismes et à vignes, le tombeau de saint Fort. Au début du XVIIIe, on remblaie le sol : elle disparaît. Légende : l'olifant de Roland posé sur l'autel. Des colonnes et des chapiteaux gallo-romains

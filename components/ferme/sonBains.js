@@ -7,10 +7,10 @@
    2026-12-24 — NIVEAUX MESURÉS (rendu hors ligne, aucune oreille) : plouf −24 dB, départ −25, sifflet −34, bras et pas −43 à −51, fond de salle −38.
    ========================================================================== */
 import { audioContext, isSoundEnabled } from "@/lib/sfx";
-const S = { ctx: null, bruit: null, echo: null, fond: null, tube: null };
+const S = { ctx: null, bruit: null, echo: null, fond: null, tube: null, vent: null };
 function pret() {
   if (!isSoundEnabled()) return null; const c = audioContext(); if (!c || c.state !== "running") return null;
-  if (S.ctx !== c) { S.ctx = c; S.bruit = S.echo = S.fond = S.tube = null; }
+  if (S.ctx !== c) { S.ctx = c; S.bruit = S.echo = S.fond = S.tube = S.vent = null; }
   if (!S.bruit) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let g = 77; /* ⚠️ Math.imul : en flottants, le produit perd ses bits bas et le bruit se répétait toutes les 0,22 s (mesuré le 2026-12-24) */ for (let i = 0; i < n; i++) { g = (Math.imul(g, 1103515245) + 12345) & 0x7fffffff; d[i] = g / 0x3fffffff - 1; } S.bruit = b; }
   if (!S.echo) { const e = c.createDelay(0.5), r = c.createGain(), f = c.createBiquadFilter(), o = c.createGain(); e.delayTime.value = 0.13; r.gain.value = 0.42; f.type = "lowpass"; f.frequency.value = 2100; o.gain.value = 0.5; e.connect(f); f.connect(r); r.connect(e); f.connect(o); o.connect(c.destination); S.echo = e; }
   return c;
@@ -22,6 +22,9 @@ function ton(c, t, dur, f0, f1, vol, type = "sine") { const o = c.createOscillat
 export function bainsSon(nom, k = 1, loin = 1) {
   const c = pret(); if (!c || loin < 0.04) return; const t = c.currentTime + 0.005, v = loin;
   if (nom === "plouf") { souffle(c, t, 0.16 + 0.22 * k, 900 + 500 * k, 240, 0.7, 0.16 * v * (0.5 + k * 0.6)); souffle(c, t + 0.05, 0.4 + 0.5 * k, 3200, 700, 0.5, 0.055 * v * (0.4 + k)); ton(c, t + 0.02, 0.2 + 0.1 * k, 190, 62, 0.20 * v * Math.min(1.2, k)); for (let i = 0; i < 3; i++) ton(c, t + 0.14 + i * 0.07, 0.07, 420 + i * 170, 900 + i * 200, 0.025 * v); }
+  /* 2026-12-27 — le grand toboggan : chaque joint du tube cogne sous le dos (c'est lui qui dit la vitesse), et le mur de la façade passe d'un coup d'air */
+  else if (nom === "joint") { ton(c, t, 0.07, 74 + 40 * k, 46, 0.11 * v, "triangle"); souffle(c, t, 0.05, 420 + 900 * k, 260, 1.1, 0.05 * v); }
+  else if (nom === "facade") { souffle(c, t, 0.55, 1900, 180, 0.6, 0.20 * v); ton(c, t, 0.5, 96, 38, 0.16 * v); }
   else if (nom === "main") souffle(c, t, 0.17, 1500, 420, 0.8, 0.12 * v * k);
   else if (nom === "juste") { ton(c, t, 0.10, 880, 1180, 0.07 * v); }
   else if (nom === "rate") ton(c, t, 0.12, 240, 170, 0.07 * v, "triangle");
@@ -67,12 +70,15 @@ export function bainsSon(nom, k = 1, loin = 1) {
    les réglages, il retombe seul en une seconde. Il continuait jusqu'à la sortie de la piscine. */
 const tient = (g, v, t, tc) => { g.cancelScheduledValues(t); g.setTargetAtTime(v, t, tc); g.setTargetAtTime(0, t + 1, 0.25); };
 /* Le fond de la salle : le clapot (deux bruits filtrés qui respirent) ; `k` : la proximité de l'eau. Dans le toboggan, le grondement monte. */
-export function bainsAmbiance(k, vit = 0) {
+/* 2026-12-27 — la chute : le grondement ne sature plus à 97 km/h, un VENT s'y ajoute passé 40 km/h (il monte et siffle avec la vitesse), et l'EAU qui freine a son propre chuintement (`eau`, de 0 à 1). Mesuré, pas écouté. */
+export function bainsAmbiance(k, vit = 0, eau = 0) {
   const c = pret(); if (!c) { return; } const t = c.currentTime;
   if (!S.fond) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); s.buffer = S.bruit; s.loop = true; f.type = "bandpass"; f.frequency.value = 520; f.Q.value = 0.9; l.frequency.value = 0.23; lg.gain.value = 210; l.connect(lg); lg.connect(f.frequency); g.gain.value = 0; s.connect(f); f.connect(g); vers(c, g); s.start(); l.start(); S.fond = { s, l, g }; }
   tient(S.fond.g.gain, 0.02 + 0.07 * k, t, 0.4);
   if (vit > 0 && !S.tube) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = S.bruit; s.loop = true; f.type = "lowpass"; g.gain.value = 0; s.connect(f); f.connect(g); vers(c, g); s.start(); S.tube = { s, f, g }; }
-  if (S.tube) { S.tube.f.frequency.setTargetAtTime(240 + vit * 95, t, 0.1); tient(S.tube.g.gain, vit > 0 ? 0.02 + vit * 0.006 : 0, t, 0.12); }
+  if (S.tube) { S.tube.f.frequency.setTargetAtTime(220 + vit * 62, t, 0.1); tient(S.tube.g.gain, vit > 0 ? 0.012 + vit * 0.0042 : 0, t, 0.12); }
+  if (vit > 0 && !S.vent) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), h = c.createBiquadFilter(), e = c.createGain(); s.buffer = S.bruit; s.loop = true; f.type = "bandpass"; f.Q.value = 5; h.type = "highpass"; h.frequency.value = 2600; g.gain.value = e.gain.value = 0; s.connect(f); f.connect(g); vers(c, g); s.connect(h); h.connect(e); vers(c, e); s.start(); S.vent = { s, f, g, e }; }
+  if (S.vent) { const w = Math.max(0, vit - 11) / 15; S.vent.f.frequency.setTargetAtTime(520 + 62 * vit + 90 * Math.sin(t * 5.3), t, 0.08); tient(S.vent.g.gain, 0.085 * w * w, t, 0.1); tient(S.vent.e.gain, vit > 0 ? 0.05 * eau * Math.min(1, vit / 9) : 0, t, 0.15); }
 }
 /* 2026-12-24 (lot 2) — LE FOND DE LA SERRE : la cascade (grave et souffle), les vagues, et les oiseaux, posés au hasard (la nuit : des grillons). */
 export function bainsLieu(q, dt) {
@@ -114,4 +120,4 @@ export function balMusique(q, loin) {
     for (const [z, n, l] of M.air) if (Math.abs(z - bp) < 0.01) { const dur = l * 60 / M.bpm * 0.94; if (q.d === 0) chant(c, t, dur, n, 0.050 * v, "sawtooth", 0.0015, 0.07); else if (q.d === 1) chant(c, t, dur, n, 0.040 * v, "sawtooth", 0.003, 0.02); else if (q.d === 2) chant(c, t, dur * 0.8, n, 0.042 * v, "square", 0, 0.012); else if (q.d === 3) chant(c, t, dur, n, 0.030 * v, "square", 0.006, 0.015); else chant(c, t, dur, n, 0.030 * v, "sawtooth", 0.005, 0.03); }
   }
 }
-export function bainsSilence() { S.gym = null; S.balN = null; for (const n of ["fond", "tube", "chute"]) if (S[n]) { try { S[n].s.stop(); S[n].l && S[n].l.stop(); } catch {} S[n] = null; } }
+export function bainsSilence() { S.gym = null; S.balN = null; for (const n of ["fond", "tube", "vent", "chute"]) if (S[n]) { try { S[n].s.stop(); S[n].l && S[n].l.stop(); } catch {} S[n] = null; } }

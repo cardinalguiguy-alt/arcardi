@@ -189,4 +189,6 @@ export const NOUVEAUTES = [
     en: { t: "The cathedral dresses up", s: "Five stained-glass lancets under the south rose, stone arches painted blue, red and gold along the aisle, with a bench facing the nave, and a valley calendar under the clock, whose hands really turn, even seen from below (V)." } },
   { date: "2026-12-27", fr: { t: "Le sable garde les traces", s: "Sur la plage de la serre, vos pieds nus laissent leurs empreintes. Et plus on joue au volley, plus le terrain se creuse." },
     en: { t: "The sand remembers", s: "On the greenhouse beach, your bare feet leave prints. And the longer you play volleyball, the rougher the court gets." } },
+  { date: "2026-12-27", fr: { t: "Le grand toboggan fait peur", s: "Deux fois plus long : un instant suspendu au bord du vide, une vraie chute, une pointe à presque 90 km/h dans le noir étoilé, puis on retraverse la façade et l'eau vous freine jusqu'à la piscine. Les records repartent, les anciens temps sont gardés de côté." },
+    en: { t: "The big slide got scary", s: "Twice as long: a held breath at the edge, a real drop, nearly 90 km/h through the starry dark, then back through the front wall as the water slows you down into the pool. Records start afresh; the old times are kept aside." } },
 ];

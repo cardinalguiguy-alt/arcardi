@@ -941,12 +941,16 @@ stratifiée et moussue au lieu de blocs lisses, nappe d'eau en plusieurs filets 
 plafond, stalactites, lumière qui filtre à travers la chute). Chercher d'abord de vraies cascades de serre et de jardin botanique, et mesurer le poids des images (la serre pèse déjà 30 Mo).
 Les traces de pas sur le sable, demandées avec elles, sont FAITES (2026-12-27, `pasSable`, `bainsArt.js`).
 
-## 28. LE TOBOGGAN DE LA PISCINE : LA PENTE, LA VITESSE, ET UNE FIN QUI SE TIENT (demandé le 2026-12-27 — rien de codé)
+## 28. LE TOBOGGAN DE LA PISCINE : LA PENTE, LA VITESSE, ET UNE FIN QUI SE TIENT (demandé et FAIT le 2026-12-27, à juger par lui ; README ferme, journal)
 
 Ses mots : « améliorer grandement les sensations steep et speed dans le toboggan, et la cohérence vers la fin. On rentre à nouveau à l'intérieur du complexe pour finir dans la piscine ». Le code : `bainsTube.js`
 (la descente vue du dedans), `bainsLieux.js`. Pistes : une vraie chute au départ (l'horizon qui bascule, le temps suspendu avant la pente), des virages relevés où l'on monte sur la paroi, le champ qui
 s'ouvre et les joints du tube qui défilent plus vite avec la vitesse, l'eau qui gicle, le son qui se resserre ; à la fin, le tube repasse le mur du bâtiment (on voit la façade arriver, la lumière du jour
 devenir celle de la halle, l'écho changer), puis la ligne droite et le bassin, d'où l'on ressort dans l'eau à l'endroit exact du plan. Mesurer la durée et l'aisance avant et après.
+Il a une VIDÉO de référence et demande « plus impressionnant, avec une plus grande accélération et une décélération progressive » (2026-12-27).
+**Mesuré** : aujourd'hui on part à 25 km/h, on plafonne vers 40, sans chute ni freinage (8,8 s, 92 m). **Profil retenu** (les temps en jeu sont dans le journal) : un seuil à 7 km/h (deux secondes suspendues), une chute de 9 à 73 km/h en trois secondes, un replat, une seconde chute à 89 km/h, puis six secondes de freinage par l'eau jusqu'à 22 km/h : 13,4 s, 178 m
+(14,7 s sans rien faire). Pente en radians, `L` la fonction lissée : 0,10 + 0,98 L(3,11) − 0,80 L(30,44) + 0,62 L(54,64) − 0,72 L(84,104) − 0,17 L(118,130). Les anciens records sont mis de côté, pas détruits. Le champ de vision qui s'ouvre avec la vitesse est l'effet le mieux établi ;
+le flou fort fait paraître PLUS LENT ([étude de 2017](https://rd.springer.com/chapter/10.1007/978-3-319-55834-9_14)) : pas de flou, des joints et des gouttes nets qui filent.
 
 ## 29. FRANZ, L'HISTORIEN DE L'ARCHITECTURE, ET SA VISITE DE LA CATHÉDRALE (demandé le 2026-12-27, « projet futur » — rien de codé)
 
@@ -955,7 +959,7 @@ La mécanique existe : `nefVisite.js`, `nefVisiteJeu.js` (sœur Marthe) et Barna
 le vocabulaire montré du doigt (arcade, triforium, lancette, trilobe, doubleau, clef), le regard qui se lève tout seul vers ce qu'il nomme dans la vue en 3D, un parcours au choix (dix minutes ou une seule partie), des questions qu'on lui pose.
 Les sources sont déjà réunies : `docs/chantiers/cathedrale-zones-nues.md` (Viollet-le-Duc, Laon, Châlons, Le Mans, Lund) ; chaque date et chaque terme vérifié sur une source avant d'être écrit. ⚠️ C'est une église inventée : il dit « à la manière de Laon, vers 1190 », jamais une fausse histoire donnée pour vraie.
 
-## 30. LA CRYPTE DE LA CATHÉDRALE (demandé le 2026-12-27, « projet important », À FAIRE AVANT FRANZ, §29 — rien de codé)
+## 30. LA CRYPTE DE LA CATHÉDRALE (demandé le 2026-12-27, « projet important », À FAIRE AVANT FRANZ, §29 — un RENDU est proposé, à juger par lui ; rien dans le jeu)
 
 Ses mots : « une crypte sur le modèle de St Genès Bordeaux aussi, ou d'autres grandes cryptes et fondations, racontant une histoire du lieu encore plus ancienne ».
 **Recherches, plan et histoire proposés : `docs/chantiers/crypte.md`** (le 2026-12-27 ; l'histoire en cinq étapes et les règles de jour et de nuit sont VALIDÉES ; un sol accidenté, puis un long tunnel et des galeries à EXCAVER, demandés le même soir). La grande crypte ancienne de Bordeaux est celle de Saint-Seurin ; rien trouvé pour Saint-Genès.

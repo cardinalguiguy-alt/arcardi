@@ -126,7 +126,7 @@ export function creerMairie(h) {
   /* ── L'IMAGE ── */
   const quelquun = (id, g, o, p, now) => ({ id: "mv:" + id, gender: g, outfit: o, x: p.x - CX, y: p.y - FY - M.solA(p.x, p.y), dir: p.dir, moving: !!p.moving, animT: p.animT != null ? p.animT : now / 1000 * 6, look: "" });
   function corps(p, look, soi, now) {
-    void now; const [x, y] = pied(p), b = soi ? pub() : ma(p), s = b && b[0] === "a" ? M.SIEGES[b[1]] : null; if (s) return { y: s.y + (s.dir === 1 ? 0.05 : 0.02), a: M.salleDe(s.x, s.y) === "antichambre", fn: () => { h.assis(p, look, s.x * T - 8, (s.y - s.z) * T - 14, s.dir); if (p.name) h.nom(p, soi, s.x * T, (s.y - s.z - 1.5) * T); } };
+    void now; const [x, y] = pied(p), b = soi ? pub() : ma(p), s = b && b[0] === "a" ? M.SIEGES[b[1]] : null; if (s) return { y: s.dir > 1 && s.y > 28 ? Math.max(s.y, 29.8) + 0.05 : s.y + (s.dir === 1 ? 0.05 : 0.02),      /* 2026-12-27 — les deux bancs du bas de la rotonde se trient à 29,8 : l'assise passait devant qui s'y asseyait */ a: M.salleDe(s.x, s.y) === "antichambre", fn: () => { if (s.dir > 1) h.assisDeCote(p, look, s.x * T + (s.dir === 3 ? -7 : -9), (s.y - s.z) * T - 16, -1, s.dir === 2); else h.assis(p, look, s.x * T - 8, (s.y - s.z) * T - 14, s.dir); if (p.name) h.nom(p, soi, s.x * T, (s.y - s.z - 1.5) * T); } };
     const z = M.solA(x, y); return { y, a: M.salleDe(x, y) === "antichambre", fn: () => h.perso(z ? { ...p, y: p.y - z } : p, soi) };
   }
   const attente = () => ({ dessin: coupole, titre: L().charge, mots: L().attente, k: S.mot });

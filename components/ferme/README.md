@@ -1,5 +1,19 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-27 (nuit, fin) — LE GRAND TOBOGGAN : LA CHUTE, LE FREINAGE, LA FAÇADE QU'ON RETRAVERSE
+
+Guillaume : « améliorer grandement les sensations steep et speed, et la cohérence vers la fin », « une plus grande accélération et une décélération progressive ». Modèle : les toboggans à trappe (Kilimanjaro, Brésil : 60 degrés, 90 km/h). Règles : `TUBE`, `pente`, `eauTube`, `pasTube` (`bains.js`) ; image : `bainsTube.js`.
+- **Le parcours** (178 m au lieu de 92) : un seuil d'une seconde et demie au bord du vide, la chute (9 à 68 km/h en trente mètres), les virages relevés, une seconde chute dans le noir étoilé (pointe 88 km/h), la façade à 128 m (`TUBE.mur`), puis la halle où l'eau s'accumule et freine pendant six secondes, jusqu'à 21 km/h.
+- **L'image** : le champ s'ouvre avec la vitesse, le regard bascule avec la pente (le sol de la vallée vu d'en haut), pas de flou (il fait paraître plus lent). 60 images par seconde en jeu, de jour et de nuit.
+- **Les temps** : parfait 13,80 s ; qui regarde devant soi 14,50 ; sans rien faire 15,80 ; à l'envers 24,80 (jamais bloqué, un courant minimum).
+- **Les records** : ceux d'avant (moins de douze secondes) étaient imbattables. Mis de côté, pas détruits : `avant.tube` dans l'état partagé (`migrerBains`), `arcardi_bains_tube_court` chez chacun.
+- **Les autres** : leur ombre dans les tronçons de verre file puis ralentit comme eux (`partTube`). **Le son** (`sonBains.js`) : un vent passé 40 km/h, l'eau qui freine, un choc à chaque joint, un coup d'air à la façade. ⚠️ Jamais écouté.
+
+## 2026-12-27 (nuit, fin) — ASSIS POUR DE BON SUR LES BANQUETTES DE CÔTÉ
+
+« revoir la précision des positions assises dans l'hdv, mais ailleurs aussi ». Tourné vers la gauche ou la droite, on était dessiné presque debout : `drawSeated` raccourcit les cuisses vers le bas, juste de face, faux de profil. `assisDeCote` (la pose de la cathédrale) sert maintenant aussi à l'hôtel de ville et à la piscine, dans les deux sens (`gauche`).
+Dans la rotonde, l'assise des deux bancs du bas passait devant qui s'y asseyait : on se trie après elle. Les prie-dieu gardent leur pose. Pas regardé : chez soi, le train.
+
 ## 2026-12-27 (nuit) — LA CATHÉDRALE : LES CINQ LANCETTES, LES ARCS PEINTS, LE CALENDRIER
 
 Trois des quatre zones nues, sur les styles que Guillaume a choisis (`docs/chantiers/cathedrale-zones-nues.md` : les sources, ses choix ; l'autel ne change pas). La géométrie : `tools/blender/ornements.py`, exécuté par `nef.py`.

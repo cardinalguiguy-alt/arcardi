@@ -35,6 +35,7 @@ export function creerBains(h) {
   if (h.avant) Object.assign(S, h.avant.S);
   /* 2026-12-24 — les records repartent de zéro (`B.ERE`) : mes meilleurs temps à moi aussi, et le fantôme qui nageait à côté. Mis de côté sous `…_avant`, pas détruits. */
   if (lireN("arcardi_bains_ere", 1) !== B.ERE) { for (const k of ["course", "fantome", "tube"]) { const c = "arcardi_bains_" + k, v = lireN(c, null); if (v != null) { garder(c + "_avant", v); try { localStorage.removeItem(c); } catch {} } } garder("arcardi_bains_ere", B.ERE); }
+  { const c = "arcardi_bains_tube", v = lireN(c, null); if (v != null && v < 12) { garder(c + "_court", v); try { localStorage.removeItem(c); } catch {} } }      // 2026-12-27 — mon meilleur temps sur l'ancienne descente, plus courte : mis de côté, pas détruit
   const EAUX = BE.creerSurfaces(), CORDES = BE.creerCordes(); let nageurs = [];
   /* 2026-12-24 — ce que les habitants ont signé (`B.variante`) : relu à chaque pas, le même objet tant que rien ne change. */
   let cleV = ""; const relit = () => { const e = h.etat ? h.etat() : null, k = e ? [e.ouverte, e.prix, e.nuit, e.pal, e.nom].join("|") : ""; if (k !== cleV) { cleV = k; S.V = e ? B.variante(e) : B.TOUT; BA.couleur(S.V.pal); } return S.V; };
@@ -189,7 +190,8 @@ export function creerBains(h) {
     } else if (a && a.k === "bord") {       // on se hisse sur la margelle (`BA.sortie`)
       a.t += dt / a.d; const u = Math.min(1, a.t), v = ease((u - 0.30) / 0.60); place(a.de[0] + (a.en[0] - a.de[0]) * v, a.de[1] + (a.en[1] - a.de[1]) * v); fixe(); if (!a.pl && u > 0.22) { a.pl = 1; son("main"); onde(a.de[0], a.de[1], 2); BA.ecume(F, a.de[0], a.de[1], 1, now); } if (u >= 1) { S.act = null; h.poste(); }
     } else if (a && a.k === "tube") {
-      fixe(); const c = S.tx || dx; let ev = null; for (let r = dt; r > 0 && !ev; r -= 1 / 90) ev = B.pasTube(a.q, Math.min(r, 1 / 90), c);
+      fixe(); const c = S.tx || dx, av = a.q.s; let ev = null; for (let r = dt; r > 0 && !ev; r -= 1 / 90) ev = B.pasTube(a.q, Math.min(r, 1 / 90), c);
+      if (av < B.TUBE.mur && a.q.s >= B.TUBE.mur) son("facade"); else if (Math.floor(av / 6) !== Math.floor(a.q.s / 6)) son("joint", 0.35 + 0.65 * a.q.v / B.TUBE.vMax, null, null);
       if (ev) { const [x, y] = B.TOBO.sortie; S.act = { k: "coule", t: 0, d: 0.7 }; place(x - 0.6, y + 0.3); eclab(x - 1.1, y + 0.3, 1.5, now); son("plouf", 1.5); const v = Math.round(a.q.fin * 100) / 100, r = lireN("arcardi_bains_tube", null); if (r == null || v < r) garder("arcardi_bains_tube", v); S.fin = { k: "tube", t: now, v, rec: r }; h.demande({ kind: "bains", act: "note", e: "tube", v }); S.voile = 1; S.blanc = true; h.poste(); }
     } else if (a && a.k === "assis") {
       fixe(); if (dx || dy) lever(); else if (B.SIEGES[a.i].t === "pierre" && S.tour) { a.t = (a.t || 0) + dt; if (a.t > 3.2) { S.tour = false; h.demande({ kind: "piscine", act: "repos" }); } }   // l'hôte sait si c'est déjà fait aujourd'hui
@@ -204,7 +206,7 @@ export function creerBains(h) {
     if (B.niveauA(pied(m)[1]).id === "rdc") arrosage(now, dt); X.pas(dt, now); fermeture(now);
     for (const p of autres()) if (p.ba && p.ba[0] === "p" && p.baS && !p.baS.fin) for (let r = dt; r > 0; r -= 1 / 120) if (B.pasPlongeon(p.baS, Math.min(r, 1 / 120), !!p.ba[5])) { eclab(p.baS.x, p.baS.y, p.baS.note.gerbe, now); son("plouf", p.baS.note.gerbe, p.baS.x, p.baS.y); break; }
     BA.gouttesPas(F, dt); if (S.fin && now - S.fin.t > (S.fin.k === "note" ? 5200 : 6500)) S.fin = null;
-    S.sonT -= dt; if (S.sonT <= 0) { S.sonT = 0.12; const q = S.act && S.act.k === "tube" ? S.act.q.v : 0; bainsAmbiance(1, q); }
+    S.sonT -= dt; if (S.sonT <= 0) { S.sonT = 0.12; const q = S.act && S.act.k === "tube" ? S.act.q : null; bainsAmbiance(1, q ? q.v : 0, q ? B.eauTube(q.s) : 0); }
     h.position();
   }
   /* Le seau (`B.seauA`) : le même instant chez tous. Dessous, on est trempé : l'image tressaute, le visage aussi. */
@@ -319,7 +321,7 @@ export function creerBains(h) {
     if (k === "a" && B.SIEGES[ba[1]] && B.SIEGES[ba[1]].t === "podium") { const s = B.SIEGES[ba[1]]; if (!q.podium) { q.podium = now; BA.confettis(F, s.x, B.PODIUM.y + B.PODIUM.h, s.z, now); }
       const saute = Math.abs(Math.sin((now - q.podium) / 190)) * 4 * Math.max(0, 1 - (now - q.podium) / 1500); return { y: B.PODIUM.y + B.PODIUM.h + 0.02, fn: () => { ctx.save(); ctx.translate(0, -s.z * T - saute); h.perso(p, o.soi); ctx.restore(); } }; }
     if (k === "a" && B.SIEGES[ba[1]] && B.SIEGES[ba[1]].t === "pierre") { const s = B.SIEGES[ba[1]]; return { y: s.py + 0.14, fn: () => { BA.couche(ctx, F1(), s.x, s.y, true); nom(s.y * T - 12); } }; }
-    if (k === "a") { const s = B.SIEGES[ba[1]]; if (s) return { y: s.t === "transat" ? s.y + 1.0 : s.y + 0.05, fn: () => { if (s.t === "eau") BA.dansEau(ctx, F1(), s.x, s.y - vague(s.x, s.y, now), s.dir, 0, 10, now); else if (s.t === "transat") BA.couche(ctx, F1(), s.x, s.y); else h.assis(p, o.l, s.x * T - 8, (s.y - s.z) * T - 15, s.dir); if (ba[2]) LA.objet(ctx, s.x, s.y - (s.t === "banc" ? s.z * 0.6 : 0.3), s.dir, ba[2], now); nom(s.t === "banc" ? (s.y - s.z) * T - 28 : s.y * T - (s.t === "eau" ? 25 : 14)); } }; }
+    if (k === "a") { const s = B.SIEGES[ba[1]]; if (s) return { y: s.t === "transat" ? s.y + 1.0 : s.y + 0.05, fn: () => { if (s.t === "eau") BA.dansEau(ctx, F1(), s.x, s.y - vague(s.x, s.y, now), s.dir, 0, 10, now); else if (s.t === "transat") BA.couche(ctx, F1(), s.x, s.y); else if (s.dir > 1) h.assisDeCote(p, o.l, s.x * T + (s.dir === 3 ? -7 : -9), (s.y - s.z) * T - 15, -1, s.dir === 2); else h.assis(p, o.l, s.x * T - 8, (s.y - s.z) * T - 15, s.dir); if (ba[2]) LA.objet(ctx, s.x, s.y - (s.t === "banc" ? s.z * 0.6 : 0.3), s.dir, ba[2], now); nom(s.t === "banc" ? (s.y - s.z) * T - 28 : s.y * T - (s.t === "eau" ? 25 : 14)); } }; }
     /* Sur la planche qui renvoie. Chez soi, l'état du jeu ; chez les autres, le bond se rejoue à partir du cran reçu (un message par rebond, daté à la réception). */
     if (k === "r") { const pl = B.PLONGEOIRS[ba[1]] || B.PLONGEOIRS[0], R = B.REBOND; let z, c = -1, n = ba[2] | 0; if (o.soi) { z = S.act.s.z; c = S.act.s.c; } else { if (q0.bond !== ba[3]) { q0.bond = ba[3]; q0.bondT = now; if (ba[3]) { S.vib[pl.id] = { t: now, k: 0.05 + 0.03 * n }; son("planche", 0.5 + 0.14 * n, x, y); } } const t = (now - q0.bondT) / 1000, D = ba[3] ? 2 * R.v[n] / B.PLONGEON.g : 0; c = t < D ? -1 : Math.min(1, (t - D) / R.plie); z = c < 0 ? R.v[n] * t - B.PLONGEON.g / 2 * t * t : -(0.10 + 0.075 * n) * Math.sin(c * Math.PI); }
       if (o.soi && S.act.s.bonds !== q0.vu) { q0.vu = S.act.s.bonds; if (q0.vu) S.vib[pl.id] = { t: now, k: 0.05 + 0.03 * n }; } if (c >= 0) S.vib[pl.id] = { fl: -z }; const X = pl.bout + 0.1;

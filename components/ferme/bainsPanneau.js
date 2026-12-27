@@ -60,7 +60,7 @@ export function eauDuTube(ctx, quoi, now, nk, gens = []) {
   if (!SUITES) SUITES = { haute: suite(B.TOBO.haute), basse: suite(B.TOBO.basse) }; const S = SUITES[quoi], V = quoi === "haute" ? 6.5 : 9; ctx.lineCap = "round";
   for (const [a, b] of S.verre) {
     for (let i = 0; i < 7; i++) { const s = (now / 1000 * V * (0.8 + 0.06 * i) + i * 0.91) % (b - a + 0.5), s0 = Math.max(a, a + s - 0.5), s1 = Math.min(b, a + s); if (s1 - s0 < 0.05) continue; const lat = ((i * 5) % 7 - 3) * 0.13, [x0, y0] = pose(S.au(s0), lat, 0.72), [x1, y1] = pose(S.au(s1), lat, 0.72); ctx.strokeStyle = `rgba(${nk > 0.5 ? "190,240,255" : "255,255,255"},${0.45 + 0.1 * (i % 4)})`; ctx.lineWidth = i % 3 ? 0.75 : 1.25; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
-    if (quoi === "haute") for (const t of gens) { const s = t * 8.5; if (s < a - 0.8 || s > b + 0.8) continue; const c0 = Math.max(a, s - 0.7), c1 = Math.min(b, s + 0.7); if (c1 <= c0) continue; const [x0, y0] = pose(S.au(c0), 0, 0.35), [x1, y1] = pose(S.au(c1), 0, 0.35); ctx.strokeStyle = "rgba(30,22,34,0.62)"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    if (quoi === "haute") for (const t of gens) { const s = B.partTube(t) * B.TUBE.long / B.TUBE.mur * S.L; if (s < a - 0.8 || s > b + 0.8) continue; const c0 = Math.max(a, s - 0.7), c1 = Math.min(b, s + 0.7); if (c1 <= c0) continue; const [x0, y0] = pose(S.au(c0), 0, 0.35), [x1, y1] = pose(S.au(c1), 0, 0.35); ctx.strokeStyle = "rgba(30,22,34,0.62)"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
   }
   ctx.lineCap = "butt";
 }
