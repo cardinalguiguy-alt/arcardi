@@ -10,7 +10,7 @@ import {
 import { ShieldRenderer } from "@americana/maplibre-shield-generator";
 import { countryFlag } from "./locations";
 import { normalizeGuess } from "./rules";
-import { buildGuessMapStyle, GUESS_MAP_SOURCE_ID } from "./guessMapStyle";
+import { applyLabelLanguage, buildGuessMapStyle, GUESS_MAP_SOURCE_ID } from "./guessMapStyle";
 import { makeShieldLayer, shieldRouteParser, shieldImagePredicate, shieldNetworkPredicate } from "./shieldLayer";
 
 // 2026-09-07 (retour de Guillaume : « je veux voir les labels, noms de pays,
@@ -19,7 +19,6 @@ import { makeShieldLayer, shieldRouteParser, shieldImagePredicate, shieldNetwork
 // voir guessMapStyle.js pour la carte de fond/frontières/libellés et
 // shieldLayer.js pour les panneaux routiers. Détail complet dans le bloc
 // ⏭️ REPRISE de CLAUDE.md.
-const GUESS_MAP_STYLE = buildGuessMapStyle(makeShieldLayer(GUESS_MAP_SOURCE_ID));
 // Table CC0 de github.com/osm-americana/openstreetmap-americana (~1900
 // réseaux routiers, dont la plupart des pays qui comptent dans le tirage
 // d'« Où's that ? » — vérifié le 2026-09-07 contre locationsData.js). Un
@@ -218,7 +217,7 @@ function removeReveal(map, markers) {
   if (map.getSource(REVEAL_SOURCE_ID)) map.removeSource(REVEAL_SOURCE_ID);
 }
 
-function GuessMap({ marker, onChange, locked = false, reveal = null, avatar = "🗺️", seats = EMPTY_SEATS, unavailableMessage = "La carte détaillée nécessite l’accélération graphique du navigateur." }) {
+function GuessMap({ marker, onChange, locked = false, reveal = null, lang = "fr", avatar = "🗺️", seats = EMPTY_SEATS, unavailableMessage = "La carte détaillée nécessite l’accélération graphique du navigateur." }) {
   const rootRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -236,7 +235,11 @@ function GuessMap({ marker, onChange, locked = false, reveal = null, avatar = "�
   const [mapReady, setMapReady] = useState(false);
   const onChangeRef = useRef(onChange);
   const lockedRef = useRef(locked);
+  // Lu à la création de la carte (effet monté une fois) ; les changements
+  // suivants passent par l'effet [lang, mapReady] plus bas.
+  const langRef = useRef(lang);
 
+  langRef.current = lang;
   onChangeRef.current = onChange;
   lockedRef.current = locked;
 
@@ -246,7 +249,7 @@ function GuessMap({ marker, onChange, locked = false, reveal = null, avatar = "�
     try {
       map = new MapLibreMap({
         container: rootRef.current,
-        style: GUESS_MAP_STYLE,
+        style: buildGuessMapStyle(makeShieldLayer(GUESS_MAP_SOURCE_ID), langRef.current),
         center: [4, 18],
         zoom: 1.6,
         minZoom: 1.5,
@@ -464,6 +467,10 @@ function GuessMap({ marker, onChange, locked = false, reveal = null, avatar = "�
   useEffect(() => {
     rootRef.current?.classList.toggle("ready", mapReady);
   }, [mapReady]);
+
+  useEffect(() => {
+    if (mapReady && mapRef.current) applyLabelLanguage(mapRef.current, lang);
+  }, [lang, mapReady]);
 
   if (mapError) return <div className="ot-map-canvas ot-map-unavailable" role="status"><span>🗺️</span><b>{unavailableMessage}</b></div>;
   return <div ref={rootRef} className="ot-map-canvas" role="application" aria-label="Carte de réponse détaillée" />;

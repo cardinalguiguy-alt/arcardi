@@ -25,9 +25,10 @@ function ready() {
   if (!S.noise) {
     // une seconde et demie de bruit ROSE approché (trois pôles) : le grain du gravier, ni souffle ni grondement
     const n = Math.floor(ctx.sampleRate * 1.5), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    /* 2026-12-27 — `Math.imul` : écrit `seed * 1103515245`, le produit perdait ses bits et le bruit se répétait tous les 10 466 échantillons (un motif 4,6 fois par seconde au lieu d'un souffle). Même niveau qu'avant. */
     let b0 = 0, b1 = 0, b2 = 0, seed = 424242;
     for (let i = 0; i < n; i++) {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
       const w = seed / 0x7fffffff * 2 - 1;
       b0 = 0.997 * b0 + 0.029591 * w; b1 = 0.985 * b1 + 0.032534 * w; b2 = 0.95 * b2 + 0.048056 * w;
       d[i] = (b0 + b1 + b2 + 0.1848 * w) * 1.6;

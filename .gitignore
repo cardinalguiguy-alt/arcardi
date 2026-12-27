@@ -24,3 +24,7 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 .vercel
+
+# 2026-12-27 — les rendus de Blender de la cathédrale (tools/blender/nef.py) : gros, refabricables en dix minutes. Ici et plus dans /tmp, que chaque redémarrage du Mac vide.
+/tools/out/nef-rendus/
+/tools/out/mairie-rendus/

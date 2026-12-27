@@ -11,6 +11,7 @@
 """
 import sys, os, re, json, numpy as np
 from PIL import Image
+from concurrent.futures import ThreadPoolExecutor
 D = sys.argv[1]; QUOI = sys.argv[2:] or ["maille", "images"]; ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, "..", "public", "town", "nef"); PAS = 200
 if "maille" in QUOI:
     H = json.load(open(os.path.join(D, "plan.json")))["H"]; a = np.load(os.path.join(D, "maille.npz"), allow_pickle=True); src = open(os.path.join(ICI, "blender", "nef.py"), encoding="utf8").read()
@@ -34,24 +35,25 @@ if "maille" in QUOI:
     for i in range(9): range_(f"v{i}", i * 454, 0, 450, 834)
     range_("rose", 0, 842, 1200, 1200); range_("roseo", 1208, 842, 1200, 1200)
     for i in range(3): range_(f"h{i}", 2416 + i * 330, 842, 322, 1186)
-    range_("petite", 3408, 842, 480, 480); PL_.resize((3072, 1536), Image.LANCZOS).save(os.path.join(SORTIE, "verres.webp"), quality=66, method=6); print("verres.webp", os.path.getsize(os.path.join(SORTIE, "verres.webp")) // 1024, "ko")
+    range_("petite", 3408, 842, 480, 480); range_("lancette", 3408, 1330, 306, 704); PL_.resize((3072, 1536), Image.LANCZOS).save(os.path.join(SORTIE, "verres.webp"), quality=66, method=6); print("verres.webp", os.path.getsize(os.path.join(SORTIE, "verres.webp")) // 1024, "ko")
     f = os.path.join(SORTIE, "monde.json"); json.dump(o, open(f, "w"), separators=(",", ":")); import gzip; print("monde.json", os.path.getsize(f) // 1024, "ko,", len(gzip.compress(open(f, "rb").read())) // 1024, "ko sur le réseau ;", len(lots), "moules,", len(P), "poses,", len(U), "places,", sum(l[1] for l in lots), "triangles à lire", noms)
 AV = next((q[9:] for q in QUOI if q.startswith("retouche=")), None)
 if AV:                                                # 2026-12-26 — recoudre les bouts rendus par `RETOUCHE=1` (nef.py) dans les grandes images d'avant : un fondu de quatorze pixels sur les bords, et l'écart de couture mesuré
-    for v, L in json.load(open(os.path.join(D, "retouche.json"))).items():
-        for p in ("jour", "nuit"):
-            if not os.path.exists(os.path.join(D, f"bout-{v}-0-{p}.png")): continue
+    def coudre(q):
+            v, L, p = q
             a = np.asarray(Image.open(os.path.join(AV, f"pano-{v}-{p}.png")).convert("RGB")).astype(np.float32).copy(); H_, W_ = a.shape[:2]; pire = 0
             for k, (x0, y0, x1, _) in enumerate(L):
                 b = np.asarray(Image.open(os.path.join(D, f"bout-{v}-{k}-{p}.png")).convert("RGB")).astype(np.float32); h, w = b.shape[:2]; X, Y = int(x0 * W_), H_ - int(y0 * H_) - h; g = lambda n, bas, haut: np.minimum(np.minimum((np.arange(n) + 1) / 14, 1) if bas else np.ones(n), np.minimum((n - np.arange(n)) / 14, 1) if haut else np.ones(n))
                 m = (g(h, Y > 0, Y + h < H_)[:, None] * g(w, X > 0, X + w < W_ - 1)[None])[..., None]; z = a[Y:Y + h, X:X + w]; e = np.abs(np.asarray(Image.fromarray(np.clip(z - b + 128, 0, 255).astype(np.uint8)).resize((max(1, w // 8), max(1, h // 8)), Image.BOX)).astype(float) - 128).max(2); pire = max(pire, float(np.median(np.concatenate([e[0], e[-1], e[:, 0], e[:, -1]])))); a[Y:Y + h, X:X + w] = z * (1 - m) + b * m
             Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)).save(os.path.join(D, f"pano-{v}-{p}.png")); print("cousu", v, p, len(L), "bouts, écart au bord", round(pire, 1), "sur 255")
+    with ThreadPoolExecutor(4) as e: list(e.map(coudre, [(v, L, p) for v, L in json.load(open(os.path.join(D, "retouche.json"))).items() for p in ("jour", "nuit") if os.path.exists(os.path.join(D, f"bout-{v}-0-{p}.png"))]))      # 2026-12-27 — quatre à la fois : quarante images l'une après l'autre prenaient des minutes
 if "images" in QUOI:
-    for f in sorted(os.listdir(D)):
+    def convertir(f):
         m = re.match(r"pano-y(\d+)-(jour|nuit)\.png$", f); q = re.match(r"(?:pave|cloture-\d)-(jour|nuit)\.png$", f)
-        if not m and not q: continue
+        if not m and not q: return
         n = f"oeil-{m.group(1)}-{m.group(2)}.webp" if m else f[:-4] + ".webp"; s = os.path.join(SORTIE, n)
-        if os.path.exists(s) and os.path.getmtime(s) > os.path.getmtime(os.path.join(D, f)): continue
+        if os.path.exists(s) and os.path.getmtime(s) > os.path.getmtime(os.path.join(D, f)): return
         im = Image.open(os.path.join(D, f)).convert("RGB"); im.save(s, quality=78 if m else 82, method=6); print(n, im.size, os.path.getsize(s) // 1024, "ko")
+    with ThreadPoolExecutor(4) as e: list(e.map(convertir, sorted(os.listdir(D))))
 # La version des images : elle voyage dans monde.json, que le navigateur revérifie toujours ; les images, elles, se gardent sans rien redemander, et changent de nom quand elles changent.
 import hashlib; f = os.path.join(SORTIE, "monde.json"); o = json.load(open(f)); o["version"] = hashlib.md5(b"".join(open(os.path.join(SORTIE, n), "rb").read() for n in sorted(os.listdir(SORTIE)) if re.match(r"(oeil|pave|verres|statues).*webp$", n))).hexdigest()[:8]; json.dump(o, open(f, "w"), separators=(",", ":")); print("version", o["version"])

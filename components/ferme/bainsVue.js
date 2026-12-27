@@ -103,6 +103,10 @@ export function pasLunette(q, dt, dx, dy, now, carnet, gens) {
   q.k = Math.min(1, q.k + dt * 2.2); q.vx += (dx * 330 - q.vx) * Math.min(1, dt * 3.2); q.vy += (dy * 190 - q.vy) * Math.min(1, dt * 3.2); q.x = clamp(q.x + q.vx * dt, 150, LP - 150); q.y = clamp(q.y + q.vy * dt, 84, 300);
   let m = null, d = 1; for (const t of TRESORS) { const p = t.p(now); if (!p) continue; const e = Math.hypot(p[0] - q.x, (p[1] - q.y) * 1.2) / (t.d || 34); if (e < d) { d = e; m = t.id; } } q.ami = null; let da = 46; for (const p of gens || []) if (p.nom) { const e = Math.hypot(p.x - q.x, (VA.RUE - 8 - q.y) * 0.8); if (e < da) { da = e; q.ami = p.nom; } } q.t = m && m === q.vise ? q.t + dt : 0; q.vise = m; if (m && q.t > 0.7 && !carnet.includes(m)) { q.neuf = m; return m; } return null;
 }
+/* 2026-12-27 — AU DOIGT, ON TIRE LE PAYSAGE (`dx`, `dy` : pixels d'écran), sans élan : ce qu'on tient au centre y reste. `PAS` : points du tableau par pixel
+   de doigt, le même debout et couché (réglé sur l'image, l'écran debout demandait 6 900 px de glissé d'un bout à l'autre ; ici 4 200, des deux façons). */
+const PAS = 2 / 3;
+export function glisserLunette(q, dx, dy) { q.x = clamp(q.x - dx * PAS, 150, LP - 150); q.y = clamp(q.y - dy * PAS, 84, 300); q.vx = q.vy = 0; }
 let OEIL = null;
 export function peindreLunette(ctx, W, H, q, now, amb, saison, gens) {
   const e = Math.max(2, Math.round(H / 230)), r = Math.min(W, H) * 0.46, w = Math.ceil(2 * r / e) + 2, h = w; if (!OEIL || OEIL.width !== w) OEIL = toile(w, h); const g = OEIL.getContext("2d"), x0 = Math.round(q.x + Math.sin(now / 900) * 1.6 - w / 2), y0 = Math.round(q.y + Math.sin(now / 1270) * 1.2 - h / 2); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = "#0b1020"; g.fillRect(0, 0, w, h); g.setTransform(1, 0, 0, 1, -x0, -y0);

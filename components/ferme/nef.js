@@ -44,7 +44,7 @@ export const PRIE = [39.4, 40.7, 43.3, 44.6].map((y) => ({ x: 63.6, y })), BRULO
 /* Ce qu'on regarde de près, sous les fenêtres du bas-côté nord et dans le déambulatoire : `k` la travée (0 à 6 : la nef ; 7 et 8 : le chœur). */
 /* 2026-12-25 — LES POINTS D'OÙ BLENDER A PEINT L'ÉGLISE (panoramas à hauteur d'yeux, sans les chaises). La vue en 3D projette les plus proches sur le vrai volume du bâtiment, puis se calcule d'où l'on est (`nefMonde.js`).
    Un par endroit d'où l'on voit autre chose : la nef, la croisée, le chœur, puis les bas-côtés et le tour de l'autel, que les piles cachent. */
-export const YEUX = [[8.5, 42], [17.5, 42], [25.5, 42], [33, 42], [40.5, 42], [50.5, 42], [60.4, 43.2], [66.6, 45.6], [12, 33.9], [24, 33.9], [36, 33.9], [12, 50.1], [24, 50.1], [36, 50.1], [50.5, 32.8], [50.5, 52], [59.1, 34], [62, 50.1], [75.9, 42], [72.6, 34.4], [72.6, 49.6], [70.6, 42, 2.63], [64.3, 34], [61.5, 32.8], [57.5, 35]].map(([x, y, z = 1.95]) => [x, y, z]);      // 21 : debout sur la marche, derrière l'autel ; 16, 22, 23 et 24 : devant la clôture du chœur, de face et de biais
+export const YEUX = [[8.5, 42], [17.5, 42], [25.5, 42], [33, 42], [40.5, 42], [50.5, 42], [60.4, 43.2], [66.6, 45.6], [12, 33.9], [24, 33.9], [36, 33.9], [12, 50.1], [24, 50.1], [36, 50.1], [50.5, 32.8], [50.5, 52], [59.1, 34], [62, 50.1], [75.9, 42], [72.6, 34.4], [72.6, 49.6], [70.6, 42, 2.63], [64.3, 34], [61.5, 32.8], [57.5, 35], [5.1, 42]].map(([x, y, z = 1.95]) => [x, y, z]);      // 21 : debout sur la marche, derrière l'autel ; 16, 22, 23 et 24 : devant la clôture du chœur, de face et de biais
 export const TRAVEE_X = (k) => (k < TRAVEES ? OUEST + (k + 0.5) * TRAVEE : CHOEUR.x0 + (k - TRAVEES + 0.5) * TRAVEE);
 export const TABLEAUX = [1, 2, 3, 4, 6, 7, 8].map((k, i) => ({ i, k, x: TRAVEE_X(k), y: COTES.n, z: 1.95, w: 1.6, h: 1.9 }));
 /* 2026-12-26 — LES CADRES SANS PORTRAIT, ceux du mur sud et du tour de l'autel : le jeu y tend un ciel étoilé. Au sud, `nef.py` permute les travées pour que les verrières ne se répètent pas en face d'elles-mêmes (la même formule, ici) :
@@ -73,7 +73,9 @@ let POSEE = false, CHANTIER = 0; export const poserEstrade = (v) => { if (!!v !=
    là, on s'arrête en plus à `ECART` cases de son bord (1,2 : un mètre ; on passe encore tout autour, `verify-concert` en fait le tour). Seul le JOUEUR y est tenu (`pas`) : la troupe, elle, doit gagner sa place, et `libre` reste la même pour les
    chemins. ⚠️ La distance est CONTINUE et la règle est « pas plus près qu'avant » : qui était contre l'estrade quand ils entrent peut toujours s'en éloigner, et `reculer` l'y aide. */
 let ECART = 0; export const poserEcart = (v) => { ECART = v || 0; }, ecart = () => ECART, auBord = (x, y) => Math.hypot(Math.max(ESTRADE.x - x, 0, x - ESTRADE.x - ESTRADE.w), Math.max(ESTRADE.y - y, 0, y - ESTRADE.y - ESTRADE.h));
-export function reculer(x, y, d) { const a = auBord(x, y); if (!ECART || a >= ECART || a < 0.01) return null; const px = clampE(x, ESTRADE.x, ESTRADE.x + ESTRADE.w), py = clampE(y, ESTRADE.y, ESTRADE.y + ESTRADE.h), k = Math.min(d, ECART - a) / a, nx = x + (x - px) * k, ny = y + (y - py) * k; return libre(nx, ny) ? [nx, ny] : null; }
+/* 2026-12-27 — AUX DEUX COINS DE L'EST, ON PASSE À 0,5 : les piles de la croisée y sont à une case et demie de l'estrade, et depuis que son socle arrête le pas (`dansBase`), tenir 1,2 fermait le tour. */
+const ecartEn = (x, y) => (x > ESTRADE.x + ESTRADE.w && (y < ESTRADE.y || y > ESTRADE.y + ESTRADE.h) ? Math.min(ECART, 0.5) : ECART);
+export function reculer(x, y, d) { const a = auBord(x, y), E_ = ecartEn(x, y); if (!ECART || a >= E_ || a < 0.01) return null; const px = clampE(x, ESTRADE.x, ESTRADE.x + ESTRADE.w), py = clampE(y, ESTRADE.y, ESTRADE.y + ESTRADE.h), k = Math.min(d, E_ - a) / a, nx = x + (x - px) * k, ny = y + (y - py) * k; return libre(nx, ny) ? [nx, ny] : null; }
 const clampE = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /* ── LA COLLISION ── un point (les pieds) et sa marge. */
@@ -86,15 +88,22 @@ export function dedans(x, y, m = R0) {
 }
 /* 2026-12-26 — ce qui arrête un regard vers le haut : les murs et les piles, pas les meubles. La cuve baptismale, à hauteur de genou, cachait saint Jean-Baptiste à l'invite « Regarder la statue ». */
 export const leve = (x, y) => dedans(x, y) && ![PILES_N, PILES_S].some((P) => P.some(([a, b]) => Math.hypot(x - a, (y - b) * 1.15) < rayonPile(a) + R0 * 0.8));
-export function libre(x, y, chaises = true) {
-  if (!dedans(x, y)) return false; for (const P of [PILES_N, PILES_S]) for (const [a, b] of P) if (Math.hypot(x - a, (y - b) * 1.15) < rayonPile(a) + R0 * 0.8) return false;
-  const A = polyAbside(ABSIDE.r); for (let i = 1; i < 5; i++) if (Math.hypot(x - A[i][0], y - A[i][1]) < 0.62 + R0 * 0.8) return false; if (Math.hypot(x - FONTS.x, y - FONTS.y) < FONTS.r + R0) return false;
+/* 2026-12-27 — LA BASE DU PILIER ARRÊTE LE PAS (Guillaume : « vérifier les collisions avec les piliers »). On arrêtait un cercle aplati au ras du fût : le socle sculpté, à HUIT PANS et une fois et demie plus large
+   (`base`, tools/blender/nef.py : un sommet sur chaque axe, rayon 1,5 r), on marchait dedans, d'une demi-case à la croisée. `r` est celui de Blender : 0,85 ; à la croisée 0,85 × 1,3 au nord, 1,25 au sud (la pile coupée
+   de la vue du dessus, plus forte que celle de la 3D) ; 0,68 au rond-point de l'abside. Le REGARD (`voir`) garde les fûts : un socle à hauteur de genou ne cache rien. */
+const C8 = Math.cos(Math.PI / 8), S8 = Math.sin(Math.PI / 8);
+export const rayonBase = (x, y) => (!estCroisee(x) ? 0.85 : y === VAISSEAU.s ? 1.25 : 0.85 * 1.3);
+export const dansBase = (x, y, a, b, r, m = R0 * 0.8) => { const u = Math.abs(x - a), v = Math.abs(y - b); return Math.max(u * C8 + v * S8, u * S8 + v * C8) < 1.5 * r * C8 + m; };
+export const voir = (x, y) => libre(x, y, false, true);
+export function libre(x, y, chaises = true, regard = false) {
+  if (!dedans(x, y)) return false; for (const P of [PILES_N, PILES_S]) for (const [a, b] of P) if (regard ? Math.hypot(x - a, (y - b) * 1.15) < rayonPile(a) + R0 * 0.8 : dansBase(x, y, a, b, rayonBase(a, b))) return false;
+  const A = polyAbside(ABSIDE.r); for (let i = 1; i < 5; i++) if (regard ? Math.hypot(x - A[i][0], y - A[i][1]) < 0.62 + R0 * 0.8 : dansBase(x, y, A[i][0], A[i][1], 0.68)) return false; if (Math.hypot(x - FONTS.x, y - FONTS.y) < FONTS.r + R0) return false;
   for (const b of BLOCS) if (dansR(b, x, y, R0 * 0.8)) return false; if (POSEE && dansR(ESTRADE, x, y, R0 * 0.8)) return false; if (chaises) for (const b of CH) if (dansR(b, x, y, 0.12)) return false; return true;
 }
 const dispo = (x, y) => libre(x, y);
 /* Un pas : on glisse le long de ce qui bloque, et on contourne le coin d'une pile sans s'y arrêter. */
 export function pas(x, y, dx, dy) {
-  const libre = ECART ? (a, b) => dispo(a, b) && (auBord(a, b) >= ECART || auBord(a, b) >= auBord(x, y) - 1e-6) : dispo;
+  const libre = ECART ? (a, b) => dispo(a, b) && (auBord(a, b) >= ecartEn(a, b) || auBord(a, b) >= auBord(x, y) - 1e-6) : dispo;
   if (POSEE && !libre(x, y) && dansR(ESTRADE, x, y, R0)) { const nx = x + dx, ny = y + dy; return dedans(nx, ny) ? [nx, ny] : [x, y]; }      // l'estrade s'est montée sous quelqu'un, au matin : il en descend librement
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.12)); dx /= n; dy /= n; for (let i = 0; i < n; i++) { if (libre(x + dx, y + dy)) { x += dx; y += dy; continue; } if (dx && libre(x + dx, y)) { x += dx; continue; } if (dy && libre(x, y + dy)) { y += dy; continue; } const v = Math.hypot(dx, dy); let ok = false; for (const s of [1, -1]) { const ex = dy ? s * v * 0.8 : 0, ey = dx ? s * v * 0.8 : 0; if (libre(x + ex, y + ey) && libre(x + ex * 4 + dx * 2, y + ey * 4 + dy * 2)) { x += ex; y += ey; ok = true; break; } } if (!ok) break; } return [x, y];
 }

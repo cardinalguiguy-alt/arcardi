@@ -53,6 +53,36 @@ function seededRandom(seed) {
   };
 }
 
+// 2026-12-27 — LIEUX RETIRÉS DU TIRAGE. gg-0352 (ouest de la Chine) : son
+// panorama est noir, une manche entière sans image. Il reste dans le catalogue
+// (LOCATION_BY_ID le connaît toujours), il n'est seulement plus tiré. Ici et
+// pas dans locationsData.js, qui est généré. ⚠️ AJOUTER À LA FIN de la liste,
+// et ne jamais filtrer le stock AVANT le mélange : voir withoutRetired.
+export const RETIRED_LOCATION_IDS = Object.freeze(["gg-0352"]);
+
+// Le tirage n'est pas diffusé : chaque client le recalcule depuis la graine, et
+// l'état partagé n'en porte que la position (locationCursor). Retirer un lieu
+// avant le mélange changerait TOUT l'ordre ; le retirer en resserrant la liste
+// décalerait tout ce qui le suit. Deux onglets de versions différentes (partie
+// en cours pendant une mise en ligne, partie sauvegardée) verraient alors deux
+// panoramas différents à chaque manche. Le dernier lieu du tirage prend donc la
+// place du retiré : toutes les autres positions restent les mêmes.
+export function withoutRetired(ids, retired = RETIRED_LOCATION_IDS) {
+  const order = ids.slice();
+  for (const id of retired) {
+    const index = order.indexOf(id);
+    if (index < 0) continue;
+    const last = order.pop();
+    if (index < order.length) order[index] = last;
+  }
+  return order;
+}
+
+// Ce qu'une carte peut réellement tirer (le compte affiché aux réglages).
+export function playableCount(map) {
+  return map.locations.length - map.locations.filter((location) => RETIRED_LOCATION_IDS.includes(location.id)).length;
+}
+
 // mode "country" ne tire que les lieux rattachés à un pays du vocabulaire
 // GeoGuessr Explorer (countries.js) — un tiers du stock reste Pinpoint seul.
 // mode "pinpoint" (par défaut) tire dans tout le stock, pays ou non.
@@ -67,7 +97,7 @@ export function locationOrder(seed, mode = "pinpoint", mapId = "beautiful-world"
     const j = Math.floor(random() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  return ids;
+  return withoutRetired(ids);
 }
 
 // B6 (audit 2026-09-19) : « Devinez le pays » n'a de sens que si le tirage

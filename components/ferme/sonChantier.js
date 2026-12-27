@@ -21,8 +21,9 @@ function ready() {
   if (S.ctx !== ctx) { S.ctx = ctx; S.noise = null; S.ch = null; }
   if (!S.noise) {
     const n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    /* 2026-12-27 — `Math.imul` : écrit `seed * 1103515245`, le produit perdait ses bits et le bruit se répétait tous les 10 466 échantillons (un motif 4,6 fois par seconde au lieu d'un souffle). Même niveau qu'avant. */
     let seed = 987654;
-    for (let i = 0; i < n; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = seed / 0x7fffffff * 2 - 1; }
+    for (let i = 0; i < n; i++) { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; d[i] = seed / 0x7fffffff * 2 - 1; }
     S.noise = buf;
   }
   return ctx;

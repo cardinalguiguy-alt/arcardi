@@ -120,7 +120,7 @@ répété de Guillaume (plus d'indicateurs de progression). Coût réseau nul ou
 6. Spécialités complémentaires (recettes à deux métiers). **Non vérifié** : ce qui existe déjà
    comme échange de stock entre joueurs.
 
-## 7. Ordre proposé (Guillaume n'a encore rien tranché)
+## 7. Ordre proposé (⏸️ 2026-12-27, Guillaume, sur (a) : « pas besoin à ce stade » ; attendre qu'il en reparle)
 
 (a) protéger `ferme_saves` (mot de passe vérifié en base + historique) — migration à valider ;
 (b) fusionner les flux périodiques de l'hôte ; (c) `seq` sur les `apply` ; (d) carnet de ferme.

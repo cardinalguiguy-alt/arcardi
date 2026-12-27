@@ -50,6 +50,8 @@ export function creerStatues(gl, Q, N, image, leger) {
     const p = nuit ? "nuit" : "jour"; if (!vb || T[p] || performance.now() < echec || !pres(o)) { if (!suite) return; } else if (!suite) suite = (function* () { if (!prof) { distances(); yield; } const t = yield* image("statues-" + p, decoder, false, COTE, COTE); if (t) { const autre = p === "jour" ? "nuit" : "jour"; if (T[autre] && leger) { gl.deleteTexture(T[autre]); T[autre] = null; } T[p] = t; } else echec = performance.now() + 60000; })();
     const t0 = performance.now(); let r; do r = suite.next(); while (!r.done && r.value !== 1 && performance.now() - t0 < ms); if (r.done) suite = null;
   }
+  /* 2026-12-27 — `attend` : on est près d'une statue et sa couleur n'est pas là ; `demblee` : la vue s'ouvre, elles y sont déjà, sans fondu. */
+  const attend = (o, nuit) => !!vb && !T[nuit ? "nuit" : "jour"] && performance.now() >= echec && pres(o), demblee = (nuit) => { K.de = nuit ? "nuit" : "jour"; K.k = T[K.de] ? 1 : 0; };
   /* Par-dessus ce que les panoramas ont peint, aux mêmes points exactement. */
   function peindre(V_, M, dt) {
     const p = V_.nuit ? "nuit" : "jour", t = T[p]; if (!t || !prof) { K.k = 0; return; } if (K.de !== p) { K.de = p; K.k = 0; } K.k = Math.min(1, K.k + dt / 0.6); const o = V_.o, cl = Math.cos(V_.S.lacet), sl = Math.sin(V_.S.lacet), U = St.U, A = St.A; let pose = false;
@@ -61,5 +63,5 @@ export function creerStatues(gl, Q, N, image, leger) {
     if (pose) { gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); }
   }
   function lacher(tout) { suite = null; for (const p of ["jour", "nuit"]) if (T[p]) { gl.deleteTexture(T[p]); T[p] = null; } K.k = 0; if (tout) { if (vb) gl.deleteBuffer(vb); if (prof) gl.deleteTexture(prof); vb = prof = null; } }
-  return { recueille, charge, peindre, lacher, get etat() { return { jour: !!T.jour, nuit: !!T.nuit, k: K.k, tri: S.map((s) => (s.n3 || 0) / 3) }; } };
+  return { recueille, charge, attend, demblee, peindre, lacher, get etat() { return { jour: !!T.jour, nuit: !!T.nuit, k: K.k, tri: S.map((s) => (s.n3 || 0) / 3) }; } };
 }

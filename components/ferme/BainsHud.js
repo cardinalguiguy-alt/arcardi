@@ -90,6 +90,7 @@ const Photo = ({ p, V, act }) => (
 
 export default function BainsHud({ getVM, L, act, genre, peindre }) {
   const [vm, setVm] = useState(null), raf = useRef(0), last = useRef(0), cle = useRef(null);
+  const vise = useRef(null);   // 2026-12-27 — le doigt qui tire le paysage dans la longue-vue : [identifiant, x, y]
   useEffect(() => {
     const tick = (t) => { raf.current = requestAnimationFrame(tick); if (t - last.current < 50) return; last.current = t; let v = null; try { v = getVM(); } catch {}
       // 2026-12-24 — à se promener, rien ne change : on ne redessine que si la vue a bougé (elle se redessinait vingt fois par seconde)
@@ -104,9 +105,19 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
   if (vm.dehors != null) return <div className="bains-dehors" role="alert"><strong>{vm.dehors}</strong><span>{L.bains.tenue}</span></div>;
   const B = L.bains, a = vm.act, geste = a === "course" || a === "haut" || a === "rebond" || a === "vol" || a === "tube", plein = geste || a === "gym" || a === "lunette" || a === "bal" || a === "palets", f = vm.fin;
   const bas = (e) => { e.preventDefault(); if (a === "tube") act("pencher", e.clientX < window.innerWidth / 2 ? -1 : 1); else act("bas"); }, haut = (e) => { e.preventDefault(); act("pencher", 0); act("haut"); };
+  const tire = (e) => { e.preventDefault(); if (!vise.current) vise.current = [e.pointerId, e.clientX, e.clientY]; }, glisse = (e) => { const d = vise.current; if (!d || d[0] !== e.pointerId) return; act("viser", [e.clientX - d[1], e.clientY - d[2]]); d[1] = e.clientX; d[2] = e.clientY; }, lache = (e) => { if (vise.current && vise.current[0] === e.pointerId) vise.current = null; };
   return (
     <div className="bains-hud">
       {geste && <div className="bains-doigt" onPointerDown={bas} onPointerUp={haut} onPointerCancel={haut} onPointerLeave={haut} />}
+      {a === "lunette" && <div className="bains-doigt" onPointerDown={tire} onPointerMove={glisse} onPointerUp={lache} onPointerCancel={lache} onPointerLeave={lache} />}
+      {/* 2026-12-27 — AU DOIGT : abandonner la course (en haut à droite, loin des pouces qui battent la mesure), marcher sur la planche et redescendre. */}
+      {a === "course" && doigt() && <button type="button" className="bains-quitte course" onClick={() => act("quitter")}>{B.abandonner}</button>}
+      {a === "haut" && (
+        <div className="bains-fleches planche">
+          {[["◀", -1], ["▶", 1]].map(([s, g]) => <button key={g} type="button" className="g0" onPointerDown={(e) => { e.preventDefault(); act("pencher", g); }} onPointerUp={() => act("pencher", 0)} onPointerCancel={() => act("pencher", 0)} onPointerLeave={() => act("pencher", 0)}>{s}</button>)}
+          <button type="button" className="g1 large" onClick={() => act("quitter")}>{B.redescendre}</button>
+        </div>
+      )}
       {a === "course" && vm.t < 0 && <div className="bains-top" key={Math.ceil(-vm.t)}>{Math.ceil(-vm.t) > 3 ? B.vosMarques : Math.ceil(-vm.t)}</div>}
       {a === "course" && vm.t >= 0 && vm.t < 0.9 && <div className="bains-top partez">{B.partez}</div>}
       {a === "course" && (
@@ -118,7 +129,7 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
           {vm.rec != null && <small className="rec">{B.record(chrono(vm.rec))}</small>}
         </div>
       )}
-      {(a === "haut" || a === "monte") && <div className="bains-barre"><div className="bains-titre">{B.hauteur(vm.h)}</div><small>{vm.h === "1" || vm.h === "3" ? B.aidePlanche : B.aidePlongeon}</small></div>}
+      {(a === "haut" || a === "monte") && <div className="bains-barre"><div className="bains-titre">{B.hauteur(vm.h)}</div><small>{vm.h === "1" || vm.h === "3" ? (doigt() ? B.aidePlancheDoigt : B.aidePlanche) : doigt() ? B.aidePlongeonDoigt : B.aidePlongeon}</small></div>}
       {a === "rebond" && <div className="bains-barre"><div className="bains-titre">{vm.cran ? B.rebond(vm.cran) : B.hauteur(vm.h)}</div><small className={vm.eu === "juste" ? "juste" : vm.eu === "bond" ? "bon" : vm.eu === "rate" ? "rate" : ""}>{vm.eu && B.rebonds[vm.eu] ? B.rebonds[vm.eu] : B.aideRebond}</small></div>}
       {a === "vol" && vm.tours > 0.2 && <div className="bains-tours">{B.demi(Math.floor(vm.tours * 2 + 0.25))}</div>}
       {a === "tube" && (
@@ -173,7 +184,7 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
       {vm.souffle && <button type="button" className={"bains-souffle" + (vm.souffle.tenu ? " tenu" : "")} onPointerDown={(e) => { e.preventDefault(); act("souffle", true); }} onPointerUp={() => act("souffle", false)} onPointerLeave={() => act("souffle", false)}>{vm.souffle.fait ? B.souffle.fait : vm.souffle.ins ? B.souffle.ins : B.souffle.exp}</button>}
       {vm.ciel != null && <div className="bains-ciel">{vm.ciel ? B.ciel[vm.ciel] : B.cielAide}</div>}
       {a === "lunette" && vm.lunette && (
-        <div className="bains-lunette"><strong>{B.lunette.titre(vm.lunette.n, vm.lunette.sur)}</strong><span className={vm.lunette.neuf ? "neuf" : ""}>{vm.lunette.neuf ? `${B.lunette.noms[vm.lunette.neuf]}. ${vm.lunette.n === vm.lunette.sur ? B.lunette.tout : B.lunette.vu}` : vm.lunette.ami ? B.lunette.ami(vm.lunette.ami) : vm.lunette.vise ? B.lunette.noms[vm.lunette.vise] : B.lunette.rien}</span><small>{B.lunette.aide}</small><button type="button" onClick={() => act("lunetteFin")}>{B.merci}</button></div>
+        <div className="bains-lunette"><strong>{B.lunette.titre(vm.lunette.n, vm.lunette.sur)}</strong><span className={vm.lunette.neuf ? "neuf" : ""}>{vm.lunette.neuf ? `${B.lunette.noms[vm.lunette.neuf]}. ${vm.lunette.n === vm.lunette.sur ? B.lunette.tout : B.lunette.vu}` : vm.lunette.ami ? B.lunette.ami(vm.lunette.ami) : vm.lunette.vise ? B.lunette.noms[vm.lunette.vise] : B.lunette.rien}</span><small>{doigt() ? B.lunette.aideDoigt : B.lunette.aide}</small><button type="button" onClick={() => act("lunetteFin")}>{B.merci}</button></div>
       )}
       {vm.disque && <Disques vm={vm} B={B} act={act} />}
       {vm.bal && !f && (

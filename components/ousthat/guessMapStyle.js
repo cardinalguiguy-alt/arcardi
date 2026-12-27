@@ -23,10 +23,26 @@ export const GUESS_MAP_SPRITE_URL = "/ousthat/shields/sprite";
 
 export const GUESS_MAP_ATTRIBUTION = 'Données : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributeurs · Tuiles : <a href="https://openstreetmap.us/our-work/tileservice/" target="_blank" rel="noopener">OpenStreetMap US</a> · Panneaux : <a href="https://americanamap.org" target="_blank" rel="noopener">OpenStreetMap Americana</a> (CC0)';
 
-// Nom affiché = français si connu, sinon anglais, sinon la forme latine que
-// le pays lui-même utilise (evite le cyrillique/CJK/arabe injouable sans
-// les polices dédiées — voir shieldLayer.js), sinon le nom natif brut.
-const LABEL_TEXT = ["coalesce", ["get", "name:fr"], ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
+// Nom affiché = la langue DU JEU si connue, sinon la forme latine que le pays
+// lui-même utilise (évite le cyrillique/CJK/arabe injouable sans les polices
+// dédiées — voir shieldLayer.js), sinon le nom natif brut.
+// 2026-12-27 : c'était toujours name:fr, même jeu en anglais. En français,
+// l'anglais reste le premier repli ; en anglais, le français n'en est PAS un
+// (une rue sans name:en montrerait sa traduction française plutôt que son nom).
+export function labelText(lang) {
+  const names = lang === "en" ? ["name:en"] : ["name:fr", "name:en"];
+  return ["coalesce", ...[...names, "name:latin", "name"].map((field) => ["get", field])];
+}
+
+// Un changement de langue en cours de partie réécrit les seules couches de
+// noms : recharger tout le style effacerait les lignes de la révélation et les
+// panneaux déjà dessinés. Les couches se reconnaissent à leur `coalesce` (les
+// panneaux routiers sont en `format`), sans liste à tenir à la main.
+export function applyLabelLanguage(map, lang) {
+  for (const layer of map.getStyle()?.layers || []) {
+    if (layer.layout?.["text-field"]?.[0] === "coalesce") map.setLayoutProperty(layer.id, "text-field", labelText(lang));
+  }
+}
 
 // 2026-12-22 (audit, W-01) — LE RÉSEAU COMPLET, DU SENTIER À L'AUTOROUTE. La carte
 // ne dessinait que motorway → tertiary : Lyon était vide au zoom 15 alors que
@@ -91,7 +107,8 @@ const IS_LINE = ["==", ["geometry-type"], "LineString"];
 const IS_POLYGON = ["==", ["geometry-type"], "Polygon"];
 const NOT_TUNNEL = ["!=", ["get", "brunnel"], "tunnel"];
 
-export function buildGuessMapStyle(shieldLayer) {
+export function buildGuessMapStyle(shieldLayer, lang = "fr") {
+  const names = labelText(lang);
   return {
     version: 8,
     glyphs: GUESS_MAP_GLYPHS_URL,
@@ -263,7 +280,7 @@ export function buildGuessMapStyle(shieldLayer) {
         minzoom: 14.5,
         filter: ["all", ["!", ["has", "route_1_ref"]], IS_LINE, ["in", ["get", "class"], ["literal", MINOR_ROAD_CLASSES]]],
         layout: {
-          "text-field": LABEL_TEXT,
+          "text-field": names,
           "text-font": ["Noto Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 14.5, 12, 17, 13, 19, 15],
           "symbol-placement": "line",
@@ -280,7 +297,7 @@ export function buildGuessMapStyle(shieldLayer) {
         minzoom: 11,
         filter: ["all", ["!", ["has", "route_1_ref"]], ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary"]]]],
         layout: {
-          "text-field": LABEL_TEXT,
+          "text-field": names,
           "text-font": ["Noto Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 16, 12, 19, 15],
           "symbol-placement": "line",
@@ -300,7 +317,7 @@ export function buildGuessMapStyle(shieldLayer) {
         minzoom: 14,
         filter: ["all", ["==", ["get", "class"], "park"], ["has", "name"], ["<=", ["get", "rank"], ["step", ["zoom"], 7, 15, 12, 16, 100]]],
         layout: {
-          "text-field": LABEL_TEXT,
+          "text-field": names,
           "text-font": ["Noto Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 14, 12, 18, 14],
           "text-max-width": 8,
@@ -318,7 +335,7 @@ export function buildGuessMapStyle(shieldLayer) {
         minzoom: 8,
         filter: ["in", ["get", "class"], ["literal", ["town", "village"]]],
         layout: {
-          "text-field": LABEL_TEXT,
+          "text-field": names,
           "text-font": ["Noto Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 14],
         },
@@ -332,7 +349,7 @@ export function buildGuessMapStyle(shieldLayer) {
         minzoom: 3,
         filter: ["all", ["==", ["get", "class"], "city"], ["any", ["!", ["has", "capital"]], [">", ["get", "capital"], 2]]],
         layout: {
-          "text-field": LABEL_TEXT,
+          "text-field": names,
           "text-font": ["Noto Sans Bold"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 3, 12, 8, 13, 14, 16],
         },
@@ -356,7 +373,7 @@ export function buildGuessMapStyle(shieldLayer) {
         "source-layer": "place",
         filter: ["all", ["==", ["get", "class"], "city"], ["==", ["get", "capital"], 2]],
         layout: {
-          "text-field": LABEL_TEXT,
+          "text-field": names,
           "text-font": ["Noto Sans Bold"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 1, 12, 6, 14, 14, 17],
           "text-offset": [0, 0.9],
@@ -372,7 +389,7 @@ export function buildGuessMapStyle(shieldLayer) {
         maxzoom: 7,
         filter: ["==", ["get", "class"], "country"],
         layout: {
-          "text-field": LABEL_TEXT,
+          "text-field": names,
           "text-font": ["Noto Sans Bold"],
           "text-transform": "uppercase",
           "text-letter-spacing": 0.08,

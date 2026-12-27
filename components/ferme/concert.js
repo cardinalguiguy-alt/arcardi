@@ -70,7 +70,7 @@ const NIV = (x, y) => (x > N.ESTRADE.x && x < N.ESTRADE.x + N.ESTRADE.w && y > N
 const versSiege = (cle, de, siege) => garde(cle, () => { const c = N.CHAISES[siege], S = V.chemin(de[0], de[1], c.x + 0.80, c.y); return V.suite([...S, [c.x + 0.80, c.y], [c.x, c.y]]); });
 const recule = (T, d) => { const q = V.sur(T, Math.max(0, T.d - d)); return { ...q, dir: [1, 0, 3, 2][q.dir] }; };
 /* Du portail du sud au pied de l'estrade, entre elle et la pile. ⚠️ Le chemin contourne son emprise même avant qu'elle soit là : il ne doit pas changer quand elle se pose, quelqu'un est en train de le suivre. */
-const route = () => garde("route", () => [...V.chemin(...PORTE_TROUPE, 54.3, 48.2), [54.35, 47.2], [55.05, 46.3], PIED]);
+const route = () => garde("route", () => [...V.chemin(...PORTE_TROUPE, 53.75, 48.1), [54.4, 46.4], [54.95, 46.0], PIED]);
 /* L'archet : une note longue prend tout l'archet, une double croche un quart. */
 const large = (d) => clamp(0.29 + d * 0.62, 0.34, 0.94);      // 2026-12-26 — un tiers de mèche au moins : les doubles croches ne bougeaient que d'une main
 

@@ -26,11 +26,11 @@ Dans la réponse elle-même, pas un renvoi vers ce fichier, et en mots simples (
 2. **ce qui est décidé par lui** (la mairie, puis la boutique et le salon, puis le tribunal) et ce qui n'est que proposé ;
 3. **ce qu'il faut de lui**, d'abord pour les premiers dossiers : la protection des sauvegardes (SQL à valider, mot de passe ou code à chiffres), ses idées pour la mairie, ses images de référence ;
 4. **ce qui a peu de chances de tenir dans la semaine**, et la règle : un dossier fini, vérifié et jugé avant d'ouvrir le suivant ;
-5. finir par **une seule question** : par quoi l'on commence (recommandé : les sauvegardes, puis la mairie). Attendre sa réponse.
+5. finir par **une seule question** : par quoi l'on commence (recommandé : la mairie ; les sauvegardes sont remises à plus tard par lui). Attendre sa réponse.
 
 | # | Dossier | Détail | Ce qu'il faut de lui |
 |---|---|---|---|
-| 1 | Protéger les sauvegardes : `ferme_saves` lisible et écrasable par tout compte connecté, aucun historique | `components/ferme/SECURITE.md` §3-4 | ⚠️ valider le SQL avant tout ; mot de passe libre ou PIN |
+| 1 | ⏸️ REMIS À PLUS TARD PAR LUI le 2026-12-27 (« pas besoin à ce stade ») : ne pas le reproposer. Protéger les sauvegardes : `ferme_saves` lisible et écrasable par tout compte connecté, aucun historique | `components/ferme/SECURITE.md` §3-4 | ⚠️ valider le SQL avant tout ; mot de passe libre ou PIN |
 | 2 | Where's that : les images peuvent s'arrêter vers le 2027-01-04 (fin du délai de l'essai Google) : à surveiller, pas à coder | — | dire si elles deviennent noires |
 | 3 | **La mairie** | §19 | les pièces, ce qu'on y fait à plusieurs, le mariage |
 | 4 | **La boutique Garfield et le salon de coiffure** | §19, §1 | ce qu'on y fait entre amis |
@@ -188,7 +188,7 @@ Reste vrai : un M4 est bien plus rapide qu'un iPad ordinaire (A14 ≈ 0,55 × en
 
 **Deuxième passage SANS iPad (2026-12-25 : piscine et cathédrale, Chrome sans tête, 1180 × 746 et 820 × 1106, vrais appuis à plusieurs doigts ; ni Safari, ni iPad)** :
 tout se joue au doigt (entrée, cabine, 100 m, plongeoir de 3 m, toboggan, ascenseur, palets, bal, volley ; s'asseoir, regarder, livre, labyrinthe, orgue à trois doigts),
-aucune erreur, 1,5 à 2,3 ms par image sur le M4, aucune image sautée. **Défauts trouvés, RIEN N'EST CORRIGÉ**, du plus gênant au moins gênant :
+aucune erreur, 1,5 à 2,3 ms par image sur le M4, aucune image sautée. **Défauts trouvés**, du plus gênant au moins gênant (✅ **1 à 5 CORRIGÉS le 2026-12-27** : `docs/chantiers/tactile-piscine.md` ; restent 6 et 7, dans `FermeGame.js`) :
 1. Toboggan : le pouce encore posé à la sortie du tube, la direction reste coincée (`S.tx` reste à 1, `bainsJeu.js`) ; la longue-vue dérive ensuite toute seule.
 2. Longue-vue : impossible à viser au doigt (flèches seulement). 3. Plongeoirs : une fois en haut, rien au doigt pour marcher ni redescendre ; pendant la course, aucun bouton pour
    abandonner (lu dans le code). 4. Orgue en paysage : touches blanches de 15 px, trop fines, et le pincement ne zoome pas ; en portrait, elles sont bien.
@@ -773,6 +773,17 @@ Décidé après une évaluation sur photos prises en jeu (`node tools/tournee.mj
 - **Piscine : pas de vue en 3D d'ensemble** (recommandé, il n'a pas dit le contraire) : on y fait du sport, et du dessus on lit les couloirs et les nageurs ; la 3D de l'église est faite d'images fixes, or ici tout bouge ; la mémoire est déjà le point serré. Seule exception qui vaille : le plongeon de 10 m, sur le principe du toboggan (`bainsTube.js`).
 - **La gare** (façade en retrait, alors que la vue du train en montre une belle) : proposée, PAS reprise dans son ordre. Ne pas la commencer sans lui (`docs/chantiers/refonte-vt.md`).
 
+### ▶️ MAIRIE : LANCÉE LE 2026-12-27 (« prendre en charge le GRAND chantier de refonte des intérieurs »), SUR LES RECOMMANDATIONS
+
+Il laisse à l'agent le choix de la méthode, « le plus efficace et économique en usage » : seul, ou réparti entre agents. Retenu : le plan, le décor (Blender) et le branchement dans `FermeGame.js` par UNE tête ; les règles d'une
+activité, ses sons et ses textes par un agent Sonnet, dans leurs propres fichiers, une fois le plan écrit ; trois agents au plus ; en local. Tout ce qui suit est donc réglé sur **a** ; il peut le changer.
+**Ses deux consignes pour TOUT le chantier des intérieurs (2026-12-27)** : « sois ambitieux […] montre-moi de quoi tu es capable : qualité beauté, réalisme et performance » ; « j'aime les interactions avec les employés et guides » : dans chaque
+lieu, des gens à qui l'on parle, qui font un vrai métier et réagissent à ce qu'on fait ; à prévoir dès le plan, pas à la fin.
+
+1. **Les pièces** : a) un grand hall sous la coupole et trois pièces (bureau du maire, salle des plans, salle du conseil et des mariages), 3D dans le hall seulement ; b) les huit pièces d'aujourd'hui, redessinées.
+2. **Ce qu'on y fait à plusieurs, d'abord** : a) la maquette vivante de la ville et le tableau des cours à palettes ; b) le jour du scrutin qui se voit ; c) le conseil qui vote un détail de la ville.
+3. **Le mariage** : a) la salle maintenant, la cérémonie après la séance à deux ; b) tout maintenant ; c) ni l'un ni l'autre.
+
 ### ✅ L'église (2026-12-25) — et ce que ça change pour les deux autres
 
 Il a dit « faisons l'église », Reims ou Strasbourg, un orgue jouable, du recueillement, des portraits. Récit : README ferme, journal du 2026-12-25. Écarts avec le plan ci-dessous :
@@ -890,7 +901,9 @@ Ses mots : « comparer le style de la vue du dessus et le style de la cathédral
 
 1. **Comparer les deux styles**, la vue du dessus et la vue en 3D : même modèle de Blender, mais lumière, contraste, teinte de la pierre et personnages diffèrent. Point de départ : les mêmes endroits photographiés dans les deux vues, jour et nuit, côte à côte
    (`node tools/tournee.mjs townNef`), et une page où il juge. ⚠️ La teinte de la pierre et sa clarté sont SES décisions : on compare, on ne les change pas de son propre chef.
-2. **Les collisions avec les piliers**, dans les deux vues : `libre` (`components/ferme/nef.js`) prend un cercle un peu aplati (`rayonPile`, `PILES_N`, `PILES_S`) ; la base sculptée, elle, est à pans et plus large. À mesurer contre le volume de Blender, pilier par pilier, puis à l'œil en 3D (l'œil ne doit pas entrer dans la pierre).
+2. **Les collisions avec les piliers** : FAIT le 2026-12-27 (journal du README ferme). À juger par lui : le passage aux deux coins est de l'estrade, les soirs de concert.
 3. **Les voiles sur les peintures** : le drap violet des portraits pas encore retrouvés (`voile`, `nefArt.js` ; `nef.py` pour la 3D). À vérifier dans les deux vues. ⚠️ Lui demander ce qui le gêne : le drap lui-même, sa place, ou ce qu'il laisse voir.
 4. **Le haut de la porte trop nu** : « porte est (en bas) ». En bas de la vue du dessus, c'est le portail du bras SUD (celui d'où viennent les musiciens) ; à lui faire confirmer. Une grande toile ou des moulures : À DÉCIDER AVEC LUI, sur des références réelles (tympans, voussures, grandes toiles de transept), avant de modeler.
+5. **Les portes en bois, vues de l'intérieur en 3D** (demandé le 2026-12-27) : FAITES le jour même, portail ouest et portail sud (journal du README ferme). À juger par lui. La petite porte de l'orgue n'a pas été touchée.
+6. **La vue en 3D : tout apparaît ensemble : FAIT le 2026-12-27** (même journal) ; reste la mémoire (3 Go), à alléger s'il trouve encore la vue lourde (sa demande : « les images apparaissent pas toutes en même temps : par exemple les lumières ont tendance à arriver en retard »). Mesurer l'ordre d'arrivée à l'ouverture d'abord.
 **Vu en chemin, à prendre avec** : dans la vue en 3D, au bras nord, deux fins traits rouges sur le mur à droite de l'horloge (le montant rouge de son cadre, projeté par un panorama pris de biais). Le remède existe : `nefStatues.js` fait la même correction pour les statues.

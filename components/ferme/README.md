@@ -1,5 +1,26 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-27 (suite) — LA CATHÉDRALE : LES GRANDES PORTES DE BOIS, ET LA VUE EN 3D QUI S'OUVRE ENTIÈRE
+
+Guillaume : « améliorer les portes en bois de l'église vues de l'intérieur par 3D » ; « les images apparaissent pas toutes en même temps : par exemple les lumières ont tendance à arriver en retard ».
+- **Les portes** (`grand_vantail`, `tambour`, `volute`, `penture`, nef.py), d'après l'intérieur du portail de Nantes et les pentures de Gannat. À l'ouest, les deux vantaux sont ouverts et entiers (avant : coupés à un mètre), ferrés de volutes ; derrière, un TAMBOUR de chêne à plis de serviette,
+  sous un vitrage de quatre lancettes et trois roses. Au sud, deux vantaux fermés, planches, croix, guichet, serrure et verrou. La vue du dessus et la collision ne changent pas ; la petite porte de l'orgue non plus. On sort maintenant en TOUCHANT le tambour (`nefJeu.js`), on le traversait.
+- **Un vingt-sixième point de vue** (`YEUX`, nef.js), près de l'entrée : du plus proche d'avant, à 5 cases, les ferrures étaient floues de tout près.
+- **L'ouverture** (`nefMonde.js`, `nefArt.js`) : chaque image ne se demandait qu'une fois la précédente posée. Dès l'entrée dans l'église, `eveiller` bâtit le volume, demande les fichiers du premier regard et sculpte les gens, trois millisecondes par image ; à V tout se décode de front, et la vue ne s'ouvre
+  qu'ENTIÈRE (ou au bout de 3,5 s, avec ce qu'elle a). Mesuré à 3 Mo/s, cache vide, vue demandée 5,5 s après l'entrée : avant, ouverte à 1,2 s avec un point de vue sur quatre, vitraux à 2,6, rayons à 3,5, statues à 4,3 ; après, tout à 0,9 s.
+  Le plus long arrêt passe de 477 à 174 ms, et il tombe avant l'ouverture. ⚠️ Mesurer pendant qu'un Blender calcule fausse tout (725 ms). La mémoire n'est pas allégée : le même nombre d'images reste gardé.
+- ⚠️ **Un seul Blender à la fois** : deux ensemble, et le second rend « Insufficient Memory » en sortant sans erreur. `build-nef-monde.py` coud et convertit maintenant quatre images à la fois (17 s pour quarante).
+Vu en jeu, jour et nuit, de loin et de près. **Pas vu** : Safari, un vrai iPad ; en marchant vite d'un bout à l'autre, les points de vue suivants arrivent toujours un par un. Aucune manipulation Supabase.
+
+## 2026-12-27 — LA CATHÉDRALE : LE SOCLE DES PILIERS ARRÊTE LE PAS
+
+La collision était un cercle aplati au ras du fût ; le socle sculpté (`base`, `tools/blender/nef.py`) est à huit pans et une fois et demie plus large : on marchait dedans, d'une demi-case à la croisée. `dansBase` (`nef.js`) suit le socle, pile par pile
+(croisée et rond-point compris). Le REGARD garde les fûts (`voir`), rien de ce qu'on peut regarder ne change. Trois conséquences reprises : la route des musiciens contourne le socle sud-est ; les chemins calculés se vérifient tous les 0,04 (`droit`,
+`nefVisite.js` : à 0,12, un coin de l'octogone passait entre deux points) ; et, **à juger**, pendant le concert on approche l'estrade à 0,5 case au lieu de 1,2 à ses DEUX COINS DE L'EST (sinon le tour était fermé).
+Bancs : `verify-nef` 116, `verify-concert` 93. Vu en jeu au sud et à l'est d'une pile ; la vue en 3D regardée au contact d'une seule.
+
+**Le même jour, les bruits de fond** (boules, chantier, fête, skatepark) : leur hasard se répétait tous les 10 466 échantillons, un motif 4,6 fois par seconde au lieu d'un souffle. `Math.imul`, même niveau (RMS 0,58). Mesuré, pas écouté.
+
 ## 2026-12-26 (nuit) — LA CATHÉDRALE : DE LA VIE, LA CLÔTURE REFAITE, TOUTES LES STATUES PEINTES, LE CONCERT REPRIS
 
 Douze demandes de Guillaume, reçues d'un coup ou pendant le travail.

@@ -12,7 +12,7 @@ import {
   normalizeCountryCode,
   searchableCountryText,
 } from "./countries";
-import { LOCATION_BY_ID, MAPS, countryModeAvailable, locationOrder, orderForMatch } from "./locations";
+import { LOCATION_BY_ID, MAPS, countryModeAvailable, locationOrder, orderForMatch, playableCount } from "./locations";
 import {
   CONFIG_LIMITS,
   COUNTDOWN_MS,
@@ -1118,7 +1118,7 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
                     const countryBlocked = draftConfig.mode === "country" && !countryModeAvailable(map.id);
                     return (
                       <button key={map.id} disabled={countryBlocked} className={draftConfig.mapId === map.id ? "selected" : ""} onClick={() => setDraftConfig((old) => ({ ...old, mapId: map.id }))}>
-                        <span>{map.icon}</span><b>{map.name}</b><small>{countryBlocked ? c.mapCountryUnavailable : `${map.locations.length.toLocaleString(lang === "en" ? "en-US" : "fr-FR")} ${c.mapLocations}`}</small>
+                        <span>{map.icon}</span><b>{map.name}</b><small>{countryBlocked ? c.mapCountryUnavailable : `${playableCount(map).toLocaleString(lang === "en" ? "en-US" : "fr-FR")} ${c.mapLocations}`}</small>
                       </button>
                     );
                   })}
@@ -1191,8 +1191,8 @@ export default function OusThatGame({ room, me, isHost, players, lang, onFinish 
   const mapActive = mode === "pinpoint" && (state.phase === "playing" || state.phase === "reveal" || state.phase === "finished");
   const mapAnchorRef = state.phase === "playing" ? playMapAnchorRef : state.phase === "reveal" ? revealMapAnchorRef : finishedMapAnchorRef;
   const mapProps = state.phase === "playing"
-    ? { marker: draft, onChange: updateDraft, locked, avatar: mySeat?.avatar, reveal: null, seats: state.seats, unavailableMessage: c.mapUnavailable }
-    : { reveal: mapReveal, seats: state.seats, unavailableMessage: c.mapUnavailable };
+    ? { marker: draft, onChange: updateDraft, locked, avatar: mySeat?.avatar, reveal: null, lang, seats: state.seats, unavailableMessage: c.mapUnavailable }
+    : { reveal: mapReveal, lang, seats: state.seats, unavailableMessage: c.mapUnavailable };
   // Urgence/résultats (audit 2026-09-11 §P1, direction tranchée par
   // Guillaume, livrée 2026-09-12) : le duel (exactement deux sièges, la même
   // borne que DUEL_FINAL_SECONDS) retrouve le face-à-face — .ot-hud SANS

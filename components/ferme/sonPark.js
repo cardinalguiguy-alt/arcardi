@@ -23,9 +23,10 @@ function ready() {
   if (!S.noise) {
     // deux secondes de bruit BRUN (le bruit blanc intégré) : le grave d'un roulement, pas le souffle d'une radio
     const n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    /* 2026-12-27 — `Math.imul` : écrit `seed * 1103515245`, le produit perdait ses bits et le bruit se répétait tous les 10 466 échantillons (un motif 4,6 fois par seconde au lieu d'un souffle). Même niveau qu'avant. */
     let last = 0, seed = 12345;
     for (let i = 0; i < n; i++) {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
       const w = seed / 0x7fffffff * 2 - 1;
       last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5;
     }

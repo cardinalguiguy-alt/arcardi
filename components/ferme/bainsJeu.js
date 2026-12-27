@@ -152,6 +152,9 @@ export function creerBains(h) {
     dt = Math.min(dt, 0.05); relit(); const m = moi(), a = S.act, keys = h.keys(), bloque = h.bloque() || !!S.choix, now = performance.now(); let dx = 0, dy = 0;
     if (!bloque) { if (keys.ArrowUp || keys.KeyW || keys.KeyZ) dy--; if (keys.ArrowDown || keys.KeyS) dy++; if (keys.ArrowLeft || keys.KeyA || keys.KeyQ) dx--; if (keys.ArrowRight || keys.KeyD) dx++; }
     DF.pas(dt, now); S.pousse = [dx, dy]; const fixe = () => { m.moving = false; m.animT = 0; m.vx = m.vy = 0; };
+    /* 2026-12-27 — LE POUCE ENCORE POSÉ QUAND LE GESTE CHANGE : la couche tactile quitte l'écran, son « lâché » n'arrive jamais. La direction au doigt
+       (`S.tx` : toboggan, planche) et l'appui tombent donc avec le geste qui les lisait : la longue-vue dérivait toute seule avec la direction restée. */
+    if (!a || (a.k !== "tube" && a.k !== "haut")) S.tx = 0; if (!a || a.k === "coule") S.tenu = false;
     if (a && X.geste(a, dt, dx, dy, now, fixe)) { /* un geste de l'étage, du toit ou de la serre */ }
     else if (a && a.k === "course") {
       const c = a.c, ev = B.pasCourse(c, dt, !!a.appui); a.appui = false;
@@ -164,7 +167,7 @@ export function creerBains(h) {
       if (a.sens > 0 && a.t >= 1) { S.act = { k: "haut", p: a.p, x: a.p.ech, t: 0, de: a.de, sens: 1 }; m.dir = 2; } else if (a.sens < 0 && a.t <= 0) { S.act = null; m.moving = false; h.poste(); }
     } else if (a && a.k === "haut") {       // en haut, de profil : gauche et droite pour marcher sur la planche, E pour l'élan, bas pour redescendre
       a.t += dt; fixe(); const p = a.p, u = ease(Math.min(1, a.t / 0.35)), va = (s, v) => { a.x = Math.max(p.bout + 0.1, Math.min(p.ech, a.x + s * v * dt)); m.dir = s < 0 ? 2 : 3; m.moving = true; m.animT = (m.animT || 0) + dt * (v > 3 ? 12 : 8); };
-      if (a.va) va(-1, 4.8); else if (a.retour) { va(1, 3.4); if (a.x >= p.ech - 0.02) { S.act = { k: "monte", p, t: 1, sens: -1, de: a.de }; h.poste(); return; } } else if (dx < 0 && a.t > 0.35) va(-1, 2.6); else if (dx > 0) va(1, 2.6); else if (dy > 0 || dy < 0) { if (a.t > 0.6) a.retour = true; }
+      if (a.va) va(-1, 4.8); else if (a.retour) { va(1, 3.4); if (a.x >= p.ech - 0.02) { S.act = { k: "monte", p, t: 1, sens: -1, de: a.de }; h.poste(); return; } } else if ((dx || S.tx) < 0 && a.t > 0.35) va(-1, 2.6); else if ((dx || S.tx) > 0) va(1, 2.6); else if (dy > 0 || dy < 0) { if (a.t > 0.6) a.retour = true; }
       a.fl = (p.z <= 3 ? 1 : 0.15) * Math.max(0, 1 - (a.x - p.bout) / 3.4); place(a.x, p.y + (p.large / 2 + 0.16) * (1 - u)); if (a.va && a.x <= p.bout + 0.11) { if (p.souple) { S.act = { k: "rebond", p, de: a.de, s: B.departRebond(p, 1) }; son("planche"); h.poste(); } else partir(p, 0); }
     } else if (a && a.k === "rebond") {     // la planche plie et renvoie (`B.pasRebond`) : en rythme on monte, appuyé quand elle plie on part
       const s = a.s; fixe(); m.dir = 2; place(a.p.bout + 0.1, a.p.y); let ev = null; for (let r = dt; r > 0 && !ev; r -= 1 / 120) ev = B.pasRebond(s, Math.min(r, 1 / 120), !!S.tenu);

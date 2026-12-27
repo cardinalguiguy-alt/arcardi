@@ -12,6 +12,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
+import { createRequire } from "module";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ousthat-"));
@@ -169,7 +170,8 @@ ok("deux matchs changent réellement l'ordre", JSON.stringify(orderA) !== JSON.s
 // divergeront le jour où une deuxième s'ajoute au registre (maps.js) — voir
 // le commentaire de tête sur les bancs qui rétrécissent sans qu'on le sache.
 const defaultMapLocations = L.MAP_BY_ID["beautiful-world"].locations;
-ok("un ordre Pinpoint contient TOUTE la carte par défaut, pays ou non, exactement une fois", orderA.length === defaultMapLocations.length && new Set(orderA).size === defaultMapLocations.length && orderA.every((id) => L.LOCATION_BY_ID[id]));
+const playable = L.playableCount(L.MAP_BY_ID["beautiful-world"]);
+ok("un ordre Pinpoint contient TOUTE la carte par défaut, pays ou non, exactement une fois (lieux retirés exceptés)", orderA.length === playable && new Set(orderA).size === playable && orderA.every((id) => L.LOCATION_BY_ID[id] && !L.RETIRED_LOCATION_IDS.includes(id)));
 
 const countryOrderA = L.locationOrder("same-match", "country"), countryOrderB = L.locationOrder("other-match", "country");
 const withCountryDefaultMap = defaultMapLocations.filter((place) => place.country);
@@ -179,7 +181,7 @@ ok("le mode Pays exclut réellement des lieux que le mode Pinpoint inclut", coun
 section("cartes (maps.js, 2026-09-06)");
 ok("le registre expose au moins la carte par défaut, cohérente avec rules.js", L.MAPS.length >= 1 && L.MAPS.some((m) => m.id === "beautiful-world") && R.GAME_MAP_IDS.includes("beautiful-world"));
 ok("chaque carte du registre est admise par validateConfig", L.MAPS.every((m) => R.GAME_MAP_IDS.includes(m.id)));
-ok("un mapId inconnu retombe sur la carte par défaut plutôt que de planter", R.validateConfig({ mapId: "carte-imaginaire" }).value.mapId === "beautiful-world" && L.locationOrder("x", "pinpoint", "carte-imaginaire").length === defaultMapLocations.length);
+ok("un mapId inconnu retombe sur la carte par défaut plutôt que de planter", R.validateConfig({ mapId: "carte-imaginaire" }).value.mapId === "beautiful-world" && L.locationOrder("x", "pinpoint", "carte-imaginaire").length === playable);
 ok("un mapId explicite restreint bien le tirage à cette carte", JSON.stringify(L.locationOrder("same-match", "pinpoint", "beautiful-world")) === JSON.stringify(orderA));
 ok("la config par défaut pointe déjà vers Beautiful World", R.DEFAULT_CONFIG.mapId === "beautiful-world");
 ok("deux matchs Pays changent aussi l'ordre", JSON.stringify(countryOrderA) !== JSON.stringify(countryOrderB));
@@ -233,7 +235,6 @@ section("carte vectorielle et panneaux routiers (2026-09-07)");
 const shieldDefsPath = path.join(ROOT, "public", "ousthat", "shields", "shields.json");
 const shieldDefs = JSON.parse(fs.readFileSync(shieldDefsPath, "utf8"));
 ok("les frontières, le fond de carte et les libellés pays/capitale/ville/route sont dans le style, pas dans une closure de rendu", /"source-layer":\s*"boundary"/.test(mapStyle) && /"source-layer":\s*"place"/.test(mapStyle) && mapStyle.includes('"class"], "country"') && mapStyle.includes('["get", "capital"], 2') && /"source-layer":\s*"transportation_name"/.test(mapStyle) && ["motorway", "trunk", "primary", "secondary", "tertiary"].every((cls) => mapStyle.includes(`"${cls}"`)));
-ok("le libellé des lieux préfère le français, retombe sur l'anglais puis la forme latine avant le nom natif (évite le cyrillique/CJK/arabe injouable, faute de police dédiée)", /coalesce.*name:fr.*name:en.*name:latin/.test(mapStyle.replace(/\s+/g, " ")));
 ok("le générateur de panneaux lit jusqu'à 8 itinéraires concurrents par tronçon (route_1_… à route_8_…) et jamais un réseau de randonnée/cyclisme", shieldLayerSrc.includes("route_${routeIndex}") && shieldLayerSrc.includes("MAX_CONCURRENT_ROUTES = 8") && /\[lrni\]\[chimpw\]n/.test(shieldLayerSrc));
 ok("la table de panneaux vendorisée (CC0, Americana) couvre au moins la France et les USA nativement", !!shieldDefs.networks["FR:A-road"] && !!shieldDefs.networks["US:I"] && !!shieldDefs.networks.default);
 ok("la route de voïvodie polonaise (pl:regional, l'exemple donné par Guillaume : jaune sur noir) a été ajoutée à la main, Americana ne la couvrant pas encore", shieldDefs.networks["pl:regional"]?.textColor === "black" && /^#f/i.test(shieldDefs.networks["pl:regional"]?.shapeBlank?.params?.fillColor || ""));
@@ -460,6 +461,114 @@ section("audit 2026-12-22 (suite) — W-07 : textes et mise en page");
   ok("W-07 — le coin des commandes s'efface sous un panneau qui le couvrirait : Pays, carte agrandie, révélation", [".ot-country-picker.open", ".ot-map-dock.open.expanded", ".ot-reveal-dock.open"].every((panel) => new RegExp(`\\.ot-arena:has\\(${panel.replace(/\./g, "\\.")}\\) \\.ot-corner-actions\\{ opacity:0; pointer-events:none;`).test(sheet)));
   ok("W-07 — la carte vit dans <body> : c'est elle qui se coupe au bord du panneau qui défile, qui ne peut pas le faire", portal.includes('closest(".ot-reveal-dock, .ot-reveal-root")') && portal.includes("container.style.clipPath = "));
   ok("W-07 — les nombres suivent la langue du JEU, pas celle du navigateur (« 5,183 HP », « 5 183 PV »)", !/toLocaleString\(\)/.test(game) && S.copyFor("fr").hpShort === "PV" && S.copyFor("en").hpShort === "HP");
+}
+
+section("lieu retiré du tirage (2026-12-27)");
+{
+  // gg-0352 : panorama noir. Les coordonnées sont tenues ici parce qu'un
+  // réimport renumérote les lieux : l'id pourrait alors désigner un autre.
+  const dead = L.LOCATION_BY_ID["gg-0352"];
+  ok("gg-0352 est toujours le panorama noir désigné, et reste au catalogue (une partie sauvegardée peut le nommer)", L.RETIRED_LOCATION_IDS.includes("gg-0352") && dead?.lat === 41.6440112 && dead?.lng === 80.6864348);
+  const seeds = Array.from({ length: 300 }, (_, i) => `retrait-${i}`);
+  ok("il n'est tiré dans aucun des deux modes, sur 300 graines", seeds.every((seed) => ["pinpoint", "country"].every((m) => !L.locationOrder(seed, m).includes("gg-0352"))));
+  // « Sans casser les parties à deux » : la position est diffusée, pas l'ordre.
+  // Retirer un lieu ne doit donc déplacer aucun autre.
+  const before = ["a", "b", "c", "d", "e"];
+  const after = L.withoutRetired(before, ["b"]);
+  ok("retirer un lieu ne change que SA position (le dernier la prend) : deux onglets de versions différentes voient les mêmes lieux partout ailleurs", JSON.stringify(after) === JSON.stringify(["a", "e", "c", "d"]) && JSON.stringify(before) === JSON.stringify(["a", "b", "c", "d", "e"]), after.join(""));
+  ok("retirer le dernier, plusieurs, ou un absent reste juste", L.withoutRetired(before, ["e"]).join("") === "abcd" && L.withoutRetired(before, ["b", "e"]).join("") === "adc" && L.withoutRetired(before, ["z"]).join("") === "abcde");
+  // La preuve par le tirage lui-même : le même module sans aucun retrait sert
+  // de témoin, c'est-à-dire ce que calcule un onglet resté sur l'ancienne version.
+  const withoutList = locationsSrc.replace('Object.freeze(["gg-0352"])', "Object.freeze([])");
+  fs.writeFileSync(path.join(tmp, "locations-temoin.mjs"), withoutList);
+  const Old = await import(pathToFileURL(path.join(tmp, "locations-temoin.mjs")).href);
+  const drifts = seeds.map((seed) => {
+    const old = Old.locationOrder(seed), now = L.locationOrder(seed);
+    const changed = now.flatMap((id, i) => (id === old[i] ? [] : [i]));
+    return now.length === old.length - 1 && changed.every((i) => old[i] === "gg-0352") ? changed.length : Infinity;
+  });
+  ok("contre un onglet d'avant le retrait, chaque tirage ne diffère qu'à la place qu'occupait gg-0352", withoutList !== locationsSrc && drifts.every((n) => n <= 1) && drifts.some((n) => n === 1), `${seeds.length} graines, ${Math.max(...drifts)} place au plus`);
+  ok("le réglage de carte annonce le nombre de lieux réellement tirables", playable === defaultMapLocations.length - 1 && fs.readFileSync(path.join(ROOT, "components", "ousthat", "OusThatGame.js"), "utf8").includes("playableCount(map).toLocaleString("));
+}
+
+section("pays des lieux contre leurs coordonnées (2026-12-27)");
+{
+  // 22 lieux de Norvège, d'Islande, d'Alaska et de Finlande disaient « RU » :
+  // le script d'import testait les frontières sans dérouler les anneaux qui
+  // traversent l'antiméridien. Ce contrôle refait le test sur les frontières
+  // Natural Earth au 1:10 000 000, anneaux déroulés.
+  const require = createRequire(path.join(ROOT, "package.json"));
+  const topology = require("world-atlas/countries-10m.json");
+  const isoCountries = require("i18n-iso-countries");
+  const features = require("topojson-client").feature(topology, topology.objects.countries).features;
+  // Les côtes au 1:10 000 000 laissent jusqu'à 1,7 km « en mer » des points
+  // bien placés ; la plus petite des 22 erreurs était à 39 km.
+  const TOLERANCE_KM = 3, KM_PER_DEGREE = 111.195;
+  const edgesByCountry = new Map();
+  for (const f of features) {
+    const code = isoCountries.numericToAlpha2(f.id);
+    if (!code) continue;
+    if (!edgesByCountry.has(code)) edgesByCountry.set(code, new Map());
+    const bands = edgesByCountry.get(code);
+    for (const rings of f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) {
+      for (const ring of rings) {
+        let previous = ring[0][0];
+        const line = ring.map(([x, y]) => { while (x - previous > 180) x -= 360; while (x - previous < -180) x += 360; previous = x; return [x, y]; });
+        for (let i = 1; i < line.length; i++) {
+          const edge = [...line[i - 1], ...line[i]];
+          for (let band = Math.floor(Math.min(edge[1], edge[3]) * 10); band <= Math.floor(Math.max(edge[1], edge[3]) * 10); band++) {
+            if (!bands.has(band)) bands.set(band, []);
+            bands.get(band).push(edge);
+          }
+        }
+      }
+    }
+  }
+  const inCountry = ({ lat, lng }, bands) => [lng, lng - 360, lng + 360].some((x) => (bands.get(Math.floor(lat * 10)) || []).reduce((inside, [ax, ay, bx, by]) => ((ay > lat) !== (by > lat) && x < ((bx - ax) * (lat - ay)) / (by - ay) + ax ? !inside : inside), false));
+  const nearCountry = ({ lat, lng }, bands) => {
+    const scale = Math.cos(lat * Math.PI / 180), reach = TOLERANCE_KM / KM_PER_DEGREE;
+    const east = (x) => ((((x - lng) % 360) + 540) % 360 - 180) * scale * KM_PER_DEGREE;
+    for (let band = Math.floor((lat - reach) * 10); band <= Math.floor((lat + reach) * 10); band++) {
+      for (const [x1, y1, x2, y2] of bands.get(band) || []) {
+        const ax = east(x1), ay = (y1 - lat) * KM_PER_DEGREE, dx = east(x2) - ax, dy = (y2 - y1) * KM_PER_DEGREE;
+        const length = dx * dx + dy * dy, t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
+        if (Math.hypot(ax + t * dx, ay + t * dy) <= TOLERANCE_KM) return true;
+      }
+    }
+    return false;
+  };
+  // L'Antarctique fait le tour du pôle : une latitude suffit.
+  const wellPlaced = (place) => {
+    if (place.country === "AQ") return place.lat < -60;
+    const bands = edgesByCountry.get(place.country);
+    return !!bands && (inCountry(place, bands) || nearCountry(place, bands));
+  };
+  for (const map of L.MAPS) {
+    const located = map.locations.filter((place) => place.country);
+    const wrong = located.filter((place) => !wellPlaced(place));
+    ok(`carte ${map.id} : chaque lieu rattaché tombe dans son pays, à ${TOLERANCE_KM} km près`, located.length > 0 && !wrong.length, wrong.length ? `${wrong.length} faux : ${wrong.slice(0, 8).map((p) => `${p.id} ${p.country} (${p.lat.toFixed(2)}, ${p.lng.toFixed(2)})`).join(" · ")}` : `${located.length} lieux`);
+  }
+  const iceland = L.LOCATION_BY_ID["gg-0369"], cape = L.LOCATION_BY_ID["gg-0403"], alaska = L.LOCATION_BY_ID["gg-0626"];
+  ok("le contrôle n'est pas aveugle : l'Islande, le cap Nord et l'Alaska redéclarés « RU » sont refusés, la vraie Tchoukotka (au-delà de 180°) acceptée", [iceland, cape, alaska].every((p) => !wellPlaced({ ...p, country: "RU" })) && wellPlaced({ country: "RU", lat: 66, lng: -172 }));
+  const fixed = { NO: ["0403", "0783", "1018", "1019", "1020", "1021", "1022", "1023", "1026", "1027", "1028", "1029", "1030"], IS: ["0369", "0507", "0850", "0851", "0852", "0853", "0854"], US: ["0626"], FI: ["0337"] };
+  ok("les 22 lieux corrigés portent leur pays (13 Norvège, 7 Islande, 1 Alaska, 1 Finlande)", Object.entries(fixed).every(([code, ids]) => ids.every((id) => L.LOCATION_BY_ID[`gg-${id}`]?.country === code)) && Object.values(fixed).flat().length === 22);
+}
+
+section("noms de la carte dans la langue du jeu (2026-12-27)");
+{
+  const shield = { id: "ot-shields", type: "symbol", layout: { "text-field": ["format"] } };
+  const named = (style) => style.layers.filter((layer) => layer.layout?.["text-field"]?.[0] === "coalesce");
+  const fields = (layer) => layer.layout["text-field"].slice(1).map(([, field]) => field).join(" ");
+  const fr = named(G.buildGuessMapStyle(shield, "fr")), en = named(G.buildGuessMapStyle(shield, "en"));
+  ok("rues, parcs, villes, capitales et pays (7 couches) se lisent en français, avec repli anglais puis latin puis natif", fr.length === 7 && fr.every((layer) => fields(layer) === "name:fr name:en name:latin name"));
+  ok("jeu en anglais : les mêmes 7 couches en anglais, sans aucun nom français en repli", en.length === 7 && en.every((layer) => fields(layer) === "name:en name:latin name"));
+  const changes = [];
+  const fakeMap = { getStyle: () => G.buildGuessMapStyle(shield, "fr"), setLayoutProperty: (id, property, value) => changes.push({ id, property, value }) };
+  G.applyLabelLanguage(fakeMap, "en");
+  ok("un changement de langue réécrit ces 7 couches et elles seules (jamais les panneaux routiers)", changes.length === 7 && changes.every((c) => c.property === "text-field" && !JSON.stringify(c.value).includes("name:fr")) && !changes.some((c) => c.id === shield.id));
+  const gameSrc = fs.readFileSync(path.join(ROOT, "components", "ousthat", "OusThatGame.js"), "utf8");
+  const mapSrc = fs.readFileSync(path.join(ROOT, "components", "ousthat", "GuessMap.js"), "utf8");
+  ok("la langue du jeu arrive à la carte, en jeu comme à la révélation, à sa création et ensuite", /reveal: null, lang,/.test(gameSrc) && /\{ reveal: mapReveal, lang,/.test(gameSrc) && mapSrc.includes("buildGuessMapStyle(makeShieldLayer(GUESS_MAP_SOURCE_ID), langRef.current)") && mapSrc.includes("applyLabelLanguage(mapRef.current, lang)"));
 }
 
 console.log(fails ? `\n${fails} ÉCHEC(S) sur ${total} contrôles.\n` : `\n${total}/${total} contrôles verts.\n`);

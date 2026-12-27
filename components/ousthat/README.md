@@ -4,6 +4,41 @@ Jeu de géolocalisation Arcardi jouable seul ou de 2 à 8 joueurs. Tous les
 clients reçoivent le même panorama Google Street View ; l'hôte arbitre les
 réponses, les changements de manche et la fin de partie.
 
+## 2026-12-27 — faux pays, panorama noir, noms de carte en anglais
+
+Les trois restes de l'audit du 2026-12-22. Aucune manipulation Supabase, aucun message réseau nouveau,
+`STATE_VERSION` inchangée.
+
+**1. 22 lieux disaient « RU »** (13 en Norvège, 7 en Islande, 1 en Alaska, 1 en Finlande) : faux drapeau à la
+révélation, bonne réponse refusée en mode Pays. Vérifiés un par un contre Natural Earth au 1:10 000 000 ; sur les
+deux cartes, aucun autre lieu rattaché n'est à plus de 2 km de son pays. **Cause** : `tools/import-locations.mjs`
+(et `import-map.mjs`, même code) teste le point-dans-polygone sans dérouler les anneaux qui traversent
+l'antiméridien ; la Russie y « contient » des points à l'autre bout du globe. `locationsData.js` est donc corrigé
+À LA MAIN. ⚠️ **Les deux scripts ne le sont pas** : un réimport ramènerait l'erreur (le banc la verrait).
+
+**2. `gg-0352` (image noire) n'est plus tiré** (`RETIRED_LOCATION_IDS`, `locations.js`). Il reste au catalogue ; la
+carte annonce 1 550 lieux. ⚠️ **Pour en retirer un autre : l'ajouter à la FIN de la liste, jamais filtrer le stock
+avant le mélange.** L'ordre du tirage n'est pas diffusé, chaque client le recalcule et l'état ne porte qu'une
+position. Le dernier lieu du tirage prend donc la place du retiré : entre un onglet d'avant et un d'après (partie
+en cours pendant une mise en ligne, ou sauvegardée), seule cette place diffère. Le banc le tient en comparant les
+deux tirages sur 300 graines. Un réimport renumérote les lieux : le banc vérifie aussi les coordonnées du retiré.
+
+**3. Les noms de la carte suivent la langue du jeu** (`labelText`, `guessMapStyle.js`). Français : `name:fr`,
+`name:en`, `name:latin`, `name`. Anglais : `name:en`, `name:latin`, `name`, **sans** repli français. Un changement
+de langue en cours de partie réécrit les sept couches de noms sans recharger la carte.
+
+**Vérifié** : `verify-ousthat` 196/196 (`--falsify` : 3 échecs) ; 12 défauts réintroduits sur une copie, tous rouges
+(le premier essai en laissait passer un, le retrait par filtre avant mélange : contrôle remplacé). **Joué** à deux
+(Chrome sans tête, deux contextes isolés, `localhost:3100`, faux Supabase, hôte en français et invité en anglais) :
+mêmes coordonnées de panorama chez les deux aux manches 1 et 2 ; Europe et Tokyo regardés dans les deux langues
+(« Allemagne, Londres, Moscou » / « Germany, London, Moscow »), bascule en anglais chez l'hôte pendant la
+révélation. ⚠️ La capture d'écran de ce navigateur laisse le canevas de la carte noir : les vues viennent de
+`map.getCanvas().toDataURL()`, donc sans les boutons ni les épingles.
+
+**Pas vu** : Street View (la clé Google n'accepte pas le port 3100, les requêtes étaient bloquées), le panorama
+noir de `gg-0352` lui-même (repris de l'audit), un vrai appareil, la production. **Noté, pas touché** : en anglais,
+l'attribution de la carte et son libellé pour lecteur d'écran restent en français.
+
 ## Audit du 2026-12-22 — carrefours, cadrage, attribution, départ, lieu passé, mise en page (W-01 à W-07)
 
 Aucune manipulation Supabase, aucun message réseau nouveau (`state.skippedBy` voyage dans l'`apply`
@@ -423,7 +458,7 @@ les invités ne comparent jamais directement leurs horloges.
 
 Le tirage des lieux se fait dans une **carte** choisie à l'écran de réglages
 (les deux modes, Pays et Pinpoint, s'y réfèrent). Deux cartes sont présentes :
-**Beautiful World** (1 551 lieux) et **Australie** (30 167 lieux) — voir
+**Beautiful World** (1 551 lieux, 1 550 tirés : voir 2026-12-27) et **Australie** (30 167 lieux) — voir
 `maps.js` pour le registre et `locationOrder(seed, mode, mapId)`
 (`locations.js`) pour le tirage borné à la carte choisie.
 

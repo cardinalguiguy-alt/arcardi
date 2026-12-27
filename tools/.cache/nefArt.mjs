@@ -221,7 +221,7 @@ export function creerRegard({ monde = true, lieu = null } = {}) {
     else { neuve = gl.createTexture(); yield* Sc.verser(neuve, p.W, p.H, p.peint, false); a.ferme(); if (b && b.im) yield* Sc.fond(b.im, v); if (pret(is)) Sc.astre(is); if (tex) gl.deleteTexture(tex); tex = neuve; neuve = null; }
     ferme(); cle = k; de = v; nuitDe = nuit;
   }
-  const lit = () => { if (!volume) { volume = { fait: false, j: null }; const v = volume; fetch(`/town/nef/${pre}monde.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw 0; return r.blob(); }).catch(() => chercherFichier(`/town/nef/${pre}monde.json`, 5)).then((b) => b.text()).then((t) => { v.j = JSON.parse(t); v.version = v.j.version || ""; v.fait = true; }).catch(() => { v.fait = true; volume = null; }); } return volume; }, SO_ = { volume: lit, decoder: (n) => decoder(pre + (volume && volume.version ? n + "?" + volume.version : n)) };
+  const lit = () => { if (!volume) { volume = { fait: false, j: null }; const v = volume; fetch(`/town/nef/${pre}monde.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw 0; return r.blob(); }).catch(() => chercherFichier(`/town/nef/${pre}monde.json`, 5)).then((b) => b.text()).then((t) => { v.j = JSON.parse(t); v.version = v.j.version || ""; v.fait = true; }).catch(() => { v.fait = true; volume = null; }); } return volume; }, SO_ = { volume: lit, decoder: (n) => decoder(pre + (volume && volume.version ? n + "?" + volume.version : n)), prevoir: (n) => { fichier(pre + (volume && volume.version ? n + "?" + volume.version : n)).catch(() => {}); } };
   const repli = !lieu;      // la chambre des cloches n'a pas de panorama fixe d'avant : sans volume, on y reste dans la vue du jeu
   const parVolume = (v) => !!(typeof v === "object" && !v.fixe && Mo && !Mo.rate);
   function charge(v, nuit, vus) {
@@ -231,6 +231,8 @@ export function creerRegard({ monde = true, lieu = null } = {}) {
   }
   /* Près d'une chaise, les fichiers arrivent et les gens se sculptent, `ms` par image ; pendant qu'on s'assoit (`vus` donné), la vue se prépare aussi. Quand elle s'ouvre, tout est là. */
   function appreter(v, nuit, vus, gens, planches, ms) { ouvrir(); image("portraits"); if (parVolume(v)) { charge(v, nuit, vus); Sc.avance(gens, planches, ms); return; } if (!repli) return; if (typeof v === "object") v = v.nom; fichier(nomVue(v, nuit)).catch(() => {}); if (gl) { lumiere(); image("soleil-gens"); fichier("prof-" + v).catch(() => {}); } if (vus && !charge(v, nuit, vus)) return; if (gl) Sc.avance(gens, planches, ms); }
+  /* 2026-12-27 — on est dans l'église, on regardera peut-être : ce qui est long se fait maintenant, trois millisecondes par image. */
+  let foule = 0; function eveiller(v, nuit, gens, planches) { if (!possible()) return; ouvrir(); if (!parVolume(v)) return; lumiere(); image("portraits"); image("soleil-gens"); if (Mo.eveiller(v.o, nuit, SO_, 3) && performance.now() > foule && Sc.avance(gens(), planches, 3)) foule = performance.now() + 1500; }      // puis les gens d'ici se sculptent : ils entraient un par un dans la vue ouverte
   function peindre(ctx, w, h, v, nuit, vus, gens = [], planches = null, now = 0) {
     if (!charge(v, nuit, vus)) return (S.pret = false); S.pret = true; const vol = parVolume(v); if (!vol) { if (typeof v === "object") v = v.nom; nuit = nuitDe; } const e = Math.min(1, 1500 / w), cw = Math.round(w * e), ch = Math.round(h * e), ty = Math.tan(S.champ / 2), tx = ty * w / h; ctx.imageSmoothingEnabled = true;
     if (vol) { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } S.gens = Sc.peindre(null, { S, tx, ty, o: v.o, assis: v.assis, so, monde: Mo, effets: S.effets, ciel: S.ciel, feux: S.feux, decor: S.decor || null, vus, portraits: image("portraits"), nuit, w: cw, h: ch }, null, J, gens, planches, now, 1); ctx.drawImage(c, 0, 0, w, h); }
@@ -239,7 +241,7 @@ export function creerRegard({ monde = true, lieu = null } = {}) {
   }
   const lacher = (tout) => { if (gl) { if (Mo) Mo.lacher(tout); oublie(); Sc.lacher(tout); if (tex) gl.deleteTexture(tex); tex = null; } suite = null; cle = veut = de = ""; plat = null; };
   const possible = () => monde && (!c || !!(gl && Mo && !Mo.rate));      // la vue depuis n'importe où n'a de sens que calculée
-  return { S, peindre, appreter, ouvrir, lacher, parVolume, possible, etat: () => (Mo ? { ...Mo.etat, rate: Mo.rate } : null), projete: (w, h, l, t) => projete(S, w, h, l, t) };
+  return { S, peindre, appreter, eveiller, ouvrir, lacher, parVolume, possible, etat: () => (Mo ? { ...Mo.etat, rate: Mo.rate } : null), projete: (w, h, l, t) => projete(S, w, h, l, t) };
 }
 /* Un bout de la vue de l'orgue, à plat et en miroir : ce que l'organiste voit dans son rétroviseur. Rend de quoi y poser les gens. */
 export function retroviseur(g, w, h, nuit) { const im = image(`vue-orgue-${nuit ? "nuit" : "jour"}`); if (!pret(im)) return null; const W = im.width, H = im.height, ch = 1.02, sw = ch / TAU * W, sh = sw * h / w, y0 = (0.5 + 0.40 / Math.PI) * H - sh / 2, x0 = 0.75 * W - sw / 2; g.save(); g.translate(w, 0); g.scale(-1, 1); g.imageSmoothingEnabled = true; g.drawImage(im, x0, y0, sw, sh, 0, 0, w, h); g.restore(); return (x, y, z) => { const [l, t, d] = versAngles("orgue", x, y, z), X = ((0.5 + l / TAU) * W - x0) / sw * w, Y = ((0.5 - t / Math.PI) * H - y0) / sh * h; return [w - X, Y, W / TAU / d / sw * w]; }; }

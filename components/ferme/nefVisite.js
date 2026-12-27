@@ -27,7 +27,7 @@ const AUTOUR = { 0: [[-1.4, 1.0], [1.4, 1.1], [0, 1.8], [-2.5, 1.7], [2.5, 1.8],
 export function place3(i, r) {
   const e = { ...ETAPES[i], p: placeDe(i) }; if (e.p3) return [e.p3[0] - 0.9 * r, e.p3[1]]; const l = Math.hypot(e.vu[0] - e.p[0], e.vu[1] - e.p[1]) || 1, ux = (e.vu[0] - e.p[0]) / l, uy = (e.vu[1] - e.p[1]) / l;
   /* ⚠️ une place libre ne suffit pas : à deux, le second se tenait derrière un pilier. Il faut que rien n'arrête le regard, ni vers elle, ni vers ce qu'elle montre (jusqu'à une case et demie : l'objet lui-même tient de la place). */
-  const voit = (x, y, X, Y, reste) => { const d = Math.hypot(X - x, Y - y), n = Math.ceil(d / 0.3); for (let q = 1; q < n; q++) { const u = q / n; if (d * (1 - u) < reste) break; if (!N.libre(x + (X - x) * u, y + (Y - y) * u, false)) return false; } return true; };
+  const voit = (x, y, X, Y, reste) => { const d = Math.hypot(X - x, Y - y), n = Math.ceil(d / 0.3); for (let q = 1; q < n; q++) { const u = q / n; if (d * (1 - u) < reste) break; if (!N.voir(x + (X - x) * u, y + (Y - y) * u)) return false; } return true; };
   for (const k of [1, 0.8, 1.3, 0.6]) for (const [s, c] of r % 2 ? [[-1, 1.25], [1, 2.3], [-1, 2.3], [0.2, 1.25]] : [[1, 1.25], [-1, 1.25], [1, 2.3], [0.2, 1.25]]) { const a = (2 + 0.45 * r) * k, x = e.p[0] - ux * a - uy * c * s, y = e.p[1] - uy * a + ux * c * s; if (N.libre(x, y) && voit(x, y, e.p[0], e.p[1], 0.4) && voit(x, y, e.vu[0], e.vu[1], 1.5)) return [x, y]; } return place(i, r);
 }
 export function place(i, r) { const e = { ...ETAPES[i], p: placeDe(i) }, o = AUTOUR[e.dir][r % MAX]; for (const k of [1, 0.8, 0.6, 0.45, 0.3]) { const x = e.p[0] + o[0] * k, y = e.p[1] + o[1] * k; if (N.libre(x, y)) return [x, y]; } return e.p; }
@@ -36,7 +36,7 @@ export function place(i, r) { const e = { ...ETAPES[i], p: placeDe(i) }, o = AUT
 const G = 0.5, GW = N.W / G, GH = Math.ceil(N.H / G); let LIB = null;
 let VU = 0; const frais = () => { if (VU !== N.chantier()) { VU = N.chantier(); LIB = null; MEMO.clear(); BOUCLE.clear(); } };      // l'estrade posée ou ôtée : tous les chemins se refont
 const grille = () => { frais(); if (LIB) return LIB; LIB = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) LIB[j * GW + i] = N.libre((i + 0.5) * G, (j + 0.5) * G) ? 1 : 0; return LIB; };
-const droit = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(d / 0.12); for (let i = 1; i < m; i++) if (!N.libre(p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m)) return false; return true; };
+const droit = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(d / 0.04); for (let i = 1; i < m; i++) if (!N.libre(p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m)) return false; return true; };
 export function chemin(x, y, bx, by) {
   if (droit([x, y], [bx, by])) return [[x, y], [bx, by]]; const L = grille(), pres = (px, py) => { let m = -1, d = 9; const ci = Math.floor(px / G), cj = Math.floor(py / G); for (let j = Math.max(0, cj - 5); j <= Math.min(GH - 1, cj + 5); j++) for (let i = Math.max(0, ci - 5); i <= Math.min(GW - 1, ci + 5); i++) if (L[j * GW + i]) { const q = Math.hypot((i + 0.5) * G - px, (j + 0.5) * G - py); if (q < d) { d = q; m = j * GW + i; } } return m; };
   const a = pres(x, y), b = pres(bx, by); if (a < 0 || b < 0) return [[x, y], [bx, by]]; const av = new Int32Array(GW * GH).fill(-1), F = [a]; av[a] = a;

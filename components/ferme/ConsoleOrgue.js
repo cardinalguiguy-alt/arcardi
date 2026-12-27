@@ -70,26 +70,35 @@ export default function ConsoleOrgue({ instrument: I, L, fermer, miroir, nuit, v
     if (dansPoly(K.expression, x, y)) return { t: "boite" }; if (x > PX0 && x < PX1 && y > PY0 && y < PY1) return { t: "page", s: x > (PX0 + PX1) / 2 ? 1 : -1 }; if (((x - MX) / MRX) ** 2 + ((y - MY) / MRY) ** 2 < 1.1) return { t: "miroir" }; return null;
   };
   const appuie = (e) => {
-    const [x, y] = auPoint(e), q = quoi(x, y); e.preventDefault(); toile.current.setPointerCapture && toile.current.setPointerCapture(e.pointerId); const D = { x: e.clientX, y: e.clientY, k: null, q, v0: { ...V.current } }; P.current.doigts.set(e.pointerId, D); if (panneau) setPanneau(null);
+    const [x, y] = auPoint(e), q = quoi(x, y); e.preventDefault(); toile.current.setPointerCapture && toile.current.setPointerCapture(e.pointerId); const D = { x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, k: null, q, v0: { ...V.current } }; P.current.doigts.set(e.pointerId, D); if (panneau) setPanneau(null);
+    if (fond(D)) pincer();
     if (!q) return; if (q.t === "touche") { D.k = q; I.touche(q.d, q.k, 1, "d" + e.pointerId); } else if (q.t === "tirant") I.tirer(q.id); else if (q.t === "piston") { if (q.i === 11) { P.current.fixe = !P.current.fixe; if (P.current.fixe) dire(L.fixer); } else { I.piston(q.i, (P.current.fixe || e.shiftKey) && q.i < 10); if (P.current.fixe && q.i < 10) dire(L.fixee(q.i + 1)); P.current.fixe = false; } } else if (q.t === "boite") D.b = I.S.boite; else if (q.t === "miroir") vers(V.current.r === "miroir" ? "jeu" : "miroir");
   };
+  /* 2026-12-27 — LE PINCEMENT. Deux doigts posés ailleurs que sur ce qui répond au toucher (bois, pupitre) zooment, et le point pincé suit la main.
+     Sur les touches, deux doigts restent deux notes, et sur les tirants deux tirants : on ne pince pas là. */
+  const fond = (D) => !D.mort && (!D.q || D.q.t === "page");
+  const pincer = () => { const F = [...P.current.doigts.values()].filter(fond); if (F.length !== 2) return; const [a, b] = F, c = toile.current.getBoundingClientRect(), v = V.current, mx = (a.cx + b.cx) / 2 - c.left, my = (a.cy + b.cy) / 2 - c.top; P.current.pince = { a, b, d: Math.max(24, Math.hypot(a.cx - b.cx, a.cy - b.cy)), z: v.z, x: (mx - v.ox) / v.pw, y: (my - v.oy) / v.ph }; a.glisse = b.glisse = true; };
   const bouge = (e) => {
     const D = P.current.doigts.get(e.pointerId), [x, y] = auPoint(e); if (!D) { const q = quoi(x, y), id = q ? (q.t === "tirant" ? q.id : q.t) : null; toile.current.style.cursor = q ? "pointer" : V.current.r === "tout" ? "default" : "grab"; if (id !== P.current.survol) { P.current.survol = id; setSurvol(q && q.t === "tirant" ? q.id : null); } return; }
+    D.cx = e.clientX; D.cy = e.clientY; if (D.mort) return;
+    const Z = P.current.pince; if (Z && (D === Z.a || D === Z.b)) { const c = toile.current.getBoundingClientRect(), v = V.current, z = Math.max(v.min, Math.min(v.min * 5, Z.z * Math.hypot(Z.a.cx - Z.b.cx, Z.a.cy - Z.b.cy) / Z.d)), mx = (Z.a.cx + Z.b.cx) / 2 - c.left, my = (Z.a.cy + Z.b.cy) / 2 - c.top; v.libre = { x: Z.x - (mx - c.width / 2) / (z * K.W), y: Z.y - (my - c.height / 2) / (z * K.H), z }; return; }
     if (D.k) { const q = quoi(x, y); if (!I.S.tenir && q && q.t === "touche" && q.d === D.k.d && q.k !== D.k.k) { I.touche(D.k.d, D.k.k, 0, "d" + e.pointerId); D.k = q; I.touche(q.d, q.k, 1, "d" + e.pointerId); } return; } if (D.b != null) { I.boite(D.b - (e.clientY - D.y) / 160); return; }
     if (!D.q || D.q.t === "page") { const v = V.current; if (Math.hypot(e.clientX - D.x, e.clientY - D.y) > 6) { D.glisse = true; v.libre = { x: D.v0.x - (e.clientX - D.x) / v.pw, y: D.v0.y - (e.clientY - D.y) / v.ph, z: v.z }; } }
   };
-  const leve = (e) => { const D = P.current.doigts.get(e.pointerId); if (!D) return; P.current.doigts.delete(e.pointerId); if (D.k) I.touche(D.k.d, D.k.k, 0, "d" + e.pointerId); if (D.q && D.q.t === "page" && !D.glisse) tourner(D.q.s); };
+  const leve = (e) => { const D = P.current.doigts.get(e.pointerId); if (!D) return; P.current.doigts.delete(e.pointerId); const Z = P.current.pince; if (Z && (D === Z.a || D === Z.b)) { (D === Z.a ? Z.b : Z.a).mort = true; P.current.pince = null; } if (D.k) I.touche(D.k.d, D.k.k, 0, "d" + e.pointerId); if (D.q && D.q.t === "page" && !D.glisse) tourner(D.q.s); };
   useEffect(() => { const c = toile.current, f = (e) => { e.preventDefault(); const v = V.current, [x, y] = auPoint(e); if (e.shiftKey) { I.boite(I.S.boite - (e.deltaY || e.deltaX) / 600); return; } const z = Math.max(v.min, Math.min(v.min * 5, v.z * Math.exp(-e.deltaY / 420))); const k = v.z / z; v.libre = { x: x + (v.x - x) * k, y: y + (v.y - y) * k, z }; }; c.addEventListener("wheel", f, { passive: false }); return () => c.removeEventListener("wheel", f); });   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── L'IMAGE ── */
   useEffect(() => {
     let id = 0, vivant = true, avant = performance.now(); const enf = new Map(), tir = new Map(); let off = null;
+    const auDoigt = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const boucle = (now) => { if (!vivant) return; id = requestAnimationFrame(boucle); const dt = Math.min(0.1, (now - avant) / 1000); avant = now; try { peindre(now, dt); } catch (e) { if (!P.current.err) { P.current.err = 1; console.error("orgue", e); } } };
     function peindre(now, dt) {
       const c = toile.current; if (!c) return; const dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); } if (!W || !H) return;
       const g = c.getContext("2d"), v = V.current, min = Math.max(W / K.W, H / K.H); v.min = min; let cible = v.libre; if (!cible) { const [a, b, x, y] = REGARDS[v.r] || REGARDS.jeu; const z = Math.max(min, Math.min(W / ((x - a) * K.W), (H - BARRE) / ((y - b) * K.H))); cible = { x: (a + x) / 2, y: (b + y) / 2 + BARRE / 2 / z / K.H, z }; 
         /* 2026-12-25 — SUR UN PETIT ÉCRAN, « Claviers » cadre les touches seules, assez larges pour un doigt (26 px la blanche), le grand-orgue au milieu ; le pupitre a son bouton. */
-        if (v.r === "jeu" && (W < 900 || H < 520)) { const [x0, y0, x1, y1] = K.boites.touches, zt = Math.max(min, W / (x1 - x0 + 16), 26 * 33 / (x1 - x0)), do3 = CLES.get(GO * 128 + 60).b; cible = { x: (x1 - x0) * zt > W ? (do3[0] + do3[2]) / 2 : (x0 + x1) / 2 / K.W, y: (y0 + y1) / 2 / K.H + 54 / zt / K.H, z: zt }; } }
+        /* 2026-12-27 — ET SUR TOUT ÉCRAN TACTILE : un iPad couché (1180 × 746) gardait la vue d'ensemble, des blanches de 18 px ; elles en font 35. */
+        if (v.r === "jeu" && (auDoigt || W < 900 || H < 520)) { const [x0, y0, x1, y1] = K.boites.touches, zt = Math.max(min, W / (x1 - x0 + 16), 26 * 33 / (x1 - x0)), do3 = CLES.get(GO * 128 + 60).b; cible = { x: (x1 - x0) * zt > W ? (do3[0] + do3[2]) / 2 : (x0 + x1) / 2 / K.W, y: (y0 + y1) / 2 / K.H + 54 / zt / K.H, z: zt }; } }
       if (!v.z) Object.assign(v, cible); const kk = v.libre ? 1 : 1 - Math.exp(-dt * 7); v.x += (cible.x - v.x) * kk; v.y += (cible.y - v.y) * kk; v.z *= Math.pow(cible.z / v.z, kk); const hw = W / 2 / v.z / K.W, hh = H / 2 / v.z / K.H; const cx = hw >= 0.5 ? 0.5 : Math.max(hw, Math.min(1 - hw, v.x)), cy = hh >= 0.5 ? 0.5 : Math.max(hh, Math.min(1 - hh, v.y)); v.x = cx; v.y = cy; v.pw = K.W * v.z; v.ph = K.H * v.z; v.ox = W / 2 - cx * v.pw; v.oy = H / 2 - cy * v.ph;
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high"; const gr = image("console"), pe = image("console-petite"), base = prete(gr) ? gr : prete(pe) ? pe : null; g.fillStyle = "#1a0f08"; g.fillRect(0, 0, W, H); if (!base) return; g.drawImage(base, v.ox, v.oy, v.pw, v.ph); const X = (x) => v.ox + x * v.pw, Y = (y) => v.oy + y * v.ph, t = now / 1000, lec = I.S.lec;
       const chemin = (Q) => { g.beginPath(); for (let i = 0; i < Q.length; i += 2) (i ? g.lineTo(X(Q[i]), Y(Q[i + 1])) : g.moveTo(X(Q[i]), Y(Q[i + 1]))); g.closePath(); };
@@ -186,7 +195,7 @@ const CSS = `
 @media (max-width:1000px){.orgue .volet{bottom:calc(env(safe-area-inset-bottom,0px) + 108px);max-height:calc(100dvh - 122px)}}
 .orgue .volet h3{margin:0 0 8px;font-size:21px;font-weight:400;color:#f0c878}.orgue .volet p{margin:12px 0 5px;color:#e2c896}.orgue .volet .note{font-size:13.5px;line-height:1.4;color:#c9b08a;margin:7px 0}
 .orgue .pieces{list-style:none;margin:0;padding:0;display:grid;gap:4px}.orgue .pieces li{display:flex;gap:4px}.orgue .pieces li>button:first-child{flex:1;text-align:left}.orgue small{display:block;font-size:13px;opacity:.8;font-weight:400}.orgue .ote{width:38px}
-.orgue .rang{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:5px 0}.orgue .rang.fin{margin-top:12px}.orgue label{display:inline-flex;align-items:center;gap:6px;min-height:30px}.orgue label em{opacity:.7}.orgue input{accent-color:#d99a3a}
+.orgue .rang{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:5px 0}.orgue .rang.fin{position:sticky;bottom:-16px;z-index:1;margin:12px -18px -16px;padding:10px 18px 14px;background:#1d1009;border-top:1px solid #c5964a66}.orgue label{display:inline-flex;align-items:center;gap:6px;min-height:30px}.orgue label em{opacity:.7}.orgue input{accent-color:#d99a3a}
 .orgue .curseur{display:grid;grid-template-columns:1fr;gap:2px;margin:9px 0;width:100%}.orgue .curseur input{width:100%}
 .orgue .apporter{display:block;margin:10px 0 0;padding:9px 12px;text-align:center;border:1px dashed #c5964a;border-radius:6px;cursor:pointer}.orgue .apporter:hover{background:#3a2212}.orgue .apporter input{position:absolute;opacity:0;width:1px;height:1px}
 .orgue .grille{display:grid;grid-template-columns:1fr 1fr;gap:5px}.orgue .grille button{text-align:left}.orgue .main{display:inline-flex;align-items:center;gap:6px}.orgue select{font:inherit;color:inherit;background:#2b190e;border:1px solid #b98b4166;border-radius:5px;padding:5px}
@@ -197,5 +206,7 @@ const CSS = `
 .orgue .pompe{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);overflow:hidden;min-width:120px;min-height:64px}.orgue .pompe i{position:absolute;left:0;right:0;bottom:0;background:#d99a3a55;z-index:-1}
 @media (max-width:760px){.orgue .mains{display:none}.orgue .regards{flex-wrap:wrap;justify-content:center}.orgue .regards button{padding:5px 8px;font-size:13px}.orgue .grille{grid-template-columns:1fr}}
 @media (max-width:480px){.orgue .outils{gap:4px;flex-wrap:nowrap}.orgue .outils button{padding:7px 5px;font-size:12.5px}}
+/* 2026-12-27 — au doigt, les touches montent haut : le bandeau de lecture tient sur une ligne au lieu de les couvrir (un titre long en faisait trois). */
+@media (pointer:coarse) and (min-width:1000px){.orgue .lecture{max-width:calc(100vw - 150px)}}
 @media (prefers-reduced-motion:reduce){.orgue *{transition:none!important}}
 `;
