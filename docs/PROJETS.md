@@ -14,7 +14,7 @@ https://claude.ai/artifact/C21vcsoeoEkTKKaSDjFrzq — **trop gros pour Guillaume
 Procédons petit à petit »). On avance donc par **lots de deux à quatre questions** (une question à choix, la recommandation en premier),
 et l'ordre retenu s'écrit ICI. Un chantier fait sort de la file (son récit va en tête du README de la ferme).
 
-**L'ORDRE DES BÂTIMENTS (décidé par lui le 2026-12-26, « nous y travaillerons demain ») : 1. la mairie ; 2. la boutique Garfield et le salon de coiffure ; 3. le tribunal. Détail au §19.**
+**L'ORDRE DES BÂTIMENTS (décidé par lui le 2026-12-26, « nous y travaillerons demain ») : 1. la mairie ; 2. la boutique Garfield et le salon de coiffure ; 3. le tribunal. Détail au §19.** Redit par lui le 2026-12-28 : la CRYPTE d'abord (§30), puis l'hôtel de ville (un très gros chantier, l'agrandissement avant tout), puis Froufrou et Garfield, puis le tribunal.
 
 **LE GRAND CHANTIER GÉNÉRAL SUPERVISÉ (annoncé par lui le 2026-12-26 : « dimanche quand la limite sera réinitialisée je te lancerai dans un très gros chantier général supervisé
 pour fermer ces dossiers »).** Attendre son lancement. La liste ci-dessous lui a été présentée ce jour-là ; **seul l'ordre 3-4-5 est de lui, le reste est PROPOSÉ**. Un dossier se ferme avant d'ouvrir le suivant
@@ -920,6 +920,7 @@ Ses mots : « comparer le style de la vue du dessus et le style de la cathédral
 **Vu en chemin, à prendre avec** : dans la vue en 3D, au bras nord, deux fins traits rouges sur le mur à droite de l'horloge (le montant rouge de son cadre, projeté par un panorama pris de biais). Le remède existe : `nefStatues.js` fait la même correction pour les statues.
 
 ## 25. DES PERSONNAGES EN 3D PLUS SCULPTÉS (demandé le 2026-12-27, « projets à venir proches » — à réfléchir AVEC LUI d'abord, rien de codé)
+**Recherche faite le 2026-12-28 : `docs/chantiers/personnages-3d.md`** (cotes, outils libres et licences, trois voies). Nos figures font 3,7 têtes de haut, la tête plus large que les épaules. Premier essai proposé : le maire assis, huit expressions. Le 28 il a dit oui à l'installation de MPFB (outil d'atelier dans son Blender, rien dans le dépôt), « mais pas de rupture de style trop grande avec notre jeu, ce sera le plus dur à doser » : trois dosages côte à côte, à côté du personnage en pixels, avant de rien changer dans le jeu.
 Ses mots : « le style des personnages 3D est trop playmobil, comparé aux magnifiques représentations et sculptures ». Il suppose que détailler et animer coûterait en fluidité.
 - **Le vrai frein n'est sans doute pas la fluidité** : trois miroirs redessinent toute la mairie et ses gens à 60 images par seconde sur son Mac (`docs/chantiers/garfield-salon.md`). Téléphone et iPad : pas mesurés.
 - **D'où vient l'aspect** : les corps sont SCULPTÉS PAR LE CODE d'après les dessins de 32 × 48 pixels (`components/ferme/nefFigures.js`), d'où les membres lisses, les mains en boule, les revers flous, les chapeaux bosselés. Le difficile : de vrais visages, mains et plis, en gardant chaque tenue, chaque coupe, chaque teinte, et des gestes bien animés.
@@ -959,9 +960,15 @@ La mécanique existe : `nefVisite.js`, `nefVisiteJeu.js` (sœur Marthe) et Barna
 le vocabulaire montré du doigt (arcade, triforium, lancette, trilobe, doubleau, clef), le regard qui se lève tout seul vers ce qu'il nomme dans la vue en 3D, un parcours au choix (dix minutes ou une seule partie), des questions qu'on lui pose.
 Les sources sont déjà réunies : `docs/chantiers/cathedrale-zones-nues.md` (Viollet-le-Duc, Laon, Châlons, Le Mans, Lund) ; chaque date et chaque terme vérifié sur une source avant d'être écrit. ⚠️ C'est une église inventée : il dit « à la manière de Laon, vers 1190 », jamais une fausse histoire donnée pour vraie.
 
-## 30. LA CRYPTE DE LA CATHÉDRALE (demandé le 2026-12-27, « projet important », À FAIRE AVANT FRANZ, §29 — un RENDU est proposé, à juger par lui ; rien dans le jeu)
+## 30. LA CRYPTE DE LA CATHÉDRALE (demandé le 2026-12-27, « projet important », À FAIRE AVANT FRANZ, §29 — FAITE et ouverte le 28, à juger par lui ; restent les fouilles, le tunnel et la mosaïque : `docs/chantiers/crypte.md`)
 
 Ses mots : « une crypte sur le modèle de St Genès Bordeaux aussi, ou d'autres grandes cryptes et fondations, racontant une histoire du lieu encore plus ancienne ».
 **Recherches, plan et histoire proposés : `docs/chantiers/crypte.md`** (le 2026-12-27 ; l'histoire en cinq étapes et les règles de jour et de nuit sont VALIDÉES ; un sol accidenté, puis un long tunnel et des galeries à EXCAVER, demandés le même soir). La grande crypte ancienne de Bordeaux est celle de Saint-Seurin ; rien trouvé pour Saint-Genès.
 Pistes : un escalier dans le bas-côté, une salle basse voûtée sur des colonnes toutes différentes ; plus bas, des fondations plus vieilles que l'église (un mur romain, une mosaïque, un puits), qui racontent qui vivait dans la vallée avant Valley Town ;
 peu de lumière, des lampes qu'on porte, un écho court. Peut porter le mystère de la ville (§26). Méthode : recherches, plan, maquettes à juger, puis construction. Franz y aurait sa plus belle halte.
+
+## 31. LA 3D SUR LES APPAREILS MODESTES, ET LE FUTUR NOM DE LA FERME (2026-12-28 — rien de codé)
+- **Appareils visés** (lui) : « arcardi est surtout pour ordi et tablettes ». Le cas serré est la tablette d'entrée de gamme, pas le téléphone.
+- **La mémoire de la vue en 3D**, lue dans `nefMonde.js`, pas mesurée sur appareil : un point de vue ouvert pèse environ 70 Mo (image 4096 × 2048 et ses étages, 45 ; cube des distances de 1024, 25) ; quatre gardés au doigt, cinq à la souris.
+- **Proposé** : 1. un mode léger choisi tout seul (images de moitié, quatre fois moins de mémoire) ; 2. un filet : la cathédrale, la crypte et la mairie n'écoutent pas `webglcontextlost` (la piscine, si : `bainsEau.js`) ; revenir à la vue du dessus au lieu d'une image figée.
+- **« Valley Farm (que nous finirons par renommer) »** : le nom se choisit avec lui ; ne changer que les textes affichés, jamais `GAME_ID` ni les clés de sauvegarde.

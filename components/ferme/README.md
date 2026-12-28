@@ -1,5 +1,19 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-28 (nuit) — LA CRYPTE SOUS LA CATHÉDRALE
+
+Guillaume : le jour, éclairée et ouverte ; la nuit, fermée, « mais possibilité de forcer le passage en 3D discrètement si Marthe ne regarde pas », « que notre lampe torche et possibilité de tomber sur des ombres chelous », « pas de gros screamer mais une ambiance un peu angoissante », « un bouton E permettra de remonter en courant ». Fiche : `docs/chantiers/crypte.md`. Interrupteur : `AJOUTS.nefCrypte`.
+- **Où** : même zone `nef`, `x > 130` (`crypte.enBas`) ; la chambre des cloches est entre 90 et 130. Dans `nefJeu.js`, `haut()` veut dire « pas dans l'église », `bas()` « dans la crypte ». On y entre par une petite grille, à gauche de la grande horloge (`cryptePorte.js`).
+- **Le jour** : dix choses à regarder (E : le regard se tourne vers elles, une fiche s'ouvre), des cordes qui arrêtent, trois profondeurs.
+- **La nuit** (`crypteJeu.js`) : pousser la grille deux secondes et demie, par ses yeux, hors du regard de sœur Marthe. En bas, la lampe suit le regard avec un léger retard ; toutes les vingt à cinquante secondes, UNE chose arrive, jamais deux fois de suite la même : une ombre sans personne, la lampe qui hésite, des pas de trop, des cailloux du côté de l'éboulement, une niche allumée qui s'éteint quand on approche. Ni cri, ni poursuite, ni perte. E : on remonte en courant.
+- **La lampe** (`crypteLampe.js`, branchée dans `nefMonde.js` et `nefFigures.js`) : les panoramas de nuit ne montrent que la PIERRE ; le jeu y met le faisceau et de vraies ombres portées (colonnes, amis, et ce qui n'est personne). La lampe d'un ami se déduit de sa place et de son cap : rien de neuf ne voyage sur le réseau.
+- **Vue du dessus** (`crypteArt.js`) : une seule image, et 480 morceaux découpés dedans pour passer derrière ; la nuit, une toile noire percée par le faisceau, avec l'ombre des colonnes.
+- **Sœur Marthe** (`TOURS.marthe`, `nefVisite.js`) : sa ronde ne passait JAMAIS en vue de la grille ; elle y fait maintenant un détour, huit secondes toutes les trois minutes et demie. `verify-nef` le tient. Vu en jeu : elle interrompt, elle refuse, et on la trouve derrière soi.
+- **Les relevés** (`cr-releve-*.webp`, `build-crypte.py releves`) : quatre sculptures trop usées pour se lire ont leur frottage au fusain dans la fiche. La nuit, les bandeaux s'effacent après six secondes. `AJOUTS.nefOmbres` coupe les ombres et les bruits. Au lever du jour, la lumière attend ses images (douze secondes au plus).
+- **Ouverte le 28 au matin** (`nefCrypte`). À la visite de jour : l'escalier d'entrée, brûlé (deux vues ont leur lumière à elles), montait vers un rectangle noir (`creerJour`, `cryptePorte.js` : la clarté de l'église). Vu en jeu : les dix fiches, le lever du jour (2,5 s de noir, le temps des images), la vue du dessus.
+- **La pendule de la mairie** (`mairieJeu.js`) : deux sonneries sur la même variable, douze coups toutes les 48 s partout ; reste UN coup par heure, à moins de dix cases.
+- ⚠️ Sons (`sonCrypte.js`) jamais écoutés.
+
 ## 2026-12-27 (nuit, fin) — LE GRAND TOBOGGAN : LA CHUTE, LE FREINAGE, LA FAÇADE QU'ON RETRAVERSE
 
 Guillaume : « améliorer grandement les sensations steep et speed, et la cohérence vers la fin », « une plus grande accélération et une décélération progressive ». Modèle : les toboggans à trappe (Kilimanjaro, Brésil : 60 degrés, 90 km/h). Règles : `TUBE`, `pente`, `eauTube`, `pasTube` (`bains.js`) ; image : `bainsTube.js`.

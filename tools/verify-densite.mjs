@@ -174,6 +174,10 @@ title("1. tout bitmap passe par la table");
     ["nefJeu.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; const bas = W > H'],
     ["nefJeu.js", 'q.xy[1] - p.xy[1]); g.imageSmoothingEnabled = true;'],
     ["nefJeu.js", "ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true; ctx.drawImage(S.photo"],      // 2026-12-27 : la photo de la ville qui se fond dans la cathédrale, agrandie en continu
+    ["crypteArt.js", 'ky = i.naturalHeight / c.h; ctx.imageSmoothingEnabled = true;'],      // 2026-12-28 — la crypte vue du dessus : une image de Blender à 64 points par case, réduite à l'écran
+    ["crypteArt.js", 'fn: () => { ctx.imageSmoothingEnabled = true; ctx.drawImage(i, sx'],      // les colonnes et les tombeaux, découpés dans la même
+    ["crypteArt.js", '; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;'],      // le noir de la nuit : une petite toile étirée, un voile, pas un dessin
+    ["cryptePorte.js", 'fn: () => { ctx.save(); ctx.imageSmoothingEnabled = true;'],      // la grille de la crypte, dans l'église
     ["clocherArt.js", 'ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;'],      // 2026-12-25 — la campagne au loin derrière la tour : un panorama photographié, étiré plein écran
   ];
   let smoothTrue = 0, smoothOk = 0;

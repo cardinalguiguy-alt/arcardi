@@ -1,13 +1,25 @@
 # La crypte de la cathédrale
 
-**État (2026-12-27, nuit) : l'histoire en cinq étapes est VALIDÉE par Guillaume (« j'aime cette idée ») ; ses règles de jour et de nuit sont ci-dessous. Rien n'est codé dans le jeu.** À faire avant Franz (`docs/PROJETS.md` §29 et §30).
+**État (2026-12-28, matin) : OUVERTE aux joueurs (`AJOUTS.nefCrypte`, FermeGame.js), cinquante vues sur cinquante.** Le rendu est accepté par lui (« c'est parfait oui pour la crypte »). Ce qui est fait : `components/ferme/README.md`, journal du 28.
+**Corrigé à la visite de jour** : l'escalier d'entrée était d'un blanc pur (les vues 7 et 24 ont leur propre lumière, `tools/blender/crypte.py`) et montait vers un rectangle noir (`creerJour`, `cryptePorte.js`). **À juger par lui** : la visite entière, jour et nuit. ⚠️ Une vue à refaire : effacer `cr-oeil-N-jour.webp` ET `pano-yN-jour.png` du dossier de travail (Blender saute ce qui existe), puis lancer `zsh tools/crypte-vues.sh` (Mac branché, un seul Blender).
+**Pas fait, à décider avec lui** : la mosaïque à rassembler (donnée sauvegardée), les fouilles et le tunnel, l'archéologue, le dosage de l'angoisse. ⚠️ Aucun son écouté.
 Ses mots : « une crypte sur le modèle de St Genès Bordeaux aussi, ou d'autres grandes cryptes et fondations, racontant une histoire du lieu encore plus ancienne ».
 ⚠️ Aucune source trouvée ne mentionne une crypte à Saint-Genès de Bordeaux ; celle qui est connue est à SAINT-SEURIN. À lui confirmer.
 
-## ⏭️ LE RENDU PROPOSÉ, À JUGER PAR LUI AVANT TOUTE CONSTRUCTION (2026-12-27, nuit)
+## ⏭️ LE RENDU, DEUXIÈME ÉTAT (2026-12-28)
+Ses mots : « la crypte est bonne, elle pourrait être encore un peu plus vaste. Et plus de détail pour la pierre et les aspérités, il faut que ce soit poussiéreux. Les colonnes, les dalles, les pierres doivent être plus irréguliers et détaillés. Sinon le reste est relativement bon. Poursuis, c'est sur la bonne voie. »
+Puis : « un peu moins clairs aussi par endroit : la crypte doit pas être dans le même état que l'église ».
+**Fait dans `tools/blender/crypte.py`** (même page : https://claude.ai/artifact/F8QkWbq3sh4eT8Ja7EpxtB) : cinq vaisseaux et sept travées (21 m sur 15, contre 15 sur 9), 21 colonnes, trois piles de la cathédrale, une seconde fosse à −1,75 m (le chauffage romain, sa passerelle), et LA ROTONDE DE LA SOURCE à −1,36 m (huit colonnes, le bassin, un puits de jour ; d'après Saint-Bénigne).
+La matière, lue sur les photos de [Saint-Seurin](https://commons.wikimedia.org/w/index.php?search=crypte+Saint-Seurin+Bordeaux&title=Special:MediaSearch&type=image) : joints de chaux clairs et mangés, enduit tombé par nappes avec ses faux joints rouges, tombeaux taillés en chevrons sous un toit à quatre pans, taches noires, flaques de lumière et noir entre elles.
+Chaque pierre est déformée, écornée, avec son grain ; la poussière se pose sur tout ce qui regarde le ciel ; éclats et plâtras au pied des murs, toiles d'araignée dans les arcs. Vues : `salle`, `travers`, `source`, `tombeau`, `fosse`, `chapiteau`, `sol` ; 20 millions de triangles, 40 s par image d'essai.
+⚠️ Des joints NOIRS entre les pierres font un décor de plâtre : c'est la chaux claire, en retrait et irrégulière, qui fait le mur. ⚠️ Une parité tirée de deux tirages liés donnait le même chapiteau partout : varier par un pas premier avec le nombre de modèles.
+**La lampe portée** (faite : `crypteLampe.js`) : la nuit, les panoramas ne montrent pas une salle éclairée mais la PIERRE vue par une lampe posée à l'œil (tout se lit, le relief y est) ; le jeu multiplie par son propre faisceau, avec une vraie carte d'ombre sur le volume.
+C'est aussi ce qui permet l'ombre sans personne : un corps présent dans la carte d'ombre seulement. ⚠️ `maille` ne doit garder que les grandes formes (la scène pèse 20 millions de triangles, l'église 290 000).
+
+## LE PREMIER RENDU (2026-12-27, nuit)
 « tu proposeras un rendu possible avant de sculpter la crypte ». Quatre images de Blender au niveau de l'église (l'essai jouable ne l'était « pas du tout ») : https://claude.ai/artifact/F8QkWbq3sh4eT8Ja7EpxtB : la salle aux colonnes de jour et à la lampe (une ombre debout sur le pilier, que personne ne porte), les tombeaux, la fouille et sa mosaïque.
 Le modèle : `tools/blender/crypte_reliefs.py` (rinceaux, chrisme, mosaïque, en python), puis `tools/blender/crypte.py` (usage en tête ; vues `salle`, `tombeau`, `fosse`, `chapiteau`), une demi-minute par image d'essai. La salle : 15 m sur 9, voûtes sur sept colonnes toutes différentes, fondations de la cathédrale posées en travers, trois niveaux
-(la fouille à −1,20 m, la salle, les tombeaux trois marches plus bas), dalles affaissées et manquantes, cordes sur poteaux, escalier et son jour, brèche et éboulis vers le tunnel. **Reste, s'il dit oui** : le plan entier (galeries, puits, tunnel), les panoramas comme pour l'église (`nef.py`, `nefMonde.js`), la vue du dessus, la nuit jouée.
+(la fouille à −1,20 m, la salle, les tombeaux trois marches plus bas), dalles affaissées et manquantes, cordes sur poteaux, escalier et son jour, brèche et éboulis vers le tunnel. 
 
 ## Ce que disent les sources (lues le 2026-12-27)
 - **[Saint-Seurin, Bordeaux](https://fr.wikipedia.org/wiki/Basilique_Saint-Seurin_de_Bordeaux)** : un cimetière antique (épitaphe des années 365-385), une église du Ve siècle, une autre du XIe ; la crypte a trois vaisseaux, deux escaliers coudés, des sarcophages du VIe siècle

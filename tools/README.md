@@ -408,6 +408,8 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   rénovations, la prairie d'avant, une vieille sauvegarde. 30/30.
 - **`tools/verify-nef.mjs` (2026-12-25)** : la cathédrale (`components/ferme/nef.js`, `nefVisite.js`) — tout s'atteint à pied, le labyrinthe est une seule voie qui passe partout, la lumière
   se fond sans saut, sœur Marthe et les habitués ne traversent aucun mur, chaque pièce a ses images. Et, pour tout le jeu : chaque champ émis avec la position est relu à l'arrivée.
+- **`tools/verify-crypte.mjs` (2026-12-28)** : la crypte (`components/ferme/crypte.js`) — tout s'atteint à pied, le jour comme la nuit, on ne tombe pas dans les fosses, on ne se coince pas (120 promenades au hasard), chaque chose à regarder est à portée, les images et les deux langues sont là. Refuse que la crypte soit ouverte tant qu'il manque une vue.
+  Les images : `tools/crypte-plan.mjs`, `tools/blender/crypte.py`, `crypte_jeu.py`, `crypte_porte.py`, `tools/build-crypte.py` (mode d'emploi en tête).
 - **`tools/verify-clocher.mjs` (2026-12-25)** : la chambre des cloches (`components/ferme/clocher.js`) — tout s'atteint à pied, une cloche tirée en rythme répond en deux ou trois secondes, sonne régulièrement puis s'arrête seule, un
   coup de corde = un message, le son reste doux dedans et lointain dehors, toutes les images sont livrées. Les images : `tools/clocher-plan.mjs`, `tools/blender/clocher.py`, `tools/blender/ville.py`, puis `tools/build-clocher.py` (mode d'emploi en tête).
 - **`tools/verify-concert.mjs` (2026-12-26)** : le concert (`components/ferme/concert.js`, `concertJeu.js`) — l'horaire et ses bornes, les gestes calés sur les notes, chacun à sa place, personne ne traverse l'estrade, on n'approche pas à moins d'un mètre.

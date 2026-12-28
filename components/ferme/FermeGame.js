@@ -111,6 +111,7 @@ import MairieHud from "./MairieHud";      // 2026-12-27
 import { creerMairie } from "./mairieJeu";
 import * as MV from "./mairie";
 import * as NEF from "./nef";
+import * as CRYPTE from "./crypte";
 import ConcertHud from "./ConcertHud";      // 2026-12-26 — le compte à rebours du concert, où qu'on soit ; la soirée : concertJeu.js
 import { ANNONCE as CONCERT_ANNONCE, essai as concertEssai, essaiEnCours as concertEssaiEnCours } from "./concertJeu";
 import { MORCEAUX as CONCERT_MORCEAUX, PORTES as CONCERT_PORTES, soireeDe as concertSoiree } from "./concert";
@@ -1098,7 +1099,7 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  mairieVie: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  mairieVie: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
@@ -12709,7 +12710,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       : p.zone === "home"
       ? (x, y) => (!api || !api.home ? true : api.home(x, y))
       : p.zone === "mairie" ? (x, y) => !!(p.ne && p.ne[0] === "a") || MV.libre(C.footX(x), C.footY(y), false)
-      : p.zone === "nef" ? (x, y) => !!p.ne || NEF.libre(C.footX(x), C.footY(y))
+      : p.zone === "nef" ? (x, y) => !!p.ne || (C.footX(x) > 130 ? CRYPTE.libre : NEF.libre)(C.footX(x), C.footY(y))
       : p.zone === "bains" ? (x, y) => !!p.ba || !BNS.plein(C.footX(x), C.footY(y), BNS.variante(piscineEtat()))   // 2026-12-22 — un geste (la planche, le plot) passe où le pied ne va pas
       : (!p.zone || p.zone === "farm") ? (x, y) => { const w = worldRef.current; return !!w && canStand(w, x, y); } : null;
     if (!collide) return; // zone "evil" : voie de rendu distincte (ex/ey), hors périmètre

@@ -9,7 +9,7 @@
    les fendrait), des cloches sous un « mouton » de bois, une grande roue et sa corde, des baies garnies d'abat-sons. L'essieu court vers nous : la cloche se balance dans le
    plan de l'image. Trois cloches qui donnent mi, sol, la : le motif du Te Deum.
    ========================================================================== */
-export const X0 = 100, H = 58.5, SALLE = { x0: 102, x1: 118, y0: 34, y1: 45, haut: 14 }, enHaut = (x) => x > 90;
+export const X0 = 100, H = 58.5, SALLE = { x0: 102, x1: 118, y0: 34, y1: 45, haut: 14 }, enHaut = (x) => x > 90 && x < 130;
 export const ESCALIER = { x: 103.75, y: 43.15, r: 1.05 }, ARRIVEE = { x: 105.5, y: 43.3 };
 /* Les baies : trois par grand mur, deux par petit côté. Celles du milieu, au nord et au sud, s'ouvrent jusqu'en bas (une balustrade) ; les autres ont leurs abat-sons. */
 export const BAIES = { x: [105.2, 110, 114.8], y: [37, 42], l: 2.7, z0: 2.7, zi: 8.4, za: 10.4, libre: 1.0 }, BALCON = { x: 110, y: 44.35 };

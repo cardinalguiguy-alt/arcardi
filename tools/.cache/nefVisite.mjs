@@ -63,7 +63,8 @@ export const TOURS = {
   balai: [[12, 50.2, 6, 3], [25.5, 50.2, 5, 2], [39, 50.2, 6, 3], [48, 47.6, 5, 0], [39, 50.2, 0, 2], [25.5, 50.2, 0, 2]], vitraux: [[12, 33.6, 9, 1], [24, 33.6, 12, 1], [30.9, 33.9, 7, 1], [41.2, 33.6, 9, 1], [24, 33.9, 6, 1]],
   eulalie: [[49.35, 33.5, 62, 2, "cierge"], [54.4, 31.5, 34, 1, "prie"], [56.4, 41.2, FLEXION, 3, "genou"]],
   priere: [[N.CHAISES[34].x, N.CHAISES[34].y, 170, 3, "siege", [N.CHAISES[34].x + 0.8, N.CHAISES[34].y]], [32.6, 42.0, FLEXION, 3, "genou"], [N.PORTE.x - 0.6, N.PORTE.y + 0.3, 48, 3, "dehors"], [7.2, 34.9, 3, 2, "range"], [28.6, 42.0, FLEXION, 3, "genou"]],
-  marthe: [[8.3, 45.6, 96, 0], [7.4, 34.4, 10, 2, "range"], [22.7, 42.0, FLEXION, 3, "genou"], [23.2, 46.9, 9, 3, "range"]],
+  /* 2026-12-28 : un œil sur la grille de la crypte, au bout du bas-côté. Sans ce détour elle ne la voyait JAMAIS (mesuré sur une heure de ronde), et la forcer « si elle ne regarde pas » ne demandait rien. */
+  marthe: [[8.3, 45.6, 124, 0], [7.4, 34.4, 10, 2, "range"], [22.7, 42.0, FLEXION, 3, "genou"], [23.2, 46.9, 9, 3, "range"], [45.6, 33.5, 9, 1]],
 };
 const BOUCLE = new Map();
 function boucle(nom, v) { frais(); if (BOUCLE.has(nom)) return BOUCLE.get(nom); let T = 0; const P = TOURS[nom], S = P.map((p, i) => { const q = P[(i + 1) % P.length], a = p[5] || p, z = q[5] || q, C = chemin(a[0], a[1], z[0], z[1]), c = suite([...(p[5] ? [[p[0], p[1]]] : []), ...C, ...(q[5] ? [[q[0], q[1]]] : [])]), r = { p, c, a: T, b: T + p[2], f: T + p[2] + c.d / v }; T = r.f; return r; }); const o = { S, T }; BOUCLE.set(nom, o); return o; }

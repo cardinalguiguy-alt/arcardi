@@ -10,6 +10,7 @@
    ========================================================================== */
 import * as N from "./nef.mjs";
 import * as K from "./clocher.mjs";
+import { GRILLE } from "./crypte.mjs";
 export const YEUX_Z = 1.95, ANGLE = 35 * Math.PI / 180;
 const tour = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const sol = (k, x, y, r, l, haut, o = {}) => ({ k, a: [x, y, Math.min(haut, 1.5)], l, z0: 0.2, z1: Math.max(YEUX_Z, haut), r, point: true, ...o });
@@ -18,6 +19,7 @@ const sol = (k, x, y, r, l, haut, o = {}) => ({ k, a: [x, y, Math.min(haut, 1.5)
 export const NEF = [
   { k: "nefSortir", a: [N.PORTE.x, N.PORTE.y, 1.7], l: 1.7, z0: 0, z1: 6, r: 3.4 },
   sol("nefOrgue", N.ORGUE.porte.x, N.COTES.n + 0.2, 2.6, 0.55, 2.4), sol("nefClocher", N.CLOCHER.x, N.COTES.n + 0.2, 2.6, 0.55, 2.4),
+  sol("nefCrypte", GRILLE.x, GRILLE.y + 0.2, 3.3, 0.6, 2.2), sol("nefGrille", GRILLE.x, GRILLE.y + 0.2, 3.3, 0.6, 2.2),
   sol("nefCierge", N.BRULOIR.x + N.BRULOIR.w / 2, N.BRULOIR.y + N.BRULOIR.h / 2, 2.8, 1.0, 1.35), sol("nefFonts", N.FONTS.x, N.FONTS.y, 2.5, 0.7, 1.0), sol("nefLutrin", N.LUTRIN.x, N.LUTRIN.y, 2.4, 0.4, 1.4),
   { k: "nefHorloge", a: [N.HORLOGE.x, N.HORLOGE.y + 1.7, N.HORLOGE.cadran.z], l: 2.0, z0: 1.0, z1: N.HORLOGE.h, r: 6.5, angle: 0.30 },
   /* la rose, d'où qu'on soit dans la croisée : il suffit de lever la tête vers elle */

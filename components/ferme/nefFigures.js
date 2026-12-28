@@ -16,6 +16,7 @@
    Une chaise a l'assise à 0,68 case : à cette échelle un adulte fait un peu plus de deux cases (`H`), et non la case et demie de son dessin. */
 
 import { creerMiroirs } from "./nefMiroir";
+import { lampeSH } from "./crypteLampe";
 export const H = { hanche: 1.02, epaule: 1.50, menton: 1.585, px: 0.0335 };
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mel = (a, b, k) => a + (b - a) * k, doux = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const LARG = 32, HAUT = 48, rgb = (k) => [(k >> 16) & 255, (k >> 8) & 255, k & 255], ecart = (a, b) => { const p = rgb(a), q = rgb(b); return Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]); };
@@ -274,7 +275,7 @@ export function teintesDe(h, f, rond) {
   return { a: rond || !h.matin ? O : bleu, b: rond || h.matin ? O : bleu, va: !rond && !h.matin ? e : 1, vb: !rond && h.matin ? e : 1, z: 0.24 * Math.max(q * w, n), q: q * w };
 }
 /* La lumière d'un point, à la couleur de l'heure (en lumière linéaire : d'où la puissance). */
-export function eclaire(V, J, x, y) { const l = lumiereA(J, V.nuit, x, y); if (V.teinte) { const t = teinteEn(V.teinte, x).map((v) => Math.pow(v, 2.2)); for (let i = 0; i < 54; i++) l[i] *= t[i % 3]; } return l; }
+export function eclaire(V, J, x, y, z) { if (V.S && V.S.lampe) return lampeSH(V.S.lampe, x, y, z);      /* 2026-12-28 : la crypte, la nuit */ const l = lumiereA(J, V.nuit, x, y); if (V.teinte) { const t = teinteEn(V.teinte, x).map((v) => Math.pow(v, 2.2)); for (let i = 0; i < 54; i++) l[i] *= t[i % 3]; } return l; }
 export const teinteEn = (t, x) => { const k = clamp((x - 3) / 77, 0, 1), u = k * k * (3 - 2 * k); return [0, 1, 2].map((i) => mel(t.a[i], t.b[i], u) * (1 - t.z * 0.8)); };
 export function creerScene(gl) {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error("[NEF] figures", gl.getShaderInfoLog(o)); return o; }, prog = (v, f) => { const P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, v)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return null; const U = {}, A = {}; for (let i = 0; i < gl.getProgramParameter(P, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(P, i).name.replace("[0]", ""); U[n] = gl.getUniformLocation(P, n); } for (let i = 0; i < gl.getProgramParameter(P, gl.ACTIVE_ATTRIBUTES); i++) { const n = gl.getActiveAttrib(P, i).name; A[n] = gl.getAttribLocation(P, n); } return { P, U, A }; };

@@ -31,8 +31,49 @@ rinceau(d, 200, W / 2 - 270, 80, H - 80, 4, 24); rinceau(d, W / 2 + 270, W - 200
 c = (W / 2, H / 2); d.ellipse([c[0] - 235, c[1] - 235, c[0] + 235, c[1] + 235], outline=255, width=40)
 for k in range(28): a = k / 28 * 2 * math.pi; feuille(d, c[0] + 240 * math.cos(a), c[1] + 240 * math.sin(a), a + 1.2, 34)
 for a in (math.pi / 2, math.pi / 6 + math.pi / 2 + .5, -math.pi / 6 + math.pi / 2 - .5): d.line([(c[0] - 175 * math.cos(a), c[1] - 175 * math.sin(a)), (c[0] + 175 * math.cos(a), c[1] + 175 * math.sin(a))], fill=250, width=30)
-d.arc([c[0] - 10, c[1] - 180, c[0] + 100, c[1] - 60], -100, 110, fill=250, width=26); fin(im, "cuve", .55)
+d.arc([c[0] - 10, c[1] - 180, c[0] + 100, c[1] - 60], -100, 110, fill=250, width=26)
+def alpha(d, x, y, r, f=250, w=20): d.line([(x - r * .62, y + r), (x, y - r), (x + r * .62, y + r)], fill=f, width=w, joint="curve"); d.line([(x - r * .36, y + r * .22), (x, y + r * .55), (x + r * .36, y + r * .22)], fill=f, width=int(w * .8))      # la barre brisée des lapicides
+def omega(d, x, y, r, f=250, w=20): [d.arc([x + s * r * .46 - r * .5, y - r * .9, x + s * r * .46 + r * .5, y + r], *(b), fill=f, width=w) for s, b in ((-1, (0, 235)), (1, (-55, 180)))]
+alpha(d, c[0] - 118, c[1] + 18, 46); omega(d, c[0] + 118, c[1] + 18, 46); fin(im, "cuve", .55)
 im = Image.new("L", (W, 520), 0); d = ImageDraw.Draw(im); d.rectangle([16, 16, W - 16, 504], outline=230, width=22); rinceau(d, 60, W - 60, 60, 460, 9, 22); fin(im, "couvercle", .6)
+# 2026-12-28 — QUELQUES SIGNES CHRÉTIENS, sans forcer (Guillaume : « early christianisme, haut moyen âge »). Une plaque de clôture remployée dans le mur : à Saint-Seurin, on en a retrouvé des morceaux à tresses et à losange, remployés dans la crypte ;
+# au milieu, deux oiseaux boivent à la coupe. Un chrisme dans sa couronne. Un poisson et une ancre, griffonnés dans l'enduit. Une croix pattée dans un cercle.
+im = Image.new("L", (1500, 1050), 40); d = ImageDraw.Draw(im); d.rectangle([14, 14, 1485, 1035], outline=235, width=22); d.rectangle([168, 168, 1331, 881], outline=235, width=18)
+def tresse(d, a, b, x0, x1, y0, y1, n, vert):
+    for br in (0, 1, 2):
+        P = []
+        for t in np.linspace(0, 1, 400): u = x0 + (x1 - x0) * t; v = (y0 + y1) / 2 + (y1 - y0) * .36 * math.sin(t * n * 2 * math.pi + br * 2 * math.pi / 3); P.append((v, u) if vert else (u, v))
+        for w, f in ((30, 30), (20, 225)):
+            for k in range(0, 399, 1):
+                if w == 30 and math.cos((k / 399) * n * 4 * math.pi + br * 2.1) < 0: continue
+                d.line([P[k], P[k + 1]], fill=f, width=w)
+for y0, y1 in ((40, 162), (888, 1010)): tresse(d, 0, 0, 40, 1460, y0, y1, 7, False)
+for y0, y1 in ((40, 162), (1338, 1460)): tresse(d, 0, 0, 175, 875, y0, y1, 4, True)
+cx, cy = 750, 560; F = 240
+d.polygon([(cx - 100, cy - 60), (cx + 100, cy - 60), (cx + 78, cy + 70), (cx + 30, cy + 130), (cx - 30, cy + 130), (cx - 78, cy + 70)], fill=F); [d.line([(cx + k * 26, cy - 50), (cx + k * 16, cy + 110)], fill=110, width=7) for k in (-2, -1, 0, 1, 2)]; d.rectangle([cx - 116, cy - 84, cx + 116, cy - 56], fill=F); d.rectangle([cx - 14, cy + 126, cx + 14, cy + 210], fill=F); d.polygon([(cx - 80, cy + 250), (cx + 80, cy + 250), (cx + 18, cy + 200), (cx - 18, cy + 200)], fill=F)
+for s in (-1, 1): d.arc([cx + s * 118 - 46, cy - 70, cx + s * 118 + 46, cy + 50], *((90, 270) if s < 0 else (-90, 90)), fill=F, width=16)
+for s in (-1, 1):                                                     # l'oiseau : le corps, le cou plié vers la coupe, l'aile, la longue queue
+    q = lambda x, y: (cx + s * x, cy + y)
+    d.polygon([q(170, 60), q(205, 130), q(290, 165), q(380, 130), q(520, 210), q(560, 190), q(430, 60), q(340, 10), q(250, 0)], fill=F); d.line([q(215, 60), q(195, -20), q(205, -90), q(180, -130)], fill=F, width=58, joint="curve"); e = q(172, -140); d.ellipse([e[0] - 40, e[1] - 34, e[0] + 40, e[1] + 34], fill=F); d.polygon([q(142, -150), q(96, -108), q(146, -122)], fill=F); d.ellipse([e[0] - 9, e[1] - 12, e[0] + 9, e[1] + 6], fill=40)
+    for k in range(4): d.line([q(250 + k * 22, 35 + k * 10), q(330 + k * 40, 95 + k * 22)], fill=110, width=9)
+    for k in range(3): d.line([q(400 + k * 30, 100 + k * 18), q(520, 186 + k * 6)], fill=110, width=8)
+    for u in (240, 300): d.line([q(u, 150), q(u - 8, 245), q(u - 40, 250)], fill=F, width=15, joint="curve")
+    d.line([q(20, -84), q(60, -190), q(190, -250), q(330, -200), q(430, -240)], fill=225, width=15, joint="curve"); feuille(d, *q(190, -262), .4, 62); grappe(d, *q(335, -190), 1.57, 74); feuille(d, *q(440, -240), .2 if s > 0 else 2.9, 62)
+for a in range(4): b = a * math.pi / 2; d.polygon([(cx + 10 * math.cos(b + 1.57), cy - 265 + 10 * math.sin(b + 1.57)), (cx + 66 * math.cos(b - .42), cy - 265 + 66 * math.sin(b - .42)), (cx + 66 * math.cos(b + .42), cy - 265 + 66 * math.sin(b + .42)), (cx + 10 * math.cos(b - 1.57), cy - 265 + 10 * math.sin(b - 1.57))], fill=250)
+fin(im, "chancel", .62)
+def disque(nom, r0, dess): im = Image.new("L", (700, 700), 0); d = ImageDraw.Draw(im); d.ellipse([8, 8, 692, 692], fill=70); dess(d); fin(im, nom, .5)
+def chr_(d):
+    d.ellipse([20, 20, 680, 680], outline=235, width=34); [feuille(d, 350 + 292 * math.cos(k / 26 * 6.283), 350 + 292 * math.sin(k / 26 * 6.283), k / 26 * 6.283 + 1.3, 42) for k in range(26)]
+    d.rectangle([332, 120, 368, 585], fill=250); [d.line([(350 - 150 * s, 235), (350 + 150 * s, 500)], fill=250, width=36) for s in (-1, 1)]; d.arc([332, 118, 460, 250], -100, 105, fill=250, width=32); alpha(d, 205, 372, 48, 245, 20); omega(d, 497, 372, 48, 245, 20)
+disque("chrisme", 0, chr_)
+def pat(d):
+    d.ellipse([20, 20, 680, 680], outline=235, width=30); d.ellipse([66, 66, 634, 634], outline=200, width=10)
+    for a in range(4): b = a * math.pi / 2; d.polygon([(350 + 34 * math.cos(b + 1.57), 350 + 34 * math.sin(b + 1.57)), (350 + 262 * math.cos(b - .50), 350 + 262 * math.sin(b - .50)), (350 + 236 * math.cos(b), 350 + 236 * math.sin(b)), (350 + 262 * math.cos(b + .50), 350 + 262 * math.sin(b + .50)), (350 + 34 * math.cos(b - 1.57), 350 + 34 * math.sin(b - 1.57))], fill=250)
+    d.ellipse([318, 318, 382, 382], fill=90)
+disque("croix", 0, pat)
+im = Image.new("L", (900, 620), 255); d = ImageDraw.Draw(im); g = random.Random(3); tr = lambda P, w=11: d.line([(x + g.uniform(-3, 3), y + g.uniform(-3, 3)) for x, y in P], fill=0, width=w, joint="curve")      # un trait gravé à la pointe, d'une main qui n'est pas celle d'un sculpteur
+L_ = np.linspace(0, 1, 26); tr([(110 + 520 * t, 210 - 112 * math.sin(math.pi * t ** .8)) for t in L_] + [(770, 330)]); tr([(110 + 520 * t, 210 + 112 * math.sin(math.pi * t ** .8)) for t in L_] + [(778, 92)]); tr([(770, 330), (742, 212), (778, 92)], 9); tr([(238, 118), (262, 210), (240, 300)], 8); d.ellipse([172, 176, 192, 196], fill=0); [tr([(330 + k * 62, 150 + (k % 2) * 14), (352 + k * 62, 208), (332 + k * 62, 268 - (k % 2) * 12)], 6) for k in range(5)]
+tr([(450, 372), (452, 560)], 10); tr([(392, 412), (510, 408)], 9); tr([(362, 500), (392, 556), (452, 574), (512, 552), (540, 496)], 10); d.ellipse([436, 346, 466, 374], outline=0, width=7); fin(im, "poisson", 0)
 # la mosaïque : tresse, losanges, un médaillon ; des trous
 N = 160; T = 10; im = Image.new("RGB", (N * T, N * T), (96, 80, 62)); d = ImageDraw.Draw(im); R = random.Random(7); C = dict(f=(222, 208, 172), n=(48, 44, 46), r=(150, 62, 44), o=(208, 152, 62), v=(110, 132, 82), b=(96, 122, 140))
 for j in range(N):
