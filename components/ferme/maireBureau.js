@@ -1947,7 +1947,7 @@ export function buildOffice(THREE, opts) {
   const desk = buildDesk(THREE, K, tex, plate);
   /* 2026-09-13 (lot 2) — le second entretien : la liasse du cratère remplace le
      dossier du pont sud, au même endroit (voir `buildInvoices`). */
-  if (o.topic === "budget") { desk.files.visible = false; buildInvoices(THREE, K, tex, desk.desk); }
+  if (o.topic === "budget") { desk.files.visible = false; desk.liasse = buildInvoices(THREE, K, tex, desk.desk); }
   /* 2026-12-24 — LA MAQUETTE DE LA PISCINE (`maquettePiscine.js`), à gauche du plateau, tournée vers nous : ses mains restent libres au milieu. La
      lampe et le téléphone lui font de la place. Elle s'anime par `office.maquette` (voir la boucle de `MaireScene.js`). */
   let maquette = null, champagne = null;
@@ -2008,7 +2008,7 @@ export function buildOffice(THREE, opts) {
   fill.position.set(0.2, 1.5, -0.6); root.add(fill);
 
   return {
-    root, mayor, room,
+    root, mayor, room, pieces: desk,      // `pieces` : lu par `maireDecor.js`, qui pose le bureau neuf sur les pivots de celui-ci
     pen: desk.pen, roll: desk.roll, sheet: desk.sheet, stamp: desk.stamp, seat: desk.seat,
     paper: desk.paper, lamp: desk.lamp, door: room.door, bang, maquette, champagne,
     lights: { hemi, sun, warm, chand, fill },

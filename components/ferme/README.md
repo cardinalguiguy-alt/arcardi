@@ -1,5 +1,14 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-28 (soir) — L'HÔTEL DE VILLE GRANDEUR NATURE, SA VILLE EN MINIATURE, ET LE BUREAU DU MAIRE
+
+Guillaume : « comme pour la piscine, où on a vraiment le sentiment de traverser un bâtiment grandeur nature », un jardin couvert « beau clair et grandiose », « et puis ensuite tu pourras produire tout ça, je veux tester le tout ». Fiche, plan, calculs : `docs/chantiers/mairie.md`.
+- **Le bâtiment** (`mairie.js`) : rotonde, mariages, conseil, escalier d'honneur, jardin sous verrière, galerie, palier, salle d'attente, balcon, plans, archives. Vue du dessus, on passe d'un décor à l'autre par un fondu ; par ses yeux (V), on marche de pièce en pièce.
+- **La ville en miniature** (`tools/blender/hdv_ville.py`) : « l'église doit ressembler, la piscine aussi si elle est déjà construite, mais le bâtiment de la piscine est logiquement plus haut que les maisons ». La cathédrale est relevée sur sa façade, un peu élancée (23 cases au lieu de 18,6 : « pas trop haut non plus […] on veut une cathédrale crédible »). La piscine n'est PAS cuite dans la table : le jeu pose son vrai bâtiment (`piscine_mini.py`, `mini-*.webp`) à l'étape 6, aux couleurs choisies chez le maire ; avant, c'est de l'herbe. Pour l'essayer : `__piscine(6)` à la console de `audit-tmp`.
+- **Le bureau du maire** (`maireDecor.js`, interrupteur `AJOUTS.maireDecor`) : pièce, meubles et lumière cuits par Blender, fenêtre sur la vraie ville, tableau de la cathédrale, vieux plan encadré. L'ancien décor est caché, pas démoli : ses pivots portent les nouveaux objets. Rien ne change aux règles, au réseau, ni aux gestes. Essai : `app/audit-maires` (`vieux=1` : l'ancien, `sujet=budget|piscine`, `nuit=1`).
+- **La qualité de la 3D** se choisit au menu ⚙️ (`qualite3d.js`) : automatique, légère, haute.
+- **La nuit** : les vitres, claires et éclairées du dedans, sortaient blanches ; un repérage des carreaux (`oeil:vitres`) les teinte, bleu nuit dehors, lumière chaude vers le jardin. La piscine de la miniature, cuite dehors et sans lampe, sortait noire : les lustres du hall lui rendent une part de son image de jour (`l`, `mairieYeux.js`).
+
 ## 2026-12-28 (midi) — LES MAIRES SCULPTÉS, ET L'EAU DU PUITS
 
 Guillaume : « je préfère le style C, très cartoon », puis « il faut aussi que ça soit visible dans le jeu ». Fiche : `docs/chantiers/personnages-3d.md`. Interrupteur : `AJOUTS.maireCorps`.

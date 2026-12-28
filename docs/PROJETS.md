@@ -972,3 +972,10 @@ peu de lumière, des lampes qu'on porte, un écho court. Peut porter le mystère
 - **La mémoire de la vue en 3D**, lue dans `nefMonde.js`, pas mesurée sur appareil : un point de vue ouvert pèse environ 70 Mo (image 4096 × 2048 et ses étages, 45 ; cube des distances de 1024, 25) ; quatre gardés au doigt, cinq à la souris.
 - **Proposé** : 1. un mode léger choisi tout seul (images de moitié, quatre fois moins de mémoire) ; 2. un filet : la cathédrale, la crypte et la mairie n'écoutent pas `webglcontextlost` (la piscine, si : `bainsEau.js`) ; revenir à la vue du dessus au lieu d'une image figée.
 - **« Valley Farm (que nous finirons par renommer) »** : le nom se choisit avec lui ; ne changer que les textes affichés, jamais `GAME_ID` ni les clés de sauvegarde.
+
+## 32. LA CATHÉDRALE VUE DE LA VILLE N'EST PAS ASSEZ HAUTE (demandé le 2026-12-28 — À DÉCIDER AVEC LUI, rien de fait dans la ville)
+Guillaume : « la cathédrale vue de l'extérieur n'est pas assez haute pour une cathédrale gothique, ne trouves-tu pas ? » Oui : 19,8 cases de large pour 18,6 de haut, moins de trois maisons, alors que la nef qu'on visite est immense.
+- **Fait** : la ville en miniature de l'hôtel de ville (`tools/blender/hdv_ville.py`, `_cathedrale`), 23 cases de haut, la porte et la rosace gardant leurs proportions.
+- **Sa règle (2026-12-28)** : « pas trop haut non plus car on est dans un jeu, et il faut qu'on la voie en entier. Mais en même temps on veut une cathédrale crédible ». Donc : visible en entier à l'écran au zoom de jeu, et un ESSAI MONTRÉ avant de changer quoi que ce soit en ville.
+- **À décider** : la façade de la ville est une image dessinée (`public/town/eglise-*`, cinq crans, et ses calques nuit, neige, pluie). Deux voies : un prompt Gemini pour une façade plus haute, d'après l'actuelle et la miniature ; ou le modèle de la miniature, détaillé et rendu par Blender comme la piscine (tous les calques tombent alors juste d'eux-mêmes).
+- **À vérifier avant** : ce qu'une façade plus haute cache au nord, le cadre des images (`verify-densite`), la vue du clocher, la porte.

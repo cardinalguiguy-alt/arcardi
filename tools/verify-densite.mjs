@@ -171,6 +171,7 @@ title("1. tout bitmap passe par la table");
     /* 2026-12-27 — la mairie : le tableau des cours et la pendule, deux toiles fines RÉDUITES et penchées sur leur mur (des lettres, des aiguilles), jamais un sprite agrandi. */
     ["mairieArt.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = 1 - 0.30 * nuit; ctx.drawImage(TB.c'],
     ["mairieArt.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(c, -l * T / 2'],
+    ["mairieYeux.js", "ctx.imageSmoothingEnabled = true; ctx.drawImage(Y.photo"],      // 2026-12-28 : à la porte, la dernière image de la salle quittée s'avance et se fond dans la suivante
     ["nefJeu.js", 'ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; const bas = W > H'],
     ["nefJeu.js", 'q.xy[1] - p.xy[1]); g.imageSmoothingEnabled = true;'],
     ["nefJeu.js", "ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true; ctx.drawImage(S.photo"],      // 2026-12-27 : la photo de la ville qui se fond dans la cathédrale, agrandie en continu

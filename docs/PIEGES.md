@@ -338,6 +338,13 @@ dépôt.
 - ⚠️ **UNE PIÈCE RENDUE À PART GARDE LE NOIR DE CE QUI ÉTAIT ENFERMÉ DANS SA VOISINE** (2026-12-24, les massifs de la serre). Blender rend chaque pièce seule,
   voisines cachées à l'œil mais présentes pour les ombres : ce qui est enfoui dans un rocher voisin est noir, et le jeu montre ce noir. `rallume`
   (`tools/blender/piscine_image.py`) rend à ces pixels l'ombre moyenne de leur matière. *Un lieu qu'on ouvre en coupe se peint dans le jeu : aucune lumière n'y entre.*
+- ⚠️ **DEUX OBJETS POSÉS EXACTEMENT L'UN SUR L'AUTRE SORTENT NOIRS PAR ENDROITS** (2026-12-28, les colonnes du jardin de l'hôtel de ville). Un même chapiteau appartenait à deux groupes et
+  existait donc deux fois au même endroit : chaque surface fait de l'ombre à sa jumelle. `hdv_yeux.py` retire les doublons (même boîte, même matière) avant de peindre, et dit combien (152).
+- ⚠️ **SUR UNE PLANCHE DE MATIÈRES CUITE, DEUX MORCEAUX SUPERPOSÉS OU RÉDUITS ENSEMBLE DÉTEIGNENT L'UN SUR L'AUTRE** (2026-12-28, le bureau du maire). Une porte tachée
+  de bleu : `uv.pack_islands`, après nos changements d'échelle, posait des morceaux l'un sur l'autre (400 000 points disputés), sans rien dire ; et les étages réduits (mipmaps) mêlaient les
+  voisins. Parades : ranger soi-même (`ranger`, `tools/blender/bureau_cuire.py`), compter les points disputés en dessinant la planche dans les deux sens, 4 points au moins par morceau, pas d'étages réduits.
+- ⚠️ **DANS BLENDER, `rotation_euler` N'ENTRE DANS `matrix_world` QU'À LA MISE À JOUR SUIVANTE : UN OBJET POSÉ AUSSITÔT RESTE COUCHÉ** (2026-12-28). Le mur percé d'arcs du jardin était étendu sur le bassin :
+  `place` lisait `matrix_world` avant que la rotation y soit. Aucune erreur, et l'image vue du dessus restait plausible. *On écrit `matrix_world` directement, et on regarde aussi la pièce à hauteur d'yeux.*
 
 **JavaScript / three.js / canevas**
 - ⚠️⚠️⚠️ **UN COMMENTAIRE QUI DIT « BORNÉ À [0,1] » N'EST VRAI QUE SI LE CODE CLAMPE — UN
@@ -668,3 +675,5 @@ dépôt.
   faisaient que rendre visible un choix du code. La parade : trois rangs (ce que l'écran montre, ce qui l'entoure, le reste), le voile n'attend que le premier mais l'attend EN ENTIER, et on demande les images d'avance quand on approche de la porte (`charger`, `prechauffer`, `nefArt.js`). *On attend une liste nommée, jamais un pourcentage.*
 - ⚠️ **L'EXEMPLAIRE QU'UN MODÈLE A RENDU NE SE DEVINE PAS, IL SE LIT SUR SON CADRE** (2026-12-27, la mairie). Une colonne rendue une fois sert huit fois, décalée de la différence avec l'exemplaire rendu. Le code supposait « le premier de la liste » ; Blender avait gardé un autre, et toutes les colonnes étaient à côté
   de leur socle. La parade : chercher l'exemplaire dont la place tombe dans le cadre de l'image (`rendu`, `mairieArt.js`).
+- ⚠️ **UNE IMAGE A SA LARGEUR AVANT D'ÊTRE CHARGÉE : ENVOYÉE TROP TÔT À LA CARTE GRAPHIQUE, ELLE RESTE NOIRE POUR TOUJOURS** (2026-12-28, la ville en miniature). `naturalWidth` est connu dès l'en-tête du fichier ; la garde le croyait « chargée », envoyait une image vide, et ne la renvoyait jamais. Une fois sur deux seulement, et jamais quand le fichier était déjà dans la mémoire du
+  navigateur. La parade : `img.complete && img.naturalWidth`. *Une image neuve se regarde après un rechargement à froid, deux fois.*

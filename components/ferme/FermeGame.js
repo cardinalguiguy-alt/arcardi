@@ -25,6 +25,7 @@
 
    Aucune migration Supabase : s'appuie sur rooms.game_state déjà existant.
    ========================================================================== */
+import { qualite3d, suivant3d } from "./qualite3d";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabaseClient";
@@ -52,6 +53,7 @@ import * as MD from "./medailles";
 import * as GZ from "./gazette";      // 2026-10-04 — le tableau des nouvelles : gazette du jour et petites annonces   // 2026-10-04 — les médailles de la ferme (une par quête achevée), hors de `star` pour survivre à « rejouer »
 import { MayorAudience, MayorWatch, MayorFinale, mayorCtxOf } from "./MaireScene";
 import { REGLAGE as MAIRE_CORPS } from "./maireCorps";
+import { REGLAGE as MAIRE_DECOR } from "./maireDecor";
 /* ⚠️ LOT E — LA SCIE DE TRISTAN. Même découpage que l'audience : la mécanique
    pure est dans `scierie.js` (l'hôte la REJOUE, il ne croit pas le client), la
    vue et l'atelier 3D dans `ScierieScene.js` / `scierieAtelier.js`. Ce fichier
@@ -1099,8 +1101,9 @@ const SMALL_FOLK = { on: false };
    (cet écran, retenu par machine comme le cran de zoom ; rien ne part sur le réseau), lu par la boucle de rendu et par le menu dev
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
-const AJOUTS = { maireCorps: true, predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  mairieVie: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+const AJOUTS = { maireCorps: true, maireDecor: true, predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
+  mairieVie: true, mairieJardin: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+MAIRE_DECOR.on = () => AJOUTS.maireDecor;   // 2026-12-28 — le bureau du maire refait (`maireDecor.js`) ; `false` rend l'ancien
 MAIRE_CORPS.on = () => AJOUTS.maireCorps;   // 2026-12-28 — les maires sculptés dans leur bureau (`maireCorps.js`) ; `false` rend les anciens
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
@@ -1325,6 +1328,7 @@ const PARK_DEV = (() => {
   }
   // à la console aussi (banc à l'écran : une capture par phase sans recharger) — `__chantier(90)`, `__chantier(0, 30, "demontage")`
   window.__chantier = (m, v = 0, type) => parkDevChantier(m, v, type);
+  window.__piscine = (e, choix) => { PISCINE_DEV.etape = e; PISCINE_DEV.choix = choix || null; return piscineEtat(); };   // 2026-12-28 : la piscine à l'étape voulue, ici seulement
   return o;
 })();
 /* ⚠️ 2026-10-12 (soir) — LA PLACE CHANGE SOUS LES PIEDS DU TESTEUR, ET ELLE LE BLESSE. Quatre secondes de veille (`PARK_DEV.settle`, lue par
@@ -2191,6 +2195,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const [binOpen, setBinOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false); // zip 236: personal bag modal
   const [mapOpen, setMapOpen] = useState(false);
+  const [vue3dUi, setVue3dUi] = useState(() => qualite3d());      // 2026-12-28 : qualite3d.js
   const [settingsOpen, setSettingsOpen] = useState(false); // zip 2026-08 : roue "paramètres" (maison/puits/carte/personnel/perso/quitter)
   const [medalsOpen, setMedalsOpen] = useState(false); // 2026-10-04 : l'écran des médailles de la ferme
   const [devMenuOpen, setDevMenuOpen] = useState(false); // zip 392 : menu développeur (Cmd/Ctrl+Shift+X, hôte seul)
@@ -12711,7 +12716,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       ? (x, y) => { const cw = courtWorldRef.current; return !cw || !api ? true : api.court(cw, x, y); }
       : p.zone === "home"
       ? (x, y) => (!api || !api.home ? true : api.home(x, y))
-      : p.zone === "mairie" ? (x, y) => !!(p.ne && p.ne[0] === "a") || MV.libre(C.footX(x), C.footY(y), false)
+      : p.zone === "mairie" ? (x, y) => !!(p.ne && (p.ne[0] === "a" || p.ne[0] === "v")) || MV.libre(C.footX(x), C.footY(y), false)
       : p.zone === "nef" ? (x, y) => !!p.ne || (C.footX(x) > 130 ? CRYPTE.libre : NEF.libre)(C.footX(x), C.footY(y))
       : p.zone === "bains" ? (x, y) => !!p.ba || !BNS.plein(C.footX(x), C.footY(y), BNS.variante(piscineEtat()))   // 2026-12-22 — un geste (la planche, le plot) passe où le pied ne va pas
       : (!p.zone || p.zone === "farm") ? (x, y) => { const w = worldRef.current; return !!w && canStand(w, x, y); } : null;
@@ -32519,6 +32524,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       C, ctx, canvas, avant: mairieRef.current, L: () => L.mairie, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || hallTalkOpenRef.current || priceBoardOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom,
       position: maybeSendPos, poste: sendPos, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, assisDeCote, quitter: () => leaveMairie(), leonie: () => setHallTalk({ topic: null }), coursOuvrir: () => setPriceBoardOpen(true), maire: () => tryMayorDoor(), saison: () => E.seasonOf().key, sprites: () => spritesRef.current, fin: () => persoHdOn(),
       soleil: () => E.sunHoursAt(Date.now()).map((v) => v * 60), ville: () => ville, maisons: () => maisons, chiffres: () => ({ maisons: maisons.length, piscine: !!piscineEtat().nom, joueurs: 1 + playersRef.current.size }),
+      piscine: () => { const q = piscineEtat(); return q.etape >= 6 ? q.couleur || "paquebot" : null; },      // 2026-12-28 : dans la ville en miniature, seulement une fois finie
       enVille: () => { const R = []; for (const p of playersRef.current.values()) if (p.zone === "town" && !p.sleeping) { const [x, y] = nefOu(p); R.push({ id: p.id, nom: p.name || "?", x: C.footX(x), y: C.footY(y) }); } R.push({ id: String(meRef.current.id), nom: meRef.current.name || "", moi: true, x: C.TOWN_HALL.x + C.TOWN_HALL.w / 2, y: C.TOWN_HALL.y + C.TOWN_HALL.h }); return R; },
       maires: () => { const j = sharedRef.current.day || 1, n = E.mayorTermOf(j); if (mairesK !== n || mairesL !== L) { mairesK = n; mairesL = L; maires = []; for (let t = Math.max(0, n - 7); t <= n; t++) maires.push([t + 1, L.candName(E.mayorOf(t * C.MAYOR_TERM_DAYS).key)]); } return maires; },
       cours: () => { const j = marketDay(); if (j !== coursJ || coursL !== L) { coursJ = j; coursL = L; cours = E.MARKET_FAMILIES.map((f) => { const p = Math.round((E.marketRate(j, f) - 1) * 100), d = Math.round((E.marketRate(j + 1, f) - 1) * 100) - p; return [L.marketFamily(f).replace(/[^\p{L}\p{N} ]/gu, "").trim(), (p >= 0 ? "+" : "") + p + "%" + (d > 0 ? "▲" : d < 0 ? "▼" : " "), p >= 20 ? "#8ce09a" : p >= 8 ? "#e8d67a" : p < 0 ? "#e08a7a" : "#cfc8b8"]; }); } return cours; },
@@ -44462,6 +44468,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
               title={L.btnSettings} onClick={() => setSettingsOpen(o => !o)}>⚙️</button>
       <div className={"ferme-actions" + (settingsOpen ? " open" : "")}>
         <button className="ferme-btn ferme-btn-ghost" aria-pressed={!avisCoupe} onClick={basculerAvis}>{L.avisReglage(!avisCoupe)}</button>
+        {/* 2026-12-28 — la qualité de la vue en 3D (qualite3d.js), demandée par Guillaume */}
+        <button className="ferme-btn ferme-btn-ghost" onClick={() => { suivant3d(); setVue3dUi(qualite3d()); }}>{L.vue3dReglage(vue3dUi)}</button>
         <button className="ferme-btn" onClick={() => { setSettingsOpen(false); teleportHome(); }}>{L.btnHome}</button>
         {buildings.wellBuilt && <button className="ferme-btn" onClick={() => { setSettingsOpen(false); teleportWell(); }}>{L.btnWell}</button>}
         <button className="ferme-btn ferme-btn-ghost" onClick={() => { setSettingsOpen(false); changeCharacter(); }}>{L.btnChangeChar}</button>

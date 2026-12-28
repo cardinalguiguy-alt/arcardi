@@ -35,6 +35,7 @@ import * as C from "./fermeConstants";
 import * as MR from "./maire";
 import * as Q from "./quete";
 import * as B from "./maireBureau";
+import { lireDecor, poser } from "./maireDecor";   // 2026-12-28 : le bureau neuf, posé sur l'ancien
 import { lireCorps, habiller } from "./maireCorps";   // 2026-12-28 : le corps sculpté, posé sur l'ancien maire
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -216,9 +217,12 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
         scene.add(office.root);
         /* 2026-12-28 — LE CORPS SCULPTÉ. On l'attend AVANT d'ouvrir la scène (six secondes au plus) : le voir remplacer l'ancien sous
            les yeux du joueur serait pire que l'ancien. S'il ne vient pas, l'ancien maire tient l'audience, et personne ne l'apprend. */
+        const neuf = Promise.race([lireDecor(), new Promise((r) => setTimeout(() => r(null), 9000))]);   // 2026-12-28 — le bureau se charge en même temps que le maire ; en retard, l'ancien décor tient l'audience
         const sculpte = await Promise.race([lireCorps((optRef.current || {}).mayorKey || "vasseur"), new Promise((r) => setTimeout(() => r(null), 6000))]);
         if (dead) return;
         let corps = null; if (sculpte) { try { corps = habiller(THREE, office, sculpte); office.corps = corps; } catch (e) { console.warn("[maire] corps sculpté écarté :", e && e.message); } }
+
+        const decor = await neuf; if (dead) return; if (decor) { try { office.decor = poser(THREE, office, decor); } catch (e) { console.warn("[maire] bureau neuf écarté :", e && e.message); } }
 
         /* ⚠️ 45°, PAS 52 : au ras d'un plateau de bureau, dix degrés de plus étirent le
            meuble sur toute la largeur de l'image et le maire recule d'un mètre. Un
@@ -393,7 +397,7 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
           }
           if (office.maquette) {   // 2026-12-24 — la maquette suit les choix (`view.projet`) ; on tamise la pièce quand on parle de l'ouvrir la nuit
             if (V.projet) office.maquette.vers(V.projet); const n = office.maquette.pas(dt, t, V.minute), Lu = office.lights;
-            Lu.hemi.intensity = 0.50 - 0.34 * n; Lu.sun.intensity = 1.22 - 1.04 * n; Lu.fill.intensity = 0.34 - 0.18 * n; Lu.warm.intensity = 0.62 + 0.30 * n;
+            Lu.hemi.intensity = 0.50 - 0.34 * n; Lu.sun.intensity = 1.22 - 1.04 * n; Lu.fill.intensity = 0.34 - 0.18 * n; Lu.warm.intensity = 0.62 + 0.30 * n; if (office.decor) office.decor.jour(1 - 0.85 * n);
             const c = V.decale || decale, f = 1 - Math.exp(-dt * 6); decale.x += (c.x - decale.x) * f; decale.y += (c.y - decale.y) * f;
             const w = cv.clientWidth || 960, h = cv.clientHeight || 540; cam.setViewOffset(w, h, decale.x * w, decale.y * h, w, h);
           }
@@ -472,7 +476,7 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
       if (raf) cancelAnimationFrame(raf);
       for (const f of off) { try { f(); } catch (e) { /* déjà retiré */ } }
       off.length = 0;
-      if (office) { if (office.corps) office.corps.dispose(); office.dispose(); }
+      if (office) { if (office.corps) office.corps.dispose(); if (office.decor) office.decor.dispose(); office.dispose(); }
       if (renderer) {
         try { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } catch (e) { /* déjà perdu */ }
       }
