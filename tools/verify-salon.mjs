@@ -1,0 +1,25 @@
+/* verify-salon.mjs — LE SALON DE FROUFROU : on y circule, on atteint tout, la séance tient debout (2026-12-28). Usage : node tools/verify-salon.mjs */
+import path from "node:path"; import { fileURLToPath } from "node:url"; import { existsSync } from "node:fs"; import { loadFerme } from "./lib-canvas.mjs";
+const RAC = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), Q = await loadFerme(RAC, ["salon", "chemins", "fermeConstants"]), M = Q.salon, CH = Q.chemins, C = Q.fermeConstants;
+let v = 0, r = 0; const ok = (t, c, d = "") => { if (c) v++; else { r++; console.log("❌ " + t + (d ? " : " + d : "")); } };
+const g = 0.1, vu = new Set(), cle = (i, j) => i * 1000 + j, F = [[Math.round(M.ARRIVEE.x / g), Math.round(M.ARRIVEE.y / g)]]; vu.add(cle(...F[0]));
+while (F.length) { const [i, j] = F.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [i + a, j + b], k = cle(...n); if (!vu.has(k) && M.libre(n[0] * g, n[1] * g)) { vu.add(k); F.push(n); } } }
+const atteint = (x, y, d = 0.2) => { const n = Math.ceil(d / g); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (Math.hypot(i, j) * g <= d && vu.has(cle(Math.round(x / g) + i, Math.round(y / g) + j))) return true; return false; };
+ok("on arrive sur un sol libre", M.libre(M.ARRIVEE.x, M.ARRIVEE.y));
+for (const [k, q] of Object.entries(M.LIEUX)) { ok(`« ${k} » : on s'y tient`, M.libre(q.x, q.y), `${q.x}, ${q.y}`); ok(`« ${k} » s'atteint`, atteint(q.x, q.y)); }
+for (const [n, L, d] of [["fauteuil", M.POSTES, 1.1], ["bac", M.BACS, 1.4], ["casque", M.CASQUES, 1.2], ["place de banquette", M.SIEGES, 1.1]]) L.forEach((q, i) => ok(`${n} ${i} : on arrive tout près`, atteint(q.x, q.y, d)));
+let perdu = 0; for (let j = 0; j < M.H / g; j++) for (let i = 0; i < M.W / g; i++) if (M.libre(i * g, j * g) && !vu.has(cle(i, j))) perdu++; ok("aucun recoin libre qu'on n'atteint pas", perdu < 6, perdu + " points");
+const largeur = (x, y, dx, dy) => { let a = 0, b = 0; while (a < 9 && M.libre(x + dx * a, y + dy * a)) a += 0.05; while (b < 9 && M.libre(x - dx * b, y - dy * b)) b += 0.05; return a + b; };
+for (const [n, x, y, dx, dy] of [["derrière les fauteuils", 8, 10.6, 0, 1], ["entre les bacs", 3.6, 12.05, 0, 1], ["devant les casques", 19.2, 12.4, 1, 0], ["la porte", 12, 17, 1, 0], ["entre le comptoir et la rue", 16.5, 17, 0, 1], ["devant la banquette", 8.6, 16.2, 0, 1]]) { const l = largeur(x, y, dx, dy); ok(`${n} : on passe à l'aise`, l >= 1.0, l.toFixed(2)); }
+const P = Object.entries(M.LIEUX); let pire = 1e9; pire = 0; for (const [a, p] of P) for (const [b, q] of P) { if (a === b) continue; const t = performance.now(), c = M.chemin([p.x, p.y], [q.x, q.y]); pire = Math.max(pire, performance.now() - t); ok(`un chemin de « ${a} » à « ${b} »`, !!c); if (!c) continue; const l = CH.longueur(c); let hors = 0; for (let s = 0; s < l; s += 0.1) { const o = CH.sur(c, s); if (!M.libre(o.x, o.y)) hors++; } ok(`de « ${a} » à « ${b} », il ne traverse rien`, !hors, hors + " points"); ok(`de « ${a} » à « ${b} », pas de détour absurde`, l < Math.hypot(q.x - p.x, q.y - p.y) * 1.7 + 4, l.toFixed(1)); }
+ok("un chemin se calcule en moins de 25 ms", pire < 25, pire.toFixed(1));
+/* Les vitrines de la façade : ce que la rue voit doit être là où on le trouve dedans. */
+ok("deux fauteuils devant deux glaces, une par vitrine", M.POSTES.length === 2 && M.POSTES[0].x < M.SORTIE.x && M.POSTES[1].x > M.SORTIE.x);
+ok("un flacon par teinture", C.HAIR_DYES.filter(Boolean).length === 12, String(C.HAIR_DYES.filter(Boolean).length));
+/* Le reflet : on se voit assis au poste, plus haut on s'éloigne ; hors de portée, rien. */
+{ const p = M.POSTES[0], q = M.refletDe(p.x, p.y), pied = 6 - p.miroir.z0; ok("assis au poste, on se voit de face dans sa glace", q && q.y - 1.62 > 6 - p.miroir.z1 && q.y < pied && M.dirReflet(1) === 0, q && q.y.toFixed(2)); ok("au fond de la salle, plus de reflet", !M.refletDe(12, 16)); }
+/* La séance */
+{ const S = (a, b) => M.seance(a, b).map((e) => e.k).join(), z = { c: 0, d: 0, b: 0 }; ok("une coupe seule : pas de casque", !S(z, { ...z, c: 2 }).includes("casque") && S(z, { ...z, c: 2 }).includes("coupe")); ok("une teinture seule : ni ciseaux, ni rasoir", !/coupe|barbe/.test(S(z, { ...z, d: 3 })) && S(z, { ...z, d: 3 }).includes("casque")); ok("tout se termine par le tour de fauteuil", /voile,tour,fin$/.test(S(z, { c: 1, d: 1, b: 1 })));
+  for (const b of [{ ...z, c: 1 }, { ...z, b: 1 }, { c: 1, d: 1, b: 1 }]) { const d = M.seance(z, b).reduce((s, e) => s + e.d, 0); ok("la séance dure entre quinze et quarante-cinq secondes, sans la marche", d > 14 && d < 45, d.toFixed(1)); } }
+const CAD = path.join(RAC, "components/ferme/salonCadres.js"); if (existsSync(CAD)) { const { CADRES } = (await loadFerme(RAC, ["salonCadres"])).salonCadres; for (const n of Object.keys(CADRES)) for (const p of ["jour", "nuit"]) for (const z of [1, 2, 3, 4]) ok(`l'image ${n}, ${p}, cran ${z}`, existsSync(path.join(RAC, `public/town/salon/${n}-${p}-z${z}.webp`))); }
+console.log(r ? `\n${r} rouges / ${v} verts` : `✅ Tous les contrôles passent. (${v} verts)`); process.exit(r ? 1 : 0);
