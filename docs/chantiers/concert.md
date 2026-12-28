@@ -92,3 +92,8 @@ Le passage reste libre des deux côtés de l'estrade.
 **Fait, et vu en jeu** : les trois lots, les deux airs, le compte à rebours, le menu dev, les quatre vues, l'écart à l'estrade, le téléphone simulé.
 **Pas fait** : personne n'a ÉCOUTÉ le résultat (niveaux mesurés seulement) ; un vrai iPad, Safari, deux vrais appareils ; le son depuis le parvis et la chambre des cloches n'a été vérifié que par le calcul.
 **Refabriquer** : `python3 tools/build-concert.py` (les gestes) ; `tools/blender/concert.py` puis `python3 tools/build-concert-decor.py` (l'estrade et son mobilier) ; banc : `verify-concert`.
+
+## À reprendre avec les nouveaux corps : les musiciens tournés vers le public (Guillaume, 2026-12-28)
+« Ils semblent pas assez orientés vers l'audience, mais si ça pose des problèmes de calcul alors on garde. » Constat : les instruments regardent le sud-ouest (`SO` = 0,72 π, soit 50° à côté du public, qui est à l'ouest) ; barytons et chœur lui font face.
+C'était un choix de DESSIN, pas de calcul : le dessin vu du dessus n'a qu'une face et un profil, et un archet vu de profil ne bouge plus à l'œil. Gardé pour l'instant. Avec les nouveaux corps : en 3D, un arc ouvert vers l'ouest (environ 25° d'écart au plus, un peu plus aux bouts) ; du dessus, des poses de trois quarts ;
+les pupitres et les trois vues proches (`VUES`) suivent. Ne pas corriger d'ici là les contacts imparfaits des figures actuelles (archet, mains) : elles servent de mannequins.

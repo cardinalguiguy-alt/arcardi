@@ -1,6 +1,18 @@
 # Personnages en 3D : moins « playmobil » (recherche du 2026-12-28)
 
-Des propositions, **rien n'est décidé, rien n'est codé ni installé**. Demande : `docs/PROJETS.md` §25. Blender installé : 5.2.0.
+## ⏭️ ÉTAT AU 2026-12-28 : l'essai du maire est FAIT, à juger par Guillaume ; rien n'est branché au jeu
+**Son cap** : « le but n'est pas d'être à 100% réaliste, le style doit rester un peu cartoonesque pour les visages, mais pas totalement playmobil ». Les figures actuelles sont « des dummy pour travailler les actions » : ne pas corriger leurs contacts.
+**Fait** : `tools/blender/perso/` (mode d'emploi en tête de `planche.py`). MPFB (installé, marche sur Blender 5.2 sans interface) donne le corps et 52 muscles du visage ; le dosage de style, la pose assise, le costume (coupé sur le corps, plissé par une simulation de tissu), les cheveux, sourcils et moustache en mèches sculptées sont à nous.
+Marceau Lantier en trois dosages (`DOS`, maire.py : A tête × 1,05 ; B × 1,20 ; C × 1,38), huit expressions chacun (celles de `FACE`, maireBureau.js). Odile Vasseur, ébauche, au dosage D (et B, moins bien).
+**CHOISI PAR LUI le 28 : LE STYLE C, « très cartoon », « pour l'instant ».** « Les expressions sont parfois creepy, écoute est magnifique et douce ; mais chaleur est chelou à cause des paupières ? » La cause : le blanc de l'œil perçait sous la paupière plissée (corrigé, `style` dans corps.py) et des yeux à demi fermés.
+**La règle qui en sort** : l'œil reste OUVERT dans toutes les humeurs, un reflet toujours présent dans la pupille ; l'humeur passe par les sourcils, la tête et la bouche (`EXPR` du style C, planche.py). La référence de douceur est « écoute ». Les essais A, B et D restent dans l'outil.
+**Ça ne doit pas faire peur aux enfants (Guillaume, même jour)** : d'où l'essai D, non retenu (`"D"` dans `DOS` ; Lantier et Odile) : tête × 1,32, yeux × 1,46 à grand iris, nez en bille (`gomme`, corps.py), plis réalistes effacés, repos souriant, colère qui BOUDE (joues gonflées) au lieu de menacer.
+Constat : peau lisse + paupières vraies + petit sourire figé = malaise ; le pire est au repos et dans le rire trop ouvert. A à écarter. Le vrai test : montrer la planche à un ou deux enfants.
+**Reste** : le col de veste d'Odile, qui bâille ; Bonnefoy, Delaunay, Toussaint (`gens.py` ; lunettes, carré, cheveux longs, crâne chauve et barbe à écrire) ; rides ; jambes et chaussures ; un corps en jupe ; mains qui tiennent (stylo, tampon) ; puis alléger et exporter, peser en mémoire, les dessiner dans le jeu.
+**La planche à juger** : https://claude.ai/artifact/HwbwEHRGP25G73FS9PN3cs (privée, à lui).
+**Leçons** : les muscles seuls ne se lisent pas, il faut déplacer les sourcils à part ; une forme au repos gardée par le tissu donne les plis du coude sans animer ; le bord d'un vêtement se coupe sur un champ de distance, pas face par face.
+
+La recherche qui a précédé l'essai (MPFB est installé depuis). Demande : `docs/PROJETS.md` §25. Blender installé : 5.2.0.
 
 ## 0. Pourquoi ils font jouet (lu dans `nefFigures.js`, pas regardé à l'écran)
 La tête (sans les cheveux) fait ~17,5 px de haut sur 16,3 de large, à `H.px` 0,0335 : **0,59 × 0,55 en unités du jeu**, pour un sommet du crâne
