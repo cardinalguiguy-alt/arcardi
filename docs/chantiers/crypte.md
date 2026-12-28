@@ -2,6 +2,7 @@
 
 **État (2026-12-28, matin) : OUVERTE aux joueurs (`AJOUTS.nefCrypte`, FermeGame.js), cinquante vues sur cinquante.** Le rendu est accepté par lui (« c'est parfait oui pour la crypte »). Ce qui est fait : `components/ferme/README.md`, journal du 28.
 **Corrigé à la visite de jour** : l'escalier d'entrée était d'un blanc pur (les vues 7 et 24 ont leur propre lumière, `tools/blender/crypte.py`) et montait vers un rectangle noir (`creerJour`, `cryptePorte.js`). **À juger par lui** : la visite entière, jour et nuit. ⚠️ Une vue à refaire : effacer `cr-oeil-N-jour.webp` ET `pano-yN-jour.png` du dossier de travail (Blender saute ce qui existe), puis lancer `zsh tools/crypte-vues.sh` (Mac branché, un seul Blender).
+**L'eau du puits est vivante (28, midi)** : `components/ferme/crypteEau.js`. Il l'avait vue immobile en 3D : c'était un oubli. Source qui pousse, gouttes, reflets déformés, lueur qui danse sur les murs le jour ; remous vus du dessus. Regardée de jour et à la lampe.
 **Pas fait, à décider avec lui** : la mosaïque à rassembler (donnée sauvegardée), les fouilles et le tunnel, l'archéologue, le dosage de l'angoisse. ⚠️ Aucun son écouté.
 Ses mots : « une crypte sur le modèle de St Genès Bordeaux aussi, ou d'autres grandes cryptes et fondations, racontant une histoire du lieu encore plus ancienne ».
 ⚠️ Aucune source trouvée ne mentionne une crypte à Saint-Genès de Bordeaux ; celle qui est connue est à SAINT-SEURIN. À lui confirmer.

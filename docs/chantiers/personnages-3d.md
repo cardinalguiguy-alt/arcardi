@@ -1,6 +1,11 @@
 # Personnages en 3D : moins « playmobil » (recherche du 2026-12-28)
 
-## ⏭️ ÉTAT AU 2026-12-28 : l'essai du maire est FAIT, à juger par Guillaume ; rien n'est branché au jeu
+## ⏭️ ÉTAT AU 2026-12-28 (midi) : LES CINQ MAIRES SONT SCULPTÉS ET DANS LE JEU, à juger par Guillaume
+**En jeu** : `components/ferme/maireCorps.js` (en-tête : comment il s'habille sur l'ancien maire, qui reste le moteur et le repli), `public/maires/*.maire` (2,1 à 2,9 Mo, un seul chargé), interrupteur `AJOUTS.maireCorps`. Les yeux suivent le joueur ; sept postures (`GESTES`), huit humeurs, parole, clignement, rire, champagne, stylo, debout. Vu dans la vraie partie (Ninon Delaunay, la piscine, le champagne) et sur `app/audit-maires` pour les cinq.
+**Refaire un maire** : `couds.py <qui> C`, puis `export.py <qui> <fichier>` (40 s) ; monter `VERSION` dans maireCorps.js, sinon les navigateurs gardent l'ancien fichier.
+**Les bras** : « la position des bras est peu naturelle par rapport au tronc et à la table » (lui, le 28). Ils étaient tendus, coudes en l'air. Le coude PEND, l'avant-bras repose sur la table.
+**Reste** : la pose « debout » n'est qu'honnête (ourlets) ; pas vu sur un vrai iPad ni à deux ; le bureau autour est encore l'ancien décor en boîtes (à refaire avec l'hôtel de ville) ; ensuite, les autres figures en 3D (musiciens, public, sœurs) avec le même outil.
+
 **Son cap** : « le but n'est pas d'être à 100% réaliste, le style doit rester un peu cartoonesque pour les visages, mais pas totalement playmobil ». Les figures actuelles sont « des dummy pour travailler les actions » : ne pas corriger leurs contacts.
 **Fait** : `tools/blender/perso/` (mode d'emploi en tête de `planche.py`). MPFB (installé, marche sur Blender 5.2 sans interface) donne le corps et 52 muscles du visage ; le dosage de style, la pose assise, le costume (coupé sur le corps, plissé par une simulation de tissu), les cheveux, sourcils et moustache en mèches sculptées sont à nous.
 Marceau Lantier en trois dosages (`DOS`, maire.py : A tête × 1,05 ; B × 1,20 ; C × 1,38), huit expressions chacun (celles de `FACE`, maireBureau.js). Odile Vasseur, ébauche, au dosage D (et B, moins bien).
@@ -8,8 +13,7 @@ Marceau Lantier en trois dosages (`DOS`, maire.py : A tête × 1,05 ; B × 1,20 
 **La règle qui en sort** : l'œil reste OUVERT dans toutes les humeurs, un reflet toujours présent dans la pupille ; l'humeur passe par les sourcils, la tête et la bouche (`EXPR` du style C, planche.py). La référence de douceur est « écoute ». Les essais A, B et D restent dans l'outil.
 **Ça ne doit pas faire peur aux enfants (Guillaume, même jour)** : d'où l'essai D, non retenu (`"D"` dans `DOS` ; Lantier et Odile) : tête × 1,32, yeux × 1,46 à grand iris, nez en bille (`gomme`, corps.py), plis réalistes effacés, repos souriant, colère qui BOUDE (joues gonflées) au lieu de menacer.
 Constat : peau lisse + paupières vraies + petit sourire figé = malaise ; le pire est au repos et dans le rire trop ouvert. A à écarter. Le vrai test : montrer la planche à un ou deux enfants.
-**Reste** : le col de veste d'Odile, qui bâille ; Bonnefoy, Delaunay, Toussaint (`gens.py` ; lunettes, carré, cheveux longs, crâne chauve et barbe à écrire) ; rides ; jambes et chaussures ; un corps en jupe ; mains qui tiennent (stylo, tampon) ; puis alléger et exporter, peser en mémoire, les dessiner dans le jeu.
-**La planche à juger** : https://claude.ai/artifact/HwbwEHRGP25G73FS9PN3cs (privée, à lui).
+**La planche** (les cinq, leurs humeurs) : https://claude.ai/artifact/HwbwEHRGP25G73FS9PN3cs (privée, à lui).
 **Leçons** : les muscles seuls ne se lisent pas, il faut déplacer les sourcils à part ; une forme au repos gardée par le tissu donne les plis du coude sans animer ; le bord d'un vêtement se coupe sur un champ de distance, pas face par face.
 
 La recherche qui a précédé l'essai (MPFB est installé depuis). Demande : `docs/PROJETS.md` §25. Blender installé : 5.2.0.

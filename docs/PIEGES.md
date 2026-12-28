@@ -639,6 +639,9 @@ dépôt.
   Chaque dessin, isolé, allait à pleine vitesse. La parade : le rendre (`"low"`) aussitôt après, ou `save`/`restore` autour. *Un état du contexte se rend là où on l'a
   pris ; et une lenteur qui ne se voit pas dans le code se cherche dans ce qu'on a laissé réglé.*
 
+- ⚠️ **UN NOMBRE NÉGATIF COLLÉ À UN SIGNE MOINS DANS UN PROGRAMME GRAPHIQUE FERME LA VUE EN 3D SANS UN MOT** (2026-12-28, l'eau du puits de la crypte). Un programme écrit en gabarit,
+  `w.z-${cote}` : la cote vaut −1,452 et le texte devient `w.z--1.452`, un décrément. Le programme ne se compile pas, la vue ne s'ouvre plus, rien ne s'affiche. La parade : tout nombre injecté passe par une
+  fonction qui met les négatifs entre parenthèses ; et, au moindre doute, relever `getShaderInfoLog` dès l'ouverture de la page.
 - ⚠️ **UN TRAVAIL DE FOND RELANCÉ PAR `setTimeout(…, 0)` PREND TOUT LE TEMPS LIBRE DU JEU, MÊME DÉCOUPÉ** (2026-12-25, le dallage de la place). Des tranches de 6 ms, chacune sous le budget
   d'une image ; mais rien ne les sépare : deux ou trois passent entre deux images, et chacune en fait sauter une. Quinze secondes à 30 images par seconde, sans une seule fonction « lente ». La parade :
   un calcul pur va sur un fil à part (`solHD.worker.js`) ; ce qui doit rester ici ne prend que le temps qui reste (`tempsLibre`). *Un budget se compte par image, pas par tranche.*

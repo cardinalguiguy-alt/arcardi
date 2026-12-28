@@ -1,5 +1,15 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-28 (midi) — LES MAIRES SCULPTÉS, ET L'EAU DU PUITS
+
+Guillaume : « je préfère le style C, très cartoon », puis « il faut aussi que ça soit visible dans le jeu ». Fiche : `docs/chantiers/personnages-3d.md`. Interrupteur : `AJOUTS.maireCorps`.
+- **`maireCorps.js`** habille `buildMayor` : les boîtes se cachent, leurs pivots continuent de jouer poses, champagne et rire ; un corps à peau continue les suit. Fichier absent ou navigateur ancien : l'ancien maire, sans un mot. L'audience attend le corps six secondes au plus, avant de s'ouvrir.
+- **Le fichier `.maire`** : corps assis avec les plis de la simulation, ombre de contact dans la couleur, onze formes (huit humeurs, œil fermé, bouche ouverte, étoffe debout). 165 000 à 200 000 triangles pour toute la scène.
+- **La carte graphique ne mélange que quatre formes à la fois** (avec leurs normales) : deux humeurs au plus, l'œil, la bouche. En demander plus en perd sans prévenir.
+- **Poids de la veste** : lus sur le corps au REPOS. Lus assis, le bas de la veste suivait l'avant-bras qui passe devant.
+- **`app/audit-maires`** : les voir sans jouer l'audience (`?k=toussaint&pose=lean&humeur=won`).
+- **`crypteEau.js`** : l'eau du puits de la crypte bouge, en 3D et vue du dessus.
+
 ## 2026-12-28 (nuit) — LA CRYPTE SOUS LA CATHÉDRALE
 
 Guillaume : le jour, éclairée et ouverte ; la nuit, fermée, « mais possibilité de forcer le passage en 3D discrètement si Marthe ne regarde pas », « que notre lampe torche et possibilité de tomber sur des ombres chelous », « pas de gros screamer mais une ambiance un peu angoissante », « un bouton E permettra de remonter en courant ». Fiche : `docs/chantiers/crypte.md`. Interrupteur : `AJOUTS.nefCrypte`.

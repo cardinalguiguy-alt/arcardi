@@ -27,8 +27,8 @@ if dos=="C": GAIN["C"]=1.0; EXPR.update({
 "froid":({"eyeBlink":.10,"browDown":.25,"mouthPress":.6,"mouthFrown":.5},(-.10,0,0),((-2,-1),(-2,-1))),
 "las":({"eyeBlink":.24,"browInnerUp":1.1,"mouthFrown":1.0,"mouthShrugLower":.4},(.08,.05,-.14),((5,-4.5),(5,-4.5))),
 "doute":({"browOuterUpRight":1.7,"browInnerUp":.2,"browDownLeft":1.0,"eyeSquintLeft":.35,"eyeWideRight":.75,"mouthRight":.8,"mouthShrugUpper":.4,"mouthFrownLeft":.7},(-.02,.12,.12),((-5,0),(4,8))),
-"chaleur":({"browInnerUp":.6,"browOuterUp":.7,"eyeWide":.68,"mouthSmile":.95,"cheekSquint":.18},(.03,.02,.10),((3.5,2.5),(3.5,2.5))),
-"gagne":({"browInnerUp":.7,"browOuterUp":1.0,"eyeWide":.70,"mouthSmile":1.05,"jawOpen":.44,"cheekSquint":.20},(-.09,0,-.06),((5.5,5),(5.5,5)))})
+"chaleur":({"browInnerUp":.6,"browOuterUp":.7,"eyeWide":.52,"mouthSmile":.95,"cheekSquint":.18},(.03,.02,.10),((3.5,2.5),(3.5,2.5))),
+"gagne":({"browInnerUp":.7,"browOuterUp":.85,"eyeWide":.46,"mouthSmile":1.05,"jawOpen":.44,"cheekSquint":.20},(-.09,0,-.06),((5.5,5),(5.5,5)))})
 def boite(x,y,z,l,p,h,m,b=.004):
     bpy.ops.mesh.primitive_cube_add(size=1,location=(x,y,z)); o=bpy.context.object; o.scale=(l,p,h); bpy.ops.object.transform_apply(scale=True); q=o.modifiers.new("b","BEVEL"); q.width=b; q.segments=3; o.data.materials.append(m); bpy.ops.object.shade_smooth_by_angle(angle=.6); return o
 def cyl(x,y,z,r,h,m,r2=None,b=.002): bpy.ops.mesh.primitive_cone_add(radius1=r,radius2=r if r2 is None else r2,depth=h,vertices=48,location=(x,y,z)); o=bpy.context.object; q=o.modifiers.new("b","BEVEL"); q.width=b; q.segments=2; o.data.materials.append(m); bpy.ops.object.shade_smooth_by_angle(angle=.6); return o
@@ -68,7 +68,7 @@ if __name__=="__main__":
     N.propre(); t=time.time(); c=M.nait(qui); decor(); fixe=set(bpy.data.objects)
     L=[("neutre",(M.G.QUI[qui].get('neutre',M.NEUTRE),(0,0,0),((0,0),(0,0))))] if quoi=="large" else [(k,EXPR[k]) for k in quoi.split(",")]
     for nom,(ex,te,so) in L:
-        G=GAIN[dos]; ex={k:w*(G if quoi!='large' else 1) for k,w in ex.items()}; so=tuple((a*.001*G,b*.001*G) for a,b in so)
+        G=GAIN[dos]; ex={**ex,"eyeWide":ex.get("eyeWide",0)+(M.G.QUI[qui].get("oeil",0) if quoi!="large" else 0)}; ex={k:w*(G if quoi!='large' else 1) for k,w in ex.items()}; so=tuple((a*.001*G,b*.001*G) for a,b in so)
         for o in set(bpy.data.objects)-fixe: bpy.data.objects.remove(o)
         c.style(M.dosage(qui,dos),ex); K.assis(c,tete=te); o0=c.monde("head",(c.oeil[0][0]+c.oeil[1][0])/2)
         h=float(o0[2]); dt=M.DOS[dos]["tete"]; cam=np.array([.30,-1.45,h+.03]) ; v=cam-o0; v/=np.linalg.norm(v)

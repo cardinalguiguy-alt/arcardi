@@ -11,6 +11,7 @@
    Tout est en lumière linéaire, puis ramené à l'écran. Rien ne voyage de plus : la lampe d'un ami se déduit de sa place et de son cap.
    ========================================================================== */
 import * as K from "./crypte";
+import { avecEau, heure } from "./crypteEau";      // 2026-12-28 : l'eau de la source, qui remue
 const v3 = (a) => a.map((q) => q.toFixed(3)).join(",");
 const PUITS = [K.X(K.RO[0]), K.Y(K.RO[1]), K.ZR * K.M], ESC = [K.X(K.ES), K.Y(K.LY + 1.6), 2.2];
 /* Ce qu'une lampe donne au point `p`, tourné vers `N`. Rend une force, sans couleur. `d` : où elle regarde. */
@@ -27,9 +28,9 @@ vec3 b=p-vec3(${v3(ESC)});E+=vec3(.34,.50,.92)*.10*exp(-dot(b,b)*.16);return E;}
 /* la poussière que le faisceau traverse : l'air s'éclaire dans son axe */
 vec3 voile(vec3 v,float l){float c=dot(v,ld);return vec3(1.,.88,.70)*lk*(smoothstep(.90,1.,c)*.017+smoothstep(.62,1.,c)*.006)*(1.-exp(-l*.22));}
 `;
-export const avecLampe = (F, leger) => F.replace("void main(){vec3 N=normalize(n)", GLSL(leger) + "void main(){vec3 N=normalize(n)")
+export const avecLampe = (F, leger) => avecEau(F.replace("void main(){vec3 N=normalize(n)", GLSL(leger) + "void main(){vec3 N=normalize(n)")
   .replace("float pi=smoothstep(.48,.56,c.b)", "if(lam>.5)F=pow(c*c*.9,vec3(.4545));float pi=smoothstep(.48,.56,c.b)*(1.-lam)")
-  .replace("gl_FragColor=vec4(R,1.);}", "if(lam>.5){vec3 q=pow(R,vec3(2.2))*torche(w,N)+voile(normalize(w-o),length(w-o));q=1.-exp(-q*1.75);R=pow(q,vec3(1./2.2));}gl_FragColor=vec4(R,1.);}");
+  .replace("gl_FragColor=vec4(R,1.);}", "if(lam>.5){vec3 q=pow(R,vec3(2.2))*torche(w,N)+voile(normalize(w-o),length(w-o));q=1.-exp(-q*1.75);R=pow(q,vec3(1./2.2));}gl_FragColor=vec4(R,1.);}"));
 
 /* Ce qu'une lampe donne à quelqu'un, ou à un objet posé en (x, y, z) : neuf harmoniques, au format de `lumiereA` (nefFigures.js). */
 const cone = (c) => { const s = (a, b) => { const u = Math.max(0, Math.min(1, (c - a) / (b - a))); return u * u * (3 - 2 * u); }; return s(0.925, 0.990) * 1.35 + s(0.80, 0.955) * 0.24 + s(0.35, 0.90) * 0.030; };
@@ -58,7 +59,7 @@ export function creerOmbres(gl, X, leger) {
   }
   /* Les réglages du programme de la salle. Sans lampe (le jour), `lam` vaut zéro et rien ne change. */
   function regler(U, L) {
-    gl.uniform1f(U.lam, L ? 1 : 0); if (!L) return; gl.uniform3fv(U.lp, L.o); gl.uniform3fv(U.ld, L.d); gl.uniform3fv(U.la, L.a); gl.uniform3fv(U.lb, L.b); gl.uniform1f(U.lk, L.k); const A = L.amis || [], P = new Float32Array(8), D = new Float32Array(6); A.slice(0, 2).forEach((q, i) => { P.set([...q.o, q.k], i * 4); D.set(q.d, i * 3); }); gl.uniform4fv(U.ap, P); gl.uniform3fv(U.ad, D);
+    gl.uniform1f(U.lam, L ? 1 : 0); gl.uniform1f(U.tem, heure()); if (!L) return; gl.uniform3fv(U.lp, L.o); gl.uniform3fv(U.ld, L.d); gl.uniform3fv(U.la, L.a); gl.uniform3fv(U.lb, L.b); gl.uniform1f(U.lk, L.k); const A = L.amis || [], P = new Float32Array(8), D = new Float32Array(6); A.slice(0, 2).forEach((q, i) => { P.set([...q.o, q.k], i * 4); D.set(q.d, i * 3); }); gl.uniform4fv(U.ap, P); gl.uniform3fv(U.ad, D);
   }
   function lacher() { if (t) { gl.deleteTexture(t); gl.deleteFramebuffer(fb); gl.deleteRenderbuffer(rb); gl.deleteBuffer(b); } t = null; cle = ""; }
   return { regarder, regler, lacher };

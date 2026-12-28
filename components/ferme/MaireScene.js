@@ -35,6 +35,7 @@ import * as C from "./fermeConstants";
 import * as MR from "./maire";
 import * as Q from "./quete";
 import * as B from "./maireBureau";
+import { lireCorps, habiller } from "./maireCorps";   // 2026-12-28 : le corps sculpté, posé sur l'ancien maire
 
 /* ═══════════════════════════════════════════════════════════════════════════
    LE CONTEXTE DE L'AUDIENCE — LA MÊME FONCTION DES DEUX CÔTÉS DU RÉSEAU
@@ -213,6 +214,11 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
         scene.background = new THREE.Color(0x0d0f13);
         office = B.buildOffice(THREE, optRef.current || {});
         scene.add(office.root);
+        /* 2026-12-28 — LE CORPS SCULPTÉ. On l'attend AVANT d'ouvrir la scène (six secondes au plus) : le voir remplacer l'ancien sous
+           les yeux du joueur serait pire que l'ancien. S'il ne vient pas, l'ancien maire tient l'audience, et personne ne l'apprend. */
+        const sculpte = await Promise.race([lireCorps((optRef.current || {}).mayorKey || "vasseur"), new Promise((r) => setTimeout(() => r(null), 6000))]);
+        if (dead) return;
+        let corps = null; if (sculpte) { try { corps = habiller(THREE, office, sculpte); office.corps = corps; } catch (e) { console.warn("[maire] corps sculpté écarté :", e && e.message); } }
 
         /* ⚠️ 45°, PAS 52 : au ras d'un plateau de bureau, dix degrés de plus étirent le
            meuble sur toute la largeur de l'image et le maire recule d'un mètre. Un
@@ -364,6 +370,7 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
           /* 2026-12-24 — IL RIT (`view.rire`, un compteur comme `winTick`) : les épaules sautent, la tête part en arrière, la bouche s'ouvre ; une seconde et demie. */
           if ((V.rire || 0) !== rireVu) { rireVu = V.rire || 0; rireA = t; } const rt = t - rireA, ri = rt < 1.5 ? Math.sin(Math.min(1, rt / 0.18) * Math.PI / 2) * (1 - Math.max(0, rt - 1.0) / 0.5) : 0;
           if (ri > 0) { const h = Math.abs(Math.sin(rt * 13)); office.mayor.torso.position.y += h * 0.010 * ri; office.mayor.head.rotation.x -= (0.13 + h * 0.03) * ri; faceR.open = Math.max(faceR.open || 0, 0.55 * ri); faceR.curve = Math.min(1, faceR.curve + 0.5 * ri); faceR.lid = Math.max(faceR.lid, 0.55 * ri); }
+          if (corps) { cam.updateMatrixWorld(); corps.pas(dt, t, { pose: V.pose, humeur: wp > 0.25 ? "won" : V.emote, cur: poseR, tient: cible !== B.poseTarget(V.pose), parle: V.talking ? B.talkEnvelope(t) : 0, ferme: B.blinkAt(t), rire: ri, cam }); }
           if (CH) { cam.updateMatrixWorld(); CH.pas(dt, t, V.champ || 0, office, cam, V.son || (() => {})); if (V.champ === 1 && CH.prete() && V.servi) { V.servi(); V.servi = null; } if (V.champ === 2 && CH.finie() && V.bu) { V.bu(); V.bu = null; } }
           B.applyFace(office, faceR, t, V.talking ? B.talkEnvelope(t) : 0, B.blinkAt(t));
           office.bang.visible = !!V.bang;
@@ -465,7 +472,7 @@ function useBureau(canvasRef, viewRef, bubbleRef, opts) {
       if (raf) cancelAnimationFrame(raf);
       for (const f of off) { try { f(); } catch (e) { /* déjà retiré */ } }
       off.length = 0;
-      if (office) office.dispose();
+      if (office) { if (office.corps) office.corps.dispose(); office.dispose(); }
       if (renderer) {
         try { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } catch (e) { /* déjà perdu */ }
       }

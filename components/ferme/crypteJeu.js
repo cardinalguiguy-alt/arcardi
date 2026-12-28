@@ -14,6 +14,7 @@
    ========================================================================== */
 import * as K from "./crypte";
 import * as B from "./crypteArt";
+import { remous } from "./crypteEau";
 import { POSES } from "./crypteCadres";
 import { crypteSon as son, crypteFond, crypteSilence } from "./sonCrypte";
 const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), doux = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, tour = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -112,7 +113,7 @@ export function creerCrypte(h, X) {
   const feux = () => K.NICHES.map((n, i) => [K.X(n), K.Y(-K.LY - 0.55), 0.70 * K.M, 0.022, 0.05, i + 5, Q.nuit ? (i === Q.niche ? Q.nicheK : 0) : 1]).filter((q) => q[6] > 0.03);
 
   /* ── VUE DU DESSUS ── */
-  function scene(D, vue_, now) { B.fond(ctx, vue_); B.debout(D, ctx, vue_); void now; }
+  function scene(D, vue_, now) { B.fond(ctx, vue_); remous(ctx, now, vue_); B.debout(D, ctx, vue_); }
   function apres(cam, zm, vue_, now, autres) {
     if (!Q.nuit) { B.lueurs(ctx, now, vue_); return; } const [x, y] = pied(moi()), A = [{ x, y: y - Q.zs - 0.35, a: Q.cap + Math.sin(now / 1100) * 0.02, k: Q.k * Q.vac, ombres: true }]; for (const p of autres) { const [a, b] = pied(p); A.push({ x: a, y: b - K.sol(a, b) - 0.35, a: CAP[p.dir | 0], k: 0.9 }); } B.noir(ctx, cam, zm, A, 1, 1);
   }

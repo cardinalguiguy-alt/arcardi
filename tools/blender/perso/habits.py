@@ -105,9 +105,9 @@ class Tas:
     def objet(s,nom,m,**k): return N.ajoute(nom,np.concatenate(s.v),s.f,m,coul=np.concatenate(s.c),**k)
 def costume(c,quoi=None,sim=True):
     """rend les pièces : nom -> (sommets, faces, épaisseur)"""
-    o_={"gilet":True,"cravate":True,"foulard":False,"ferme":False,"pochette":True,**(quoi or {})}; s=Costume(c); R={}; yc=c.sj[c.ix["neck01"]][1]; zc,ze,zh,zf=s.zc,s.ze,s.zh,s.zf; devant=lambda p:p[:,1]-(yc+.012); t=lambda p:s.bras_t(p); zcol=lambda p,dz=0: zc+dz+.42*np.clip(p[:,1]-yc,-.05,.04)+.010
+    o_={"gilet":True,"cravate":True,"foulard":False,"ferme":False,"pochette":True,"papillon":False,"raies":False,"enc":.092,"mont":0.,**(quoi or {})}; s=Costume(c); R={}; yc=c.sj[c.ix["neck01"]][1]; zc,ze,zh,zf=s.zc,s.ze,s.zh,s.zf; devant=lambda p:p[:,1]-(yc+.012); t=lambda p:s.bras_t(p); zcol=lambda p,dz=0: zc+dz+.42*np.clip(p[:,1]-yc,-.05,.04)+.010
     # chemise : le buste et les manches, au plus près
-    v,f=s.coque(lambda p:(p[:,2]>zh-.05)&(np.abs(p[:,0])<s.xp+.09),lambda p:.0045+.006*liss(.5,1,t(p)),10 if o_["gilet"] else 45,1); v,f=coupe(v,f,lambda p:np.minimum.reduce([1.075-t(p),zcol(p,.012)-p[:,2],np.maximum.reduce([t(p)-.45,(.095 if o_["gilet"] else .135)-np.abs(p[:,0])-9*np.maximum(devant(p)+(0 if o_["gilet"] else .02),0),p[:,2]-(zc-.050)])])); R["chemise"]=(v,s.pose(v),f,.0015); chem=(v,f)
+    v,f=s.coque(lambda p:(p[:,2]>zh-.05)&(np.abs(p[:,0])<s.xp+.09),lambda p:.0045+.006*liss(.5,1,t(p)),10 if o_["gilet"] else 45,1); v,f=coupe(v,f,lambda p:np.minimum.reduce([1.075-t(p),zcol(p,.012)-p[:,2],np.maximum.reduce([t(p)-.45,(.095 if o_["gilet"] else .135)-np.abs(p[:,0])-9*np.maximum(devant(p)+(0 if o_["gilet"] else .02),0),p[:,2]-(zc-.050)])])); v,f=(v,f) if o_["gilet"] else coupe(v,f,lambda p:np.where(np.abs(p[:,0])<s.xe+.02,p[:,2]-(zh+.040),.1)); R["chemise"]=(v,s.pose(v),f,.0015); chem=(v,f)      # rentrée dans la ceinture
     # gilet : cinq boutons, encolure en V, deux pointes
     ev=lambda z:.010+.066*liss(ze-.150,zc,z)**.8; bas=lambda p:zh+.028-.040*np.exp(-((np.abs(p[:,0])-.045)/.045)**2)*(p[:,1]<yc)
     v,f=s.coque(lambda p:(p[:,2]>zf)&(t(p)<.12),lambda p:.0145+.0026*np.sin(p[:,2]*95+p[:,0]*6)*np.exp(-((p[:,2]-(zh+.10))/.05)**2)*(p[:,1]<yc),40,1)
@@ -118,15 +118,15 @@ def costume(c,quoi=None,sim=True):
     for zz in np.linspace(ze-.172,zh+.060,5):
         q=G.b.ray_cast(Vector((-.001,y0,zz)),Vector((0,1,0)))[0]; a,b=G.pose([q,q],[.003,.013]); R["boutons_g"].append(disque(a,b-a,.0072,.0032))
     # veste : ouverte (on la déboutonne pour s'asseoir), épaules montées
-    zb=zh+.17; e0=.0015 if o_["ferme"] else .040; e=lambda z: np.where(z>zb,e0+(.092-e0)*liss(zb,zc+.01,z)**.9,e0+.075*liss(zb-.02*o_["ferme"],zb-.30,z)**1.4)
+    zb=zh+.17; e0=.0015 if o_["ferme"] else .040; e=lambda z: np.where(z>zb,e0+(o_["enc"]-e0)*liss(zb,zc+.01,z)**.9,e0+.075*liss(zb-.02*o_["ferme"],zb-.30,z)**1.4)
     ep=lambda p:.0215-.0075*liss(.12,.40,t(p))-.0100*liss(zc-.045,zc,p[:,2])+.006*np.exp(-((t(p)-.03)/.10)**2)*liss(ze-.02,ze+.03,p[:,2])-.0022*np.exp(-((t(p)-.045)/.012)**2)+.004*liss(.35,1,t(p))+.010*liss(ze-.1,zh,p[:,2])
     v,f=s.coque(lambda p:(p[:,2]>zf-.002)&(np.abs(p[:,0])<s.xp+.05),ep,22,2)
-    Fo=lambda p:np.where(devant(p)>0,.1,np.abs(p[:,0])-e(p[:,2])); v,f=coupe(v,f,lambda p:np.minimum.reduce([Fo(p),zcol(p,-.004)-p[:,2],.985-t(p)]),.003); p1=s.pose(v)
+    Fo=lambda p:np.where(devant(p)>0,.1,np.abs(p[:,0])-e(p[:,2])); v,f=coupe(v,f,lambda p:np.minimum.reduce([Fo(p),zcol(p,-.004+o_["mont"])-p[:,2],.985-t(p)]),.003); p1=s.pose(v)
     n=normales(s.tv,s.tf); ob=[(s.pose(s.tv+n*.0165),s.tf)]; epi=np.clip(liss(ze-.085,ze-.03,v[:,2])*(1-liss(.02,.12,t(v))),0,1); epi=np.maximum(epi,.6*liss(.92,.97,t(v))); epi=np.maximum(epi,o_["ferme"]*np.exp(-((v[:,0]/.035)**2+((v[:,2]-zb)/.03)**2))*(v[:,1]<yc))
     fin_=tissu(v,p1,f,epi,ob,24) if sim else p1; fin_=adoucit(fin_,f,2,.4); R["veste"]=(v,fin_,f,.0042); J=Lien(v,f,fin_)
     # revers et col : le long du bord coupé
-    L=max(bords(f),key=lambda l:np.ptp(v[l][:,2])*(np.ptp(v[l][:,0])<.6)); P=v[L]; i=int(np.argmin(P[:,2]-3*(P[:,1]>yc)*.3)); P=np.roll(P,-i,0); k=np.where((P[:,2]>zb)&((np.abs(Fo(P))<.004)|(np.abs(zcol(P,-.004)-P[:,2])<.004)))[0]; E=reech(liss1(P[k.min():k.max()+1],6),241); E=liss1(E,8)
-    T=np.gradient(E,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); nn=np.array([(J.pose([q],0),J.b.find_nearest(Vector(q))[1])[1] for q in E]); D=np.cross(nn,T); Ff=lambda p:np.minimum(Fo(p),zcol(p,-.004)-p[:,2]); 
+    L=max([l for l in bords(f) if abs(v[l][:,0].mean())<.1],key=lambda l:v[l][:,2].max()); P=v[L]; i=int(np.argmin(P[:,2]-3*(P[:,1]>yc)*.3)); P=np.roll(P,-i,0); k=np.where((P[:,2]>zb)&((np.abs(Fo(P))<.004)|(np.abs(zcol(P,-.004+o_["mont"])-P[:,2])<.004)))[0]; E=reech(liss1(P[k.min():k.max()+1],6),241); E=liss1(E,8)
+    T=np.gradient(E,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); nn=np.array([(J.pose([q],0),J.b.find_nearest(Vector(q))[1])[1] for q in E]); D=np.cross(nn,T); Ff=lambda p:np.minimum(Fo(p),zcol(p,-.004+o_["mont"])-p[:,2]); 
     if np.median(Ff(E+.01*D)-Ff(E))<0: D=-D
     D=liss1(D,10); D/=np.linalg.norm(D,axis=1,keepdims=True); x=np.linspace(0,1,241); tau=1-np.abs(2*x-1); up=np.where(x<.5,1,-1)[:,None]*T; tg=tau[np.where((E[:,2]>zc-.052)&(E[:,1]<yc))[0].min()]; print("GORGE",round(float(tg),3),flush=True)
     U=np.array([0,.03,.09,.2,.4,.62,.82,.95,1.]); hau=lambda u:.0015+.0105*np.sin(np.clip(u/.18,0,1)*math.pi/2)-.0045*liss(.2,1,u)
@@ -148,6 +148,9 @@ def costume(c,quoi=None,sim=True):
         A=np.array([s.xe,ze]); w=W[[0,2]]
         for k in range(3): q=A+(w-A)*(.955-.030*k); q=J.b.find_nearest(Vector((sg*q[0],W[1]+.075,q[1]-.02)))[0]; a,b=J.pose([q,q],[.001,.011]); R["boutons_v"].append(disque(a,b-a,.0066,.0030))
     for zz in (zb-.015,): q=ray(-(float(e(np.array([zz]))[0])+.020),zz); a,b=J.pose([q,q],[.002,.012]); R["boutons_v"].append(disque(a,b-a,.0100,.0040))
+    # la cocarde de la commune, au revers : l'écharpe de l'ancien maire, en plus discret (2026-12-28)
+    q=BVHTree.FromPolygons(R["reversD"][1].tolist(),R["reversD"][2]); m_=int(np.argmin(np.abs(R["reversD"][1][4::9,2]-(c.monde("upperarm01.L")[2]-.055))))*9+4; a,n_,_,_=q.find_nearest(Vector(R["reversD"][1][m_])); n_=np.array(n_); n_=n_ if n_[1]<0 else -n_; a=np.array(a)
+    for i_,(r_,h_) in enumerate(((.0175,.0040),(.0122,.0052),(.0066,.0064))): R[f"cocarde{i_}"]=[disque(a+n_*.001,n_,r_,h_)]
     # col de chemise : un pied, un tombant, deux pointes
     B=BVHTree.FromPolygons(np.concatenate([c.sv,chem[0]]).tolist(),[q for q in c.f if q[0] in s.corps]+[tuple(i+len(c.sv) for i in q) for q in chem[1]]); ph=np.linspace(.10,2*math.pi-.10,97); V=[]; m=np.minimum(ph,2*math.pi-ph)
     def rayon(phi,z_): o=Vector((0,yc+.004,z_)); d=Vector((math.sin(phi),-math.cos(phi),0)); L=[]; h=B.ray_cast(o+d*.25,-d,.25)[0]; return (h-o).length if h else .07
@@ -163,6 +166,19 @@ def costume(c,quoi=None,sim=True):
             z_=zt-.046*q; l=(.0205-.0085*q)*(1 if 0<k<8 else .82); a=np.linspace(0,2*math.pi,20,endpoint=False); y=Cz(z_)-.010-.004*math.sin(q*math.pi); V.append(np.stack([np.sign(np.cos(a))*np.abs(np.cos(a))**.7*l,y+np.sin(a)*(.0115-.002*q),z_+.003*np.cos(a)**2*(1-q)*1.5],1))
         V=np.concatenate(V); R["noeud"]=(None,s.pose(V),[(i*20+j,(i+1)*20+j,(i+1)*20+(j+1)%20,i*20+(j+1)%20) for i in range(8) for j in range(20)]+[tuple(range(20)),tuple(range(160,180))[::-1]],0)
         z=np.linspace(zt-.040,ze-.165,30); y=np.convolve(np.pad([Cz(q) for q in z],4,mode="edge"),np.ones(9)/9,"valid"); q=np.linspace(0,1,30); l=.0135+.021*q**.75; V=[np.stack([w_*l,y-.0045-b_*(.0030+.0055*np.exp(-(q/.12)**2)),z],1) for w_,b_ in ((-1,0),(-.96,.6),(-.6,1.),(-.18,1.05),(0,.55*0+.75),(.18,1.05),(.6,1.),(.96,.6),(1,0))]; R["cravate"]=(None,s.pose(np.concatenate(V)),grille(9,30),.0015)
+    if o_["raies"]:      # une marinière : des bandes découpées dans le tissu même, un encolure ronde
+        R.pop("colchemise",0); v,f=chem; R["raies"]=[]
+        for k in range(14):
+            z1=ze+.030-k*.034; F_=lambda p:np.minimum(p[:,2]-z1+.0065,z1+.0065-p[:,2])
+            a,g=coupe(v,f,lambda p:np.minimum(F_(p),.10-t(p)),.002)
+            if len(g)>8: nn_=normales(a,g); R["raies"].append((s.pose(a+nn_*.0020),g))
+    if o_["papillon"]:      # un nœud papillon : deux ailes pincées, un nœud
+        zt=float(z0[0])+.010; y=yc+.004-rayon(0,zt)-.012; P0=[]
+        for sg in (1,-1):
+            a=np.linspace(0,2*math.pi,20,endpoint=False); V=[]
+            for k in np.linspace(0,1,10): h=.0085+.0165*k**.75-.003*(k>.95); e_=.0060+.0045*math.sin(k*math.pi)-.004*(k>.95); V.append(np.stack([sg*(.005+.043*k)+0*a,y+.012*k**2+np.sin(a)*e_*(1+.35*np.cos(a*2+k*3)),zt+np.sign(np.cos(a))*np.abs(np.cos(a))**.8*h],1))
+            f_=[(i*20+j,i*20+(j+1)%20,(i+1)*20+(j+1)%20,(i+1)*20+j)[::-sg] for i in range(9) for j in range(20)]+[tuple(range(180,200))[::-sg]]; P0.append((s.pose(np.concatenate(V)),f_))
+        q=np.array([[0,y-.004,zt+h] for h in np.linspace(-.013,.013,7)]); v_,f_=meche(q,np.tile([0,-1.,0],(7,1)),.0085,.0085,12); P0.append((s.pose(v_),f_)); R["papillon"]=P0
     if o_["foulard"]:      # un carré noué : un bourrelet plissé autour du cou, un nœud, deux pans courts
         R.pop("colchemise"); th=np.linspace(0,2*math.pi,72,endpoint=False); a=np.linspace(0,2*math.pi,18,endpoint=False); V=[]
         for p_ in th:
@@ -172,11 +188,14 @@ def costume(c,quoi=None,sim=True):
         for sg,lo in ((1,.085),(-1,.070)):
             k=np.linspace(0,1,12); q=np.stack([sg*(.004+.036*k),0*k,zz-.004-lo*k],1); q[:,1]=[yc+.004-rayon(math.atan2(x,.09),z_)*math.cos(math.atan2(x,.09))-.0085-.004*math.sin(u*9) for (x,_,z_),u in zip(q,k)]; l=.007+.019*k**.8; cs=np.linspace(-1,1,9); V=np.concatenate([q+np.stack([cs_*l,-.0022*np.cos(cs_*7)*(1+k),sg*.010*cs_*k],1) for cs_ in cs]); P0.append((s.pose(V),grille(9,12)))
         R["foulard_n"]=[(s.pose(v_),f_) for v_,f_ in L]; R["foulard_p"]=P0
-    if not o_["gilet"]:      # la patte du chemisier et ses boutons de nacre
+    if not o_["gilet"] and not o_["raies"]:      # la patte du chemisier et ses boutons de nacre
         C_=Lien(v:=R["chemise"][0],R["chemise"][2],R["chemise"][1]); R["nacre"]=[]
         for zz in np.linspace(ze-.075,zh+.07,6):
             q=C_.b.ray_cast(Vector((0,-.6,zz)),Vector((0,1,0)))[0]
             if q: a,b=C_.pose([q,q],[.001,.011]); R["nacre"].append(disque(a,b-a,.0058,.0026))
+    # le bas : un pantalon au large, des souliers à semelle plate (on ne les voit que debout ou de côté)
+    v,f=s.coque(lambda p:(p[:,2]<zh+.10)&(np.abs(p[:,0])<s.xe+.05),lambda p:.011+.016*liss(zh-.10,.10,p[:,2])*(1-liss(zh,zh+.05,p[:,2])),30,0); v,f=coupe(v,f,lambda p:np.minimum(p[:,2]-.055*c.sj[c.ix["foot.L"]][2]/.09,zh+.075-p[:,2])); R["pantalon"]=(v,s.pose(v),f,.002)
+    v,f=s.coque(lambda p:p[:,2]<.13,lambda p:np.full(len(p),.007),14,0); zs=v[:,2].min(); v[:,2]=np.maximum(v[:,2],zs+.004); v,f=coupe(v,f,lambda p:.095-p[:,2]); R["souliers"]=(v,s.pose(v),f,0)
     if not o_["gilet"]: [R.pop(k) for k in ("gilet","patte","boutons_g")]
     if not o_["pochette"]: [R.pop(k) for k in ("pochette","poche")]
     return R

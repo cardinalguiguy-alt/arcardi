@@ -113,12 +113,15 @@ def bras(s,c,cible,coude,main,paume,plis=.25,pouce=.1,ecart=0.):      # bras en 
 ASSISE=.47
 def assis(s,penche=.06,tete=(0,0,0),table=.765,mainG=None,mainD=None):
     s.debut(); r=s.sj[s.ix["upperleg01.L"]]
-    for c,sg in (("L",1),("R",-1)): s.R["upperleg01."+c]=rot((0,0,1),sg*.10)@rot((1,0,0),-1.50); s.R["lowerleg01."+c]=rot((1,0,0),1.42); s.R["foot."+c]=rot((1,0,0),.10)
+    # les pieds au sol quelle que soit la taille : la cuisse monte ou descend de ce qu'il faut
+    ge,ch=(s.sj[s.ix[b]] for b in ("lowerleg01.L","foot.L")); cu=np.linalg.norm(ge-r); pente=math.asin(max(-.35,min(.35,((ge[2]-ch[2])+ch[2]-s.sv[s.g["body"],2].min()+.012-(ASSISE+.085))/cu)))
+    for c,sg in (("L",1),("R",-1)): s.R["upperleg01."+c]=rot((0,0,1),sg*.10)@rot((1,0,0),-math.pi/2-pente); s.R["lowerleg01."+c]=rot((1,0,0),math.pi/2+pente); s.R["foot."+c]=rot((1,0,0),0)
     for b,k in (("spine05",.1),("spine04",.3),("spine03",.3),("spine02",.3)): s.R[b]=rot((1,0,0),penche*k)
     for b in ("neck01","neck02","neck03","head"): s.R[b]=rot((0,0,1),tete[1]/4)@rot((1,0,0),(tete[0]-penche*.8-.05)/4)@rot((0,1,0),tete[2]/4)
     s.dep=np.array([0,0,ASSISE+.085-r[2]]); s.pose()
     k=s.d["main"]; 
-    bras(s,"L",(mainG or (.17,-.47,table+.032*k)),(1,.35,-.55),(-.75,-.65,-.06),(0,.05,1),plis=(.10,.13,.17,.22),pouce=.05,ecart=.05)
-    bras(s,"R",(mainD or (-.19,-.46,table+.034*k)),(-1,.35,-.55),(.62,-.78,-.05),(0,.05,1),plis=(.16,.20,.25,.32),pouce=.08,ecart=.03)
+    # 2026-12-28, Guillaume : « la position des bras est peu naturelle par rapport au tronc et à la table ». Les bras étaient tendus vers l'avant, coudes en l'air. On s'assoit PRÈS : le coude pend, l'avant-bras repose sur le plateau, les mains se rejoignent presque
+    e=s.sj[s.ix["upperarm01.L"]][0]; bras(s,"L",(mainG or (e-.035,-.385,table+.040*k)),(.42,.10,-1),(-.62,-.78,-.05),(0,.05,1),plis=(.16,.20,.24,.30),pouce=.08,ecart=.03)
+    bras(s,"R",(mainD or (-e+.030,-.400,table+.042*k)),(-.42,.10,-1),(.72,-.69,-.05),(0,.05,1),plis=(.20,.26,.31,.38),pouce=.10,ecart=.02)
 def exemple():
     pass

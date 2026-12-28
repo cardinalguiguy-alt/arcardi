@@ -51,6 +51,7 @@ import * as MR from "./maire";
 import * as MD from "./medailles";
 import * as GZ from "./gazette";      // 2026-10-04 — le tableau des nouvelles : gazette du jour et petites annonces   // 2026-10-04 — les médailles de la ferme (une par quête achevée), hors de `star` pour survivre à « rejouer »
 import { MayorAudience, MayorWatch, MayorFinale, mayorCtxOf } from "./MaireScene";
+import { REGLAGE as MAIRE_CORPS } from "./maireCorps";
 /* ⚠️ LOT E — LA SCIE DE TRISTAN. Même découpage que l'audience : la mécanique
    pure est dans `scierie.js` (l'hôte la REJOUE, il ne croit pas le client), la
    vue et l'atelier 3D dans `ScierieScene.js` / `scierieAtelier.js`. Ce fichier
@@ -1098,8 +1099,9 @@ const SMALL_FOLK = { on: false };
    (cet écran, retenu par machine comme le cran de zoom ; rien ne part sur le réseau), lu par la boucle de rendu et par le menu dev
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
-const AJOUTS = { predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
+const AJOUTS = { maireCorps: true, predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
   mairieVie: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+MAIRE_CORPS.on = () => AJOUTS.maireCorps;   // 2026-12-28 — les maires sculptés dans leur bureau (`maireCorps.js`) ; `false` rend les anciens
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
    choses qu'ils posent dans le monde — la lettre au-dessus d'un donneur, les affiches, la borne de Fernand. Tout en pixels d'art. */
 const SV_LAST_DIG = new Map();
