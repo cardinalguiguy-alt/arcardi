@@ -73,9 +73,11 @@ def porte(a, l, haut=4.5, sud=False):
         for z0, z1 in ((.35, 1.35), (1.55, 3.05), (3.25, haut - .25)): boite(x0 + .22, x1 - .22, .16, .23, z0, z1, "noyer", .03); boite(x0 + .36, x1 - .36, .12, .18, z0 + .14, z1 - .14, "noyer_f", .03)
         boite(x0 + .12, x1 - .12, .20, .23, .06, .28, "laiton"); boule(s * .20, .06, 1.75, .085, "laiton"); boite(s * .20 - .05, s * .20 + .05, .16, .22, 1.5, 2.0, "laiton", .01)
     place(n0, ici(R, a))
+def biais(xa, xb, y0, y1, za, zb, ha, hb, m):               # 2026-12-29 — un voussoir : le dessous suit la pente. Des boîtes droites faisaient de l'arc un escalier, et par les yeux, du hall, on ne voyait que ça
+    bm = bmesh.new(); v = [bm.verts.new(p) for y in (y0, y1) for p in ((xa, y, za), (xb, y, zb), (xb, y, hb), (xa, y, ha))]; [bm.faces.new([v[i] for i in f]) for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0))]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); lie(bm, m)
 def baie():                                                # la grande baie du nord : dix cases de large, un arc surbaissé, l'escalier derrière
     n0 = len(G[DANS[0]]); L = [(-5, -.1)] + [(-5 * math.cos(math.pi * k / 32), 4.6 + 2.35 * math.sin(math.pi * k / 32)) for k in range(33)] + [(5, -.1)]; plaque([(-6.0, 0), (-6.0, MUR + .02), (6.0, MUR + .02), (6.0, 0)][::-1], [], 0, 0, "vert") if 0 else None
-    for (xa, za), (xb, zb) in zip(L[1:-1], L[2:-1]): boite(xa, xb, -1.0, -.45, min(za, zb), MUR + .02, "vert"); boite(xa, xb, -1.12, -.98, min(za, zb), min(za, zb) + .42, "pierre_l", .02)
+    for (xa, za), (xb, zb) in zip(L[1:-1], L[2:-1]): biais(xa, xb, -1.0, -.45, za, zb, MUR + .02, MUR + .02, "vert"); biais(xa, xb, -1.12, -.98, za, zb, za + .42, zb + .42, "pierre_l")
     for s in (-1, 1): boite(min(s * 5, s * 5.7), max(s * 5, s * 5.7), -1.25, -.3, 0, 4.7, "pierre_l", .04); boite(min(s * 4.9, s * 5.85), max(s * 4.9, s * 5.85), -1.36, -.3, 0, .5, "pierre_l", .03); boite(min(s * 4.85, s * 5.9), max(s * 4.85, s * 5.9), -1.4, -.3, 4.42, 4.72, "pierre_l", .03); boite(min(s * 5, s * 5.6), max(s * 5, s * 5.6), -.3, 3.0, 0, MUR, "pierre_l")
     boite(-.42, .42, -1.42, -.9, 6.75, 7.62, "pierre_l", .05); boule(0, -1.44, 7.2, .2, "or", (1, .5, 1)); place(n0, ici(R, math.pi / 2))
 groupe("nord"); baie(); groupe("sud"); porte(0, 4); porte(math.pi, 4)
@@ -115,7 +117,8 @@ mat("vitre_", "#e4f1ff", .2, emi=("#cfe3fb", 1.15, .06))
 groupe("anneau"); entablement(8 * DEG, 172 * DEG); balcon(8 * DEG, 172 * DEG); groupe("anneau_s"); entablement(172 * DEG, 368 * DEG); balcon(172 * DEG, 368 * DEG); groupe("tambour_n"); tambour(45 * DEG, 135 * DEG, Z["coupole"]); groupe("tambour_e"); tambour(0, 45 * DEG, Z["coupole"]); tambour(135 * DEG, math.pi, Z["coupole"]); groupe("tambour_s"); tambour(math.pi, TAU, Z["coupole"]); groupe("tambour_muret"); tambour(math.pi, TAU, Z["etage"] + 1.05)
 
 # ─── LA COUPOLE : seize côtes, cinq rangs de caissons à rosette, l'oculus vitré (dans la vue en 3D seulement)
-groupe("coupole"); arc(RC + .3, R + .55, 0, TAU, MUR, MUR + .15, "creme"); profil([(R - .02, Z["coupole"]), (R - .16, Z["coupole"] + .08), (R - .16, Z["coupole"] + .24), (R - .02, Z["coupole"] + .32)], 0, TAU, "or"); RD = R - .02; t1 = math.acos(Z["oculus"] / RD); sph = lambda u, a, r=RD: (CX + r * math.cos(u) * math.cos(a), CY + r * math.cos(u) * math.sin(a), Z["coupole"] + r * .92 * math.sin(u))
+groupe("coupole"); arc(RC + .3, R + .55, 0, TAU, MUR + .02, MUR + .15, "creme");      # ⚠️ 2026-12-29 : à MUR pile, il se confondait avec le dessous du balcon (`balcon`, plus haut) et le plafond sortait NOIR au-dessus de chaque point de vue
+profil([(R - .02, Z["coupole"]), (R - .16, Z["coupole"] + .08), (R - .16, Z["coupole"] + .24), (R - .02, Z["coupole"] + .32)], 0, TAU, "or"); RD = R - .02; t1 = math.acos(Z["oculus"] / RD); sph = lambda u, a, r=RD: (CX + r * math.cos(u) * math.cos(a), CY + r * math.cos(u) * math.sin(a), Z["coupole"] + r * .92 * math.sin(u))
 NC, NR = 32, 6; bmf, bmc = bmesh.new(), bmesh.new()
 def quad(bm, L): bm.faces.new([bm.verts.new(p) for p in L])
 for j in range(NR):
@@ -215,7 +218,7 @@ def lumiere(decor, passe, oeil=False):
     nuit = passe == "nuit"; [bpy.data.objects.remove(o, do_unlink=True) for o in LJ]; LJ.clear(); [setattr(b.inputs['Emission Strength'], "default_value", v if nuit else j) for b, j, v in NUIT]; ch = (1.0, .70, .40); jar = decor in ("jardin", "galerie")
     bg.inputs[0].default_value = (.16, .24, .60, 1) if nuit else (.80, .89, 1.0, 1); bg.inputs[1].default_value = .12 if nuit else (.72 if jar else .5)
     if decor in ("hall", "balcon"): [lum('POINT', x, y, z - .15, 150 if nuit else 80, ch if nuit else (1.0, .86, .66), shadow_soft_size=.35) for x, y, z in LUS]
-    [lum('POINT', x, H - y, z, e * ((4.2 if jar else 3.3) if nuit else .8), ch if nuit else (1.0, .86, .66), shadow_soft_size=.18) for x, y, z, e, g in LAMPES if g in DEC[decor][0] or oeil and g == "oeil_" + oeil]
+    [lum('POINT', x, H - y, z, e * ((4.2 if jar else 3.3) if nuit else .8), ch if nuit else (1.0, .86, .66), shadow_soft_size=.18) for x, y, z, e, g in LAMPES if g in DEC[decor][0] or oeil and g == "oeil_" + oeil or oeil == "hall" and g == "oeil_vestibule"]      # 2026-12-29 : le vestibule se voit avec la rotonde, mais ses appliques restaient éteintes
     if jar:                                                # le vrai soleil, à travers la charpente de fer ; la nuit, la lune
         o = lum('SUN', 0, 0, 40, .22 if nuit else 2.7, (.55, .68, 1.0) if nuit else (1.0, .93, .80), angle=math.radians(1.2)); o.rotation_euler = Vector((.42, .30, -1)).to_track_quat('-Z', 'Y').to_euler()
     elif not nuit: o = lum('AREA', *{"hall": (CX, H - 110), "balcon": (CX, H - 110), "escalier": (CX, H - 84), "palier": (CX, H - 84), "attente": (11, H - 84)}[decor], 28, {"attente": 5200, "hall": 9800}.get(decor, 11000), (1.0, .95, .86), shape='RECTANGLE', size=26 if decor == "attente" else 78, size_y=16); o.rotation_euler = (math.radians(30), 0, 0)

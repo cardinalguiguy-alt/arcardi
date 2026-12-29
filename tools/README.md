@@ -471,6 +471,8 @@ d'échantillon. **On agrandit l'échantillon, on ne desserre pas la mesure.**
   `import-planche3.mjs` (`classify`, `cutObject`) et la boîte de chaque lampadaire, pour que les deux scripts
   ne divergent jamais. Se relance après tout changement de la planche ou de leur boîte (le script lève si le
   cadre natif ne correspond plus à la table).
+- **`tools/verify-panne.mjs` — 13 contrôles, 13/13 (2026-12-29) : la carte graphique qui lâche (`panneGraphique.js`).** Ne jamais recharger la page pour rien (onglet repris, lecture brouillée, onglet caché), ne jamais la recharger en boucle
+  (deux pannes en trois minutes : un bouton).
 - **`tools/verify-planche3.mjs` — 55 contrôles, 55/55 (2026-09-29 : la planche 3 dans la ville ; §6 au 2026-10-02 :
   les lampadaires posés au pixel d'écran — leur verre tombe sur celui du natif, à 1,25 px natif près, aux cinq
   crans ; le pied ; aucun pixel sur le bord ; falsifié par un cadre décalé de 3).** Le reste, avant §6 (31 contrôles) :

@@ -25,7 +25,7 @@
 
    Aucune migration Supabase : s'appuie sur rooms.game_state déjà existant.
    ========================================================================== */
-import { qualite3d, suivant3d } from "./qualite3d";
+import { qualite3d, suivant3d, regler3d } from "./qualite3d";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabaseClient";
@@ -168,6 +168,7 @@ import { fstr } from "./fermeStrings";
 import * as LI from "./liaison";      // 2026-12-22 — le délai entre joueurs (dans le ping), le meilleur hôte, les nouvelles groupées (pur)
 import * as PRD from "./prediction"; // 2026-12-22 — les gestes immédiats de l'invité, confirmés ou défaits par l'hôte (pur)
 import LiaisonHud from "./LiaisonHud";
+import { surveillerPanne, relancer } from "./panneGraphique";   // 2026-12-29 — la carte graphique a lâché : on recharge
 import { NOUVEAUTES } from "./nouveautes";   // 2026-10-21 — la rubrique « Nouveautés » du menu développeur
 import * as AV from "./avis";   // 2026-12-27 — la pile et le fil : ce qui se tait quand on le coupe, ce qui ne s’empile pas (pur)
 // ZIP 441 — l'orgue de l'église. Le lecteur de fichiers existe depuis longtemps
@@ -5465,6 +5466,18 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       flush(); // démontage : dernier point de sauvegarde de CETTE instance
     };
   }, []);
+  /* 2026-12-29 — LA CARTE GRAPHIQUE A LÂCHÉ (`panneGraphique.js`) : les dessins cuits de la ville sont perdus. On sauvegarde, on le dit,
+     et l'on recharge ; deux pannes en trois minutes : un bouton, jamais une boucle. `null` : tout va bien. */
+  const [panne, setPanne] = useState(null);
+  useEffect(() => surveillerPanne((seul) => setPanne(seul ? "seul" : "bouton")), []);
+  useEffect(() => {
+    if (!panne) return;
+    recordMyLastPos(); if (persistFnRef.current) persistFnRef.current();
+    /* Deux pannes rapprochées : la machine manque de mémoire (un vieux Mac de 8 Go ne se reconnaît pas d'avance, Safari ne le dit pas). La 3D passe en
+       « légère », sauf si le joueur a choisi « haute » lui-même. Pas dès la première : une tablette qui dort perd ses images sans manquer de rien. */
+    if (panne !== "seul") { if (qualite3d() === "auto") { regler3d("legere"); setVue3dUi("legere"); } return; }
+    const m = setTimeout(relancer, 2600); return () => clearTimeout(m);   // le temps de lire la phrase, et à la sauvegarde de partir
+  }, [panne]);
   // Point de contrôle à la promotion d'hôte (succession, correctif audit
   // lancement 2026-07) : dès que CE client devient hôte d'un monde prêt dont
   // il connaît le code (reçu via le snapshot, voir applySnapshot), il écrit
@@ -32547,7 +32560,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const ambianceDedans = () => { const W = wxFrame(), nuit = Math.max(0, Math.min(1, LUM.nightFromSky(skyNow()))); return { nuit, min: E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()), minf: C.DAY_START_MIN + Math.max(0, Math.min(1, (Date.now() - sharedRef.current.dayStartAt) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN),      /* 2026-12-26 — la minute avec ses décimales : `min` avance par pas de 0,8 s, trop gros pour un archet */ soleil: Math.max(0, 1 - (W.dark || 0) * 1.6), pluie: W.rain || 0, neige: W.snow || 0, heure: LUM.heureDedans(C.DAY_START_MIN + Math.max(0, Math.min(1, (Date.now() - sharedRef.current.dayStartAt) / C.DAY_REAL_MS)) * (C.DAY_END_MIN - C.DAY_START_MIN), daySkyBounds()) }; };
     nefRef.current = creerNef({
       C, ctx, canvas, avant: nefRef.current, L: () => L.nef, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom, jour: () => sharedRef.current.day | 0, sprites: () => spritesRef.current, fin: persoHdOn,
-      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, assisDeCote, flechir, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher, distClocher: nefDistClocher, saison: () => E.seasonOf().key,
+      position: maybeSendPos, poste: sendPos, demande: sendReq, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, assisDeCote, flechir, quitter: () => leaveNef(), clocher: () => leaveNef("clocher"), charge: () => L.nef.charge, parvis: nefParvis, auClocher: nefAuClocher, distClocher: nefDistClocher, saison: () => E.seasonOf().key, neigeAuSol: () => { const pk = snowPackNow("town"); return Math.max(0, Math.min(1, ((pk && pk.g) || 0) / 5)); },   /* 2026-12-29 : la vallée vue du clocher suit la neige de la ville */
       /* celui qui sonne une cloche : les deux bras levés sur la corde, puis pliés vers le bas quand elle descend (`bas`, de −1 à 1) — les gestes des ouvriers du chantier, sur sa feuille à lui */
       sonneur: (p, look, px, py, bas) => { const sp = spritesRef.current, vieux = sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, look), fin = persoHdOn() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, look, true, "neutre", null) : null, act = bas > 0.12 ? "fence" : "carry", fn = (c, sh) => CA.drawWorkerAct(c, sh, 0, px, py, act, 0, 0); if (fin) drawPoseHD(ctx, fin, vieux, px, py, fn, "sonne|" + act); else fn(ctx, vieux); },
       cierges: () => sharedRef.current.churchCandles | 0, allumer: lightCandle, etoiles: () => ["farmStarBlue", "farmStarRose", "farmStarWhite", "crater", "townShy", "townGreen", "evilStar"].map((id) => !!Q.starHas(sharedRef.current.star, id)), mois: () => ((E.seasonPhaseAt(Date.now()) * 3 + 2) % 12) / 12, lune: () => ((sharedRef.current.day | 0) % 14) / 14,
@@ -44348,6 +44361,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         return null;
       })()}
 
+      {panne && <div className="ferme-panne" role="alertdialog" aria-label={L.panne.titre}><div className="panel"><strong>{L.panne.titre}</strong><p>{L.panne[panne]}</p>{panne === "bouton" && <button type="button" className="btn" autoFocus onClick={relancer}>{L.panne.agir}</button>}</div></div>}
       {/* HUD (chantier notif/HUD, demande utilisateur) : minimisé par défaut
           (or partagé, jour/saison/heure, joueurs connectés seulement) ; le
           reste (grange, ressources de construction) ne s'affiche qu'au

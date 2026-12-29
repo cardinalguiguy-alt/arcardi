@@ -340,6 +340,7 @@ dépôt.
   (`tools/blender/piscine_image.py`) rend à ces pixels l'ombre moyenne de leur matière. *Un lieu qu'on ouvre en coupe se peint dans le jeu : aucune lumière n'y entre.*
 - ⚠️ **DEUX OBJETS POSÉS EXACTEMENT L'UN SUR L'AUTRE SORTENT NOIRS PAR ENDROITS** (2026-12-28, les colonnes du jardin de l'hôtel de ville). Un même chapiteau appartenait à deux groupes et
   existait donc deux fois au même endroit : chaque surface fait de l'ombre à sa jumelle. `hdv_yeux.py` retire les doublons (même boîte, même matière) avant de peindre, et dit combien (152).
+  ⚠️ 2026-12-29 : il ne voit pas deux pièces de tailles DIFFÉRENTES qui partagent une face (le plafond de la rotonde et le dessous de son balcon). Pour les trouver : chercher le noir pur dans les panoramas.
 - ⚠️ **SUR UNE PLANCHE DE MATIÈRES CUITE, DEUX MORCEAUX SUPERPOSÉS OU RÉDUITS ENSEMBLE DÉTEIGNENT L'UN SUR L'AUTRE** (2026-12-28, le bureau du maire). Une porte tachée
   de bleu : `uv.pack_islands`, après nos changements d'échelle, posait des morceaux l'un sur l'autre (400 000 points disputés), sans rien dire ; et les étages réduits (mipmaps) mêlaient les
   voisins. Parades : ranger soi-même (`ranger`, `tools/blender/bureau_cuire.py`), compter les points disputés en dessinant la planche dans les deux sens, 4 points au moins par morceau, pas d'étages réduits.
@@ -680,3 +681,6 @@ dépôt.
   de leur socle. La parade : chercher l'exemplaire dont la place tombe dans le cadre de l'image (`rendu`, `mairieArt.js`).
 - ⚠️ **UNE IMAGE A SA LARGEUR AVANT D'ÊTRE CHARGÉE : ENVOYÉE TROP TÔT À LA CARTE GRAPHIQUE, ELLE RESTE NOIRE POUR TOUJOURS** (2026-12-28, la ville en miniature). `naturalWidth` est connu dès l'en-tête du fichier ; la garde le croyait « chargée », envoyait une image vide, et ne la renvoyait jamais. Une fois sur deux seulement, et jamais quand le fichier était déjà dans la mémoire du
   navigateur. La parade : `img.complete && img.naturalWidth`. *Une image neuve se regarde après un rechargement à froid, deux fois.*
+- ⚠️ **QUAND LA CARTE GRAPHIQUE LÂCHE, TOUS LES CANEVAS CUITS SE VIDENT, SANS ERREUR, ET NE REVIENNENT JAMAIS** (2026-12-29, l'audit général). Une tablette qui dort, une mémoire pleine, et le navigateur redémarre sa carte graphique. L'écran du jeu se repeint à chaque image, donc on croit que tout va bien ; mais
+  les centaines de dessins faits UNE fois (sol, arbres, personnages, icônes) sont transparents. Aucun banc ne le voit, et sur un ordinateur puissant cela n'arrive presque jamais. En WebGL, même chose : le contexte est perdu, la vue reste noire. La parade : un canevas témoin et un rechargement annoncé (`panneGraphique.js`) ;
+  pour la 3D, refaire la scène (`nefArt.js`). ⚠️ Un témoin trop petit reste en mémoire ordinaire et ne perd rien. Pour le rejouer : `Browser.crashGpuProcess`, par le port de contrôle de Chrome. *Ce qu'on ne dessine qu'une fois peut disparaître une fois.*

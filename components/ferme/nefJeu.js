@@ -27,6 +27,7 @@ import * as K from "./clocher";
 import * as GE from "./nefGestes";
 import { teintesDe } from "./nefFigures";
 import { creerClocher } from "./clocherJeu";
+import { lointain } from "./clocherArt";
 import * as CP from "./crypte";      // 2026-12-28 — la crypte, plus loin encore sur l'axe x : `haut()` veut dire « pas dans la nef », `bas()` dit que c'est la crypte
 import { creerCrypte } from "./crypteJeu";
 import { creerPorte, creerJour, debout as porteCrypte } from "./cryptePorte";
@@ -194,7 +195,10 @@ export function creerNef(h) {
   const DEVANT = [Math.PI / 2, -Math.PI / 2, Math.PI, 0], capDe = (l) => { const c = Math.cos(l), s = Math.sin(l); return Math.abs(c) >= Math.abs(s) ? (c > 0 ? 3 : 2) : s > 0 ? 0 : 1; }, OEIL = 1.95, sol = (x, y) => (bas() ? CP.sol(x, y) : haut() ? 0 : N.solA(x, y));      // 2026-12-25 — `sol` : les trois degrés du chœur et la marche derrière l'autel se montent aussi avec les yeux
   const peutVoir = () => (!h.ajout || h.ajout("nefMonde") !== false) && !S.act && !S.choix && !S.monte && !S.console && S.voile < 0.3 && RG.possible();
   function lesYeux(cap = null) { if (!peutVoir() || h.bloque()) return; S.descente = 0; S.entre = 0;      /* 2026-12-27 — V pendant qu'on entre était ignoré, sans un mot */ ouvrirYeux(cap); }
-  function ouvrirYeux(cap) { const m = moi(), [x, y] = pied(m); S.glisse = null; S.face = null; m.moving = false; m.vx = m.vy = 0; m.animT = 0; S.act = { k: "yeux", t: performance.now(), u: 0, vue: { o: [x, y, OEIL + (S.solZ = sol(x, y))], nom: "nef" } }; RG.S.lacet = cap == null ? DEVANT[m.dir | 0] : cap; RG.S.tang = cap == null ? 0.10 : -0.04; S.lv = S.tv = S.av = 0; h.poste(); }
+  function ouvrirYeux(cap) { const m = moi(), [x, y] = pied(m); S.glisse = null; S.face = null; m.moving = false; m.vx = m.vy = 0; m.animT = 0; S.act = { k: "yeux", t: performance.now(), u: 0, vue: { o: [x, y, OEIL + (S.solZ = sol(x, y))], nom: "nef" } }; RG.S.lacet = cap == null ? DEVANT[m.dir | 0] : cap; RG.S.tang = cap == null ? 0.10 : -0.04;
+    /* 2026-12-29 — V sitôt arrivé, vu du dessus : au clocher on avait le nez sur un poteau, et en haut des marches de la crypte on ne voyait que le linteau. Là, le même regard qu'en entrant les yeux ouverts : les cloches ; la salle, d'en haut. */
+    if (cap == null && haut() && Math.hypot(x - K.ARRIVEE.x, y - K.ARRIVEE.y) < 1.6) { RG.S.lacet = -0.70; RG.S.tang = 0.40; } else if (bas() && Math.abs(x - CP.ARRIVEE.x) < 2 && S.solZ > 0.4 && Math.cos(RG.S.lacet - Math.PI / 2) > 0.5) RG.S.tang = -0.42;
+    S.lv = S.tv = S.av = 0; h.poste(); }
   /* La tête qui monte un peu à chaque pas : trois centimètres et demi, un pas toutes les 1,15 case (le bruit du pas suit la même mesure). */
   const tete = (a, m, x, y, fait, dt) => { S.pasV = (S.pasV || 0) + fait * dt; S.pasK = (S.pasK || 0) + ((m.moving ? 1 : 0) - (S.pasK || 0)) * Math.min(1, dt * 6); S.solZ = (S.solZ || 0) + (sol(x, y) - (S.solZ || 0)) * Math.min(1, dt * 9); a.vue.o = [x, y, OEIL + S.solZ + Math.abs(Math.sin(S.pasV * Math.PI / 1.15)) * 0.035 * S.pasK]; };
   function marcherVue(a, dt, dx, dy) {
@@ -218,7 +222,7 @@ export function creerNef(h) {
   }
   /* L'escalier de l'orgue : le noir, puis la console. */
   function monter(now) { const q = S.monte, u = (now - q.t) / 1000; if (q.fait && q.vue && enVue(S.act) && S.act.u < 1 && u < 8) q.sombre = u;      /* le noir attend que la vue soit prête, huit secondes au plus */ const fin = Math.max(1.75, q.sombre || 0); S.noir = doux(u / 0.7) * (1 - doux((u - fin) / 0.6)); if (u > 1.3 && !q.fait) { q.fait = true; const m = moi(), rouvre = (cap, tang) => { if (q.vue && RG.possible()) { ouvrirYeux(cap); if (tang != null) RG.S.tang = tang; S.act.t = now - 5000; } }; if (enVue(S.act)) RG.lacher(); S.glisse = null; if (q.vers === "orgue") { S.act = { k: "orgue", t: now, de: q.de, deVue: !!q.vue }; place(N.ORGUE.siege.x, N.ORGUE.siege.y); m.dir = 1; S.console = true; } else if (q.vers === "clocher") { S.act = null; CL.entrer(); RN.lacher(true); if (!RC) RC = A.creerRegard({ monde: !h.ajout || h.ajout("nefMonde") !== false, lieu: LIEU }); RG = RC; RG.ouvrir(); S.cam = null; S.zv = 0; S.dit = {}; S.voile = 1; S.attend = 0; rouvre(-0.70, 0.40);      /* face aux cloches : tourné vers l'est comme vu du dessus, on arrivait le nez sur un poteau */ }
-    else if (q.vers === "crypte") { S.act = null; CR.entrer(); nefSilence(); RN.lacher(true); if (!RD) RD = regardCrypte(); RG = RD; RG.ouvrir(); S.cam = null; S.dit = {}; S.voile = 1; S.attend = 0; rouvre(Math.PI / 2, -0.12); }
+    else if (q.vers === "crypte") { S.act = null; CR.entrer(); nefSilence(); RN.lacher(true); if (!RD) RD = regardCrypte(); RG = RD; RG.ouvrir(); S.cam = null; S.dit = {}; S.voile = 1; S.attend = 0; rouvre(Math.PI / 2, -0.42); }
     else if (q.vers === "haute") { S.act = null; CR.quitter(); if (RD) RD.lacher(true); RG = RN; RG.ouvrir(); place(CP.GRILLE.x, CP.GRILLE.y + 1.5); m.dir = 0; S.cam = null; S.zv = 0; S.voile = 1; S.attend = 0; rouvre(Math.PI / 2); }
     else if (q.vers === "bas") { S.act = null; CL.quitter(); if (RC) RC.lacher(true); RG = RN; RG.ouvrir(); place(N.CLOCHER.x, 32.7); m.dir = 0; S.cam = null; S.zv = 0; rouvre(Math.PI / 2); }
     else { S.act = null; S.console = false; place(N.ORGUE.porte.x, 32.7); m.dir = 0; S.cam = null; rouvre(Math.PI / 2); } h.poste(); } if (u > fin + 0.65) { S.monte = null; S.noir = 0; } }
@@ -244,7 +248,7 @@ export function creerNef(h) {
     prendre: (o, cap, tang) => { const a = S.act; if (!a || a.k !== "yeux") return null; return { vue: { o: [...a.vue.o], nom: "nef" }, u: 1, retour: true, part: () => glisser(o, cap, tang, 800) }; }, rendre: (a, de) => { redresser(a, de); } });
   /* 2026-12-26 — LE CONCERT (`concertJeu.js`). `assisSur` : les chaises où un joueur est assis ; personne ne s'y pose. */
   const CO = creerConcert(h, { S, moi, pied, dit, haut, corps: (p, o, now) => corps(p, o, now), assisSur: () => new Set([...autres().map((p) => p.ne), pub()].filter((a) => a && a[0] === "a").map((a) => a[1] | 0)) });
-  const LIEU = { nom: "cl", pre: "cl-", yeux: K.YEUX, grille: [K.SALLE.x0, K.SALLE.x1 - K.SALLE.x0, K.SALLE.y0, K.SALLE.y1 - K.SALLE.y0], loin: () => { const s = h.saison ? h.saison() : ""; return "loin-" + (s === "winter" ? "hiver" : s === "autumn" ? "automne" : "ete") + "-"; }, mobiles: () => CL.mobiles(performance.now()) };
+  const LIEU = { nom: "cl", pre: "cl-", yeux: K.YEUX, grille: [K.SALLE.x0, K.SALLE.x1 - K.SALLE.x0, K.SALLE.y0, K.SALLE.y1 - K.SALLE.y0], loin: () => { return "loin-" + lointain(h.saison ? h.saison() : "", h.neigeAuSol ? h.neigeAuSol() : 1) + "-"; }, mobiles: () => CL.mobiles(performance.now()) };
   const regardCrypte = () => A.creerRegard({ monde: !h.ajout || h.ajout("nefMonde") !== false, lieu: { nom: "cr", pre: "cr-", yeux: CP.YEUX, grille: [CP.X(0), CP.LX * CP.M, CP.Y(7.5), 25 * CP.M], lisse: true, lampe: true, mobiles: () => CR.mobiles() } });
   if (bas()) { if (!RD) RD = regardCrypte(); RG = RD; } else if (haut()) { if (!RC) RC = A.creerRegard({ monde: !h.ajout || h.ajout("nefMonde") !== false, lieu: LIEU }); RG = RC; }
 

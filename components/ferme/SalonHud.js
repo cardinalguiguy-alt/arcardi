@@ -10,7 +10,7 @@ export default function SalonHud({ getVM, L, act, tirer }) {
   return (<div className="nef-hud mairie-hud">
     {vm.vue && vm.u > 0.2 && <div className={"nef-regard" + (marche ? " marche" : "")} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} />}
     {vm.vue && vm.geste && <button key={vm.geste} type="button" className="nef-geste" onClick={(e) => { e.currentTarget.blur(); act("agir"); }}>{!doigt() && <kbd>E</kbd>}<span>{B.invites[vm.geste].replace(/^E ?: ?/, "")}</span></button>}
-    {vm.vue && vm.u > 0.6 && <div className="nef-aide"><span>{doigt() ? (marche ? G.doigtDebout : G.doigt) : marche ? G.debout : vm.seance ? G.seance : G.souris}</span><button type="button" onClick={(e) => { e.currentTarget.blur(); act("revenir"); }}>{G.revenir}</button></div>}
+    {vm.vue && vm.u > 0.6 && <div className="nef-aide"><span>{doigt() ? (marche ? G.doigtDebout : G.doigt) : marche ? G.debout : vm.seance ? G.seance : G.souris}</span><button type="button" onClick={(e) => { e.currentTarget.blur(); act("revenir"); }}>{G.revenir}{doigt() ? "" : " (V)"}</button></div>}
     {vm.peut && <button type="button" className="nef-oeil" onClick={(e) => { e.currentTarget.blur(); act("yeux"); }} title={G.voir} aria-label={G.voir}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16 Q16 3 29 16 Q16 29 3 16 Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" /><circle cx="16" cy="16" r="5" fill="currentColor" /></svg><span>{G.court}</span></button>}
   </div>);
 }

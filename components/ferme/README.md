@@ -1,5 +1,14 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-29 (soir) — L'AUDIT GÉNÉRAL, ET CE QU'IL A FAIT CORRIGER
+
+Rapport entier, mesures et reste : `docs/AUDIT-GENERAL-2026-12.md`.
+- **La carte graphique qui lâche** : la ville se vidait pour toujours, la 3D restait noire. `panneGraphique.js` sauvegarde, prévient et recharge ; `nefArt.js` refait sa scène. Banc : `verify-panne`.
+- **L'orgue** : 17 images par seconde en Retina, 60 maintenant (un réglage de lissage, `ConsoleOrgue.js`).
+- **La 3D** : plus de traits clairs le long des colonnes, un bon premier regard au clocher et à la crypte, l'aide sur une ligne ; à l'hôtel de ville, l'arc arrondi, plus de noir au plafond de la rotonde, un vestibule éclairé, des lampes qui gardent leur couleur à l'aube et au crépuscule.
+- **Du clocher, l'hiver sans neige** : une vallée aux arbres nus, plus une vallée blanche (`lointain`, `clocherArt.js`).
+- **Réseau, sauvegarde** : rien de neuf.
+
 ## 2026-12-29 (nuit) — CHEZ FROUFROU, PAR SES YEUX
 
 V, ou l'œil à l'écran : la salle en volume, et la séance vécue depuis le fauteuil, dans une vraie glace. `salonYeux.js`, `SalonHud.js` ; interrupteur `AJOUTS.salonYeux` ; choix, références et refabrication : `docs/chantiers/garfield-salon.md`.

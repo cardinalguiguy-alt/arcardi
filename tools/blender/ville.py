@@ -10,7 +10,7 @@
 """
 import sys, os, json, math, random, bpy, bmesh
 from mathutils import Vector, Matrix
-A = sys.argv[sys.argv.index("--") + 1:]; OUT, FIN, SPP = A[0], int(A[1]), int(A[2]); SAISONS = A[3].split(",") if len(A) > 3 else ["ete", "automne", "hiver"]; PASSES = A[4].split(",") if len(A) > 4 else ["jour", "nuit"]
+A = sys.argv[sys.argv.index("--") + 1:]; OUT, FIN, SPP = A[0], int(A[1]), int(A[2]); SAISONS = A[3].split(",") if len(A) > 3 else ["ete", "automne", "hiver", "gele"]; PASSES = A[4].split(",") if len(A) > 4 else ["jour", "nuit"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.argv = sys.argv[:sys.argv.index("--") + 1] + [OUT, "jour", "16", str(SPP)]
 import piscine as P
 V = json.load(open(os.path.join(OUT, "ville.json"))); W, H = V["w"], V["h"]; Y = lambda y: H - y; sc, cam = P.scene(); S = sc.collection; TAU = 2 * math.pi; g = random.Random(12); EG = V["eglise"]
@@ -126,8 +126,8 @@ for q in (cd, getattr(cd, "cycles", None)):
     except Exception: pass
 co.location = OEIL; co.rotation_euler = (math.pi / 2, 0, math.radians(-90)); sc.render.film_transparent = True; sc.render.resolution_x, sc.render.resolution_y = FIN, FIN // 2; sc.cycles.max_bounces = 3; bpy.context.view_layer.use_pass_z = True; sc.render.use_persistent_data = True
 for s in SAISONS:
-    [setattr(e.inputs[4], "default_value", k if s == "hiver" else 0) for e, k in NEIGE]; NS.inputs[1].default_value = 1.0 if s == "hiver" else 0.0; mu.inputs[0].default_value = .5 if s == "automne" else 0
-    for m, c, r in FEUILLE: next(n for n in m.node_tree.nodes if n.type == 'MIX' and n.blend_type == 'MULTIPLY').inputs[6].default_value = (*lin(hx(r if s == "automne" else NU if s == "hiver" and m.name[-1] in "013" else c)), 1)
+    [setattr(e.inputs[4], "default_value", k if s == "hiver" else 0) for e, k in NEIGE]; NS.inputs[1].default_value = 1.0 if s == "hiver" else 0.0; mu.inputs[0].default_value = {"automne": .5, "gele": .28}.get(s, 0)      # 2026-12-29 — « gele » : l'hiver sans neige, les arbres nus sur une herbe passée
+    for m, c, r in FEUILLE: next(n for n in m.node_tree.nodes if n.type == 'MIX' and n.blend_type == 'MULTIPLY').inputs[6].default_value = (*lin(hx(r if s == "automne" else NU if s in ("hiver", "gele") and m.name[-1] in "013" else c)), 1)
     for p in PASSES:
         n = p == "nuit"; bg.inputs[0].default_value = (.16, .22, .50, 1) if n else (.62, .78, 1.0, 1); bg.inputs[1].default_value = .13 if n else .75; sun.hide_render = False; sun.data.energy = .22 if n else 3.6; sun.data.color = (.62, .74, 1.0) if n else (1.0, .93, .78); sun.rotation_euler = Vector((-.33, .74, -.58) if n else (.75, .55, -.62)).normalized().to_track_quat('-Z', 'Y').to_euler(); [setattr(o, "hide_render", not n) for o in LAMPES]
         for m in MAT.values():

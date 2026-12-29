@@ -20,8 +20,10 @@ export const fond = (ctx, zoom, nk) => piece(ctx, "cl-fond", zoom, nk);
 export function debout(D, ctx, zoom, nk) { for (const [n, c] of Object.entries(CADRES)) if (c.tri && !/^(roue|cloche|pigeon|chouette)/.test(n)) D.push({ y: c.tri, fn: () => piece(ctx, "cl-" + n, zoom, nk) }); }
 
 /* ── DERRIÈRE LA TOUR ── on regarde vers le nord : la forêt, les collines, l'autre tour ; la ville est derrière nous, et l'on va la voir au balcon. Elle glisse un peu quand la caméra bouge. */
-export function vallee(ctx, W, H, cam, nk, saison) {
-  const L = saison === "winter" ? "hiver" : saison === "autumn" ? "automne" : "ete"; let fait = false; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
+/* 2026-12-29 — L'HIVER SANS NEIGE : la vallée était blanche quand la ville, dessous, ne l'était pas. `neige` : ce qui tient au sol en ville, 0 à 1 (l'inconnu compte pour de la neige, comme avant). */
+export const lointain = (saison, neige = 1) => (saison === "winter" ? (neige > 0.15 ? "hiver" : "gele") : saison === "autumn" ? "automne" : "ete");
+export function vallee(ctx, W, H, cam, nk, saison, neige) {
+  const L = lointain(saison, neige); let fait = false; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
   for (const [p, a] of [["jour", 1], ["nuit", nk]]) {
     if (p === "nuit" && nk < 0.01) continue; const im = image(`cl-loin-${L}-${p}`); if (!pret(im)) continue; const ch = clamp(W / H * 0.72, 0.62, 1.75), sw = ch / TAU * im.width, sh = sw * H / W, cx = (0.25 + (cam.x + cam.vw / 2 - 110 * T) / T * 0.0022) * im.width, y0 = clamp(0.478 * im.height - sh * 0.5 + (cam.y + cam.vh / 2 - 33 * T) / T * 5, 0, im.height - sh);
     ctx.globalAlpha = fait ? a : 1; ctx.drawImage(im, cx - sw / 2, y0, sw, sh, 0, 0, W, H); fait = true;
@@ -106,4 +108,4 @@ export function plaque(ctx, X, cy, h, lignes, titre) {
   const grave = (t, xx, yy, s, al, fin) => { let q = s * e; ctx.textAlign = al; do { ctx.font = `${fin ? "" : "600 "}${q}px Georgia, "Times New Roman", serif`; q *= 0.95; } while (ctx.measureText(t).width > w * 0.90 && q > 5); ctx.fillStyle = "rgba(255,210,158,.30)"; ctx.fillText(t, xx, yy + 0.32 * e); ctx.fillStyle = "#2a1408"; ctx.fillText(t, xx, yy); }; ctx.textBaseline = "middle"; grave(titre, X, y + 12 * e, 7.4, "center"); const n = lignes.length, pas = 76 / n; lignes.forEach((t, i) => grave(t, X, y + (21 + pas * (i + 0.5)) * e, Math.min(5.4, pas * 0.60), "center", true)); ctx.textBaseline = "alphabetic"; ctx.textAlign = "start";
 }
 /* La vue du balcon, à plat : le repli quand la vue en 3D ne vient pas. */
-export function auBalcon(ctx, W, H, nk, saison, u) { const L = saison === "winter" ? "hiver" : saison === "autumn" ? "automne" : "ete", im = image(`cl-loin-${L}-${nk > 0.5 ? "nuit" : "jour"}`); if (!pret(im)) return; const sw = clamp(W / H * 0.85, 0.6, 1.9) / TAU * im.width, sh = sw * H / W, x = (0.75 + 0.012 * Math.sin(u / 9000)) * im.width - sw / 2; ctx.drawImage(im, x, clamp(0.53 * im.height - sh / 2, 0, im.height - sh), sw, sh, 0, 0, W, H); }
+export function auBalcon(ctx, W, H, nk, saison, u, neige) { const L = lointain(saison, neige), im = image(`cl-loin-${L}-${nk > 0.5 ? "nuit" : "jour"}`); if (!pret(im)) return; const sw = clamp(W / H * 0.85, 0.6, 1.9) / TAU * im.width, sh = sw * H / W, x = (0.75 + 0.012 * Math.sin(u / 9000)) * im.width - sw / 2; ctx.drawImage(im, x, clamp(0.53 * im.height - sh / 2, 0, im.height - sh), sw, sh, 0, 0, W, H); }
