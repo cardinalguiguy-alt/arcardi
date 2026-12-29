@@ -10,6 +10,7 @@
 import * as N from "./nef.mjs";
 import { CADRES as NEF, CRANS, VERSION } from "./nefCadres.mjs";
 import { CADRES as CLOCHER } from "./clocherCadres.mjs";
+import { CADRES as SALON, VERSION as V_SALON } from "./salonCadres.mjs";      // 2026-12-29 — le salon de Froufrou, sous le préfixe `sa-`
 import { CADRES as MAIRIE, VERSION as V_MAIRIE } from "./mairieCadres.mjs";      // 2026-12-27 — l'hôtel de ville, sous le préfixe `hv-`, dans son dossier à lui
 import { CADRES as CONCERT, VERSION as V_CONCERT } from "./concertCadres.mjs";   // 2026-12-26 — le mobilier du concert : le préfixe `co-`, et sa propre empreinte
 import { imageTenace, chercherFichier } from "./bitmapAssets.mjs";
@@ -22,7 +23,7 @@ const T = 16, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v
 const IMG = new Map(), pret = (i) => i.complete && i.naturalWidth > 0;
 /* `nom?version` : la version voyage dans l'adresse. Le navigateur garde une image sans jamais redemander si elle a changé : sans elle, une image refaite resterait l'ancienne chez ceux qui sont déjà venus.
    2026-12-26 — les pièces de la vue du dessus aussi (`VERSION`, nefCadres.js) : une image reprise après une coupure de réseau (`force-cache`) restait l'ancienne. */
-const adresse = (nom) => { if (nom.startsWith("hv-")) { const [n, q] = nom.slice(3).split("?"); return `/town/mairie/${n}.webp?v=${q || V_MAIRIE}`; } const [a, w] = nom.split("?"), v = w || (a.startsWith("co-") ? V_CONCERT : /^(?!cl-).*-z\d$/.test(a) ? VERSION : ""); return `/town/nef/${a}.webp${v ? "?v=" + v : ""}`; };      // 2026-12-27 — `v=` : `next.config.mjs` le reconnaît, et le navigateur garde alors l'image un an sans la redemander
+const adresse = (nom) => { if (nom.startsWith("sa-")) return `/town/salon/${nom.slice(3)}.webp?v=${V_SALON}`; if (nom.startsWith("hv-")) { const [n, q] = nom.slice(3).split("?"); return `/town/mairie/${n}.webp?v=${q || V_MAIRIE}`; } const [a, w] = nom.split("?"), v = w || (a.startsWith("co-") ? V_CONCERT : /^(?!cl-).*-z\d$/.test(a) ? VERSION : ""); return `/town/nef/${a}.webp${v ? "?v=" + v : ""}`; };      // 2026-12-27 — `v=` : `next.config.mjs` le reconnaît, et le navigateur garde alors l'image un an sans la redemander
 export function image(nom, rang = null) { let i = IMG.get(nom); if (!i) { i = imageTenace(adresse(nom), rang); IMG.set(nom, i); } else if (rang === "high" && !pret(i)) i.fetchPriority = rang; return i; }   // 2026-12-25 : manquée, elle se redemande (`bitmapAssets.js`)
 /* 2026-12-25 — LES TRÈS GRANDES (la vue, sa distance) SE DÉCODENT HORS DU FIL DU JEU, à partir du fichier. ⚠️ Mesuré : `img.decode()` ne sert à rien, le navigateur oublie l'image et la redécode à la première recopie (100 ms de gel) ;
    `createImageBitmap(img)` la décode sur place ; `createImageBitmap(blob)`, seul, ne gèle rien. Le fichier (moins d'un mégaoctet) reste en mémoire, l'image décodée (cinquante) se ferme aussitôt donnée à la carte graphique. */
@@ -47,7 +48,8 @@ const cranDe = (zoom) => CRANS.find((z) => z >= zoom - 0.01) || CRANS[CRANS.leng
 export const AILLEURS = Object.fromEntries(Object.entries(CLOCHER).filter(([n]) => !n.startsWith("cloche")).map(([n, c]) => ["cl-" + n, c]));
 export const DU_CONCERT = Object.fromEntries(Object.entries(CONCERT).map(([n, c]) => ["co-" + n, c]));
 export const DE_LA_MAIRIE = Object.fromEntries(Object.entries(MAIRIE).map(([n, c]) => ["hv-" + n, c]));
-const CADRES = NEF, TOUS = { ...NEF, ...AILLEURS, ...DU_CONCERT, ...DE_LA_MAIRIE };
+export const DU_SALON = Object.fromEntries(Object.entries(SALON).map(([n, c]) => ["sa-" + n, c]));
+const CADRES = NEF, TOUS = { ...NEF, ...AILLEURS, ...DU_CONCERT, ...DE_LA_MAIRIE, ...DU_SALON };
 const REPETE = /^(pile|pileg|pilea|chaise0|chaise1|prie)$/;
 const uneLa = (n, p) => CRANS.some((q) => { const i = IMG.get(`${n}-${p}-z${q}`); return i && pret(i); });   // cette pièce, à un cran quelconque
 /* Rend 2 quand tout ce qu'on voit est là, net ; 1 quand il y en a au moins une version (un autre cran, ou le jour pour la nuit : `piece` s'en sert) ; sinon la part (moins de 1) des pièces vues qui sont là.

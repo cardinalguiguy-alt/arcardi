@@ -15,7 +15,7 @@ def pose(m, c, metal=0): I[m] = c; M[m] = metal
 e = 1.68; rang = np.floor(my / (e / 2)); val = np.full(X.shape, 9.0, np.float32)
 for k in (2, 1, 0):                                        # chaque écaille, un demi-disque posé la pointe en bas, couvre celles du rang d'après
     rj = rang + k - 1; ox = (rj % 2) * e / 2; ux = (mx - ox) - np.round((mx - ox) / e) * e; d = np.hypot(ux, my - rj * e / 2); val = np.where(d < e / 2, d / (e / 2), val)
-pose(np.ones(X.shape, bool), CREME); pose((val > .905) & (val < 2), BLEU * .55 + ARGENT * .45); pose((val > .70) & (val < .79), ARGENT * .82, .55); pose((val > .46) & (val < .53), OR * .55 + CREME * .45, .5); pose(val < .14, OR, .8)
+CHAMP = col("#a3a9a6"); pose(np.ones(X.shape, bool), CHAMP); pose((val > .60) & (val < .905), CHAMP * .955); pose((val > .905) & (val < 2), BLEU * .30 + CHAMP * .70); pose(val < .10, OR * .8 + CHAMP * .2, .6)      # 2026-12-29 : un gris de marbre, calme, des écailles à peine cernées. Crème, argent et or partout, il mangeait les fauteuils et les gens
 # la bordure
 d = np.minimum(np.minimum(mx, S["w"] - mx), np.minimum(my, S["h"] - my)); long_ = np.where(np.minimum(mx, S["w"] - mx) < np.minimum(my, S["h"] - my), my, mx); z = np.abs((long_ / .84) % 1 - .5) * 2
 pose(d < 1.02, CREME); pose(d < .94, OR, .9); pose(d < .84, BLEU); pose((d < .84) & (d > .26) & (np.abs((d - .30) / .46 - z) < .20), OR, .9); pose((d < .84) & (d > .26) & (np.abs((d - .30) / .46 - z) > .62) & ((d - .30) / .46 < z), ARGENT, .6); pose(d < .26, OR, .9); pose(d < .15, NUIT)

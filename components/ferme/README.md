@@ -1,5 +1,14 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-29 (suite) — CHEZ FROUFROU, DEDANS
+
+Zone `salon` (`salonJeu.js`, `salonArt.js`, `sonSalon.js`, plan et règles pures dans `salon.js`), sur le contrat de la mairie. Fiche, références, cotes : `docs/chantiers/garfield-salon.md`. `C.SALON_NEUF = false` rend le catalogue à la porte ; `AJOUTS.salonVie` éteint les habitués et Pompon.
+- **La séance** : cape, bac, ciseaux (les mèches ont la couleur d'avant et restent au sol jusqu'au balai de Lison), barbe, teinture, casque, nuage de poudre, un tour et demi de fauteuil. La tête neuve reste cachée sous une serviette jusqu'au nuage. On marche d'un lieu à l'autre ; E accélère, Échap arrête sans rien payer.
+- **L'argent** part au dévoilement, par la même `req` qu'avant (`salonSet`) ; la tête neuve s'affiche sans attendre la réponse de l'hôte (`S.tete`, six secondes au plus).
+- **Les glaces** reflètent pour de vrai (`A.glace`, `corps().r`) : Blender rend la salle sans les fauteuils, le jeu y peint les gens et le fauteuil, de face quand ils sont de dos.
+- **La surprise** : carte blanche à Froufrou ; à deux, l'ami choisit (["q"] puis ["o"] dans le `ne` de position) et un drap couvre la glace.
+- **Réseau** : rien de neuf, tout est dans `ne`. **Dehors**, Froufrou n'attend plus devant sa vitrine aux heures d'ouverture : il est dedans.
+
 ## 2026-12-29 — L'HÔTEL DE VILLE EN 3D, SANS S'ARRÊTER AUX PORTES
 
 Guillaume, après l'avoir essayé en ligne : « tout doit rester fluide, sans problème de chargement ou bug ». Le détail : `docs/chantiers/mairie.md`.

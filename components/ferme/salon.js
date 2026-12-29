@@ -66,3 +66,17 @@ export function seance(avant, apres) {
   if (coupe || !(teint || barbe)) E.push(["poste", "coupe"]); if (barbe) E.push(["poste", "barbe"]); if (teint) E.push(["poste", "couleur"], ["casque", "casque"]);
   E.push(["poste", "voile"], ["poste", "tour"], ["poste", "fin"]); return E.map(([ou, k]) => ({ ou, k, d: ETAPES[k] }));
 }
+
+/* ── QUI SE TIENT OÙ ── */
+/* Où l'on se tient pour s'asseoir, et où l'on est une fois assis. */
+export const PRES = { poste: POSTES.map((p) => [p.x, 9.42]), bac: BACS.map((b) => [5.45, b.y]), casque: CASQUES.map((c) => [19.75, c.y]) };
+export const ASSIS = { poste: POSTES.map((p) => [p.x, p.y]), bac: BACS.map((b) => [b.x, b.y]), casque: CASQUES.map((c) => [c.x, c.y]) };
+/* Le bac et le casque d'un poste. */
+export const lieuDe = (ou, poste) => (ou === "casque" ? 2 - poste : poste);
+/* Où se tient qui coiffe, à cette étape (`u` : où elle en est). */
+export function placeCoiffeur(ou, k, poste, u) {
+  const p = POSTES[poste]; if (ou === "bac") return { ...BACS[poste].coiffeur, dir: 1 }; if (ou === "casque") return { x: 19.45, y: CASQUES[2 - poste].y - 0.95, dir: 3 };
+  if (k === "tour" || k === "fin") return { x: p.x + 1.25, y: 9.35, dir: 2 }; const g = k === "coupe" && u > 0.5; return { x: p.x + (g ? -1.15 : 1.15), y: 8.9, dir: g ? 3 : 2 };
+}
+/* Les habitués : [id, genre, tenue, sa coiffure, sous le casque ou sur la banquette, de, à] (minutes du jour ; le salon ouvre de 9 h à 19 h). */
+export const HABITUES = [["s_colombe", "f", 3, { c: 3, d: 9, b: 0 }, "casque", 545, 860], ["s_augustin", "m", 5, { c: 0, d: 8, b: 2 }, "casque", 880, 1135], ["s_rosalie", "f", 9, { c: 5, d: 10, b: 0 }, 0, 600, 980], ["s_hector", "m", 11, { c: 0, d: 2, b: 1 }, 2, 720, 1090]];

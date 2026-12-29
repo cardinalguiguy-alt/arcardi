@@ -5103,6 +5103,7 @@ export const TOWN_CHURCH = { x: 133, y: 16, w: 18, h: 5 };
 /* 2026-12-25 — LA PORTE DE L'ÉGLISE ouvre sur la cathédrale (zone « nef », `nefJeu.js`). `false` rend l'ancienne église (zone « court », étage `church`), qui est
    restée entière. ⚠️ Une constante et pas un interrupteur du menu : réglé écran par écran, deux amis seraient dans la même église à deux endroits, sans se voir. */
 export const NEF_NEUVE = true;
+export const SALON_NEUF = true;      // 2026-12-29 — on entre chez Froufrou (`salonJeu.js`) ; `false` rend le catalogue à la porte
 export const MAIRIE_NEUVE = true;      // 2026-12-27 — l'hôtel de ville refait dedans (`mairieJeu.js`) ; `false` rend celui d'avant
 
 /* ╔══════════════════════════════════════════════════════════════════════════
