@@ -7,6 +7,7 @@ Rapport entier, mesures et reste : `docs/AUDIT-GENERAL-2026-12.md`.
 - **L'orgue** : 17 images par seconde en Retina, 60 maintenant (un réglage de lissage, `ConsoleOrgue.js`).
 - **La 3D** : plus de traits clairs le long des colonnes, un bon premier regard au clocher et à la crypte, l'aide sur une ligne ; à l'hôtel de ville, l'arc arrondi, plus de noir au plafond de la rotonde, un vestibule éclairé, des lampes qui gardent leur couleur à l'aube et au crépuscule.
 - **Du clocher, l'hiver sans neige** : une vallée aux arbres nus, plus une vallée blanche (`lointain`, `clocherArt.js`).
+- **La mémoire de l'hôtel de ville en 3D** : un tiers de moins, les salles qu'on ne voit pas encore attendent en petit (`petit`, nefMonde.js).
 - **Réseau, sauvegarde** : rien de neuf.
 
 ## 2026-12-29 (nuit) — CHEZ FROUFROU, PAR SES YEUX

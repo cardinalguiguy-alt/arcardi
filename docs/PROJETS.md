@@ -994,7 +994,7 @@ en 3D (près de neuf mégaoctets de volume) : le feuillage se peint dans les ima
 
 ## 35. AUDIT GÉNÉRAL, DE LA PISCINE AU SALON — FAIT le 2026-12-29 : `docs/AUDIT-GENERAL-2026-12.md`
 
-Reste (§4 du rapport) : la mémoire de la 3D de l'hôtel de ville (997 Mo). Et dix minutes à essayer par lui sur son iPad (§5).
+La mémoire de la 3D de l'hôtel de ville, allégée le même soir (§4 du rapport). Reste : dix minutes à essayer par lui sur son iPad (§5).
 
 ## 36. DE NOUVEAUX JEUX À DEUX OU TROIS — proposés le 2026-12-29, rien de codé, son choix d'abord
 

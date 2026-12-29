@@ -37,7 +37,7 @@ Suite de `docs/AUDIT-2026-12.md`. Ce qui est **mesuré** l'est sur un Mac M4 de 
 | Orgue (après correction) | 47 ms Mac, 58 tablette |
 | Bureau du maire (la maire Vasseur seule) | 19 ms Mac, 26 tablette |
 
-**Mémoire de la carte graphique, en 3D** (ordinateur / tablette) : cathédrale 485 / 344 Mo, hôtel de ville **997 / 567**, concert 533 / non mesuré, salon non mesuré / 252, crypte 307 / 238, clocher 362 / 290. En sortant, il en reste 42 à 136 Mo.
+**Mémoire de la carte graphique, en 3D** (ordinateur / tablette) : cathédrale 485 / 344 Mo, hôtel de ville **997 / 567** (allégé le soir même, voir §4), concert 533 / non mesuré, salon non mesuré / 252, crypte 307 / 238, clocher 362 / 290. En sortant, il en reste 42 à 136 Mo.
 **À deux, dans la même salle, chacun en 3D** (hôtel de ville, salon, cathédrale) : 60 images par seconde chacun, moins de deux messages par seconde (le plafond est à dix). À la piscine, dans le grand bassin : 60 images par seconde chacun, 5,4 messages par seconde au plus.
 **Au doigt** (hôtel de ville, salon, cathédrale) : la manette avance, l'image se tourne du doigt, aucun bouton n'en recouvre un autre. Trois boutons du haut font 38 points, un peu sous les 44 conseillés.
 **Aucune commande n'utilise F1 à F12** : la bande tactile ne gêne pas.
@@ -48,7 +48,8 @@ Rien ne permet de les reconnaître à coup sûr (Safari ne dit pas la mémoire).
 ## 4. Reste
 - Le salon ne s'est pas ouvert une fois sur quatre après trois grands lieux, en tablette simulée. Cause non reproduite ; les corrections du §1 sont les plus probables, c'est SUPPOSÉ.
 - Une fine fente noire au-dessus de « HÔTEL DE VILLE », en levant la tête au pied de l'escalier.
-- La mémoire de l'hôtel de ville (997 Mo) est le point serré sur 8 Go.
+- La mémoire de l'hôtel de ville était le point serré sur 8 Go. **Allégée le 29 au soir** : loin de leur porte, les salles voisines tiennent en trois petites images au lieu de quatre grandes (`petit`, `reduit`, nefMonde.js ; `PRES.fine`, mairieYeux.js).
+  Même essai avant et après, sur ordinateur : au centre du hall 1 137 → 726 Mo, devant l'arc 1 149 → 738, dans l'escalier 1 097 → 926, au pire 1 359 → 1 072 ; 60 images par seconde en passant l'arc, photos sans différence visible. Reste : au crépuscule, quand chaque salle tient le jour et la nuit, 1 242 Mo un moment (l'état d'avant n'y a pas été mesuré). La tablette avait déjà les petites images : rien n'y change.
 - Pas joué ici : l'audience entière chez le maire, la descente du toboggan, un concert jusqu'au bout. **Jamais écouté** : aucun son.
 
 ## 5. À essayer sur le vrai iPad (dix minutes)
