@@ -979,3 +979,14 @@ Guillaume : « la cathédrale vue de l'extérieur n'est pas assez haute pour une
 - **Sa règle (2026-12-28)** : « pas trop haut non plus car on est dans un jeu, et il faut qu'on la voie en entier. Mais en même temps on veut une cathédrale crédible ». Donc : visible en entier à l'écran au zoom de jeu, et un ESSAI MONTRÉ avant de changer quoi que ce soit en ville.
 - **À décider** : la façade de la ville est une image dessinée (`public/town/eglise-*`, cinq crans, et ses calques nuit, neige, pluie). Deux voies : un prompt Gemini pour une façade plus haute, d'après l'actuelle et la miniature ; ou le modèle de la miniature, détaillé et rendu par Blender comme la piscine (tous les calques tombent alors juste d'eux-mêmes).
 - **À vérifier avant** : ce qu'une façade plus haute cache au nord, le cadre des images (`verify-densite`), la vue du clocher, la porte.
+
+## 33. LE TOBOGGAN PART DU TOIT DE LA PISCINE (demandé et DÉCIDÉ avec lui le 2026-12-29 — rien de codé, après l'hôtel de ville)
+
+Ses mots : « le toboggan est illogique, il faudrait avoir un potentiel début sur le toit ». Approuvé par lui : un escalier jusqu'au toit, une petite cabine vitrée avec vue sur Valley Town, puis le tube plonge le long de la façade et rentre
+dans le bâtiment jusqu'au bassin. On ne fait que descendre ; un circuit qui remonte est écarté. **À vérifier d'abord** : la hauteur du toit suffit-elle à la longueur actuelle du tube (§28) ? À accorder : le bâtiment vu de la ville
+(`tools/blender/piscine.py`) et la miniature de l'hôtel de ville, où le tube doit se voir aussi.
+
+## 34. LE JARDIN DE L'HÔTEL DE VILLE : UNE FONTAINE PLUS DÉTAILLÉE, PLUS DE VÉGÉTATION (demandé le 2026-12-29 — rien de codé)
+
+Ses mots : « les jardins sont mignons ; on va détailler la fontaine et ajouter de la végétation, mais c'est bien ». Donc enrichir, pas refaire (`tools/blender/hdv_jardin.py`). ⚠️ Le jardin est déjà, avec la galerie, la salle la plus lourde
+en 3D (près de neuf mégaoctets de volume) : le feuillage se peint dans les images, il ne s'ajoute pas au volume. Les petits défauts connus au même passage : les morceaux flottants sous les arches.

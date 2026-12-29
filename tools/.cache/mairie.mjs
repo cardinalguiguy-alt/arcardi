@@ -145,7 +145,10 @@ const grille = (n) => GRILLES[n] || (GRILLES[n] = Uint8Array.from({ length: NX *
 const visible = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 0.1); for (const [o, pas] of [[4, 8], [1, 1]]) for (let i = o; i < n; i += pas) if (!large(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; };      // à grands pas d'abord : un mur en travers se trouve tout de suite
 function proche(x, y, n) { const g = grille(n); let m = -1, md = 9; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const u = Math.round(x / G) + i, v = Math.round(y / G) + j; if (u < 0 || v < 0 || u >= NX || v >= NY || !g[v * NX + u]) continue; const d = Math.hypot(u * G - x, v * G - y); if (d < md) { md = d; m = v * NX + u; } } return m; }
 export const preparerChemins = () => { grille(0); grille(1); };      // quarante millièmes de seconde, une seule fois : pendant l'attente de l'entrée
-const HAUTS = [-1, 1].map((s) => [38 + s * 11.05, 65.8]);      // où l'on change d'étage, de chaque côté
+/* Où l'on change d'étage, de chaque côté : SUR la dernière marche. ⚠️ 2026-12-29 — à 11,05 du milieu, c'était au bas le sol SOUS le palier : Barnabé y allait tout droit et surgissait à l'étage à travers le mur (vu par Guillaume). Le banc suit maintenant la hauteur du sol le long de chaque trajet. */
+const HAUTS = [-1, 1].map((s) => [38 + s * 10.7, 65.8]);
+/* 2026-12-29 — À QUELLE DISTANCE, D'UN ÉTAGE À L'AUTRE : par le haut des marches le plus proche. À vol d'oiseau l'étage est à deux cents cases : Barnabé, une marche plus haut, croyait qu'on l'avait perdu et s'arrêtait. */
+export const distance = (a, b) => { const n = a[1] > 150, o = b[1] > 150; return n === o ? Math.hypot(a[0] - b[0], a[1] - b[1]) : Math.min(...HAUTS.map(([x, y]) => Math.hypot(a[0] - x, a[1] - y - (n ? ETAGE : 0)) + Math.hypot(b[0] - x, b[1] - y - (o ? ETAGE : 0)))); };
 export function chemin(de, vers) {
   const n0 = de[1] > 150 ? 1 : 0, n1 = vers[1] > 150 ? 1 : 0; if (n0 === n1) return cheminPlat(de, vers, n0);
   const vol = ([x, y]) => Math.hypot(de[0] - x, de[1] - y - n0 * ETAGE) + Math.hypot(vers[0] - x, vers[1] - y - n1 * ETAGE);      /* la volée la plus proche d'abord ; l'autre ne se cherche que si elle peut être plus courte */
@@ -172,7 +175,7 @@ export const GEOMETRE = { x: 10.7, y: 70.6 }, HUISSIER = { x: 41.4, y: 106.4 }, 
 /* Où l'on se tient pour faire la chose : l'invite, le chevron de la quête et l'huissier qui guide lisent la MÊME table. */
 const [cx, cy] = polaire(12.05, 47 * RAD), [tx, ty] = polaire(13.0, TABLEAU.a);
 export const LIEUX = {
-  accueil: { x: cx, y: cy, r: 1.8 }, cours: { x: tx, y: ty, r: 1.7 }, maquette: { x: MAQUETTE.x, y: MAQUETTE.y + 3.0, r: 1.5 }, maire: { x: PORTE_MAIRE.x, y: PORTE_MAIRE.y + 1.0, r: 1.5 },
+  accueil: { x: cx, y: cy, r: 1.8 }, cours: { x: tx, y: ty, r: 1.7 }, maquette: { x: MAQUETTE.x, y: MAQUETTE.y + 3.0, r: 1.5 }, maire: { x: PORTE_MAIRE.x, y: PORTE_MAIRE.y + 1.0, r: 2.4 },
   mariages: { x: 10.75, y: 88.6, r: 1.5 }, conseil: { x: 65.25, y: 88.6, r: 1.5 }, plans: { x: 10.7, y: 74.4, r: 1.5 }, archives: { x: 60, y: 72.4, r: 1.5 }, jardin: { x: 38, y: 47.3, r: 1.5 }, cafe: { x: 22.8, y: 45.3, r: 1.5 }, sortie: { x: SORTIE.x, y: SORTIE.y - 1.2, r: 1.2 },
 };
 /* S'asseoir : la place, et vers où l'on regarde (0 au sud, 1 au nord, 2 à l'ouest, 3 à l'est, comme les personnages). `libre` : la place compte-t-elle dans la collision de la marche ? non : on s'assoit, on se relève où l'on était. */
@@ -201,11 +204,16 @@ export const REGARDS = {
   plans: { d: "escalier", b: [1, 20, 63.5, 17], z: 0, e: 0.7, y: PT(0, [[10.7, 75.6], [4, 67], [17.6, 67.4], [5, 77.4], [16.6, 78.2]]) },
   archives: { d: "escalier", b: [55, 20, 63.5, 17], z: 0, y: PT(0, [[58.8, 72.2], [65, 73.6], [71.6, 72], [65, 78.6], [58, 78.4], [69, 67.2]]) },      // le dernier (2026-12-28) : l’allée du fond, entre deux rayonnages, que personne ne voyait
   attente: { d: "attente", b: [1, 20, 63.5, 17], z: Z.etage, y: PT(Z.etage, [[10, 66.4], [10, 72.4], [4.6, 76.4], [16.2, 77.6], [17, 68], [4, 68]]) },
+  volees: { de: "escalier", d: "escalier", b: [22, 32, 63.5, 17], z: 0, e: 0.4, n: 0.8, h: 14.4, y: PT(0, [[30.4, 65.8, 6.7], [45.6, 65.8, 6.7]]) },      // 2026-12-29 : à mi-hauteur des deux volées de côté, pour le tapis des marches. `de` : pas un lieu, deux points de vue de plus pour l'escalier et le palier ; ⚠️ à la FIN, pour ne décaler aucun numéro
 };
 export const YEUX = Object.values(REGARDS).flatMap((r) => r.y);
 /* Le lieu où l'on lève les yeux (le vestibule se voit avec la rotonde), et d'où : un point du plan rendu à sa vraie place. */
 export const regardDe = (x, y) => { const s = salleDe(x, y); return s === "vestibule" ? "hall" : REGARDS[s] ? s : "hall"; };
 export const oeilDe = (x, y, h = 1.95) => [x, y > 150 ? y - ETAGE : y, (y > 150 ? Z.etage : solA(x, y)) + h];
+/* 2026-12-29 — LES SEUILS : où l'on passe d'un lieu à l'autre. { lieu : [[x, y, le lieu d'à côté], …] }, `x, y` juste après la porte. La vue en 3D prépare d'avance la salle qu'il y a derrière (mairieYeux.js). Calculé une fois, une dizaine de millièmes de seconde. */
+let SE = null; export const seuils = () => { if (SE) return SE; SE = {}; const met = (c, x, y, v) => (SE[c] || (SE[c] = [])).push([x, y, v]), P = 0.5;
+  for (const e of [0, ETAGE]) for (let y = 0; y < 130; y += P) for (let x = 0; x < W; x += P) { const c = regardDe(x, y + e); for (const [i, j] of [[P, 0], [0, P]]) { const v = regardDe(x + i, y + j + e); if (v !== c && libre(x, y + e) && libre(x + i, y + j + e)) { met(c, x + i, y + j + e, v); met(v, x, y + e, c); } } }
+  for (const s of [-1, 1]) { met("escalier", 38 + s * 11.4, 65.8 + ETAGE, "palier"); met("palier", 38 + s * 10.4, 65.8, "escalier"); } return SE; };
 export const dansLeHall = (x, y) => y < 150 && Math.hypot(x - HALL.x, y - HALL.y) < HALL.r - 0.55;
 /* Où le pas s'étouffe : les tapis. */
 export const TAPIS = [R(36.5, 103.2, 3, 21), R(9.75, 86.3, 2, 27.5), R(64.25, 86.3, 2, 27.5), R(11, 97.2, 10, 1.6), R(55, 97.2, 9.5, 1.6), ESTRADE, ESTRADE_C, R(5.7, 69, 10, 7), R(55.9, 66.4, 5.8, 5.2), R(36.1, 63.5, 3.8, 14.3), R(27.1, 64.7, 21.8, 2.2), R(22.9, 63.6, 3.2, 16), R(49.9, 63.6, 3.2, 16), R(20.7, 218, 1.8, 43), R(53.5, 218, 1.8, 43), R(20.7, 218, 34.6, 1.8), R(20.7, 259.2, 34.6, 1.8), R(23.4, 263.6, 2.2, 28), R(50.4, 263.6, 2.2, 28), R(5.4, 269.4, 9.2, 8.5)];

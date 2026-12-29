@@ -112,6 +112,7 @@ import { creerNef } from "./nefJeu";          // 2026-12-25 : la cathédrale, la
 import NefHud from "./NefHud";
 import MairieHud from "./MairieHud";      // 2026-12-27
 import { creerMairie } from "./mairieJeu";
+import { ouvrierVolume } from "./nefArt";   // 2026-12-29 : les volumes de la 3D se lisent sur un fil à part
 import * as MV from "./mairie";
 import * as NEF from "./nef";
 import * as CRYPTE from "./crypte";
@@ -4159,6 +4160,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     // AUDIT 2026-10 (FIX-004) : le dallage civique haute résolution se fabrique par tranches dès maintenant
     // (solHD.js) — prêt bien avant qu'on arrive sur la place ; l'ancienne tuile en attendant.
     HD.civicHDPrewarm(spritesRef.current.townRoad && spritesRef.current.townRoad.flag, () => new Worker(new URL("./solHD.worker.js", import.meta.url)));   // 2026-12-25 : sur un fil à part, il prenait tout le temps libre des quinze premières secondes
+    ouvrierVolume(() => new Worker(new URL("./nefVolume.worker.js", import.meta.url)));   // 2026-12-29 : ouvert au premier lieu en 3D seulement
     /* 2026-09-25 (phase 4) — LA CARTE DE LA VILLE EST TIRÉE ICI, AU CHARGEMENT
        (≈ 70 ms, noyés dans celui des sprites) et plus au premier pas en ville :
        l'eau cuite au pixel (`eau.js`) peut alors cuire par tranches pendant

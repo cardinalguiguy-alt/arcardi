@@ -4,7 +4,7 @@
 # ⚠️ Un lieu n'emporte que ce qu'on VOIT depuis ses points (des rayons le disent) : tout le bâtiment pèserait vingt mégaoctets et la vue ramerait.
 import numpy as np, time
 from mathutils.bvhtree import BVHTree
-quoi, _, qui = reste.partition(":"); RG = PL["REGARDS"]; LIEUX_ = qui.split("+") if qui else list(RG); FAUX = ("muret_", "nord_coupe", "souche", "apercu", "tambour_muret", "rien"); OUI = [g for g in G if not g.startswith(FAUX)]
+quoi, _, qui = reste.partition(":"); RG = PL["REGARDS"]; LIEUX_ = qui.split("+") if qui else [l for l in RG if quoi in ("pano", "vitres") or not RG[l].get("de")]; FAUX = ("muret_", "nord_coupe", "souche", "apercu", "tambour_muret", "rien"); OUI = [g for g in G if not g.startswith(FAUX)]
 RANG = {}; n_ = 0
 for l_, r_ in RG.items(): RANG[l_] = list(range(n_, n_ + len(r_["y"]))); n_ += len(r_["y"])
 for g, L in G.items(): [(setattr(o, "hide_render", g not in OUI), setattr(o, "visible_camera", True)) for o in L]
@@ -33,7 +33,7 @@ if quoi == "maille":
     for lieu in LIEUX_:
         t0 = time.time(); R0 = RG[lieu]; O_ = []
         # 2026-12-28 : du palier on regarde l'escalier d'en bas, de la galerie le jardin, du balcon le hall : leurs points de vue servent aussi, sinon la rampe d'en haut se peignait sur le sol d'en bas
-        AUSSI = [q for q in ({"palier": "escalier", "escalier": "palier", "galerie": "jardin", "balcon": "hall"}.get(lieu),) if q]; YX = [Vector((x, H - y, z)) for l_ in [lieu] + AUSSI for x, y, z in RG[l_]["y"]]; RANGS = [i for l_ in [lieu] + AUSSI for i in RANG[l_]]; NP = len(R0["y"])
+        AUSSI = {"palier": ["escalier", "volees"], "escalier": ["palier", "volees"], "galerie": ["jardin"], "balcon": ["hall"]}.get(lieu, []); YX = [Vector((x, H - y, z)) for l_ in [lieu] + AUSSI for x, y, z in RG[l_]["y"]]; RANGS = [i for l_ in [lieu] + AUSSI for i in RANG[l_]]; NP = len(R0["y"])
         for o in pres(lieu, 26):
             if max(o.dimensions) < .055: continue
             k = o.data.name

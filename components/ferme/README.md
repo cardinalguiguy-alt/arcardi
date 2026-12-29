@@ -1,5 +1,13 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-29 — L'HÔTEL DE VILLE EN 3D, SANS S'ARRÊTER AUX PORTES
+
+Guillaume, après l'avoir essayé en ligne : « tout doit rester fluide, sans problème de chargement ou bug ». Le détail : `docs/chantiers/mairie.md`.
+- **Plusieurs salles vivantes** (`creerFoyer`, `voisin`, `pretPour`, nefArt.js) : la voisine se prépare trois millisecondes par image, et l'on passe la porte sans s'arrêter. Mesuré sur la même marche, machine ralentie trois fois et réseau de 30 Mbit/s : l'arrêt le plus long passe de 1 281 ms à 0. Si la salle n'est vraiment pas prête, on avance encore trois cases dans ce qu'on en voit, puis l'ancienne photo prend le relais.
+- **La lecture des volumes sur un fil à part** (`nefVolume.worker.js`), pour tous les lieux en 3D : la cathédrale, la crypte et le clocher aussi.
+- **L'escalier d'honneur** : tapis sur la face des marches de côté, points de vue choisis à la vraie hauteur (`tools/mairie-choix.mjs`).
+- **Barnabé** prend les marches, on le suit dans ses pas, et E frappe chez le maire à l'arrivée.
+
 ## 2026-12-28 (soir) — L'HÔTEL DE VILLE GRANDEUR NATURE, SA VILLE EN MINIATURE, ET LE BUREAU DU MAIRE
 
 Guillaume : « comme pour la piscine, où on a vraiment le sentiment de traverser un bâtiment grandeur nature », un jardin couvert « beau clair et grandiose », « et puis ensuite tu pourras produire tout ça, je veux tester le tout ». Fiche, plan, calculs : `docs/chantiers/mairie.md`.

@@ -8,13 +8,12 @@
 
 ### 2026-12-28 — L'HÔTEL DE VILLE GRANDEUR NATURE (à voir en jouant ; parcours donné à Guillaume le 29)
 
-- **Les tailles** : a-t-on le sentiment de traverser un vrai bâtiment, ou marche-t-on trop longtemps ? La rotonde, l'escalier d'honneur, le conseil, le jardin, la salle d'attente.
+- **SES VERDICTS DU 29** : les dimensions sont bonnes, les sons aussi, les jardins « mignons ». Ce qui n'allait pas, CORRIGÉ le 29 (`docs/chantiers/mairie.md`), à rejuger par lui : les saccades aux portes en 3D, les volées de côté de l'escalier, Barnabé à travers le mur, le maire introuvable.
 - **Le jardin sous verre** : le café de Ninon (apporté à table), les échecs, les carpes, la chaise longue. Assez à faire pour y revenir ?
 - **La vue par ses yeux (V)** : passer d'une salle à l'autre sans la quitter ; les fondus ; la ville en miniature vue de près. **La fluidité chez lui** : adresse avec `?perf=1`, et le réglage de qualité du menu ⚙️.
 - **Barnabé qui guide** : marche-t-il assez vite, attend-il assez ? Les autres : Léonie, Clémence, Basile, leurs phrases.
 - **Le bureau et les cinq maires** : le décor, les visages, les bras, le caractère un peu cartoon. Rien d'effrayant pour un enfant ?
 - **De nuit** : les vitres, la rotonde, la maquette et sa piscine.
-- **Les cloches** : une seule sonnerie par heure, plus de boucle. En entendait-il aussi DEHORS ?
 - **Pas vu par nous** : à deux, un vrai iPad, l'audience de l'étoile en entier.
 
 ### 2026-12-24 — LA GRANDE PISCINE (à voir en jouant)

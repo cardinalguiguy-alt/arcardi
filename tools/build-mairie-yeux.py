@@ -51,6 +51,7 @@ if "vues" in QUOI:
 V = {}; n = 0
 for l, r in RG.items():                                 # la version d'un lieu : l'empreinte de ses images
     I = [f"oeil-{i}-{p}.webp" for i in range(n, n + len(r["y"])) for p in ("jour", "nuit")]; n += len(r["y"])
+    if l in ("escalier", "palier"): v0 = sum(len(q["y"]) for k, q in RG.items() if not q.get("de")); I += [f"oeil-{i}-{p}.webp" for i in range(v0, v0 + len(RG["volees"]["y"])) for p in ("jour", "nuit")]      # 2026-12-29 : les deux points de vue des volées de côté
     if not os.path.exists(F(l)): continue
     o = json.load(open(F(l))); o["version"] = hashlib.md5(b"".join(open(os.path.join(MV, q), "rb").read() for q in I if os.path.exists(os.path.join(MV, q)))).hexdigest()[:8]; json.dump(o, open(F(l), "w"), separators=(",", ":")); k = o["choix"]; V[l] = {"v": o["version"], "x0": k["x0"], "y0": k["y0"], "nx": k["nx"], "ny": k["ny"], "c": k["c"]}; mq = [q for q in I if not os.path.exists(os.path.join(MV, q))]; print(l, o["version"], "manque " + str(len(mq)) if mq else "")
 open(os.path.join(ICI, "..", "components", "ferme", "mairieVues.js"), "w", encoding="utf8").write("// FABRIQUÉ par tools/build-mairie-yeux.py : pour chaque lieu de l'hôtel de ville, sa version et les quatre points de vue qui voient le mieux chaque endroit. Ne pas éditer.\nexport const VUES = " + json.dumps(V, separators=(",", ":")) + ";\n")
