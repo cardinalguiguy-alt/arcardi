@@ -3,6 +3,7 @@
    MairieHud.js — L'ÉCRAN DE L'HÔTEL DE VILLE (2026-12-27) : Barnabé à qui l'on demande son chemin, Clémence la géomètre, la ville en miniature. Ce qui se voit DANS la mairie est peint par le jeu (`mairieJeu.js`).
    ⚠️ Comme `NefHud` : il se redessine seul depuis une VUE (`getVM`), et il en reprend les habits (`.nef-carte`, app/globals.css).
    ========================================================================== */
+import { TRIBUNAL_FERME } from "./fermeConstants";
 import { useEffect, useRef, useState } from "react";
 const tient = (t) => t.replace(/ ([:;?!»])/g, " $1");   // un « : » ne commence jamais une ligne
 const doigt = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
@@ -20,6 +21,6 @@ export default function MairieHud({ getVM, L, act, tirer }) {
     {vm.choix === "firmin" && <div className="nef-carte" role="dialog" aria-label={B.firmin.titre}><h3>{B.firmin.titre}</h3><p className="sous">{B.firmin.sous}</p><div className="tour"><strong>{tient(B.firmin.demande)}</strong><div className="choix col">{vm.lieux.map((l) => <button key={l} type="button" onClick={() => act("guide", l)}>{tient(B.lieux[l])}</button>)}</div></div><button type="button" className="ok" onClick={() => act("fermer")}>{B.merci}</button></div>}
     {vm.choix === "odile" && <div className="nef-carte" role="dialog" aria-label={B.odile.titre}><h3>{B.odile.titre}</h3><p className="sous">{B.odile.sous}</p><div className="choix col">{Object.keys(B.odile.questions).map((k) => <button key={k} type="button" onClick={() => act("odile", k)}>{tient(B.odile.questions[k])}</button>)}</div><button type="button" className="ok" onClick={() => act("fermer")}>{B.merci}</button></div>}
     {vm.guide && !vm.guide.fini && !vm.choix && <div className="mairie-suivre"><span>{tient(B.firmin.suivre(B.vers[vm.guide.l]))}</span><button type="button" onClick={() => act("lacher")}>{B.firmin.seul}</button></div>}
-    {V && <div className="mairie-ville"><button type="button" aria-label={B.avant} onClick={() => act("ville", -1)}>‹</button><div aria-live="polite"><h3>{B.ville[V.id][0]}</h3><p>{tient(B.ville[V.id][1])}</p></div><button type="button" aria-label={B.apres} onClick={() => act("ville", 1)}>›</button><button type="button" className="fermer" onClick={() => act("quitter")}>{B.reculer}</button></div>}
+    {V && <div className="mairie-ville"><button type="button" aria-label={B.avant} onClick={() => act("ville", -1)}>‹</button><div aria-live="polite"><h3>{B.ville[V.id][0]}</h3><p>{V.id === "tribunal" && TRIBUNAL_FERME ? L.tribunalFerme.mairie : tient(B.ville[V.id][1])}</p></div><button type="button" aria-label={B.apres} onClick={() => act("ville", 1)}>›</button><button type="button" className="fermer" onClick={() => act("quitter")}>{B.reculer}</button></div>}
   </div>);
 }

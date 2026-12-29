@@ -3769,6 +3769,12 @@ export const FERME_STR = {
        doivent donc être aussi éloignés l'un de l'autre que les deux bâtiments. */
     promptTownChurch: "⛪ Église de Valley Town",
     promptTownHall: "🏛️ Hôtel de ville",
+    /* 2026-12-29 — LE TRIBUNAL FERMÉ (`C.TRIBUNAL_FERME`). La raison est vraie dans le jeu : personne n'y a jamais rien jugé. Pas de date : une date dépassée mentirait. */
+    tribunalFerme: {
+      invite: "E : lire l'avis du tribunal (fermé)", titre: "Tribunal de Valley Town", sous: "FERMÉ POUR TRAVAUX", signe: "Le greffe",
+      texte: ["Depuis son ouverture, ce tribunal n'a pas eu une seule affaire à juger. La vallée s'entend trop bien, et nos bancs sont restés vides.", "Nous en profitons pour refaire toutes les salles. À la réouverture, la justice aura un lieu digne d'elle, et enfin de quoi s'occuper.", "D'ici là, les querelles se règlent au boulodrome."],
+      journal: "Tribunal : fermé pour travaux, faute d'affaires à juger. Réouverture prochaine.", mairie: "Juste à côté, de l'autre côté de l'esplanade. Il est fermé pour travaux.",
+    },
     promptTownCourt: "⚖️ Tribunal de Valley Town",
     /* ⚠️ L'INVITE DE SAUT EST LA SEULE FAÇON D'APPRENDRE LA MÉCANIQUE. Elle
        n'apparaît QUE lorsque le saut est réellement possible (voir tryTownJump) :
@@ -6985,6 +6991,11 @@ export const FERME_STR = {
     townSaleSign: "For sale",
     promptTownChurch: "⛪ Valley Town church",     // zip 425 : voir la note côté français
     promptTownHall: "🏛️ Town hall",
+    tribunalFerme: {
+      invite: "E: read the courthouse notice (closed)", titre: "Valley Town Courthouse", sous: "CLOSED FOR RENOVATION", signe: "The clerk of the court",
+      texte: ["Since it opened, this courthouse has not had a single case to judge. The valley gets along too well, and our benches have stayed empty.", "We are taking the opportunity to redo every room. When we reopen, justice will have a place worthy of it, and something to do at last.", "Until then, quarrels are settled on the boules court."],
+      journal: "Courthouse: closed for renovation, for want of cases to judge. Reopening soon.", mairie: "Right next door, across the esplanade. It is closed for renovation.",
+    },
     promptTownCourt: "⚖️ Valley Town courthouse",
     promptTownJump: "Space: jump off the ledge",
     promptTaxiBoard: "E: get in the taxi",

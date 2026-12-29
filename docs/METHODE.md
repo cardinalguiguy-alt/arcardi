@@ -6,6 +6,15 @@
 Pourquoi : huit défauts trouvés par lui en deux jours, que rien ne cherchait ; 44 résumés de contexte en cinq sessions, dont 17 pour la piscine ;
 aucune recherche de référence pour la cathédrale, l'orgue ni la piscine.
 
+## La barre : la cathédrale et la piscine
+
+> Guillaume, 2026-12-29 : « mon niveau d'exigence c'est ce qu'on a fait dans l'église et la piscine désormais. Pour le niveau de documentation, l'exécution et les choix. »
+
+Un lieu n'est pas livré tant qu'il ne tient pas à côté d'elles. Ce qu'elles ont, et qu'un lieu neuf doit avoir :
+- **les choix** : un dossier de références réelles avant le plan ; un parti fort, propre au lieu ; un bâtiment qu'on TRAVERSE, à la bonne échelle ; une activité qui n'existe nulle part ailleurs, jouable à deux ;
+- **l'exécution** : images de Blender, lumière du jour et de la nuit ; des gens qui y vivent et à qui l'on parle ; des sons à lui ; la vue par ses yeux (V) ; aucune saccade, mesurée ;
+- **la documentation** : une fiche dans `docs/chantiers/`, le pourquoi en commentaires datés, un banc `verify-…`, le journal du README, la ligne du routeur, et ce qui n'a PAS été vu.
+
 ## 1. La fiche de chantier : `docs/chantiers/<nom>.md`
 
 **Un lot = une session.** Ce qui n'est pas dans la fiche est perdu au premier résumé. On l'ouvre avant de coder, on la met à jour à chaque étape

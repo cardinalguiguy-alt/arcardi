@@ -1,5 +1,9 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-29 (fin) — LE TRIBUNAL EST FERMÉ, LE TEMPS DE LE REFAIRE
+
+`C.TRIBUNAL_FERME` (fermeConstants.js) ferme la porte ; `false` rend tout comme avant. E ouvre l'avis en grand (`tribunalAvis`, textes `L.tribunalFerme`) ; sur la façade, l'avis cloué et le cordon de velours (`tribunalPorte.js`), peints avec elle, sans rien dans la collision ; le journal du village et la ville en miniature de la mairie le disent aussi. Vérifié avant de fermer : ni la quête, ni les services, ni le maire n'y envoient. La raison donnée est vraie dans le jeu (aucune affaire jugée), et sans date : une date dépassée mentirait.
+
 ## 2026-12-29 (suite) — CHEZ FROUFROU, DEDANS
 
 Zone `salon` (`salonJeu.js`, `salonArt.js`, `sonSalon.js`, plan et règles pures dans `salon.js`), sur le contrat de la mairie. Fiche, références, cotes : `docs/chantiers/garfield-salon.md`. `C.SALON_NEUF = false` rend le catalogue à la porte ; `AJOUTS.salonVie` éteint les habitués et Pompon.
