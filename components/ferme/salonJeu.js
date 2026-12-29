@@ -15,6 +15,7 @@ import { longueur, sur } from "./chemins";
 import { salonSon } from "./sonSalon";
 import { nefSon } from "./sonNef";
 import { peindreAttente } from "./attente";
+import { creerYeux } from "./salonYeux";      // 2026-12-29 : la salle par ses yeux, et ses vraies glaces (V)
 const T = 16, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), doux = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const VITESSE = 4.2, COURSE = 5.8, GENS_V = 2.9, SEANCE_V = 2.5;
 const dirDe = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : dy > 0 ? 0 : 1);
@@ -25,17 +26,17 @@ export function creerSalon(h) {
   const S = { act: null, s: null, cam: null, voile: 1, dit: {}, zv: 0, zoomD: 0, attT: null, attU: 0, attend: 0, meches: [], ang: [0, 0], angV: [0, 0], fr: null, li: null, autres: {}, tete: null, teinte: 0, caresse: 0, mot: 0, offre: null, ragot: 0, entre: 0, fini: null };
   if (h.avant) Object.assign(S, h.avant.S);
   const moi = () => h.me(), pied = (p) => [p.x + CX, p.y + FY], place = (x, y) => { const m = moi(); m.x = x - CX; m.y = y - FY; }, autres = () => [...h.players().values()].filter((p) => p.zone === "salon" && !p.sleeping), ma = (p) => (Array.isArray(p.ne) ? p.ne : null);
-  const dit = (id, txt) => { S.dit[id] = { t: performance.now(), txt }; }, un = (l) => l[(S.mot++) % l.length], dure = (q) => 2400 + q.txt.length * 52, son = (n, k = 1, l = 1) => salonSon(n, k, l), actif = (k) => !h.ajout || h.ajout(k) !== false;
+  const dit = (id, txt) => { S.dit[id] = { t: performance.now(), txt: txt.replace(/ ([!?:;»])/g, "\u00a0$1") }; }, un = (l) => l[(S.mot++) % l.length], dure = (q) => 2400 + q.txt.length * 52, son = (n, k = 1, l = 1) => salonSon(n, k, l), actif = (k) => !h.ajout || h.ajout(k) !== false;
   const habitues = () => { if (!actif("salonVie")) return []; const m = h.ambiance().min; return HABITUES.filter((v) => m >= v[5] && m < v[6]); };
   const siegeHab = (v) => (v[4] === "casque" ? { x: M.CASQUES[0].x, y: M.CASQUES[0].y } : M.SIEGES[v[4]]);
 
   /* ── ENTRER, SORTIR ── */
   function entrer() {
-    const m = moi(), now = performance.now(); Object.assign(S, { act: null, s: null, cam: null, voile: 1, dit: {}, zv: 0, attT: null, attend: 0, ang: [0, 0], angV: [0, 0], offre: null, entre: now, fini: null, tete: null, fr: { ...M.LIEUX.flacons, dir: 1, animT: 0 }, li: { ...M.LIEUX.bac1, dir: 1, animT: 0 } });
+    const m = moi(), now = performance.now(); Object.assign(S, { act: null, s: null, cam: null, voile: 1, dit: {}, zv: 0, attT: null, attend: 0, ang: [0, 0], angV: [0, 0], offre: null, entre: now, fini: null, tete: null, fr: { ...M.LIEUX.flacons, dir: 1, animT: 0 }, li: { ...M.LIEUX.bac1, dir: 1, animT: 0 }, yeux: null, vuT: now });
     m.zone = "salon"; m.sitOn = null; m.seat = 0; place(M.ARRIVEE.x, M.ARRIVEE.y); m.dir = 1; m.moving = false; m.vx = m.vy = 0; son("clochette");
     setTimeout(() => { if (moi().zone === "salon" && !S.s) dit("froufrou", h.ouvert() ? un(L().accueil)(moi().name || "") : L().tard); }, 1500);
   }
-  function sortir() { S.act = S.s = S.offre = null; S.dit = {}; son("clochette", 1, 0.7); }
+  function sortir() { S.act = S.s = S.offre = null; YX.lacher(); S.dit = {}; son("clochette", 1, 0.7); }
 
   /* ── QUI SE FAIT COIFFER ── une liste : moi, et ceux que le réseau raconte. `u` : où en est l'étape ; `la` : où il est assis (null : il marche). */
   const etapeDe = (E, i) => E[Math.min(i, E.length - 1)];
@@ -73,7 +74,7 @@ export function creerSalon(h) {
     if (u0 < 0.5 && s.u >= 0.5 && e.k === "coupe" && s.qui === 0) son("fredonne");
     if (s.u >= 1) { s.i++; s.t = 0; s.u = 0; if (s.i >= s.E.length) finir(); else h.poste(); }
   }
-  function finir() { const s = S.s; S.s = null; S.act = { k: "poste", i: s.poste, t: performance.now(), fin: true }; S.fini = { t: performance.now(), poste: s.poste }; if (s.surprise) h.toast(s.de === "froufrou" ? L().surpriseFroufrou : L().surpriseAmi(s.de || "")); h.poste(); }
+  function finir() { const s = S.s; S.s = null; S.act = { k: "poste", i: s.poste, de: PRES.poste[s.poste], t: performance.now(), fin: true };      /* 2026-12-29 — ⚠️ sans `de`, se lever après une séance plantait */ S.fini = { t: performance.now(), poste: s.poste }; if (s.surprise) h.toast(s.de === "froufrou" ? L().surpriseFroufrou : L().surpriseAmi(s.de || "")); h.poste(); }
 
   /* ── CE QUI SE PASSE AUTOUR ── les sons et les mèches de chaque séance, la mienne et celles des autres. */
   const battement = {};
@@ -112,14 +113,20 @@ export function creerSalon(h) {
   /* Les fauteuils tournent : au dévoilement, un tour et demi vers la salle ; vides, ils reviennent face à la glace. */
   function fauteuils(dt) { for (let i = 0; i < 2; i++) { const s = V.find((q) => q.poste === i), k = s ? etapeDe(s.E, s.i).k : ""; let b = 0; if (k === "tour") { S.ang[i] = 12 * doux(s.u); continue; } if (k === "fin" || (S.act && S.act.k === "poste" && S.act.i === i && S.act.fin)) { S.ang[i] = 12; continue; } if (S.ang[i] >= 8) S.ang[i] -= 8; S.ang[i] += (b - S.ang[i]) * Math.min(1, dt * 3); if (S.ang[i] < 0.05) S.ang[i] = 0; } }
 
+  /* ── PAR SES YEUX ── la vue en 3D est à côté de ce qu'on fait : on peut l'ouvrir et la fermer au milieu d'une séance. */
+  const surprise = (i) => V.find((s) => s.poste === i && s.surprise);
+  const YX = creerYeux(h, { S, moi, pied, place, seances: () => V, autres, habitues, siegeHab, ma, pub: () => pub(), lookDe: (p, soi) => lookDe(p, soi), etapeDe, enServiette: (s) => enServiette(s), cheveux, surprise, vie: () => actif("salonVie"), pas: () => nefSon("pas", 1.05 + Math.random() * 0.2, 0.9) });
+  const yeux = () => { if (YX.ouvert()) YX.fermer(); else if (YX.peut() && !h.bloque()) { S.entre = 0; YX.ouvrir(); h.poste(); } };
+
   /* ── LE PAS ── */
   function update(dt) {
     dt = Math.min(dt, 0.05); const m = moi(), now = performance.now(), K = h.keys(), bloque = h.bloque(); let dx = 0, dy = 0; if (!bloque) { if (K.ArrowUp || K.KeyW || K.KeyZ) dy--; if (K.ArrowDown || K.KeyS) dy++; if (K.ArrowLeft || K.KeyA || K.KeyQ) dx--; if (K.ArrowRight || K.KeyD) dx++; }
     V = seances(dt); fauteuils(dt); equipe(dt, now); ambiance(now); if (S.tete && now - S.tete.t > 6000) S.tete = null; if (S.offre && (now - S.offre.t > 15000 || V.some((s) => s.id === S.offre.id))) { S.offre = null; h.poste(); }
     const a = S.act, fixe = () => { m.moving = false; m.animT = 0; m.vx = m.vy = 0; };
-    if (S.s) { avanceSeance(dt, now); return; }
+    const vu = YX.ouvert(); if (S.s) { avanceSeance(dt, now); if (vu) { YX.tourner(dt, S.s && S.s.la ? dx : 0); YX.suivre(dt); } return; }
     if (a && a.demande) { const o = autres().find((p) => { const b = ma(p); return b && b[0] === "o" && b[1] === a.i; }); if (o) { const b = o.ne; commencer({ c: b[2] | 0, d: b[3] | 0, b: b[4] | 0 }, { surprise: true, de: o.name || "?" }); return; } }
-    if (a) { fixe(); m.dir = a.k === "poste" ? DIR_ANGLE[((Math.round(S.ang[a.i]) % 8) + 8) % 8] : 1; if ((dx || dy) && now - a.t > 350) lever(); h.position(); return; }
+    if (a) { fixe(); m.dir = a.k === "poste" ? DIR_ANGLE[((Math.round(S.ang[a.i]) % 8) + 8) % 8] : 1; if (vu ? dy && now - a.t > 350 : (dx || dy) && now - a.t > 350) lever(); else if (vu) YX.tourner(dt, dx); if (vu) YX.suivre(dt); h.position(); return; }
+    if (vu) { const dehors_ = YX.marcher(dt, dx, dy); YX.suivre(dt); h.position(); if (dehors_) h.quitter(); return; }
     const l = Math.hypot(dx, dy); if (l) { S.entre = 0; const v = h.court() ? COURSE : VITESSE, [x, y] = pied(m), [nx, ny] = M.pas(x, y, dx / l * v * dt, dy / l * v * dt), fait = Math.hypot(nx - x, ny - y) / dt; place(nx, ny); m.vx = dx / l * v; m.vy = dy / l * v; m.moving = fait > 0.3; m.animT = m.moving ? (m.animT || 0) + dt * 9 * (v > 5 ? 1.2 : 1) : 0; m.dir = dx ? (dx > 0 ? 3 : 2) : dy > 0 ? 0 : 1; if (dy > 0 && ny > M.SORTIE.y - 0.4 && Math.abs(nx - M.SORTIE.x) < M.SORTIE.l / 2) h.quitter(); if (m.moving) { S.pasD = (S.pasD || 0) + fait * dt; if (S.pasD > 1.15) { S.pasD = 0; nefSon("pas", 1.05 + Math.random() * 0.2, 0.9); } } } else fixe(); h.position();
   }
   function asseoir(k, i) { const m = moi(), [x, y] = pied(m), q = k === "poste" ? ASSIS.poste[i] : [M.SIEGES[i].x, M.SIEGES[i].y]; S.act = { k, i, de: k === "poste" ? PRES.poste[i] : [x, y], t: performance.now() }; S.entre = 0; place(...q); m.dir = 1; m.moving = false; m.vx = m.vy = 0; m.animT = 0; nefSon("chaise", 1, 0.7); h.poste(); }
@@ -133,11 +140,11 @@ export function creerSalon(h) {
   const demandeur = () => autres().find((p) => { const b = ma(p); return b && b[0] === "q"; });
   function pres() {
     const a = S.act, d_ = !S.offre && demandeur(); if (S.s) return S.s.vite || S.s.paye ? null : { k: "slVite" }; if (a && a.k === "poste") return a.demande ? { k: "slSeul" } : h.ouvert() ? { k: a.fin ? "slEncore" : "slCatalogue" } : { k: "slLever" }; if (d_) return { k: "slAmi", p: d_ }; if (a) return { k: "slLever" };
-    const [x, y] = pied(moi()), Q = [], add = (k, q, r, o) => { const d = Math.hypot(q.x - x, q.y - y); if (d < r) Q.push({ k, d: d / r, x: q.x, y: q.y, ...o }); };
-    add("slSortir", M.SORTIE, 1.25); M.POSTES.forEach((p, i) => { if (!pris("poste", i)) add("slFauteuil", p, 1.55, { i }); }); if (S.fr && !S.fr.moving) add("slFroufrou", S.fr, 1.5); if (S.li) add("slLison", S.li, 1.35); add("slPompon", M.COUSSIN, 1.25); add("slGazette", M.GAZETTES, 0.95); for (const v of habitues()) add("slHabitue", siegeHab(v), 1.5, { id: v[0] }); M.SIEGES.forEach((s, i) => { if (!pris("assis", i)) add("slAsseoir", s, 1.05, { i }); }); Q.sort((p, q) => p.d - q.d); return Q[0] || null;
+    const [x, y] = pied(moi()), Q = [], add = (k, q, r, o) => { const d = Math.hypot(q.x - x, q.y - y); if (YX.ouvert()) r *= 1.25; if (d < r) Q.push({ k, d: d / r, x: q.x, y: q.y, ...o }); };
+    add("slSortir", M.SORTIE, 1.25); M.POSTES.forEach((p, i) => { if (!pris("poste", i)) add("slFauteuil", p, 1.55, { i }); }); if (S.fr && !S.fr.moving) add("slFroufrou", S.fr, 1.5); if (S.li) add("slLison", S.li, 1.35); add("slPompon", M.COUSSIN, 1.25); add("slGazette", M.GAZETTES, 0.95); for (const v of habitues()) add("slHabitue", siegeHab(v), 1.5, { id: v[0] }); M.SIEGES.forEach((s, i) => { if (!pris("assis", i)) add("slAsseoir", s, 1.05, { i }); }); if (YX.ouvert()) return YX.enFace(Q); Q.sort((p, q) => p.d - q.d); return Q[0] || null;
   }
   function E() {
-    const q = pres(), m = moi(); if (!q) return; const [x, y] = pied(m), face = (p) => { m.dir = dirDe(p.x - x, p.y - y); m.moving = false; m.animT = 0; };
+    const q = pres(), m = moi(); if (!q) return; const [x, y] = pied(m), face = (p) => { m.dir = dirDe(p.x - x, p.y - y); m.moving = false; m.animT = 0; if (YX.ouvert()) YX.regarde(Math.atan2(p.y - y, p.x - x), q.k === "slPompon" ? -0.55 : 0); };
     if (q.k === "slVite") { S.s.vite = true; return; } if (q.k === "slSortir") return h.quitter(); if (q.k === "slLever") return lever(); if (q.k === "slSeul") { S.act.demande = false; h.poste(); return; }
     if (q.k === "slCatalogue" || q.k === "slEncore") { S.act.fin = false; S.fini = null; h.catalogue(null); return; } if (q.k === "slAmi") { h.catalogue({ id: q.p.id, nom: q.p.name || "?", genre: q.p.gender, tenue: q.p.outfit, poste: q.p.ne[1] }); return; }
     if (q.k === "slFauteuil") { asseoir("poste", q.i); if (h.ouvert()) setTimeout(() => { if (S.act && S.act.k === "poste" && !S.act.demande && moi().zone === "salon" && !h.bloque()) h.catalogue(null); }, 900); else dit("froufrou", L().tard); return; }
@@ -146,10 +153,12 @@ export function creerSalon(h) {
   }
   /* Ce que le catalogue demande : la séance, la carte blanche, laisser l'ami choisir, et choisir pour lui. */
   function act(k, v) {
-    if (k === "seance") commencer(v); else if (k === "blanche") carteBlanche(); else if (k === "laisser") { if (S.act && S.act.k === "poste") { S.act.demande = true; dit("froufrou", L().complot); h.poste(); } } else if (k === "offrir") { S.offre = { ...v, t: performance.now() }; son("tissu"); h.poste(); }
+    if (k === "yeux" || k === "revenir") yeux(); else if (k === "agir") E(); else if (k === "seance") commencer(v); else if (k === "blanche") carteBlanche(); else if (k === "laisser") { if (S.act && S.act.k === "poste") { S.act.demande = true; dit("froufrou", L().complot); h.poste(); } } else if (k === "offrir") { S.offre = { ...v, t: performance.now() }; son("tissu"); h.poste(); }
   }
   const amis = () => autres().filter((p) => { const b = ma(p); return !b || !"cq".includes(b[0]); }).map((p) => p.name || "?");
-  function touche(code, bas, rep) { if (!bas || rep || code !== "Escape") return false; if (S.s) { if (S.s.paye) return true; arreter(); return true; } if (S.act) { lever(); return true; } return false; }
+  /* Ce que `SalonHud.js` montre. */
+  const vm = () => { const vue = YX.ouvert(), u = vue ? +S.yeux.u.toFixed(1) : 0; return { peut: YX.peut(), vue, u, assis: !!(S.act || S.s), seance: !!S.s, geste: vue && u >= 1 && !S.yeux.fin ? (pres() || {}).k || null : null }; };
+  function touche(code, bas, rep) { if (bas && code === "KeyV") { if (!rep) yeux(); return true; } if (!bas || rep || code !== "Escape") return false; if (YX.ouvert() && !S.act && !S.s) { YX.fermer(); return true; } if (S.s) { if (S.s.paye) return true; arreter(); return true; } if (S.act) { lever(); return true; } return false; }
 
   /* ── LA CAMÉRA ── */
   const auto = () => clamp(Math.floor(Math.min(canvas.height / (T * 15), canvas.width / (T * 17))), canvas.height >= 560 ? 2 : 1, 4), souhait = () => clamp(auto() + S.zoomD, 1, 5), but = () => (S.s || (S.act && S.act.k === "poste") ? clamp(souhait() + 1, 1, 6) : souhait());
@@ -193,6 +202,7 @@ export function creerSalon(h) {
   const attente = () => ({ dessin: A.soleilDeco, titre: L().charge, mots: L().attente, k: S.mot });
   function frame(now, dt) {
     dt = Math.min(dt, 0.05); const m = moi(), zm = h.zoom(), amb = h.ambiance(), nk = amb.nuit, W = canvas.width, H = canvas.height; for (const p of autres()) h.avance(p, dt); if (m.zone !== "salon") return;
+    if (YX.ouvert() && S.yeux.u >= 1 && !S.yeux.fin && S.voile <= 0) { if (YX.peindre(now)) { dessusVue(now); return; } }
     const cam = camera(zm, dt), vue = { x0: cam.x / T, y0: cam.y / T, x1: (cam.x + cam.vw) / T, y1: (cam.y + cam.vh) / T }, la = A.charger(zm, nk, vue, S.voile > 0.98); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#120d14"; ctx.fillRect(0, 0, W, H); const monde = () => { ctx.setTransform(zm, 0, 0, zm, -Math.round(cam.x * zm), -Math.round(cam.y * zm)); ctx.imageSmoothingEnabled = false; }; monde(); A.fond(ctx, zm, nk);
    
     const D = [], mets = (q) => { if (q) D.push(q); }; A.debout(D, ctx, zm, nk);
@@ -202,17 +212,24 @@ export function creerSalon(h) {
     for (let i = 0; i < 2; i++) if (!D.some((q) => q.fauteuil === i)) D.push({ y: M.POSTES[i].y + 0.45, fn: () => A.fauteuil(ctx, zm, nk, i, S.ang[i], false), r: [i, M.POSTES[i].y, () => A.fauteuil(ctx, zm, nk, i, S.ang[i], true)] });
     { const c = M.COUSSIN, joie = S.caresse && now - S.caresse < 2600 ? 1 : 0, [mx, my] = pied(m), pr = Math.hypot(mx - c.x, my - c.y) < 3.2; if (actif("salonVie")) D.push({ y: c.y + 0.3, fn: () => { A.pompon(ctx, c.x * T, (c.y - 0.06) * T, now, { joie, dort: !joie && !pr, regarde: mx < c.x ? -1 : 1 }, teinte(S.teinte)); if (joie) A.coeurs(ctx, c.x * T, c.y * T - 14, now - S.caresse); } }); }
     /* les glaces : le plus loin de nous d'abord, c'est-à-dire ce qui est le plus au sud de la salle */
-    const surprise = (i) => V.find((s) => s.poste === i && s.surprise);
     for (let i = 0; i < 2; i++) { const R = D.filter((q) => q.r && q.r[0] === i).sort((a, b) => b.r[1] - a.r[1]), g = M.POSTES[i].x; A.glace(ctx, i, nk, () => { for (const q of R) { const ax = q.r[3] != null ? q.r[3] : g; if (Math.abs(ax - g) > 2.2) continue; ctx.save(); if (q.r[3] != null) { ctx.translate(2 * ax * T, 0); ctx.scale(-1, 1); } h.reflet(q.r[2]); ctx.restore(); } }); const s = surprise(i); if (s) { const e = etapeDe(s.E, s.i).k; A.drap(ctx, i, ["tour", "fin"].includes(e) ? 1 : e === "voile" ? doux((s.u - 0.35) / 0.65) : 0, now); } }
     A.horloge(ctx, amb.min); for (const q of S.meches) A.meche(ctx, q);
     D.sort((p, q) => p.y - q.y); h.noms.ouvrir(); for (const q of D) { try { q.fn(); } catch (e) { console.error("[SALON] dessin ignoré", e); } } monde(); h.noms.fermer(); monde();
     for (const [id, q] of Object.entries(S.dit)) { if (!parle(id, now)) { delete S.dit[id]; continue; } const v = HABITUES.find((e) => e[0] === id), o = id === "froufrou" ? S.fr : id === "lison" ? S.li : id === "pompon" ? { x: M.COUSSIN.x, y: M.COUSSIN.y + 0.9 } : v ? siegeHab(v) : null; if (!o) continue; const pose = id === "froufrou" || id === "lison" ? V.some((s) => s.la === "poste" && Math.hypot(M.POSTES[s.poste].x - o.x, 9 - o.y) < 2) || (S.act && S.act.k === "poste" && Math.abs(M.POSTES[S.act.i].x - o.x) < 2) : false, bx = (o.x + (pose ? 1.25 : 0)) * T, by = (o.y - 2.0) * T, k = Math.max(1, 2 / zm); ctx.save(); ctx.translate(bx * (1 - k), by * (1 - k)); ctx.scale(k, k); h.bulle(q.txt, bx, by, Math.ceil((now - q.t) / 22)); ctx.restore(); }
     ctx.setTransform(1, 0, 0, 1, 0, 0); { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.58); g.addColorStop(0, "rgba(18,8,16,0)"); g.addColorStop(1, `rgba(18,8,16,${(0.16 + 0.14 * nk).toFixed(3)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
     S.la = +la.toFixed(2); S.attend = la === 2 ? 0 : S.attend + dt; const ok = la === 2 || (la === 1 && (S.voile < 1 || S.attend > 1.2)) || (la < 1 && (S.voile < 0.02 || (la >= 0.6 && S.attend > 25))); S.voile = clamp(S.voile + (ok ? -dt * 1.8 : dt * 4), 0, 1); if (S.voile > 0) { if (S.attT == null) { S.attT = now; S.attU = 0; } S.attU += ((la < 1 ? la * 0.92 : 1) - S.attU) * Math.min(1, dt * 7); peindreAttente(ctx, W, H, attente(), S.attU, now - S.attT, S.voile); } else S.attT = null;
-    const q = pres(); h.invite(q && S.voile < 0.1 ? q.k : null);
+    if (YX.ouvert()) { if (S.voile < 0.3) YX.peindre(now); dessusVue(now); return; }
+    if (S.voile < 0.02 && la === 2 && now - (S.vuT || 0) > 3500) YX.eveiller(); const q = pres(); h.invite(q && S.voile < 0.1 ? q.k : null);
+  }
+  /* Par-dessus la vue en 3D : les bulles, au-dessus des têtes ou de leur reflet ; et, si elle tarde, le soleil de l'attente. */
+  function dessusVue(now) {
+    const W = canvas.width, H = canvas.height; h.invite(null); ctx.setTransform(1, 0, 0, 1, 0, 0); if (YX.enAttente()) { const r = Math.min(W, H) * 0.045; S.vuA = Math.max(S.vuA || 0, YX.avance()); ctx.fillStyle = "rgba(24,12,26,.72)"; ctx.beginPath(); ctx.arc(W / 2, H * 0.82, r * 1.5, 0, 7); ctx.fill(); A.soleilDeco(ctx, W / 2, H * 0.82, r, S.vuA, now); } else S.vuA = 0;
+    if (!YX.ouvert() || S.yeux.u < 1) return;
+    const mis = [], rang = (id) => (id === "froufrou" ? 0 : id === "lison" ? 1 : 2);      // Froufrou d'abord ; une bulle qui en couvrirait une autre attend
+    for (const [id, q] of Object.entries(S.dit).sort((a, b) => rang(a[0]) - rang(b[0]))) { if (!parle(id, now)) { delete S.dit[id]; continue; } const v = HABITUES.find((e) => e[0] === id), f = YX.FIG.get("sl" + id), o = f ? f.q : id === "pompon" ? M.COUSSIN : v ? siegeHab(v) : null; if (!o) continue; const s = YX.bulle(o.x, o.y, id === "pompon" ? 1.0 : v ? 2.05 : 2.32), e = clamp(W / 420, 2, 4); if (mis.some((p) => Math.abs(p[0] - s[0]) < 105 * e && Math.abs(p[1] - s[1]) < 48 * e)) continue; mis.push(s); ctx.setTransform(e, 0, 0, e, 0, 0); h.bulle(q.txt, clamp(s[0] / e, 40, W / e - 40), clamp(s[1] / e, 44, H / e - 34), Math.ceil((now - q.t) / 22)); } ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   /* Devant la porte, en ville : ses images arrivent d'avance. */
   function dehors(now, devant) { if (moi().zone !== "town" || !devant || now - (S.chT || 0) < 250) return; S.chT = now; A.prechauffer(h.ambiance().nuit, souhait()); }
-  if (typeof window !== "undefined") window.__slEtat = () => ({ voile: S.voile, la: S.la, act: S.act, s: S.s && { ...S.s, P: undefined }, V, fr: S.fr, li: S.li, pres: pres(), pied: pied(moi()), place, E, act_: act, S, commencer });      // le harnais
-  return { S, entrer, sortir, update, frame, touche, E, pub, cle, act, amis, zoomer, cran, dehors, peutChoisir: () => !!(S.act && S.act.k === "poste") };
+  if (typeof window !== "undefined") window.__slEtat = () => ({ voile: S.voile, la: S.la, act: S.act, s: S.s && { ...S.s, P: undefined }, V, fr: S.fr, li: S.li, pres: pres(), pied: pied(moi()), place, E, act_: act, S, commencer, yeux: YX.etat(), regarde: (l, t) => { YX.R.lacet = l; YX.R.tang = t; YX.Y.vise = null; YX.Y.tireT = performance.now(); } });      // le harnais
+  return { S, vm, tirer: YX.tirer, entrer, sortir, update, frame, touche, E, pub, cle, act, amis, zoomer, cran, dehors, peutChoisir: () => !!(S.act && S.act.k === "poste") };
 }

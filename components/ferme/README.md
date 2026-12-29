@@ -1,5 +1,14 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-29 (nuit) — CHEZ FROUFROU, PAR SES YEUX
+
+V, ou l'œil à l'écran : la salle en volume, et la séance vécue depuis le fauteuil, dans une vraie glace. `salonYeux.js`, `SalonHud.js` ; interrupteur `AJOUTS.salonYeux` ; choix, références et refabrication : `docs/chantiers/garfield-salon.md`.
+- **Le moteur de la cathédrale s'étend** : une glace peut être à pans (`pts`, nefMiroir.js) ; un objet du mobilier se pose avec ses trois axes et sa teinte (`{ n, O, A, B, C, t }`, nefMonde.js) : la cape, la serviette, la mousse, les ciseaux, Pompon.
+- **Les gens** : la mise en figure d'un personnage sert à la mairie et au salon (`habilleur`, mairieYeux.js).
+- **Corrigé au passage** : se lever après une séance plantait, vu du dessus aussi (la place où se relever n'était plus gardée) ; à l'hôtel de ville, V dès l'arrivée s'ouvrait sur les battants de l'entrée, du bois noir : on avance maintenant sous la coupole.
+- **Mesuré** : 60 images par seconde immobile devant les deux glaces et en marchant (24 ms au pire), 46 ms au pire à l'ouverture. **Vu en jeu** : une séance entière, la nuit, la surprise entre deux clients jusqu'au dévoilement. **Pas vu** : un iPad.
+- **Réseau** : rien de neuf.
+
 ## 2026-12-29 (fin) — LE TRIBUNAL EST FERMÉ, LE TEMPS DE LE REFAIRE
 
 `C.TRIBUNAL_FERME` (fermeConstants.js) ferme la porte ; `false` rend tout comme avant. E ouvre l'avis en grand (`tribunalAvis`, textes `L.tribunalFerme`) ; sur la façade, l'avis cloué et le cordon de velours (`tribunalPorte.js`), peints avec elle, sans rien dans la collision ; le journal du village et la ville en miniature de la mairie le disent aussi. Vérifié avant de fermer : ni la quête, ni les services, ni le maire n'y envoient. La raison donnée est vraie dans le jeu (aucune affaire jugée), et sans date : une date dépassée mentirait.

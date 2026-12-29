@@ -111,6 +111,7 @@ import { creerTrain } from "./trainJeu";       // 2026-12-24 : le voyage en trai
 import BainsHud from "./BainsHud";
 import { creerNef } from "./nefJeu";          // 2026-12-25 : la cathédrale, la zone « nef » (le plan : nef.js ; l'orgue : orgueJeu.js)
 import NefHud from "./NefHud";
+import SalonHud from "./SalonHud";      // 2026-12-29
 import MairieHud from "./MairieHud";      // 2026-12-27
 import { creerMairie } from "./mairieJeu";
 import { creerSalon } from "./salonJeu";      // 2026-12-29 — chez Froufrou, dedans
@@ -1106,7 +1107,7 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { maireCorps: true, maireDecor: true, predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  salonVie: true, mairieVie: true, mairieJardin: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  salonVie: true, salonYeux: true, mairieVie: true, mairieJardin: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 MAIRE_DECOR.on = () => AJOUTS.maireDecor;   // 2026-12-28 — le bureau du maire refait (`maireDecor.js`) ; `false` rend l'ancien
 MAIRE_CORPS.on = () => AJOUTS.maireCorps;   // 2026-12-28 — les maires sculptés dans leur bureau (`maireCorps.js`) ; `false` rend les anciens
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
@@ -14975,6 +14976,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   function nefTirer(dx, dy) { if (nefRef.current) nefRef.current.tirer(dx, dy); }
   const nefGet = () => nefRef.current;
   /* 2026-12-27 — L'HÔTEL DE VILLE. Sur la place, devant sa porte, ses images arrivent d'avance. */
+  function salonVMGet() { return salonRef.current ? salonRef.current.vm() : null; }      // 2026-12-29 — le salon par ses yeux
+  function salonAct(k, v) { if (salonRef.current) salonRef.current.act(k, v); }
+  function salonTirer(dx, dy) { if (salonRef.current) salonRef.current.tirer(dx, dy); }
   function mairieVMGet() { return mairieRef.current ? mairieRef.current.vm() : null; }
   function mairieAct(k, v) { if (mairieRef.current) mairieRef.current.act(k, v); }
   function mairieTirer(dx, dy) { if (mairieRef.current) mairieRef.current.tirer(dx, dy); }
@@ -32569,7 +32573,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     salonRef.current = creerSalon({
       C, ctx, canvas, avant: salonRef.current, L: () => L.salonNeuf, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || salonOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom,
       position: maybeSendPos, poste: sendPos, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, assisDeCote, quitter: () => leaveSalon(), ambiance: ambianceDedans,
-      reflet: (f) => { reflecting = true; try { f(); } finally { reflecting = false; } }, ouvert: () => salonStageNow() === "ouvert" || !!salonRef.current.S.dev, tete: teteMoi, payer: (c) => sendReq({ kind: "salonSet", c: c.c, d: c.d, b: c.b }),
+      reflet: (f) => { reflecting = true; try { f(); } finally { reflecting = false; } }, ouvert: () => salonStageNow() === "ouvert" || !!salonRef.current.S.dev, tete: teteMoi, payer: (c) => sendReq({ kind: "salonSet", c: c.c, d: c.d, b: c.b }), sprites: () => spritesRef.current, fin: () => persoHdOn(),
       lookTete: (c) => { const w = (sharedRef.current.wardrobe || {})[meRef.current.id] || {}; return C.playerLook({ worn: w.worn, skin: w.skin, hair: c }); }, catalogue: (pour) => { setSalonPour(pour); setSalonOpen("f"); },
       nom: (p, soi, x, y) => queueNameTag(p, soi, x, y), noms: { ouvrir: openNameTags, fermer: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); flushNameTags(); } }, bulle: (txt, x, y, k) => drawSpeechBubble(ctx, x, y, txt, false, k, true),
       avance: (p, dt) => { advanceRemote(p); const k = Math.min(1, dt * 22); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.animT = p.moving ? (p.animT || 0) + dt * 9 : 0; },
@@ -46852,6 +46856,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       {(uiZone === "bains" || uiZone === "town") && <BainsHud getVM={bainsVMGet} L={L} act={bainsAct} peindre={bainsPeindre} genre={(meRef.current && meRef.current.gender) || "m"} />}
       {/* 2026-12-25 — la cathédrale : sœur Marthe, les légendes, la visite, la console de l'orgue. */}
       {!devMenuOpen && <ConcertHud getVM={concertVMGet} L={L} zone={uiZone} arreter={concertStop} />}
+      {uiZone === "salon" && !devMenuOpen && !salonOpen && <SalonHud getVM={salonVMGet} L={L} act={salonAct} tirer={salonTirer} />}
       {uiZone === "mairie" && !devMenuOpen && !hallTalk && !priceBoardOpen && <MairieHud getVM={mairieVMGet} L={L} act={mairieAct} tirer={mairieTirer} />}
       {uiZone === "nef" && <NefHud getVM={nefVMGet} L={L} act={nefAct} tirer={nefTirer} nef={nefGet} />}
       <CourseHud getVM={raceVMGet} L={L} onJoin={() => sendReq({ kind: "rinkJoin" })} onLeave={() => sendReq({ kind: "rinkLeave" })}

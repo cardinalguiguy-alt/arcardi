@@ -72,6 +72,13 @@ function creerDecor(h) {
   };
 }
 
+/* 2026-12-29 — D'UN PERSONNAGE À SA FIGURE : sa planche lue de face, de dos et de côté, et ses teintes. Pour la mairie et le salon (`salonYeux.js`). */
+export function habilleur(h) {
+  const FP = new Map(), feuille = (p, l) => { const sp = h.sprites(), f = h.fin() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, l, false, "neutre", null) : null; return f ? [f, f.__hdK || 1] : [sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, l), 1]; };
+  const planches = (q) => { let v = FP.get(q.cle); if (v) return v; const c = document.createElement("canvas"); c.width = 96; c.height = 48; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = false; const [f, k] = feuille(q.p, q.l); for (let i = 0; i < 3; i++) g.drawImage(f, 0, i * 24 * k, 16 * k, 24 * k, i * 32, 0, 32, 48); const L = (i) => FG.cles(g.getImageData(i * 32, 0, 32, 48).data); v = { F: L(0), B: L(1), S: L(2) }; if (FP.size > 30) FP.clear(); FP.set(q.cle, v); return v; };
+  const hexa = (c) => parseInt(c.slice(1), 16), teint = (p, l) => { const i = l.indexOf("~"), t = FC.CHAR_SKIN_TONES[i < 0 ? 0 : clamp(l.charCodeAt(i + 1) - 48, 0, FC.CHAR_SKIN_TONES.length - 1)], c = lookHair(l), n = FC.HAIR_DYES.length - 1; return { peau: hexa(t.main), ombre: hexa(t.shade), cheveu: hexa(FC.HAIR_DYES[(c && c.d) || 1 + ((p.outfit | 0) % n + n) % n].col), barbe: (c && c.b) || 0 }; };
+  return { planches, teint, vider: () => FP.clear() };
+}
 /* `j` : ce que le jeu de la mairie prête : { S, h, moi, pied, place, gens(), pas, vitesse(), dit… }. */
 export function creerYeux(h, j) {
   const { S, moi, pied, place } = j, { canvas, ctx } = h, RG = A.creerRegard({ monde: !h.ajout || h.ajout("mairieYeux") !== false, lieu: LIEU }), R = RG.S, decor = creerDecor({ ambiance: h.ambiance, enVille: h.enVille, piscine: h.piscine, maisons: h.maisons, maires: h.maires || (() => []), rayon: j.rayon, appel: j.appel || (() => null) }), Y = { va: null, photo: null, photoT: 0, loin: 0, net: false, vite: false, lv: 0, tv: 0, av: 0, pasV: 0, pasK: 0, pasD: 0, glisse: null, face: null, attT: 0, tireT: -1e9 };
@@ -109,9 +116,7 @@ export function creerYeux(h, j) {
   function enFace(Q) { const a = S.act; if (!a || a.u < 1 || a.fin || Y.glisse || S.choix) return (Y.face = null); const [x, y] = pied(moi()); let b = null, bs = 1; for (const q of Q) { const an = Math.abs(tour(Math.atan2(q.y - y, q.x - x) - R.lacet)); if (an > 0.78) continue; const s = 0.45 * q.d + 0.55 * an / 0.78; if (s < bs) { bs = s; b = q; } } return (Y.face = b); }
 
   /* ── LES GENS ── */
-  const FP = new Map(), feuille = (p, l) => { const sp = h.sprites(), f = h.fin() && sp.getCharHD ? sp.getCharHD(p.gender, p.outfit, l, false, "neutre", null) : null; return f ? [f, f.__hdK || 1] : [sp.getChar(p.gender, p.outfit, false, false, false, false, false, false, l), 1]; };
-  const planches = (q) => { let v = FP.get(q.cle); if (v) return v; const c = document.createElement("canvas"); c.width = 96; c.height = 48; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = false; const [f, k] = feuille(q.p, q.l); for (let i = 0; i < 3; i++) g.drawImage(f, 0, i * 24 * k, 16 * k, 24 * k, i * 32, 0, 32, 48); const L = (i) => FG.cles(g.getImageData(i * 32, 0, 32, 48).data); v = { F: L(0), B: L(1), S: L(2) }; if (FP.size > 30) FP.clear(); FP.set(q.cle, v); return v; };
-  const hexa = (c) => parseInt(c.slice(1), 16), teint = (p, l) => { const i = l.indexOf("~"), t = FC.CHAR_SKIN_TONES[i < 0 ? 0 : clamp(l.charCodeAt(i + 1) - 48, 0, FC.CHAR_SKIN_TONES.length - 1)], c = lookHair(l), n = FC.HAIR_DYES.length - 1; return { peau: hexa(t.main), ombre: hexa(t.shade), cheveu: hexa(FC.HAIR_DYES[(c && c.d) || 1 + ((p.outfit | 0) % n + n) % n].col), barbe: (c && c.b) || 0 }; };
+  const { planches, teint, vider } = habilleur(h);
   const TOURNE = new Map(), capDoux = (id, cap, now) => { let q = TOURNE.get(id); if (!q || now - q.t > 1000) TOURNE.set(id, (q = { f: cap, t: now })); q.f = tour(q.f + tour(cap - q.f) * Math.min(1, (now - q.t) / 1000 * 6)); q.t = now; return q.f; };
   /* `gens()` : [{ id, gender, outfit, look, x, y, dir, moving, siege, geste, vers: [x, y] }]. On regarde qui nous parle, et qui nous regarde. */
   function figures(now, o) {
@@ -134,5 +139,5 @@ export function creerYeux(h, j) {
     return a.u >= 1 && (R.pret || !!Y.photo);
   }
   const projete = (x, y, z) => { const [l, t, d] = A.versAngles(S.act.vue.o, x, y, z), s = RG.projete(canvas.width, canvas.height, l, t); return s ? [s[0], s[1], d, l] : null; };
-  return { Y, R, RG, oeil, capSiege, lieu: () => LIEU.cle, ouvert, possible, peut, ouvrir, fermer, tirer, glisser, pas, enFace, eveiller, peindre, projete, avance: () => RG.avance(), enAttente: () => ouvert() && !S.act.fin && !R.pret && performance.now() - (Y.photo ? Y.photoT + 600 : S.act.t) > 700, lacher: () => { RG.lacher(true); FP.clear(); TOURNE.clear(); }, etat: () => ({ pret: R.pret, u: S.act && S.act.u, lacet: R.lacet, tang: R.tang, gens: R.gens, face: Y.face && Y.face.k, lieu: LIEU.cle, photo: !!Y.photo, vivants: RG.vivants(), voisins: PRES.L.map((q) => q.c + " " + q.d.toFixed(1)), ...(RG.etat() || {}) }) };
+  return { Y, R, RG, oeil, capSiege, lieu: () => LIEU.cle, ouvert, possible, peut, ouvrir, fermer, tirer, glisser, pas, enFace, eveiller, peindre, projete, avance: () => RG.avance(), enAttente: () => ouvert() && !S.act.fin && !R.pret && performance.now() - (Y.photo ? Y.photoT + 600 : S.act.t) > 700, lacher: () => { RG.lacher(true); vider(); TOURNE.clear(); }, etat: () => ({ pret: R.pret, u: S.act && S.act.u, lacet: R.lacet, tang: R.tang, gens: R.gens, face: Y.face && Y.face.k, lieu: LIEU.cle, photo: !!Y.photo, vivants: RG.vivants(), voisins: PRES.L.map((q) => q.c + " " + q.d.toFixed(1)), ...(RG.etat() || {}) }) };
 }

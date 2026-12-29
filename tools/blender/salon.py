@@ -195,3 +195,4 @@ if QUOI in ("tout", "pieces"):
             for g, L in G.items(): [setattr(o, "visible_camera", g in vus) for o in L]
             P.cadre(sc, cam, cadre_de(vus) if tout else CA[n]); sc.render.filepath = os.path.join(OUT, f"tout-{passe}.png" if tout else f"{passe}-{n}.png"); bpy.ops.render.render(write_still=True); print("PIÈCE", passe, n, "OK", flush=True)
     sys.exit(0)
+if QUOI == "oeil": exec(compile(open(os.path.join(ICI, "salon_yeux.py"), encoding="utf8").read(), "salon_yeux.py", "exec"))      # 2026-12-29 : la vue par ses yeux

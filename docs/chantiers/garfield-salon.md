@@ -18,7 +18,7 @@ Son mot : « je te laisse libre de gérer la suite », puis « toujours niveau d
 **OÙ ON EN EST (2026-12-29)** : ON Y ENTRE, vu du dessus. À juger par Guillaume.
 - FAIT : la salle, de jour et de nuit, en 26 pièces (`tools/build-salon.py` → `public/town/salon/`, 1,9 Mo pour les quatre tailles) ; la zone `salon` branchée ; Froufrou, Lison, quatre habitués, Pompon ; la séance ; les reflets vivants ; la carte blanche et la surprise à deux ; les sons (« La donna è mobile » fredonnée).
 - VU EN JEU : de jour et de nuit, une séance entière payée depuis le cahier des coupes, l'arrêt en route, chaque interaction, la sortie par la porte, la surprise entre deux clients. PAS VU : un iPad, un vrai second appareil. PAS ÉCOUTÉ : les sons. 16,7 ms par image, 33 au pire.
-- ENSUITE : la vue par ses yeux (V) et ses miroirs en 3D (l'essai de l'étape 0 plus bas), puis la Maison Garfield.
+- LA VUE PAR SES YEUX (V) est faite le 29 : « Chez Froufrou en 3D », plus bas. ENSUITE : la Maison Garfield.
 - POUR REFAIRE LES IMAGES : `node tools/mairie-plan.mjs <dossier> salon`, `python3 tools/salon-sol.py <dossier>`, Blender `-b -P tools/blender/salon.py -- <dossier> 64 48 pieces jour,nuit` (une minute et demie), `python3 tools/build-salon.py <dossier>`. La salle d'un bloc, pour juger : `tout` au lieu de `pieces`.
 - ⚠️ La scène de la piscine, dont on hérite les matières, apporte son soleil : il restait allumé la nuit. `salon.py` efface toute lampe avant de poser les siennes.
 **Réseau** : rien de neuf ; tout tient dans le champ `ne` du message de position (en-tête de `salonJeu.js`), chacun rejoue. Aucune manipulation Supabase.
@@ -59,6 +59,21 @@ assis, applaudissent et lèvent une palette. Carla commente, sans pitié. La ten
 Le moteur de la cathédrale et de la mairie (`nefMonde.js`), dans deux pièces : **le salon entier**, et **l'étage du défilé** (on regarde passer ses amis depuis sa chaise dorée ; on voit la salle depuis le podium). Boutique du rez-de-chaussée : seulement si les deux premières plaisent.
 **Le point dur, à prouver en premier : de VRAIS miroirs.** Une vue calculée d'avance ne reflète pas les joueurs. Piste : redessiner la pièce et les gens par une caméra renversée, dans le cadre du miroir seulement ; un miroir à la fois en entier, les autres moins fins.
 À mesurer : les 60 images par seconde doivent tenir. Si l'essai échoue, le dire avant de construire.
+
+## Chez Froufrou en 3D (2026-12-29)
+`components/ferme/salonYeux.js` (la vue), `SalonHud.js` (le bouton V et les gestes), `tools/blender/salon_yeux.py` (murs, plafond, objets en volume). Interrupteur : `salonYeux`.
+**Références** : le salon Vincent, 1925 (plus haut) ; [les salons de beauté photographiés par Thérèse Bonney](https://library.si.edu/image-gallery/subject/beauty-parlors), Smithsonian ; [le Grand Salon de l'hôtel d'un Collectionneur](https://studyguides.com/study-methods/study-guide/cmpangf0qzf9y01nel2apz1gn), Ruhlmann, 1925 : le plafond à gradins et le grand lustre de verre viennent de là.
+**Ce qui a été choisi, et pourquoi**
+- **La vue est à côté de la séance, elle ne la remplace pas** (`S.yeux` contre `S.act`, `S.s`) : V s'ouvre et se ferme au milieu d'une coupe. L'œil va où va le corps : au fauteuil, couché au bac, sous le casque. Le regard se tourne vers ce qu'il y a à voir, sauf si l'on tire l'image soi-même.
+- **De vraies glaces à pans** (`pts`, nefMiroir.js). Devant la sienne, le champ se resserre : on se penche vers son reflet, sinon on s'y voyait trop petit.
+- **Le tour du fauteuil** : vu du dessus, un tour et demi ; de l'intérieur, cela donne la nausée et finit dos à la glace. Le siège pivote donc d'un côté puis de l'autre, on voit ses deux profils. Chez les autres joueurs, rien ne change.
+- **La poudre passe devant nos yeux** : quand elle retombe, la tête neuve est là. Le même instant que vu du dessus.
+- **Des voilages aux vitrines, pas la rue** : Valley Town en volume, essayée derrière la vitre, montrait un mur gris. Le voilage laisse passer le jour.
+- **Deux points de vue de plus, à la hauteur de l'œil assis** (les deux derniers de `REGARD.y`) : c'est la place la plus regardée du salon, les flacons y bavaient.
+- **Les lampes gardent leur couleur au crépuscule** : la teinte de l'heure, faite pour les vitraux de la cathédrale, les rendait violettes.
+- **La main qui tient l'outil est celle du côté de la glace** : sinon les ciseaux disparaissaient dans les cheveux.
+- **Une tablette en réglage léger ne peint que la glace la plus proche** (`leger3d`) ; l'autre garde le reflet calculé par Blender, sans les gens.
+**Pour refaire les images** : `node tools/mairie-plan.mjs <dossier> salon`, `python3 tools/salon-sol.py <dossier>`, puis Blender `-b -P tools/blender/salon.py -- <dossier> 64 1 oeil:maille jour`, `64 96 oeil:gens jour`, `64 1 oeil:fauteuil jour`, `4096 48 oeil:pano jour` et `nuit` (une vingtaine de minutes ; `POINTS="8 9"` pour deux points seulement), enfin `python3 tools/build-mairie-yeux.py <dossier> maille gens vues salon`.
 
 ## L'ordre
 0. **L'essai du miroir en 3D** : mon personnage, son chapeau et sa coupe, qui se voit bouger. Sans décor. Rien d'autre avant.

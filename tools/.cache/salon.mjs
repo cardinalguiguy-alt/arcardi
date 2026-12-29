@@ -31,6 +31,8 @@ export const COUSSIN = { x: 14.2, y: 17.3, r: 0.44 };      // Pompon, le caniche
 export const SOLEIL = { x: 12, y: 12.35, r: 3.1 };          // la mosaïque
 /* Où l'on s'assied sans être client : la banquette (dos à la rue ? non : on regarde la salle, donc le nord). */
 export const SIEGES = [5.5, 6.8, 8.1].map((x) => ({ x, y: 17.35, dir: 1, z: 0.5, k: "banquette" }));
+/* 2026-12-29 — LA VUE PAR SES YEUX (`salonYeux.js`) : l'étendue de la salle, et les points d'où Blender l'a peinte (`tools/blender/salon_yeux.py`). */
+export const REGARD = { d: "salle", b: [2, 20, 6, 12], z: 0, y: [[12, 11.5], [5.7, 8.3], [18.2, 9.3], [6.0, 15.1], [18.7, 13.6], [10.7, 16.3], [12, 7.7], [16.6, 16.8]].map(([x, y]) => [x, y, 1.95]).concat([[8, 8.4, 1.58], [16, 8.4, 1.58]]) };      // les deux derniers : l'œil de qui est assis devant la glace, la place la plus regardée du salon
 /* Où se tient qui. */
 export const LIEUX = { poste0: POSTES[0].coiffeur, poste1: POSTES[1].coiffeur, bac0: BACS[0].coiffeur, bac1: BACS[1].coiffeur, flacons: { x: 12, y: 7.15 }, caisse: CAISSE, rideau: RIDEAU, centre: { x: 12, y: 11.2 }, casques: { x: 19.55, y: 12.4 }, client: { x: 16.5, y: 16.75 } };
 
