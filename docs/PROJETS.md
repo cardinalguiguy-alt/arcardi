@@ -1005,7 +1005,7 @@ La mémoire de la 3D de l'hôtel de ville, allégée le même soir (§4 du rappo
 `docs/chantiers/nouveaux-jeux.md` : parcours des autres jeux (code lu, rien lancé), références, trois idées ; la recommandée : « L'Image et le Son », dans Valley Town. ⚠️ `nouveaux-jeux-SPOILERS.md` est pour l'agent qui construira : ne RIEN en dire à Guillaume, il veut jouer sans savoir.
 Défauts trouvés, à corriger s'il le veut : la fin d'Échos et du Louvre, et les dix secondes de Petit Bac, comparent les horloges de deux machines (§3 du noyau l'interdit).
 
-## 37. TRENTE IMAGES PAR SECONDE, AU CHOIX, DANS LES VUES EN 3D — son idée du 2026-12-30, à essayer AVEC LUI, rien de codé
+## 37. TRENTE IMAGES PAR SECONDE, AU CHOIX, DANS LES VUES EN 3D — FAIT le 2026-12-30, à juger AVEC LUI
 
-Ses mots : « possible de setup un 30 fps sur toggle dans les paramètres pour les 3D ? », puis « le 30fps peut être sympa sur ce jeu on verra et on testera ». Où : à côté de la qualité de la 3D (`qualite3d.js`), éteint par défaut.
-⚠️ Le toboggan baisse sa finesse tout seul quand l'écart entre deux images dépasse 25 ms (`lent`, bainsTube.js) : lui dire que c'est voulu, sinon il devient flou. Même recherche à faire dans les autres vues. À juger : la vitesse se sent-elle encore dans le toboggan ; la chauffe et la batterie de l'iPad.
+Menu du jeu, « Images de la 3D », sous la qualité ; éteint par défaut, gardé sur l'appareil (`qualite3d.js`, en-tête de la section). Vaut pour la cathédrale, la crypte, la chambre des cloches, l'hôtel de ville, le salon et le toboggan (capsule et tube) ; la ville vue du dessus garde toutes ses images. Pas concerné : le bureau du maire, qui a sa propre boucle.
+Mesuré : 30 images dans le toboggan, la cathédrale et l'hôtel de ville, la plus longue 35 ms (44 une fois dans le tube) ; 60 en ville. La crypte, les cloches et le salon passent par le même moteur, pas mesurés un à un. À juger par lui : la vitesse se sent-elle encore dans le toboggan ; la chauffe et la batterie de l'iPad.

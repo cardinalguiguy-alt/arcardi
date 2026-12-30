@@ -189,6 +189,11 @@ export default function PetitBacGame({ room, me, isHost, players, t, lang, onFin
     stateRef.current = { seats, letter, used, stage, answers, overrides, bonuses, deadline, firstBy, gains, categories };
   }, [seats, letter, used, stage, answers, overrides, bonuses, deadline, firstBy, gains, categories]);
 
+  /* 2026-12-30 — LES DIX SECONDES VOYAGENT EN DURÉE. L'hôte envoyait l'heure de fin de SON horloge, lue sur la nôtre : une machine en avance
+     rendait sa grille trop tôt, une machine en retard ne la rendait jamais d'elle-même. `reste` traverse le réseau, `deadline` ne quitte pas l'appareil. */
+  const enDuree = (s) => ({ ...s, deadline: null, reste: s.deadline ? Math.max(0, s.deadline - Date.now()) : null });
+  const enHeure = (s) => ({ ...s, deadline: s.reste != null ? Date.now() + s.reste : null });
+
   function applyLocalState(s, opts = {}) {
     setSeats(s.seats || []); setLetter(s.letter || null); setUsed(s.used || []);
     setStage(s.stage || "write"); setAnswers(s.answers || {});
@@ -215,8 +220,9 @@ export default function PetitBacGame({ room, me, isHost, players, t, lang, onFin
     });
 
     ch.on("broadcast", { event: "state" }, ({ payload }) => {
-      applyLocalState(payload);
-      persist(payload);
+      const s = enHeure(payload);
+      applyLocalState(s);
+      persist(s);
     });
 
     ch.on("broadcast", { event: "submit_attempt" }, ({ payload }) => {
@@ -239,7 +245,9 @@ export default function PetitBacGame({ room, me, isHost, players, t, lang, onFin
         setChannelReady(true);
         if (!restoredRef.current) {
           restoredRef.current = true;
-          const saved = readGameState(room, GAME_ID);
+          const lu = readGameState(room, GAME_ID);
+          // l'heure gardée est celle de l'hôte : lui seul peut la relire ; un invité repart du reste, et l'hôte ferme la manche de toute façon
+          const saved = lu && !isHost ? enHeure(lu) : lu;
           if (saved) {
             // Un rechargement en pleine écriture repart d'une grille locale
             // vide (compromis gameSync) mais retrouve la manche en cours.
@@ -287,7 +295,7 @@ export default function PetitBacGame({ room, me, isHost, players, t, lang, onFin
   }, [now, deadline, stage]);
 
   function broadcastNewState(next) {
-    channelRef.current.send({ type: "broadcast", event: "state", payload: next });
+    channelRef.current.send({ type: "broadcast", event: "state", payload: enDuree(next) });
   }
 
   // ----- Côté hôte -----------------------------------------------------

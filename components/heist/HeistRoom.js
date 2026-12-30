@@ -19,21 +19,21 @@ import Crossfade from "@/components/Crossfade";
    historique d'événements (broadcast, self:true) que les deux clients
    appliquent de façon idempotente :
      - "match_start" : l'hôte génère la partie ENTIÈRE (rôles + 6 coups +
-       horodatage de fin de ronde) et l'envoie une fois pour toutes. Les deux
+       durée de la ronde, datée par chacun) et l'envoie une fois pour toutes. Les deux
        clients adoptent exactement les mêmes données ; seul le RENDU diffère
        selon le rôle — aucune re-génération locale, donc aucun risque de
        désynchronisation.
      - "advance" : diffusé par le joueur qui vient de réussir SON étape.
      - "alarm"   : une mauvaise tentative FAIT MONTER LE NIVEAU D'ALERTE
-       partagé ET grignote l'horodatage de fin (double pression). Toujours
+       partagé ET grignote le temps restant (double pression). Toujours
        par diffusion, jamais localement, pour que le compteur d'alerte et le
        chrono restent identiques partout. À 100 % → repérés, échec.
      - "final_ok" : finale "La Joconde" (zip 82), phase 1 — le complice qui
        vient d'ouvrir SON verrou (vérifié localement) le déclare aux deux
        clients ; quand les DEUX verrous sont ouverts, la phase 2 s'affiche.
-     - "press_a" / "press_b" : le décrochage synchronisé final. Aucun
-       arbitre : les deux clients reçoivent les deux horodatages (self:true)
-       et calculent chacun si le décrochage est assez synchrone.
+     - "press_a" / "press_b" : le décrochage synchronisé final. Chacun
+       date les deux gestes à leur réception (self:true), sur sa propre
+       horloge ; A juge, B seulement si A ne répond pas.
 
    6 chapitres, rôle "info"/"action" équilibré entre A et B. Le 6e — LA
    JOCONDE — est la finale, voulue PLUS LONGUE ET PLUS DURE que les coups
@@ -807,10 +807,12 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
     channelRef.current = ch;
 
     ch.on("broadcast", { event: "match_start" }, ({ payload }) => {
+      // 2026-12-30 — le temps commun voyage en DURÉE (`reste`) et se date ici, sur notre horloge : une machine en avance arrêtait la partie trop tôt pour les deux
+      const fin = Date.now() + payload.reste;
       const puz = { c1: payload.c1, c2: payload.c2, c3: payload.c3, c4: payload.c4, c5: payload.c5, c6: payload.c6, maze: payload.maze };
       setRoles({ A: payload.roleA, B: payload.roleB });
       setPuzzle(puz);
-      setDeadline(payload.deadline);
+      setDeadline(fin);
       setChapter(1);
       setAlert(0);
       setPhase("playing");
@@ -823,7 +825,7 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
       if (isHost) {
         saveGameState(room.id, "heist", {
           phase: "playing", roleA: payload.roleA, roleB: payload.roleB,
-          puzzle: puz, deadline: payload.deadline, chapter: 1, alert: 0,
+          puzzle: puz, deadline: fin, chapter: 1, alert: 0,
           finalA: false, finalB: false,
         });
       }
@@ -852,9 +854,10 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
     });
 
     ch.on("broadcast", { event: "alarm" }, ({ payload }) => {
+      const fin = Date.now() + payload.reste;
       playAnswerWrong(); // SFX (2026-07) : alarme déclenchée, chez les deux joueurs
       setAlert(a => Math.max(a, payload.newAlert));
-      setDeadline(d => (d == null ? payload.newDeadline : Math.min(d, payload.newDeadline)));
+      setDeadline(d => (d == null ? fin : Math.min(d, fin)));
       const secs = Math.round(TIME_PENALTY_MS / 1000);
       setFeedback(`${t("heistTripped")} (−${secs}s · +${payload.step}% ${t("heistAlertShort")})`);
       setWrongShake(true);
@@ -862,14 +865,14 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
       feedbackTimers.current.push(setTimeout(() => setFeedback(""), 2400));
       if (payload.newAlert >= ALERT_MAX) {
         setPhase(p => (p === "playing" ? "failure" : p));
-        if (isHost) saveState({ phase: "failure", alert: payload.newAlert, deadline: payload.newDeadline });
+        if (isHost) saveState({ phase: "failure", alert: payload.newAlert, deadline: fin });
       } else if (isHost) {
-        saveState({ alert: payload.newAlert, deadline: payload.newDeadline });
+        saveState({ alert: payload.newAlert, deadline: fin });
       }
     });
 
-    ch.on("broadcast", { event: "press_a" }, ({ payload }) => setPressA(payload.ts));
-    ch.on("broadcast", { event: "press_b" }, ({ payload }) => setPressB(payload.ts));
+    ch.on("broadcast", { event: "press_a" }, () => setPressA(performance.now()));
+    ch.on("broadcast", { event: "press_b" }, () => setPressB(performance.now()));
     ch.on("broadcast", { event: "sync_fail" }, () => {
       setPressA(null); setPressB(null); setMyPressed(false);
       setFeedback(t("heistC6Fail"));
@@ -927,7 +930,7 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
     const payload = {
       roleA, roleB,
       c1: genC1(), c2: genC2(), c3: genC3(), c4: genC4(), c5: genC5(), c6: genC6(), maze: genMaze(),
-      deadline: Date.now() + TOTAL_MS,
+      reste: TOTAL_MS,
     };
     channelRef.current.send({ type: "broadcast", event: "match_start", payload });
   }
@@ -976,8 +979,8 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
   function applyAlarm(step = ALERT_STEP) {
     const s = stateRef.current;
     const newAlert = Math.min(ALERT_MAX, (s.alert || 0) + step);
-    const newDeadline = (s.deadline || Date.now()) - TIME_PENALTY_MS;
-    channelRef.current?.send({ type: "broadcast", event: "alarm", payload: { newAlert, newDeadline, step } });
+    const reste = (s.deadline || Date.now()) - TIME_PENALTY_MS - Date.now();
+    channelRef.current?.send({ type: "broadcast", event: "alarm", payload: { newAlert, reste, step } });
   }
   function advance(toChapter) {
     channelRef.current?.send({ type: "broadcast", event: "advance", payload: { chapter: toChapter } });
@@ -999,13 +1002,22 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
   function pressLever(role) {
     if (myPressed) return;
     setMyPressed(true);
-    channelRef.current?.send({ type: "broadcast", event: role === "A" ? "press_a" : "press_b", payload: { ts: Date.now() } });
+    channelRef.current?.send({ type: "broadcast", event: role === "A" ? "press_a" : "press_b", payload: {} });
   }
 
   useEffect(() => {
     if (pressA == null || pressB == null) return;
-    if (Math.abs(pressA - pressB) <= SYNC_WINDOW_MS) advance(VICTORY);
-    else channelRef.current?.send({ type: "broadcast", event: "sync_fail", payload: {} });
+    /* 2026-12-30 — ON DATE À LA RÉCEPTION, ET UN SEUL JUGE. Chacun envoyait l'heure de SA machine : deux ordinateurs décalés d'une seconde
+       refusaient des gestes pourtant simultanés, et rien ne pouvait rattraper la partie. Les deux gestes passent par le même serveur : l'écart
+       entre leurs deux arrivées, lu sur une seule horloge, est le bon. A tranche ; B ne le fait qu'à sa place, s'il ne répond pas (il a rechargé). */
+    const juger = () => {
+      if (Math.abs(pressA - pressB) <= SYNC_WINDOW_MS) advance(VICTORY);
+      else channelRef.current?.send({ type: "broadcast", event: "sync_fail", payload: {} });
+    };
+    if (roles.A && me.id === roles.A.id) { juger(); return; }
+    if (!roles.B || me.id !== roles.B.id) return;
+    const t = setTimeout(juger, 1500);      // une réponse de A remet les deux gestes à zéro, et annule ceci
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pressA, pressB]);
 
@@ -1038,7 +1050,7 @@ export default function HeistRoom({ room, me, isHost, players, t, lang, onFinish
     const payload = {
       roleA, roleB,
       c1: genC1(), c2: genC2(), c3: genC3(), c4: genC4(), c5: genC5(), c6: genC6(), maze: genMaze(),
-      deadline: Date.now() + TOTAL_MS,
+      reste: TOTAL_MS,
     };
     channelRef.current.send({ type: "broadcast", event: "match_start", payload });
   }

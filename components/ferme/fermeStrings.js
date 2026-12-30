@@ -5708,6 +5708,7 @@ export const FERME_STR = {
     // 2026-12-27 — couper ce qui défile (bouton 💬 et roue ⚙️)
     avisCouper: "Couper les messages défilants. Les réponses à tes gestes restent.",
     avisRendre: "Rendre les messages défilants",
+    vue3dTrente: (v) => "🎞️ Images de la 3D : " + (v ? "30 par seconde" : "toutes"),
     vue3dReglage: (v) => "👁️ Vue en 3D : " + ({ auto: "automatique", legere: "légère", haute: "haute" })[v],
     avisReglage: (oui) => "💬 Messages défilants : " + (oui ? "oui" : "non"),
     devHealSection: "Blessure",
@@ -8590,6 +8591,7 @@ export const FERME_STR = {
     // 2026-12-27 — mute what scrolls by (💬 button and ⚙️ wheel)
     avisCouper: "Mute scrolling messages. Replies to what you do stay.",
     avisRendre: "Bring back scrolling messages",
+    vue3dTrente: (v) => "🎞️ 3D frame rate: " + (v ? "30 per second" : "full"),
     vue3dReglage: (v) => "👁️ 3D view: " + ({ auto: "automatic", legere: "light", haute: "high" })[v],
     avisReglage: (on) => "💬 Scrolling messages: " + (on ? "on" : "off"),
     devHealSection: "Injury",

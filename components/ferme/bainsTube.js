@@ -14,6 +14,7 @@
    ⚠️ La finesse s'adapte (`Q`) : trois images lentes de suite et le tube se calcule plus petit. Un geste au réflexe se joue d'abord fluide.
    ══════════════════════════════════════════════════════════════════════════ */
 import { TUBE, courbe, pente, filet, eauTube } from "./bains";
+import { peint3d, trente3d } from "./qualite3d";
 import { CABINE, VERRIERE, posTube, batirVille, jeterVille, peindreVille, brumeDe } from "./toboVille";
 
 const N = 44, R = 1.55, OEIL = 0.92, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -254,7 +255,7 @@ export function poseCapsule(t) {
 export function dansCapsule(ctx, W, H, t, now, nk, o, alpha = 1) {
   const g = ouvrir(); if (!g || g.cassee) return false; const { c, gl } = g;
   if (!g.pc) try { const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FSC)); gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); g.Uc = {}; for (const n of ["uV", "uVp", "uT", "uS", "uO", "uL", "uG", "uP", "cA", "uK", "uF"]) g.Uc[n] = gl.getUniformLocation(p, n); g.pc = p; } catch (e) { console.warn("[BAINS] capsule :", e && e.message); g.cassee = true; return false; }
-  if (!ctx) return true; const k = Math.min(1, Math.sqrt(1.15e6 / (W * H))) * Q, w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  if (!ctx) return true; peint3d(); const k = Math.min(1, Math.sqrt(1.15e6 / (W * H))) * Q, w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const P = poseCapsule(t), amb = o.amb || {}, sx = Math.sin(CABINE.cap) * P.av, sn = Math.cos(CABINE.cap) * P.av, x = CABINE.x + sx, y = CABINE.y - sn, hor = 0.5, vp = laVille(g, w, h, { x, h: P.h, y, az: P.az, pente: P.pente, co: 1, si: 0, foc: P.foc, hor }, nk, amb, P.h > CABINE.sol ? "AC" : "C"), U = g.Uc, T = TEINTES[o.coul] || TEINTES[""];
   gl.useProgram(g.pc); gl.viewport(0, 0, w, h); gl.uniform1i(U.uV, 0); gl.uniform2f(U.uVp, vp[0], vp[1]); gl.uniform2f(U.uT, w, h); gl.uniform4f(U.uS, 0, 0, 0, (now / 1000) % 1000); gl.uniform4f(U.uO, nk, amb.soleil == null ? 1 : amb.soleil, amb.pluie || 0, amb.neige || 0); gl.uniform4f(U.uL, 0, 0, -1, P.az); gl.uniform4f(U.uG, 0, hor, 0, 0); gl.uniform4f(U.uP, P.foc, P.pente, P.h, 0); gl.uniform3fv(U.cA, T[0]); gl.uniform4f(U.uK, P.h, sx, sn, P.chute > 0 ? P.h + 0.95 - 2.6 * P.chute : P.h + 0.95); gl.uniform4f(U.uF, P.feu, P.chute, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3); ctx.setTransform(1, 0, 0, 1, 0, 0); const li = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = alpha; ctx.drawImage(c, 0, 0, W, H); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = li; avant = now; return true;
@@ -263,9 +264,9 @@ export function dansCapsule(ctx, W, H, t, now, nk, o, alpha = 1) {
 const CUISSE = { short: 0.40, retro: 0.34, boxer: 0.30 };              // jusqu'où le maillot couvre la cuisse, en mètres ; les autres coupes laissent la jambe nue
 /* `o` : { peau, mail, coul, amb } (`mail` : la fiche du maillot). Rend `false` si la carte graphique ne suit pas : l'appelant garde l'ancien dessin. */
 export function dansTube(ctx, W, H, q, now, nk, o) {
-  const g = ouvrir(); if (!g) return false; const { c, gl, U } = g;
+  const g = ouvrir(); if (!g) return false; const { c, gl, U } = g; peint3d();
   /* La finesse. ⚠️ `gl` rend la main avant d'avoir fini : c'est l'écart entre deux images qui dit la vérité, pas le temps passé ici. */
-  const ecart = now - avant; avant = now; if (ecart > 400) { goutte = 0; zone = -1; lent = 0; } else { lent = Math.max(0, lent + (ecart > 25 ? 1 : -0.25)); if (lent > 6 && Q > 0.45) { Q *= 0.8; lent = 0; } }
+  const ecart = now - avant; avant = now; if (ecart > 400) { goutte = 0; zone = -1; lent = 0; } else { lent = Math.max(0, lent + (ecart > (trente3d() ? 45 : 25) ? 1 : -0.25)); if (lent > 6 && Q > 0.45) { Q *= 0.8; lent = 0; } }
   const k = Math.min(1, Math.sqrt(1.15e6 / (W * H))) * Q, w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   // l'axe du tube devant moi : le virage, la pente, et où court l'eau
   const s0 = q.s, p0 = pente(s0); let hx = 0, hy = 0, x = 0, y = 0, d = 0, D = 0.30, i = 0, sx = 0, sy = 0; const e = 0.2, fin = TUBE.long - s0, A = TAMPON;

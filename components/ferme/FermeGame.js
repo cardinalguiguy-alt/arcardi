@@ -25,7 +25,7 @@
 
    Aucune migration Supabase : s'appuie sur rooms.game_state déjà existant.
    ========================================================================== */
-import { qualite3d, suivant3d, regler3d } from "./qualite3d";
+import { qualite3d, suivant3d, regler3d, trente3d, basculer30, bride3d, sauter3d } from "./qualite3d";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabaseClient";
@@ -423,7 +423,7 @@ const COUT = { v: 8, n: 0 };
 const coutMesure = (t0) => queueMicrotask(() => { COUT.v += (performance.now() - t0 - COUT.v) * 0.25; COUT.n++; });   // la microtâche passe quand toute l'image est calculée
 const tempsLibre = (ms) => (COUT.v < 12 ? Math.max(0.4, Math.min(ms, 12.5 - COUT.v)) : COUT.n & 3 ? 0 : 0.4);
 const PERF_SLOW_MS = 26, PERF_FAST_MS = 18, PERF_WARMUP_MS = 5000, PERF_WINDOW_MS = 3000, PERF_RETRY_MS = 90000, PERF_PROBE_MS = 15000, PERF_MAX_TIER = 2, PERF_MIN_GAIN = 0.05;
-function perfTick(rawMs, now) {
+function perfTick(rawMs, now, voulu = false) {      // `voulu` : le joueur a demandé trente images, ce n'est pas la machine qui peine
   const P = PERF;
   if (!P._t0) {
     P._t0 = now;
@@ -435,7 +435,7 @@ function perfTick(rawMs, now) {
   const avg = P._sum / P._n;
   P.ms = avg; P.fps = 1000 / avg; P.worst = P._worst;
   P._n = 0; P._sum = 0; P._worst = 0;
-  if (P.lock) return;
+  if (P.lock || voulu) return;
   const since = now - P._chg;
   if (P._before && P.tier === PERF_MAX_TIER && !P._probe && since >= PERF_WINDOW_MS) {   // au dernier palier, une fenêtre entière mesurée
     const gain = 1 - avg / P._before;
@@ -2208,6 +2208,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const [binOpen, setBinOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false); // zip 236: personal bag modal
   const [mapOpen, setMapOpen] = useState(false);
+  const [trenteUi, setTrenteUi] = useState(() => trente3d());      // 2026-12-30 : trente images par seconde dans les vues en 3D (qualite3d.js)
   const [vue3dUi, setVue3dUi] = useState(() => qualite3d());      // 2026-12-28 : qualite3d.js
   const [settingsOpen, setSettingsOpen] = useState(false); // zip 2026-08 : roue "paramètres" (maison/puits/carte/personnel/perso/quitter)
   const [medalsOpen, setMedalsOpen] = useState(false); // 2026-10-04 : l'écran des médailles de la ferme
@@ -21339,8 +21340,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     function loop() {
       raf = requestAnimationFrame(loop);
       const now = performance.now();
+      if (sauter3d(now - last, now)) return;   // 2026-12-30 : trente images par seconde dans les vues en 3D, au choix du joueur (qualite3d.js)
       const epochNow = Date.now(); // pousse/arrosage/production animale sont en temps réel (horloge murale)
-      coutMesure(now); perfTick(now - last, now);   // 2026-10-11 : qualité adaptative (voir PERF, en tête de fichier)
+      coutMesure(now); perfTick(now - last, now, bride3d(now));   // 2026-10-11 : qualité adaptative (voir PERF, en tête de fichier)
       // 2026-10-12 — le chantier ne s'entend plus quand on ne le dessine plus (on a quitté la ville, le chantier est fini)
       { const cs = chantierSndRef.current; if (cs.at && now - cs.at > 300) { chantierSoundStop(); cs.at = 0; cs.mt = null; } }
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -44585,6 +44587,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         <button className="ferme-btn ferme-btn-ghost" aria-pressed={!avisCoupe} onClick={basculerAvis}>{L.avisReglage(!avisCoupe)}</button>
         {/* 2026-12-28 — la qualité de la vue en 3D (qualite3d.js), demandée par Guillaume */}
         <button className="ferme-btn ferme-btn-ghost" onClick={() => { suivant3d(); setVue3dUi(qualite3d()); }}>{L.vue3dReglage(vue3dUi)}</button>
+        <button className="ferme-btn ferme-btn-ghost" aria-pressed={trenteUi} onClick={() => setTrenteUi(basculer30())}>{L.vue3dTrente(trenteUi)}</button>
         <button className="ferme-btn" onClick={() => { setSettingsOpen(false); teleportHome(); }}>{L.btnHome}</button>
         {buildings.wellBuilt && <button className="ferme-btn" onClick={() => { setSettingsOpen(false); teleportWell(); }}>{L.btnWell}</button>}
         <button className="ferme-btn ferme-btn-ghost" onClick={() => { setSettingsOpen(false); changeCharacter(); }}>{L.btnChangeChar}</button>

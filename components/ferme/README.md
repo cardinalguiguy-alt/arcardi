@@ -1,5 +1,9 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-30 (midi) — TRENTE IMAGES PAR SECONDE DANS LES VUES EN 3D, AU CHOIX
+
+`qualite3d.js` : une vue en 3D appelle `peint3d()` quand elle se peint, la boucle du jeu demande `sauter3d()` et saute une image sur deux. Rien d'autre ne sait que le réglage existe, sauf ce qui baisse la qualité quand le jeu ralentit : `perfTick`, la finesse du tube, le chargement des salles de l'hôtel de ville. **Toute nouvelle vue en 3D appelle `peint3d()`, et tout nouveau garde-fou de lenteur lit `trente3d()` ou `bride3d()`.** Mesures : `docs/PROJETS.md` §37.
+
 ## 2026-12-30 (nuit) — LE GRAND TOBOGGAN PART DU TOIT
 
 `docs/PROJETS.md` §33 (ses mots, ses choix). Bancs : `verify-bains`, `verify-densite`.

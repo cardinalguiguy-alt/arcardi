@@ -14,7 +14,7 @@ import * as MJ from "./mairieJardin";
 import * as FG from "./nefFigures";
 import * as FC from "./fermeConstants";
 import { lookHair } from "./coiffureArt";
-import { leger3d } from "./qualite3d";
+import { leger3d, trente3d } from "./qualite3d";
 const TAU = Math.PI * 2, OEIL = 1.95, ASSIS = 1.5, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), doux = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, tour = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const CAP = [Math.PI / 2, -Math.PI / 2, Math.PI, 0], capDe = (l) => { const c = Math.cos(l), s = Math.sin(l); return Math.abs(c) >= Math.abs(s) ? (c > 0 ? 3 : 2) : s > 0 ? 0 : 1; }, graine = (id) => { let n = 0; for (const c of String(id)) n = (n * 31 + c.charCodeAt(0)) % 997; return n / 100; };
 const PL = { x: 191, sud: 27 };      // le coin sud-ouest de la piscine dans la ville (`piscine.js`, LIEU)
@@ -93,7 +93,7 @@ export function creerYeux(h, j) {
   function guette(x, y, nuit, dt) {
     const now = performance.now(); if (now - PRES.t > 250) { PRES.t = now; const Q = new Map(), oy = (v) => (v > 150 ? v - M.ETAGE : v); for (const [sx, sy, c] of M.seuils()[LIEU.cle] || []) { const dx = sx - x, dy = oy(sy) - oy(y), d = Math.hypot(dx, dy), k = PRES.L.some((q) => q.c === c) ? 0.75 : 1, n = d * (1.3 - 0.6 * Math.cos(Math.atan2(dy, dx) - R.lacet)) * k, q = Q.get(c); if (!q || n < q.n) Q.set(c, { c, n, d, x: sx, y: sy }); }
       PRES.L = [...Q.values()].sort((a, b) => a.n - b.n).map((q) => { const v = PRES.L.find((p) => p.c === q.c); return v && Math.hypot(v.x - q.x, v.y - q.y) < 2.5 ? { ...q, x: v.x, y: v.y } : q; }); }
-    const ms = dt > 0.024 ? 1.5 : 3, n = leger3d() ? 1 : 2; const p0 = PRES.L[0]; if (p0 && p0.d < 7) PRES.fine = p0.c; else if (!p0 || p0.c !== PRES.fine || p0.d > 9) PRES.fine = null; for (let i = 0; i < Math.min(n, PRES.L.length); i++) { const q = PRES.L[i]; if (!RG.voisin(q.c, M.REGARDS[q.c].b, oeil(q.x, q.y), nuit, ms, i === 0 && (q.d < 6 || RG.pretPour(q.c)), q.c !== PRES.fine)) return; } const q = PRES.L[n]; if (q) A.devance(`/town/nef/hv-${q.c}-monde.json`, choix(q.c, q.x, q.y));
+    const ms = dt > (trente3d() ? 0.045 : 0.024) ? 1.5 : 3, n = leger3d() ? 1 : 2; const p0 = PRES.L[0]; if (p0 && p0.d < 7) PRES.fine = p0.c; else if (!p0 || p0.c !== PRES.fine || p0.d > 9) PRES.fine = null; for (let i = 0; i < Math.min(n, PRES.L.length); i++) { const q = PRES.L[i]; if (!RG.voisin(q.c, M.REGARDS[q.c].b, oeil(q.x, q.y), nuit, ms, i === 0 && (q.d < 6 || RG.pretPour(q.c)), q.c !== PRES.fine)) return; } const q = PRES.L[n]; if (q) A.devance(`/town/nef/hv-${q.c}-monde.json`, choix(q.c, q.x, q.y));
   }
   function ouvrir(siege = null) { const m = moi(), [x, y] = pied(m), s = siege != null ? M.SIEGES[siege] : null; m.moving = false; m.vx = m.vy = 0; m.animT = 0; Y.lv = Y.tv = Y.av = 0; Y.attT = 0; S.act = { k: "yeux", t: performance.now(), u: 0, i: siege, vue: { o: oeil(x, y, s ? ASSIS : OEIL), nom: "nef", assis: !!s } }; Y.va = Y.photo = null; Y.loin = 0; met(M.regardDe(x, y)); R.lacet = s ? capSiege(s) : CAP[m.dir | 0]; R.tang = 0.12; h.poste(); }
   const versCentre = (s) => Math.atan2(M.HALL.y - s.y, M.HALL.x - s.x);

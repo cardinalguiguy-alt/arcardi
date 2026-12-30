@@ -14,18 +14,18 @@ import EchoesFinale from "./echoes/EchoesFinale";
    d'événements (broadcast, self:true) que les deux clients appliquent
    chacun de leur côté, de façon idempotente :
      - "match_start" : l'hôte génère la partie ENTIÈRE (rôles + 9 énigmes +
-       horodatage de fin) et l'envoie une fois pour toutes. Les deux clients
+       durée restante, datée par chacun sur son horloge) et l'envoie une fois pour toutes. Les deux clients
        adoptent exactement les mêmes données ; seul le RENDU diffère ensuite
        selon le rôle — aucune re-génération locale, donc aucun risque de
        désynchronisation.
      - "advance" : diffusé par le joueur qui vient de résoudre SON étape
        (vérifiée localement, comme Piano Escape Room) ; les deux avancent.
      - "penalty" : une mauvaise tentative (ou un coup d'œil mémoire payant)
-       réduit l'horodatage de fin partagé — toujours par diffusion, jamais
+       réduit le temps restant partagé — toujours par diffusion, jamais
        localement, pour que le compte à rebours reste identique partout.
-     - "press_a" / "press_b" : le levier final. Aucun arbitre nécessaire :
-       les deux clients reçoivent les deux horodatages (self:true) et
-       calculent chacun de leur côté si la synchronisation est assez bonne.
+     - "press_a" / "press_b" : le levier final. Chacun date les deux
+       gestes à leur réception (self:true), sur sa propre horloge ; A juge si
+       la synchronisation est assez bonne, B seulement si A ne répond pas.
    v3 (zip 82, demande "allonger le jeu") : 3 nouvelles épreuves à mécaniques
    INÉDITES — vannes à configurer (Salle des Machines), lampes à bascule
    croisée façon lights-out (Lampisterie), tracé de constellation sur grille
@@ -1271,6 +1271,8 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
     channelRef.current = ch;
 
     ch.on("broadcast", { event: "match_start" }, ({ payload }) => {
+      // 2026-12-30 — le temps commun voyage en DURÉE (`reste`) et se date ici, sur notre horloge : une machine en avance arrêtait la partie trop tôt pour les deux
+      const fin = Date.now() + payload.reste;
       const puz = {
         ch1: payload.ch1, ch2: payload.ch2, ch3: payload.ch3, ch4: payload.ch4, ch5: payload.ch5, ch6: payload.ch6,
         chValves: payload.chValves, chLights: payload.chLights, chPattern: payload.chPattern,
@@ -1280,7 +1282,7 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
       };
       setRoles({ A: payload.roleA, B: payload.roleB });
       setPuzzle(puz);
-      setDeadline(payload.deadline);
+      setDeadline(fin);
       setChapter(1);
       setPhase("playing");
       setFeedback("");
@@ -1293,7 +1295,7 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
       if (isHost) {
         saveGameState(room.id, "echoes", {
           phase: "playing", roleA: payload.roleA, roleB: payload.roleB,
-          puzzle: puz, deadline: payload.deadline, chapter: 1,
+          puzzle: puz, deadline: fin, chapter: 1,
         });
       }
     });
@@ -1315,8 +1317,9 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
     });
 
     ch.on("broadcast", { event: "penalty" }, ({ payload }) => {
+      const fin = Date.now() + payload.reste;
       playAnswerWrong(); // SFX (2026-07) : pénalité de temps, chez les deux joueurs
-      setDeadline(d => (d == null ? payload.newDeadline : Math.min(d, payload.newDeadline)));
+      setDeadline(d => (d == null ? fin : Math.min(d, fin)));
       const secs = Math.round(payload.amount / 1000);
       const label = payload.reason === "peek" ? t("echoesPeekUsed") : t("echoesWrong") + " " + t("echoesPenalty");
       setFeedback(`${label} (−${secs}s)`);
@@ -1327,13 +1330,13 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
         const s = stateRef.current;
         saveGameState(room.id, "echoes", {
           phase: "playing", roleA: s.roles.A, roleB: s.roles.B, puzzle: s.puzzle,
-          deadline: payload.newDeadline, chapter: s.chapter,
+          deadline: fin, chapter: s.chapter,
         });
       }
     });
 
-    ch.on("broadcast", { event: "press_a" }, ({ payload }) => setPressA(payload.ts));
-    ch.on("broadcast", { event: "press_b" }, ({ payload }) => setPressB(payload.ts));
+    ch.on("broadcast", { event: "press_a" }, () => setPressA(performance.now()));
+    ch.on("broadcast", { event: "press_b" }, () => setPressB(performance.now()));
     // v4 : progression de chaque cale pendant le final (informative).
     ch.on("broadcast", { event: "final_status" }, ({ payload }) => {
       if (payload.role !== "A" && payload.role !== "B") return;
@@ -1406,7 +1409,7 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
       chSoute: genSoute(), chPipes: genPipes(), chFanal: genFanal(),
       chMaze: genMaze(), chMirrors: genMirrors(), chJars: genJars(),
       chFinale: genFinale(),
-      deadline: Date.now() + TOTAL_MS,
+      reste: TOTAL_MS,
     };
     channelRef.current.send({ type: "broadcast", event: "match_start", payload });
   }
@@ -1461,8 +1464,8 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
 
   function applyPenalty(amount = PENALTY_MS, reason = "wrong") {
     const s = stateRef.current;
-    const newDeadline = (s.deadline || Date.now()) - amount;
-    channelRef.current?.send({ type: "broadcast", event: "penalty", payload: { newDeadline, amount, reason } });
+    const reste = (s.deadline || Date.now()) - amount - Date.now();
+    channelRef.current?.send({ type: "broadcast", event: "penalty", payload: { reste, amount, reason } });
   }
   function advance(toChapter) {
     channelRef.current?.send({ type: "broadcast", event: "advance", payload: { chapter: toChapter } });
@@ -1538,15 +1541,23 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
   function pressLever(role) {
     if (myPressed) return;
     setMyPressed(true);
-    channelRef.current?.send({ type: "broadcast", event: role === "A" ? "press_a" : "press_b", payload: { ts: Date.now() } });
+    channelRef.current?.send({ type: "broadcast", event: role === "A" ? "press_a" : "press_b", payload: {} });
   }
 
-  // Dès que les deux estampilles de pression sont connues (self:true : les
-  // DEUX clients les reçoivent), chacun calcule la synchro de son côté.
+  // Dès que les deux gestes sont arrivés (self:true : les DEUX clients les reçoivent), on juge.
   useEffect(() => {
     if (pressA == null || pressB == null) return;
-    if (Math.abs(pressA - pressB) <= SYNC_WINDOW_MS) advance(VICTORY);
-    else channelRef.current?.send({ type: "broadcast", event: "sync_fail", payload: {} });
+    /* 2026-12-30 — ON DATE À LA RÉCEPTION, ET UN SEUL JUGE. Chacun envoyait l'heure de SA machine : deux ordinateurs décalés d'une seconde
+       refusaient des gestes pourtant simultanés, et rien ne pouvait rattraper la partie. Les deux gestes passent par le même serveur : l'écart
+       entre leurs deux arrivées, lu sur une seule horloge, est le bon. A tranche ; B ne le fait qu'à sa place, s'il ne répond pas (il a rechargé). */
+    const juger = () => {
+      if (Math.abs(pressA - pressB) <= SYNC_WINDOW_MS) advance(VICTORY);
+      else channelRef.current?.send({ type: "broadcast", event: "sync_fail", payload: {} });
+    };
+    if (roles.A && me.id === roles.A.id) { juger(); return; }
+    if (!roles.B || me.id !== roles.B.id) return;
+    const t = setTimeout(juger, 1500);      // une réponse de A remet les deux gestes à zéro, et annule ceci
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pressA, pressB]);
 
@@ -1587,7 +1598,7 @@ export default function EchoesRoom({ room, me, isHost, players, t, lang, onFinis
       chSoute: genSoute(), chPipes: genPipes(), chFanal: genFanal(),
       chMaze: genMaze(), chMirrors: genMirrors(), chJars: genJars(),
       chFinale: genFinale(),
-      deadline: Date.now() + TOTAL_MS,
+      reste: TOTAL_MS,
     };
     channelRef.current.send({ type: "broadcast", event: "match_start", payload });
   }

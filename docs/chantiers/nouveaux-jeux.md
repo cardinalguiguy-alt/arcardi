@@ -39,6 +39,8 @@ Le vingt-troisième est la ferme. Elle a aussi ses petits jeux en page séparée
 
 ### Les défauts notables, lus dans le code
 
+**1 et 2 CORRIGÉS le 2026-12-30** : gestes datés à la réception, un seul juge ; chronomètres envoyés en durée. Essayé à deux dans un navigateur, horloges décalées de sept secondes : 1,4 s d'écart refusé, 0,35 s accepté. Pas vu : deux vrais appareils. Reste : un invité qui recharge la page en pleine partie d'Échos ou du Louvre relit le chronomètre de l'hôte sur sa propre horloge.
+
 1. **La fin d'Échos et du Louvre compare l'heure de deux ordinateurs différents.** Vous devez tirer un levier ensemble, à 0,9 ou 0,7 seconde près. Chaque machine envoie sa propre heure.
    Si vos horloges diffèrent davantage, la fin refuse des gestes pourtant simultanés. `components/EchoesRoom.js:1541` et `1548` ; `components/heist/HeistRoom.js:1002` et `1007`.
    Le chronomètre a le même défaut (`EchoesRoom.js:1409`, `HeistRoom.js:930`). Avec 150 à 300 millisecondes de délai en plus, 0,7 seconde est serré. À vérifier sur deux vraies machines.
