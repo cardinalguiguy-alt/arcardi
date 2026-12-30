@@ -97,7 +97,8 @@ Le modèle est la chambre des cloches : la même zone `nef`, un autre morceau de
 la nef ; la lampe portée est une vraie lumière ajoutée au volume, ce que le moteur ne fait pas encore : l'essayer EN PREMIER, sur une salle grise. Sons : l'écho court, la goutte, l'orgue assourdi.
 
 **La descente et la poussière (2026-12-30).** La crypte se prépare dès qu'on est à treize cases de la grille (`approcheCrypte`, nefJeu.js) : le volume et ses programmes sur un ordinateur, les fichiers seulement sur une tablette. Sur un ordinateur, la nef et la crypte gardent leur volume quand on passe de l'une à l'autre ; on rend la crypte à vingt-six cases. Mesuré avec un réseau ralenti à 20 Mbit/s, de la grille à l'image : 5,1 s avant, 2,5 s après ; 2,8 s sur l'écran d'une tablette.
-La poussière dans le faisceau : `lampe`, nefEffets.js (2 200 grains, 1 100 sur tablette, un seul dessin) ; interrupteur `nefEffets`. **Proposé, pas fait** : voir les marches défiler à la place du noir de deux secondes.
+La poussière dans le faisceau : `lampe`, nefEffets.js (3 600 grains, 1 800 sur tablette, un seul dessin) ; interrupteur `nefEffets`. Refaite le soir même sur son retour (« bien trop gros, des mouvements trop similaires ») : plus fins, chacun sa direction et ses rythmes.
+Les textures en marchant (toutes les vues en 3D, `devant`, nefMonde.js) : on demande les images de l'endroit où l'on sera une seconde plus tard. Même marche de dix secondes et demie dans la crypte, réseau ralenti : 1,70 s sans toutes les images avant, 0,68 s après. **Proposé, pas fait** : voir les marches défiler à la place du noir de deux secondes.
 
 ## Ce qui reste à trancher avec lui
 1. La mosaïque à rassembler : oui, non, plus tard. 2. Les idées d'angoisse à garder. 3. Ce qu'il y a au bout du tunnel, et si l'on creuse ensemble, palier par palier. Puis des maquettes (la salle aux colonnes, la mosaïque, la source), comme pour la cathédrale.
