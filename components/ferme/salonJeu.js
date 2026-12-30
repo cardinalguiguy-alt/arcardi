@@ -193,11 +193,11 @@ export function creerSalon(h) {
     const sous = (c) => { h.assisDeCote(p, look, c.x * T - 7, (c.y - 0.5) * T - 16, -1, true); return [c.x * T + 1, (c.y - 0.5) * T - 13]; };
     if (la === "casque") { const c = M.CASQUES[lieuDe("casque", s.poste)]; return { y: c.y + 0.3, fn: () => { const t = sous(c); dessusTete(s, t[0], t[1], now, false); } }; }
     if (b && (b[0] === "a" || (b[0] === "o" && b[5] >= 0)) && !s) { const q = M.SIEGES[b[0] === "a" ? b[1] : b[5]]; if (q) return { y: q.y + 0.05, fn: () => { h.assis(p, look, q.x * T - 8, (q.y - q.z) * T - 9, 1); nom(q.x, q.y - 2.1); } }; }
-    const tete = s && !s.la && enServiette(s); return { y, fn: () => { h.perso({ ...p, look }, soi); if (tete) A.serviette(ctx, x * T, y * T - 17.5); }, r: y < 11.2 ? [x < 12 ? 0 : 1, y, () => { h.perso({ ...p, look, y: 12 - y - FY, dir: M.dirReflet(p.dir) }, soi); if (tete) A.serviette(ctx, x * T, (12 - y) * T - 17.5); }, x] : null };
+    const tete = s && !s.la && enServiette(s); return { y, fn: () => { h.perso({ ...p, look }, soi); if (tete) A.serviette(ctx, x * T, y * T - 17.5); }, r: y < 11.2 ? [x < 12 ? 0 : 1, y, () => { h.perso({ ...p, look, y: 12 - y - FY, dir: M.dirRefletRetourne(p.dir) }, soi); if (tete) A.serviette(ctx, x * T, (12 - y) * T - 17.5); }, x] : null };
   }
   function pnj(id, G, g, o, look, now) {
     const q = quelquun(id, g, o, G, look), geste = G.geste, x = G.x * T, y = G.y * T;
-    return { y: G.y, fn: () => { h.perso(q, false); if (geste === "balai") A.balai(ctx, x, y, now, G.dir === 2 ? -1 : 1); if (geste === "chante" || (geste === "coupe" && now % 9000 < 5200)) A.notes(ctx, x + 3, y - 20, now); if (geste === "fin") A.larmes(ctx, x, y - 16, now); }, r: G.y < 11.2 ? [G.x < 12 ? 0 : 1, G.y, () => h.perso({ ...q, y: 12 - G.y - FY, dir: M.dirReflet(G.dir) }, false), G.x] : null };
+    return { y: G.y, fn: () => { h.perso(q, false); if (geste === "balai") A.balai(ctx, x, y, now, G.dir === 2 ? -1 : 1); if (geste === "chante" || (geste === "coupe" && now % 9000 < 5200)) A.notes(ctx, x + 3, y - 20, now); if (geste === "fin") A.larmes(ctx, x, y - 16, now); }, r: G.y < 11.2 ? [G.x < 12 ? 0 : 1, G.y, () => h.perso({ ...q, y: 12 - G.y - FY, dir: M.dirRefletRetourne(G.dir) }, false), G.x] : null };
   }
   const attente = () => ({ dessin: A.soleilDeco, titre: L().charge, mots: L().attente, k: S.mot });
   function frame(now, dt) {

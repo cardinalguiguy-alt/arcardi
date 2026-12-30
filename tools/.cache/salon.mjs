@@ -60,6 +60,8 @@ export const chemin = creerChemins({ w: W, h: H, libre });
    Rend où peindre le reflet (en cases de l'écran), ou null si la glace ne le montre pas. */
 export const refletDe = (x, y) => (y < 6 || y > 12 ? null : { x, y: 12 - y });
 export const dirReflet = (d) => (d === 1 ? 0 : d === 0 ? 1 : d);
+/* 2026-12-30 — Qui marche est peint RETOURNÉ dans la glace (`scale(-1, 1)`, pour la raie et la mèche) : on échange donc gauche et droite, sinon il y marche à reculons. Les fauteuils, peints sans retournement, gardent `dirReflet`. */
+export const dirRefletRetourne = (d) => (d === 2 ? 3 : d === 3 ? 2 : dirReflet(d));
 
 /* ── LA SÉANCE ── pure : la durée de chaque étape, en secondes, d'après ce qui change. On marche entre les lieux ; ces durées-là s'ajoutent. */
 export const ETAPES = { cape: 2.4, bain: 6.5, coupe: 8, barbe: 3.2, couleur: 5.5, casque: 5, voile: 1.2, tour: 1.7, fin: 2.6 };

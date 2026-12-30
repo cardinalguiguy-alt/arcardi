@@ -5104,6 +5104,8 @@ export const TOWN_CHURCH = { x: 133, y: 16, w: 18, h: 5 };
    restée entière. ⚠️ Une constante et pas un interrupteur du menu : réglé écran par écran, deux amis seraient dans la même église à deux endroits, sans se voir. */
 export const NEF_NEUVE = true;
 export const TRIBUNAL_FERME = true;      // 2026-12-29 — fermé le temps de refaire son intérieur (docs/PROJETS.md §19) ; `false` le rouvre et retire l'avis de la porte, du journal et de la mairie
+export const GARFIELD_NEUF = true;      // 2026-12-30 — on entre à la Maison Garfield (`garfieldJeu.js`), et Leo l'ouvre seul les jours où Carla n'y est pas ; `false` rend le catalogue à la porte et ses deux jours de service
+export const LEO_OUVRE = [9 * 60, 19 * 60];      // les heures de Leo, en minutes du jour
 export const SALON_NEUF = true;      // 2026-12-29 — on entre chez Froufrou (`salonJeu.js`) ; `false` rend le catalogue à la porte
 export const MAIRIE_NEUVE = true;      // 2026-12-27 — l'hôtel de ville refait dedans (`mairieJeu.js`) ; `false` rend celui d'avant
 

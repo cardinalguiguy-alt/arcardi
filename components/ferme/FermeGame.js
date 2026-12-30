@@ -112,10 +112,14 @@ import BainsHud from "./BainsHud";
 import { creerNef } from "./nefJeu";          // 2026-12-25 : la cathédrale, la zone « nef » (le plan : nef.js ; l'orgue : orgueJeu.js)
 import NefHud from "./NefHud";
 import SalonHud from "./SalonHud";      // 2026-12-29
+import GarfieldHud from "./GarfieldHud";      // 2026-12-30
 import MairieHud from "./MairieHud";      // 2026-12-27
 import { creerMairie } from "./mairieJeu";
 import { creerSalon } from "./salonJeu";      // 2026-12-29 — chez Froufrou, dedans
 import * as SLN from "./salon";
+import { creerGarfield } from "./garfieldJeu";      // 2026-12-30 — la Maison Garfield, dedans
+import * as GAR from "./garfield";
+import { piece as pieceDecor } from "./nefArt";
 import { ouvrierVolume } from "./nefArt";   // 2026-12-29 : les volumes de la 3D se lisent sur un fil à part
 import * as MV from "./mairie";
 import * as NEF from "./nef";
@@ -1108,7 +1112,7 @@ const SMALL_FOLK = { on: false };
    (section « Ajouts de la nuit du 21 novembre »). Éteint, l'ajout ne dessine RIEN et ne touche à rien : le jeu est celui d'avant.
    Un objet de MODULE, pas un ref (même raison que `SMALL_FOLK`). Les clés : voir `AJOUTS_KEYS` et leurs textes (`devAjoutBtn`). */
 const AJOUTS = { maireCorps: true, maireDecor: true, predict: true, clouds: true, stepOff: true, stemUp: true, wetFacades: true, cranes: true, cranesCall: true, homeFade: true, salonWash: true, mirrorWalk: true, doorFlip: true, persoSoigne: true, wardrobeFlat: true, breath: true, dew: true, umbrella: true, puddleRefl: true, mist: true, regards: true, services: true, trainRide: true,
-  salonVie: true, salonYeux: true, mairieVie: true, mairieJardin: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
+  garfieldVie: true, garfieldFaux: true, salonVie: true, salonYeux: true, mairieVie: true, mairieJardin: true, mairieSoleil: true, mairieYeux: true, poolFish: true, poolStars: true, poolSpyglass: true, poolHorn: true, poolToast: true, poolParrots: true, poolWaves: true, poolGym: true, poolVolley: true, poolCrane: true, poolTour: true, poolZoom: true, poolFlex: true, poolDuel: true, poolBal: true, poolPalets: true, poolFriendsSeen: true, nefTour: true, nefYeux: true, nefOrganiste: true, nefEffets: true, nefMonde: true, nefAgir: true, nefCloture: true, nefStatues: true, nefCloches: true, concert: true, concertPorteurs: true, nefVie: true, nefCrypte: true, nefOmbres: true };   // 2026-12-24 (lot 2) — les surprises de la piscine, `bainsLieux.js`
 MAIRE_DECOR.on = () => AJOUTS.maireDecor;   // 2026-12-28 — le bureau du maire refait (`maireDecor.js`) ; `false` rend l'ancien
 MAIRE_CORPS.on = () => AJOUTS.maireCorps;   // 2026-12-28 — les maires sculptés dans leur bureau (`maireCorps.js`) ; `false` rend les anciens
 /* 2026-11-22 — LES SERVICES : le rythme des coups de pelle de chaque joueur (côté hôte : `SV.resolve` le lit), et le dessin des petites
@@ -1999,6 +2003,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   useEffect(() => { if (!boutiqueOpen) { setFitTry({}); setFitView(0); } }, [boutiqueOpen]);
   /* 2026-10-21 — LE SALON DE COIFFURE (lot 2). `salonOpen` : le rayon (f, m, x, dye, beard) ou null ; `salonTry` : la tête composée au miroir
      ({ c, d, b }, absent = ce qu'on porte) — locale jusqu'au fauteuil, comme l'essai de la Maison Garfield. */
+  useEffect(() => { boutiqueOpenRef.current = !!boutiqueOpen; }, [boutiqueOpen]);      // 2026-12-30 : le livre du comptoir arrête le pas
   const [salonOpen, setSalonOpen] = useState(null), [salonPour, setSalonPour] = useState(null);      // `salonPour` : l'ami dont on choisit la tête (2026-12-29)
   useEffect(() => { salonOpenRef.current = !!salonOpen; if (!salonOpen) setSalonPour(null); }, [salonOpen]);
   const [salonTry, setSalonTry] = useState({});
@@ -3046,6 +3051,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
      réglage. */
   function changeZoomBy(delta) {
     if (meRef.current && meRef.current.zone === "salon" && salonRef.current) { salonRef.current.zoomer(delta); return; }
+    if (meRef.current && meRef.current.zone === "garfield" && garfieldRef.current) { garfieldRef.current.zoomer(delta); return; }
     if (meRef.current && meRef.current.zone === "mairie" && mairieRef.current) { mairieRef.current.zoomer(delta); return; }      // 2026-12-27
     if (meRef.current && meRef.current.zone === "nef" && nefRef.current) { nefRef.current.zoomer(delta); return; }   // 2026-12-25 — la cathédrale a son propre zoom, qui ne touche pas à celui de la ville
     const i = ZOOM_LEVELS.indexOf(manualZoomRef.current);
@@ -3058,6 +3064,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   // les crans intermédiaires un par un.
   function resetZoom() {
     if (meRef.current && meRef.current.zone === "salon" && salonRef.current) { salonRef.current.zoomer(0); return; }
+    if (meRef.current && meRef.current.zone === "garfield" && garfieldRef.current) { garfieldRef.current.zoomer(0); return; }
     if (meRef.current && meRef.current.zone === "mairie" && mairieRef.current) { mairieRef.current.zoomer(0); return; }      // 2026-12-27
     if (meRef.current && meRef.current.zone === "nef" && nefRef.current) { nefRef.current.zoomer(0); return; }
     manualZoomRef.current = ZOOM;
@@ -3125,6 +3132,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (meRef.current && meRef.current.zone === "home") want = homeFitZoom(homeFrameNow());
     if (meRef.current && meRef.current.zone === "bains" && bainsRef.current && bainsRef.current.cran) return (viewZoomRef.current = bainsRef.current.cran(want));   // 2026-12-24 — à la piscine, le recul dépend du lieu (`BNS.CADRAGE`)
     if (meRef.current && meRef.current.zone === "salon" && salonRef.current) return (viewZoomRef.current = salonRef.current.cran(want, dt));
+    if (meRef.current && meRef.current.zone === "garfield" && garfieldRef.current) return (viewZoomRef.current = garfieldRef.current.cran(want, dt));
     if (meRef.current && meRef.current.zone === "mairie" && mairieRef.current) return (viewZoomRef.current = mairieRef.current.cran(want, dt));
     if (meRef.current && meRef.current.zone === "nef" && nefRef.current) return (viewZoomRef.current = nefRef.current.cran(want, dt));
     if (!viewZoomRef.current) { viewZoomRef.current = want; return want; }
@@ -3193,6 +3201,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const bainsForcesRef = useRef(false);   // 2026-12-24 — entré par le menu dev (« dans la piscine ») : aucune heure de fermeture ne raccompagne
   const lastWordRef = useRef(null);   // 2026-12-24 — le dernier mot d'un joueur dans le chat (`addChat`)
   const bainsRef = useRef(null);    // les bains municipaux (`creerBains`), prêtés par la boucle de rendu
+  const garfieldRef = useRef(null), boutiqueOpenRef = useRef(false);      // 2026-12-30 — la Maison Garfield (`creerGarfield`)
   const salonRef = useRef(null), salonOpenRef = useRef(false);      // 2026-12-29 — le salon de Froufrou (`creerSalon`)
   const mairieRef = useRef(null);      // 2026-12-27 — l'hôtel de ville (`creerMairie`)
   const nefRef = useRef(null);      // 2026-12-25 — la cathédrale (`creerNef`)
@@ -4146,6 +4155,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (mapOpen && meRef.current && meRef.current.zone === "bains") { setMapOpen(false); pushToast(L.bains.pasDeCarte); }   // 2026-12-22 — aux bains non plus
     if (mapOpen && meRef.current && meRef.current.zone === "nef") { setMapOpen(false); pushToast(L.nef.pasDeCarte); }
     if (mapOpen && meRef.current && meRef.current.zone === "salon") { setMapOpen(false); pushToast(L.salonNeuf.pasDeCarte); }
+    if (mapOpen && meRef.current && meRef.current.zone === "garfield") { setMapOpen(false); pushToast(L.garfieldNeuf.pasDeCarte); }
     if (mapOpen && meRef.current && meRef.current.zone === "mairie") { setMapOpen(false); pushToast(L.mairie.pasDeCarte); }
   }, [mapOpen]);
   useEffect(() => { slotRef.current = slot; }, [slot]);
@@ -12150,6 +12160,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     if (p.z === "town") return townAt(p.x, p.y);
     if (p.z === "court") { const pv = civicParvisPos(E.courtBuildingOf(p.y).key); return townAt(pv.x, pv.y); }
     if (p.z === "train") return p.x > 0.5 ? townAt(C.TOWN_SPAWN.x, C.TOWN_SPAWN.y) : { zone: "farm", x: C.TRAIN_BOARD.x, y: C.TRAIN_BOARD.y - 0.5 };   // 2026-12-24 — page rechargée en voyage : on est arrivé (`x` : le sens, `trainJeu.entrer`)
+    if (p.z === "garfield") { const d = garfieldDevant(); return townAt(d.x, d.y); }   // 2026-12-30 — page rechargée dans la boutique
     if (p.z === "salon") { const d = salonDevant(); return townAt(d.x, d.y); }   // 2026-12-29 — page rechargée chez Froufrou : on rouvre devant sa porte
     if (p.z === "mairie") { const pv = civicParvisPos("hall"); return townAt(pv.x, pv.y); }   // 2026-12-27
     if (p.z === "nef") { const pv = civicParvisPos("church"); return townAt(pv.x, pv.y); }   // 2026-12-25
@@ -12292,6 +12303,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   function wardrobeLookOf(playerId) {
     const wr = (sharedRef.current.wardrobe || {})[playerId], l = C.playerLook(wr);
     /* 2026-12-24 — sorti de la piscine sans se rhabiller : je suis en maillot dans la rue aussi, chez moi comme chez les autres. */
+    if (meRef.current && meRef.current.zone === "garfield" && playerId === meRef.current.id && garfieldRef.current) return garfieldRef.current.look(l);      // 2026-12-30 — à la Maison Garfield : ce qu'on essaie, prêté
     const b = bainsRef.current; return b && meRef.current && playerId === meRef.current.id && meRef.current.zone !== "bains" && b.reste() != null ? b.look(l) : l;
   }
   function pubMe() {
@@ -12333,6 +12345,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const wlook = auxBains ? auxBains.look(wardrobeLookOf(m.id)) : wardrobeLookOf(m.id);
     if (wlook) pub.look = wlook;
     if (auxBains) { const ba = auxBains.pub(); if (ba) pub.ba = ba; }
+    if (m.zone === "garfield" && garfieldRef.current) { const ne = garfieldRef.current.pub(); if (ne) pub.ne = ne; }   // 2026-12-30 — une commande à Leo, derrière le rideau, sur l'estrade
     if (m.zone === "salon" && salonRef.current) { const ne = salonRef.current.pub(); if (ne) pub.ne = ne; }   // 2026-12-29 — assis, ou entre les mains de Froufrou
     if (m.zone === "mairie" && mairieRef.current) { const ne = mairieRef.current.pub(); if (ne) pub.ne = ne; }   // 2026-12-27 — assis, ou derrière l'huissier
     if (m.zone === "nef" && nefRef.current) { const ne = nefRef.current.pub(); if (ne) pub.ne = ne; }   // 2026-12-25 — assis, à genoux, dans le labyrinthe, à l'orgue
@@ -12450,7 +12463,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     /* 2026-11-08 (audit G8) — la lumière du halage change la clé : on hale IMMOBILE, sans elle l'hôte n'apprendrait jamais
        qu'il doit écarter ses créatures (un paquet quand elle s'allume, un quand elle s'éteint). */
     const halo = m && m.zone === "evil" && performance.now() < evilHaloUntilRef.current ? "h" : "";
-    return (m && m.moving ? ("m" + (m.vx || 0).toFixed(1) + "," + (m.vy || 0).toFixed(1)) : "s" + seat) + (tk ? "t" + tk : "") + rk + (bouloMyPosture() ? "b" + bouloMyPosture() : "") + halo + (m && m.zone === "bains" && bainsRef.current ? "B" + bainsRef.current.cle() : "") + (m && m.zone === "mairie" && mairieRef.current ? "V" + mairieRef.current.cle() : "") + (m && m.zone === "salon" && salonRef.current ? "S" + salonRef.current.cle() : "") + (m && m.zone === "nef" && nefRef.current ? "N" + nefRef.current.cle() : "") + (m && m.zone === "train" && trainRef.current ? "T" + trainRef.current.cle() : "") + active;
+    return (m && m.moving ? ("m" + (m.vx || 0).toFixed(1) + "," + (m.vy || 0).toFixed(1)) : "s" + seat) + (tk ? "t" + tk : "") + rk + (bouloMyPosture() ? "b" + bouloMyPosture() : "") + halo + (m && m.zone === "bains" && bainsRef.current ? "B" + bainsRef.current.cle() : "") + (m && m.zone === "mairie" && mairieRef.current ? "V" + mairieRef.current.cle() : "") + (m && m.zone === "salon" && salonRef.current ? "S" + salonRef.current.cle() : "") + (m && m.zone === "garfield" && garfieldRef.current ? "G" + garfieldRef.current.cle() : "") + (m && m.zone === "nef" && nefRef.current ? "N" + nefRef.current.cle() : "") + (m && m.zone === "train" && trainRef.current ? "T" + trainRef.current.cle() : "") + active;
   }
   /* ⚠️ 2026-10-05 (nuit) — `pubMe` lit `meRef.current` sans garde : appelé avant que le joueur existe
      (un `join` reçu pendant le chargement), il levait une TypeError dans le gestionnaire réseau. Sans
@@ -12744,6 +12757,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       ? (x, y) => { const cw = courtWorldRef.current; return !cw || !api ? true : api.court(cw, x, y); }
       : p.zone === "home"
       ? (x, y) => (!api || !api.home ? true : api.home(x, y))
+      : p.zone === "garfield" ? (x, y) => !!p.ne || GAR.libre(C.footX(x), C.footY(y))
       : p.zone === "salon" ? (x, y) => !!p.ne || SLN.libre(C.footX(x), C.footY(y))
       : p.zone === "mairie" ? (x, y) => !!(p.ne && (p.ne[0] === "a" || p.ne[0] === "v")) || MV.libre(C.footX(x), C.footY(y), false)
       : p.zone === "nef" ? (x, y) => !!p.ne || (C.footX(x) > 130 ? CRYPTE.libre : NEF.libre)(C.footX(x), C.footY(y))
@@ -13297,7 +13311,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        outil inutile.
        ⚠️ Le tribunal, lui, ne reçoit AUCUN outil : on n'abat pas une colonne.
        2026-10-16 : la maison non plus (on n'abat pas sa cloison). */
-    if (m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "train") return;
+    if (m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "garfield" || m.zone === "train") return;
     if (m.zone === "town") {
       /* ⚠️ ASSIS, ESPACE JETTE DU PAIN — et c'est en TÊTE de la branche ville
          parce que la suite exige une hache : sans ce retour, un joueur assis
@@ -14989,6 +15003,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   function nefTirer(dx, dy) { if (nefRef.current) nefRef.current.tirer(dx, dy); }
   const nefGet = () => nefRef.current;
   /* 2026-12-27 — L'HÔTEL DE VILLE. Sur la place, devant sa porte, ses images arrivent d'avance. */
+  function garfieldVMGet() { return garfieldRef.current ? garfieldRef.current.vm() : null; }      // 2026-12-30
+  function garfieldAct(k, v) { if (garfieldRef.current) garfieldRef.current.act(k, v); }
   function salonVMGet() { return salonRef.current ? salonRef.current.vm() : null; }      // 2026-12-29 — le salon par ses yeux
   function salonAct(k, v) { if (salonRef.current) salonRef.current.act(k, v); }
   function salonTirer(dx, dy) { if (salonRef.current) salonRef.current.tirer(dx, dy); }
@@ -17590,7 +17606,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         && Math.abs(sp.x - (shopRect.x + shopRect.w / 2)) < shopRect.w);
       if (shop.length) {
         const sp = shop[Math.floor(Math.random() * shop.length)];
-        return res.townMode === "home" || (C.SALON_NEUF && ro.skill === "hairdresser") ? { ...sp, act: "home" } : sp;      // 2026-12-29 : aux heures d'ouverture, Froufrou est DEDANS (`salonJeu.js`), plus à sa vitrine
+        return res.townMode === "home" || (C.SALON_NEUF && ro.skill === "hairdresser") || (C.GARFIELD_NEUF && ro.skill === "stylist") ? { ...sp, act: "home" } : sp;      // 2026-12-29 : aux heures d'ouverture, Froufrou est DEDANS (`salonJeu.js`), plus à sa vitrine
       }
     }
     const taste = TOWN_SKILL_TASTE[ro.skill] || null;
@@ -20281,6 +20297,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     zoneTransRef.current = { active: true, t0: performance.now(), toEvil: false, swapped: false, dest: "nef", ou };
   }
   /* 2026-12-27 — L'HÔTEL DE VILLE (`mairieJeu.js`). Éteint (`C.MAIRIE_NEUVE`), celui d'avant, dans la zone « court ». */
+  /* 2026-12-30 — LA MAISON GARFIELD (`garfieldJeu.js`). Éteint (`C.GARFIELD_NEUF`), la porte ouvre le catalogue seul, comme avant. */
+  function garfieldDevant() { return { x: C.townShopDoorX(C.TOWN_SHOP_MODELS.garfield) - 0.5, y: C.TOWN_BOUTIQUE.y + C.TOWN_BOUTIQUE.h + 1 }; }
+  function enterGarfield() { if (zoneTransRef.current.active || !garfieldRef.current) return; zoneTransRef.current = { active: true, t0: performance.now(), toEvil: false, swapped: false, dest: "garfield" }; }
+  function leaveGarfield() { if (zoneTransRef.current.active) return; setBoutiqueOpen(null); zoneTransRef.current = { active: true, t0: performance.now(), toEvil: false, swapped: false, dest: "townFromGarfield" }; }
   /* 2026-12-29 — CHEZ FROUFROU (`salonJeu.js`). Éteint (`C.SALON_NEUF`), la porte ouvre le catalogue seul, comme avant. */
   function salonDevant() { return { x: C.townShopDoorX(C.TOWN_SHOP_MODELS.salon) - 0.5, y: C.TOWN_SALON.y + C.TOWN_SALON.h + 1 }; }
   function enterSalon() { if (zoneTransRef.current.active || !salonRef.current) return; zoneTransRef.current = { active: true, t0: performance.now(), toEvil: false, swapped: false, dest: "salon" }; }
@@ -20728,6 +20748,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         pushToast(L.homeEnterToast, true);
         /* 2026-10-18 (lot 2b) — les cartons livrés devant la porte entrent avec leur propriétaire (une `req`, seulement s'il y en a). */
         if (zt.slot === homeSlotOfId(me.id) && HM.homeCartons(HM.homeOf(sharedRef.current.homes, me.id)).some((c) => c.d <= (sharedRef.current.day | 0) && !c.i)) sendReq({ kind: "homeCartonsIn" });
+      } else if (zt.dest === "garfield") {   // 2026-12-30 — la Maison Garfield
+        m.townX = m.x; m.townY = m.y; m.sitOn = null; m.seat = 0; if (garfieldRef.current) { garfieldRef.current.entrer(); sendPos(); }
+      } else if (zt.dest === "townFromGarfield") {
+        const pv = garfieldDevant(); if (garfieldRef.current) garfieldRef.current.sortir(); m.zone = "town"; m.sitOn = null; m.seat = 0;
+        m.x = (typeof m.townX === "number" ? m.townX : pv.x); m.y = (typeof m.townY === "number" ? m.townY : pv.y); m.dir = 0; m.moving = false; sendPos();
       } else if (zt.dest === "salon") {   // 2026-12-29 — chez Froufrou
         m.townX = m.x; m.townY = m.y; m.sitOn = null; m.seat = 0; if (salonRef.current) { salonRef.current.entrer(); sendPos(); }
       } else if (zt.dest === "townFromSalon") {
@@ -20817,7 +20842,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   function checkWalkOverPassage() {
     if (zoneTransRef.current.active) return; // pas de nouveau déclenchement pendant une transition en cours
     const m = meRef.current;
-    if (m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "train") return; // zip 234: Valley Town rides back via E at the sign, never by walk-over (its coords would collide with farm passage math). Zip 426 : idem à l'intérieur du tribunal — ses coordonnées sont celles d'une TROISIÈME carte.
+    if (m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "garfield" || m.zone === "train") return; // zip 234: Valley Town rides back via E at the sign, never by walk-over (its coords would collide with farm passage math). Zip 426 : idem à l'intérieur du tribunal — ses coordonnées sont celles d'une TROISIÈME carte.
     const tx = Math.floor(m.x + 0.5), ty = Math.floor(m.y + 0.5);
     if (m.zone === "evil") {
       const ew = evilWorldRef.current; if (!ew) return;
@@ -20861,7 +20886,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   // -------- Téléport maison (nouveauté) --------
   function teleportHome() {
     const m = meRef.current; if (!m) return;
-    if (m.zone === "evil" || m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "train") { pushToast(L.homeBlockedToast); return; } // zip 234: teleporting home from Valley Town would desync zone/coords — ride the train back instead (zip 426 : et depuis le tribunal, il faut d'abord ressortir)
+    if (m.zone === "evil" || m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "garfield" || m.zone === "train") { pushToast(L.homeBlockedToast); return; } // zip 234: teleporting home from Valley Town would desync zone/coords — ride the train back instead (zip 426 : et depuis le tribunal, il faut d'abord ressortir)
     m.x = C.SPAWN.x; m.y = C.SPAWN.y; m.moving = false;
     sendPos();
     pushToast(L.homeToast, true);
@@ -21126,6 +21151,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "train" && trainRef.current && trainRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-24 — E, Espace, Entrée ou Échap passent le voyage ; le reste ne marche ni n'outille
       if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "bains" && bainsRef.current && bainsRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-22 — nager, sauter, se grouper
       if (!devMenuOpenRef.current && !salonOpenRef.current && meRef.current && meRef.current.zone === "salon" && salonRef.current && salonRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-29
+      if (!devMenuOpenRef.current && !boutiqueOpenRef.current && meRef.current && meRef.current.zone === "garfield" && garfieldRef.current && garfieldRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-30
       if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "mairie" && mairieRef.current && !hallTalkOpenRef.current && !priceBoardOpenRef.current && mairieRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-27
       if (!devMenuOpenRef.current && meRef.current && meRef.current.zone === "nef" && nefRef.current && nefRef.current.touche(e.code, true, e.repeat)) { e.preventDefault(); return; }   // 2026-12-25 — Échap, et passer du portrait au vitrail
       if (!devMenuOpenRef.current && bouloKey(e)) { e.preventDefault(); return; }
@@ -21466,7 +21492,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          de cette boucle, exactement comme elle l'est déjà pour la ville et le
          tribunal plus bas (eux n'ont jamais eu ce défaut : leur bloc vient
          APRÈS cette ligne, pas avant). */
-      if (actAnimRef.current > 0 && (m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "train" || m.zone === "evil")) actAnimRef.current -= dt;
+      if (actAnimRef.current > 0 && (m.zone === "town" || m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "garfield" || m.zone === "train" || m.zone === "evil")) actAnimRef.current -= dt;
       if (trainRef.current && m.zone !== "train") {   // 2026-12-24 — près du quai, le pays du voyage se peint d'avance, par petites tranches ; loin, on rend la mémoire.
         // ⚠️ AVANT la première branche de zone : chacune sort de la boucle, et la ville ne serait jamais descendue du train
         /* ⚠️ La ville nous dépose À CÔTÉ du panneau du retour : on descend d'abord, et le retour n'est peint qu'une fois l'arrivée passée. */
@@ -21556,6 +21582,13 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         trainRef.current.image(now, dt);
         const faT = zoneFadeAlpha();
         if (faT > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "black"; ctx.globalAlpha = faT; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
+        return;
+      }
+      if (m.zone === "garfield") {   // 2026-12-30 — la Maison Garfield : `garfieldJeu.js` le peint entier
+        if (overlayUp || !garfieldRef.current) return;
+        garfieldRef.current.frame(now, dt); const faG = zoneFadeAlpha();
+        if (faG > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "black"; ctx.globalAlpha = faG; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
+        drawStarOverlay(now);
         return;
       }
       if (m.zone === "salon") {   // 2026-12-29 — chez Froufrou : `salonJeu.js` le peint entier
@@ -22848,7 +22881,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           // message. Il est poussé dans `draws` avec SA propre profondeur :
           // il passe devant ou derrière elle selon qui est le plus au sud,
           // comme n'importe quel autre personnage de la scène.
-          if (vv.rid === C.CARLA_RID) {
+          if (vv.rid === C.CARLA_RID && !leoAuComptoir()) {      // 2026-12-30 : les jours où il tient la boutique seul, Leo n'est pas derrière elle
             const lp = leoFollow(vx, vy, !!vv.moving);
             // animT décalé : sans ça, les deux marchent au pas cadencé, ce
             // qui est le contraire de l'effet voulu (elle avance, il suit
@@ -23435,7 +23468,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
              ⚠️ On réutilise `leoTrailRef` sans conflit possible : un résident
              est exclu du tirage des visiteurs (voir pickVisitor), donc les deux
              Carla ne coexistent jamais. */
-          if (ro.look === "carla") {
+          if (ro.look === "carla" && !leoAuComptoir()) {
             const lp2 = leoFollow(rx, ry, resMoving);
             const lAnimT2 = resMoving ? (performance.now() / 110) : 0;
             draws.push({ y: (lp2.y + 1) * T - 1, cb: (lp2.y + 1) * T, fn: () => drawCharacter({ id: "leo", name: L.leoName, x: lp2.x, y: lp2.y, dir: lp2.dir, moving: lp2.moving, animT: lAnimT2, gender: "m", outfit: 0, overalls: false, cap: false, look: "leo" }, false) });
@@ -30050,7 +30083,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
            un changement qu'on n'a pas vu. Un état local et visuel : rien ne
            circule (`shopShutRef`). */
         const stage = M.lit === "carla" ? garfieldStageNow() : "ouverte";
-        const want = { neutre: "neutre", travaux: "travaux", ouverte: "simple", fermee: "fermee" }[stage];
+        const want = { neutre: "neutre", travaux: "travaux", ouverte: "simple", leo: "simple", fermee: "fermee" }[stage];
         const target = M.variants[want] ? want : "simple";
         const pairV = (v) => v === "simple" || v === "fermee";
         const st = shopShutRef.current[mk] || (shopShutRef.current[mk] = { shown: target, from: null, fadeT0: 0, p: target === "fermee" ? 1 : 0, t: -1e9 });
@@ -31928,7 +31961,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          — la leçon du 426, réappliquée telle quelle. */
       /* 2026-09-27 — l'invite dit l'ÉTAPE (le dessin aussi) : elle promettait
          « entrer » et la touche répondait « fermé ». */
-      else if (nearBuildingDoor(C.TOWN_BOUTIQUE)) tpk = { neutre: "townBoutiqueShut", travaux: "townBoutiqueWorks", ouverte: "townBoutique", fermee: "townBoutiqueOff" }[garfieldStageNow()];
+      else if (nearBuildingDoor(C.TOWN_BOUTIQUE)) tpk = { neutre: "townBoutiqueShut", travaux: "townBoutiqueWorks", ouverte: "townBoutique", leo: "townBoutique", fermee: "townBoutiqueOff" }[garfieldStageNow()];
       else if (nearBuildingDoor(C.TOWN_SALON)) tpk = { neutre: "townSalonShut", travaux: "townSalonWorks", relache: "townSalonOff", ferme: "townSalonOff", ouvert: "townSalon" }[salonStageNow()];
       else if (nearMarket()) tpk = "townMarket";
       else if (piscineNear()) tpk = piscineNear();   // 2026-12-22 — le panneau et les hublots du chantier de la piscine
@@ -32581,6 +32614,14 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       nom: (p, soi, x, y) => queueNameTag(p, soi, x, y), noms: { ouvrir: openNameTags, fermer: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); flushNameTags(); } }, bulle: (txt, x, y, k) => drawSpeechBubble(ctx, x, y, txt, false, k, true),
       avance: (p, dt) => { advanceRemote(p); const k = Math.min(1, dt * 22); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.animT = p.moving ? (p.animT || 0) + dt * 9 : 0; }, ambiance: ambianceDedans,
     }); }
+    /* 2026-12-30 — LA MAISON GARFIELD. Même contrat. ⚠️ `req` : les demandes d'avant (`wardrobeBuy`, `wardrobeWear`), arbitrées par l'hôte ; `garde` : la garde-robe partagée, seule vérité de ce qu'on possède. */
+    garfieldRef.current = creerGarfield({
+      C, ctx, canvas, avant: garfieldRef.current, L: () => L.garfieldNeuf, langue: () => lang, me: () => meRef.current, players: () => playersRef.current, keys: () => keysRef.current, bloque: () => !!(zoneTransRef.current.active || devMenuOpenRef.current || boutiqueOpenRef.current || document.activeElement === chatInputRef.current), court: isRunningNow, zoom: curZoom,
+      position: maybeSendPos, poste: sendPos, toast: pushToast, invite: setPromptKeyThrottled, ajout: (k) => AJOUTS[k], look: wardrobeLookOf, perso: (p, soi) => drawCharacter(p, soi), assis: assisSur, quitter: () => leaveGarfield(), ambiance: ambianceDedans, piece: pieceDecor,
+      reflet: (f) => { reflecting = true; try { f(); } finally { reflecting = false; } }, carla: () => { const g = garfieldRef.current; return g && g.S.dev ? g.S.dev === "carla" : garfieldStageNow() === "ouverte"; }, garde: () => (sharedRef.current.wardrobe || {})[meRef.current.id], or: () => sharedRef.current.money | 0, req: sendReq, jour: () => sharedRef.current.day | 0, leoVend: () => L.leoUpsellLines, catalogue: () => setBoutiqueOpen("hat"),
+      nom: (p, soi, x, y) => queueNameTag(p, soi, x, y), noms: { ouvrir: openNameTags, fermer: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); flushNameTags(); } }, bulle: (txt, x, y, k) => drawSpeechBubble(ctx, x, y, txt, false, k, true),
+      avance: (p, dt) => { advanceRemote(p); const k = Math.min(1, dt * 22); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.animT = p.moving ? (p.animT || 0) + dt * 9 : 0; },
+    });
     /* 2026-12-29 — CHEZ FROUFROU. Même contrat que la mairie. ⚠️ `payer` : la même `req` qu'avant, partie au dévoilement ; `lookTete` : la tête neuve, montrée sans attendre la réponse de l'hôte. */
     const teteMoi = () => { const w = (sharedRef.current.wardrobe || {})[meRef.current.id] || {}, q = w.hair || {}; return { c: q.c | 0, d: q.d | 0, b: q.b | 0 }; };
     salonRef.current = creerSalon({
@@ -33649,6 +33690,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       if (m.zone === "court") { updateMeCourt(dt); return; } // intérieur du tribunal (zip 426)
       if (m.zone === "home") { updateMeHome(dt); return; }   // 2026-10-16 — chez soi
       if (m.zone === "bains") { if (bainsRef.current) bainsRef.current.update(dt); return; }   // 2026-12-22
+      if (m.zone === "garfield") { if (garfieldRef.current) garfieldRef.current.update(dt); return; }   // 2026-12-30
+      if (C.GARFIELD_NEUF && m.zone === "town" && garfieldRef.current) { const b = C.TOWN_BOUTIQUE; garfieldRef.current.dehors(performance.now(), Math.hypot(m.x - b.x - b.w / 2, m.y - b.y - b.h) < 16); }
       if (m.zone === "salon") { if (salonRef.current) salonRef.current.update(dt); return; }   // 2026-12-29
       if (C.SALON_NEUF && m.zone === "town" && salonRef.current) { const b = C.TOWN_SALON; salonRef.current.dehors(performance.now(), Math.hypot(m.x - b.x - b.w / 2, m.y - b.y - b.h) < 16); }
       if (m.zone === "mairie") { if (mairieRef.current) mairieRef.current.update(dt); return; }   // 2026-12-27
@@ -34984,7 +35027,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          QUAND et À QUELLE INTENSITÉ, jamais COMMENT. */
       const questDone = fallen && Q.starDone(sharedRef.current.star);
       const isNight = E.isNightTime(tmin, daySkyBounds());   // 2026-09-29 (phase 12c) : la nuit de la saison (visuel)
-      if (fallen && skyZone !== "court" && skyZone !== "home" && skyZone !== "bains" && skyZone !== "nef" && skyZone !== "mairie" && skyZone !== "salon" && skyZone !== "train" && (isNight || questDone)) {
+      if (fallen && skyZone !== "court" && skyZone !== "home" && skyZone !== "bains" && skyZone !== "nef" && skyZone !== "mairie" && skyZone !== "salon" && skyZone !== "garfield" && skyZone !== "train" && (isNight || questDone)) {
         const sx = W - 134, sy = 60;
         /* Survol : une seule mesure, jamais recalculée pour le dessin ET pour
            la décision — `A.starConstellationHit` est LA fonction qui répond
@@ -36859,7 +36902,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const mz = (meRef.current && meRef.current.zone) || "farm";
       if (mz === "town") return drawTownMap();
       if (mz === "court") return drawCourtMap();
-      if (mz === "home" || mz === "bains" || mz === "nef" || mz === "mairie" || mz === "salon" || mz === "train") return;   // 2026-10-16 — chez soi, pas de carte : la maison tient dans l'écran
+      if (mz === "home" || mz === "bains" || mz === "nef" || mz === "mairie" || mz === "salon" || mz === "garfield" || mz === "train") return;   // 2026-10-16 — chez soi, pas de carte : la maison tient dans l'écran
       const mc = mapCanvasRef.current; if (!mc) return;
       const w = worldRef.current;
       if (minimapDirtyRef.current || !minimapImgRef.current) buildMinimapBase();
@@ -37301,7 +37344,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const z = (meRef.current && meRef.current.zone) || "farm";
     if (z === "town") { const tw = townWorldRef.current; return tw ? { w: tw.w, h: tw.h } : null; }
     if (z === "court") return { w: C.COURT_MAP_W, h: C.COURT_MAP_H };
-    if (z === "home" || z === "bains" || z === "nef" || z === "mairie" || z === "salon" || z === "train") return null;
+    if (z === "home" || z === "bains" || z === "nef" || z === "mairie" || z === "salon" || z === "garfield" || z === "train") return null;
     if (z === "evil") return null;   // la carte maléfique n'a pas de plan cliquable
     const w = worldRef.current; return w ? { w: w.w, h: w.h } : null;
   }
@@ -37629,7 +37672,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        posée aux coordonnées du tribunal SUR LA FERME — c'est-à-dire n'importe
        où, sans le moindre message. C'est exactement le repli silencieux dont
        CLAUDE.md dit qu'il ment mieux qu'un plantage (§10). */
-    if (m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "train") { pushToast(L.decorBadSpot); return; }
+    if (m.zone === "court" || m.zone === "home" || m.zone === "bains" || m.zone === "nef" || m.zone === "mairie" || m.zone === "salon" || m.zone === "garfield" || m.zone === "train") { pushToast(L.decorBadSpot); return; }
     const zone = m.zone === "town" ? "town" : "farm";
     const tt = zone === "town" ? targetTileTown() : targetTile();
     const armed = handModeRef.current;
@@ -38817,7 +38860,10 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     const list = (sharedRef.current.station && sharedRef.current.station.residents) || [];
     return list.find(r => r && r.rid === C.CARLA_RID) || null;
   }
-  function garfieldStageNow() {
+  /* 2026-12-30 — LEO OUVRE SEUL. Hors des jours de Carla, de 9 h à 19 h, la boutique est ouverte : on essaie, on achète (`"leo"`). Les jours de Carla restent ceux de Carla. */
+  function garfieldStageNow() { const st = garfieldStageCarla(); if (!C.GARFIELD_NEUF || st !== "fermee") return st; const mn = E.gameTimeMin(sharedRef.current.dayStartAt, Date.now()); return mn >= C.LEO_OUVRE[0] && mn < C.LEO_OUVRE[1] ? "leo" : "fermee"; }
+  function leoAuComptoir() { return C.GARFIELD_NEUF && garfieldStageNow() === "leo"; }
+  function garfieldStageCarla() {
     const c = carlaEntry(), ro = rosterOf(C.CARLA_RID);
     return C.garfieldStage(!!c, c ? c.sinceDay : undefined, (sharedRef.current.day | 0) || 1, (d) => E.isShopDay(ro, d));
   }
@@ -43131,6 +43177,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        (sortir) puis le lit (se coucher) — l'ordre de l'invite (`drawHomeFrame`). */
     if (m0 && m0.zone === "train") { if (trainRef.current) trainRef.current.E(); return; }   // 2026-12-24 — passer le voyage
     if (m0 && m0.zone === "bains") { if (bainsRef.current) bainsRef.current.E(); return; }   // 2026-12-22
+    if (m0 && m0.zone === "garfield") { if (garfieldRef.current) garfieldRef.current.E(); return; }   // 2026-12-30
     if (m0 && m0.zone === "salon") { if (salonRef.current) salonRef.current.E(); return; }   // 2026-12-29
     if (m0 && m0.zone === "mairie") { if (mairieRef.current) mairieRef.current.E(); return; }   // 2026-12-27
     if (m0 && m0.zone === "nef") { if (nefRef.current) nefRef.current.E(); return; }   // 2026-12-25
@@ -43307,8 +43354,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         const gStage = garfieldStageNow();
         if (gStage === "neutre") { pushToast(L.boutiqueLockedToast); return; }
         if (gStage === "travaux") { pushToast(L.boutiqueWorksToast(carlaDaysToOpen())); return; }
+        if (gStage === "fermee" && C.GARFIELD_NEUF) { pushToast(L.garfieldNeuf.ferme(carlaDaysToOpen())); return; }
         if (gStage === "fermee") { pushToast(L.boutiqueClosedToast(carlaDaysToOpen(), C.CARLA_WORK_DAYS.length)); return; }
-        setBoutiqueOpen("hat"); return;
+        if (C.GARFIELD_NEUF) enterGarfield(); else setBoutiqueOpen("hat"); return;
       }
       if (nearCivicDoor(C.TOWN_SALON)) {
         /* 2026-10-21 (lot 3) — LA PORTE DIT POURQUOI ELLE NE S'OUVRE PAS, comme celle de la Maison Garfield : personne, des travaux, le
@@ -44436,7 +44484,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           l'infobulle, elles, peuvent bien retarder d'une image — personne ne le
           voit ; une action qui retarde, si. */}
       {/* 2026-12-22 — ni cheval ni torche en maillot de bain : ces deux boutons couvraient la cabine sur un téléphone. */}
-      {uiZone !== "bains" && uiZone !== "nef" && uiZone !== "mairie" && uiZone !== "salon" && uiZone !== "train" && <>
+      {uiZone !== "bains" && uiZone !== "nef" && uiZone !== "mairie" && uiZone !== "salon" && uiZone !== "garfield" && uiZone !== "train" && <>
       <button className={"ferme-whistle-btn" + (taxiPhase ? " on" : "")}
               title={uiZone === "town" ? (taxiPhase ? L.taxiBtnCancel : L.taxiBtnCall) : L.whistleTip}
               onClick={() => {
@@ -44558,7 +44606,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           expression que le bandeau, et pas ailleurs. Deux traductions du même
           `promptKey` finiraient par diverger d'un libellé, et la divergence
           tomberait sur l'appareil du joueur qui n'a QUE ce bouton. */}
-      {promptKey && <div className="ferme-prompt">{promptKey === "piscineEntrer" ? L.bains.entrer : L.bains.invites[promptKey] ? L.bains.invites[promptKey] : L.nef.invites[promptKey] ? L.nef.invites[promptKey] : L.mairie.invites[promptKey] ? L.mairie.invites[promptKey] : L.salonNeuf.invites[promptKey] ? L.salonNeuf.invites[promptKey] : promptKey.startsWith("service:") ? L.services.promptTalk((BL.membre(promptKey.slice(8)) || {}).nom || "") : promptKey.startsWith("servicePost:") ? L.services.promptPost : promptKey === "serviceDig" ? L.services.promptDig : promptKey.startsWith("serviceVisit:") ? L.services.promptVisit[promptKey.slice(13)] : promptKey === "serviceEarly" ? L.services.tooEarly : promptKey === "piscineAff" ? L.piscine.lire : promptKey === "piscineTerrain" ? L.piscine.lireTerrain : promptKey === "piscineHublot" ? L.piscine.hublot : promptKey === "piscineRecule" ? L.piscine.hublotFin : promptKey === "bouloOpen" ? L.bouloPromptOpen : promptKey.startsWith("bouloDefi:") ? L.bouloPromptDefi(promptKey.slice(10)) : promptKey.startsWith("bouloBusyHab:") ? L.bouloHabBusy(promptKey.slice(13)) : promptKey.startsWith("bouloJoin:") ? L.bouloPromptJoin(promptKey.slice(10)) : promptKey === "bouloSnow" ? L.bouloSnow : promptKey === "sellAnimal" ? L.promptSellAnimal(Math.round(((C.ANIMALS[(sharedRef.current.animals[heldAnimalRef.current] || {}).type] || {}).cost || 0) / 3)) : promptKey === "station" ? L.promptStation : promptKey === "trainRide" ? L.promptTrainRide : promptKey === "trainSkip" ? L.train.passer : promptKey === "trainBack" ? L.promptTrainBack : promptKey === "townJump" ? L.promptTownJump : promptKey === "parkMount" ? L.promptParkMount(parkMountReady(meRef.current)) : promptKey === "townChurch" ? L.promptTownChurch : promptKey === "townHall" ? L.promptTownHall : promptKey === "townHallEnter" ? L.promptTownHallEnter : promptKey === "townCourt" ? L.promptTownCourt : promptKey === "townCourtShut" ? L.tribunalFerme.invite : promptKey === "townBoutique" ? L.promptTownBoutique : promptKey === "townBoutiqueShut" ? L.promptTownBoutiqueShut : promptKey === "townBoutiqueOff" ? L.promptTownBoutiqueOff : promptKey === "townBoutiqueWorks" ? L.promptTownBoutiqueWorks : promptKey === "townSalon" ? L.promptTownSalon : promptKey === "townSalonShut" ? L.promptTownSalonShut : promptKey === "townSalonWorks" ? L.promptTownSalonWorks : promptKey === "townSalonOff" ? L.promptTownSalonOff : promptKey === "townNews" ? L.promptTownNews : promptKey === "townMarket" ? L.promptTownMarket : promptKey === "townBench" ? L.promptTownBench : promptKey === "townStand" ? L.promptTownStand : promptKey === "townWish" ? L.promptTownWish : promptKey === "catMilk" ? L.promptCatMilk : promptKey === "netBfly" ? L.promptNetBfly : promptKey === "netCarp" ? L.promptNetCarp : promptKey === "townKiosk" ? L.promptTownKiosk : promptKey === "townSkates" ? L.promptTownSkates : promptKey === "townSkatesBack" ? L.promptTownSkatesBack : promptKey === "snowStart" ? L.promptSnowStart : promptKey === "snowDropCarry" ? L.promptSnowDropCarry : promptKey === "snowStackCarry" ? L.promptSnowStackCarry : promptKey === "snowTooBigCarry" ? L.promptSnowTooBigCarry : promptKey === "snowDrop" ? L.promptSnowDrop : promptKey === "snowStack" ? L.promptSnowStack : promptKey === "snowTooBig" ? L.promptSnowTooBig : promptKey === "snowTakeTop" ? L.promptSnowTakeTop : promptKey === "snowDeco" ? L.promptSnowDeco : promptKey === "townPier" ? L.promptTownPier : promptKey === "townView" ? L.promptTownView : promptKey === "courtExit" ? L.promptCourtExit : promptKey === "churchStand" ? L.promptChurchStand : promptKey === "churchOrgan" ? L.promptChurchOrgan : promptKey === "churchCandle" ? L.promptChurchCandle : promptKey === "churchPew" ? L.promptChurchPew : promptKey === "courtBoard" ? L.promptCourtBoard : promptKey === "priceBoard" ? L.promptPriceBoard : promptKey === "hallClerk" ? L.promptHallClerk : promptKey === "mayorDoor" ? L.promptMayorDoor : promptKey.startsWith("courtDoor:") ? L.promptCourtDoor(L.courtRoomName(promptKey.slice(10))) : promptKey === "taxiBoard" ? L.promptTaxiBoard : promptKey === "townSleep" ? L.promptTownSleep : promptKey === "townHome" ? L.promptTownHome : promptKey === "homeExit" ? L.promptHomeExit : promptKey === "homeCatalog" ? L.promptHomeCatalog : promptKey === "homeUnbox" ? L.promptHomeUnbox : promptKey === "homeSwitchOn" ? L.promptHomeSwitchOn : promptKey === "homeSwitchOff" ? L.promptHomeSwitchOff : promptKey === "homeLampOn" ? L.promptHomeLampOn : promptKey === "homeLampOff" ? L.promptHomeLampOff : promptKey === "homeFireOn" ? L.promptHomeFireOn : promptKey === "homeFireOff" ? L.promptHomeFireOff : promptKey === "homeFireRevive" ? L.promptHomeFireRevive : promptKey === "homeDrapeClose" ? L.promptHomeDrapeClose : promptKey === "homeDrapeOpen" ? L.promptHomeDrapeOpen : promptKey === "homeSit" ? L.promptHomeSit : promptKey === "homeStand" ? L.promptHomeStand : promptKey === "homeKeysHook" ? L.promptHomeKeysHook : promptKey.startsWith("homeRing:") ? L.promptHomeRing(promptKey.slice(9)) : promptKey.startsWith("homeKeyDoor:") ? L.promptHomeKeyDoor(promptKey.slice(12)) : promptKey === "homeBed" ? L.promptHomeBed : promptKey === "homeBedFull" ? L.promptHomeBedFull : promptKey === "townSleepFull" ? L.promptTownSleepFull : promptKey === "townHouseSale" ? L.promptTownHouseSale : promptKey.startsWith("townHouse:") ? L.promptTownHouse(promptKey.slice(10)) : promptKey.startsWith("star:") ? L.star.prompt(promptKey.slice(5)) : promptKey.startsWith("visitor:") ? L.promptVisitor(rosterOf(+promptKey.slice(8)).name || "?") : promptKey === "shop" ? L.promptShop : promptKey === "barn" ? L.promptBarn : promptKey === "barnBuild" ? L.promptBarnBuild : promptKey === "cauldron" ? L.promptCauldron : promptKey === "cauldronIgnite" ? L.promptCauldronIgnite : promptKey === "cauldronBrewing" ? L.promptCauldronBrewing(brewSecs) : promptKey === "cauldronCollect" ? L.promptCauldronCollect : promptKey === "evilCauldronPickup" ? L.promptEvilCauldronPickup : promptKey === "evilShardsPickup" ? L.promptEvilShardsPickup : promptKey === "evilStarPickup" ? L.promptEvilStarPickup : promptKey === "mazePrize" ? L.promptMazePrize : promptKey.startsWith("passagePickup:") ? L.promptPassagePickup : promptKey === "rod" ? L.promptRod : L.promptBin}</div>}
+      {promptKey && <div className="ferme-prompt">{promptKey === "piscineEntrer" ? L.bains.entrer : L.bains.invites[promptKey] ? L.bains.invites[promptKey] : L.nef.invites[promptKey] ? L.nef.invites[promptKey] : L.mairie.invites[promptKey] ? L.mairie.invites[promptKey] : L.salonNeuf.invites[promptKey] ? L.salonNeuf.invites[promptKey] : L.garfieldNeuf.invites[promptKey] ? L.garfieldNeuf.invites[promptKey] : promptKey.startsWith("service:") ? L.services.promptTalk((BL.membre(promptKey.slice(8)) || {}).nom || "") : promptKey.startsWith("servicePost:") ? L.services.promptPost : promptKey === "serviceDig" ? L.services.promptDig : promptKey.startsWith("serviceVisit:") ? L.services.promptVisit[promptKey.slice(13)] : promptKey === "serviceEarly" ? L.services.tooEarly : promptKey === "piscineAff" ? L.piscine.lire : promptKey === "piscineTerrain" ? L.piscine.lireTerrain : promptKey === "piscineHublot" ? L.piscine.hublot : promptKey === "piscineRecule" ? L.piscine.hublotFin : promptKey === "bouloOpen" ? L.bouloPromptOpen : promptKey.startsWith("bouloDefi:") ? L.bouloPromptDefi(promptKey.slice(10)) : promptKey.startsWith("bouloBusyHab:") ? L.bouloHabBusy(promptKey.slice(13)) : promptKey.startsWith("bouloJoin:") ? L.bouloPromptJoin(promptKey.slice(10)) : promptKey === "bouloSnow" ? L.bouloSnow : promptKey === "sellAnimal" ? L.promptSellAnimal(Math.round(((C.ANIMALS[(sharedRef.current.animals[heldAnimalRef.current] || {}).type] || {}).cost || 0) / 3)) : promptKey === "station" ? L.promptStation : promptKey === "trainRide" ? L.promptTrainRide : promptKey === "trainSkip" ? L.train.passer : promptKey === "trainBack" ? L.promptTrainBack : promptKey === "townJump" ? L.promptTownJump : promptKey === "parkMount" ? L.promptParkMount(parkMountReady(meRef.current)) : promptKey === "townChurch" ? L.promptTownChurch : promptKey === "townHall" ? L.promptTownHall : promptKey === "townHallEnter" ? L.promptTownHallEnter : promptKey === "townCourt" ? L.promptTownCourt : promptKey === "townCourtShut" ? L.tribunalFerme.invite : promptKey === "townBoutique" ? L.promptTownBoutique : promptKey === "townBoutiqueShut" ? L.promptTownBoutiqueShut : promptKey === "townBoutiqueOff" ? L.promptTownBoutiqueOff : promptKey === "townBoutiqueWorks" ? L.promptTownBoutiqueWorks : promptKey === "townSalon" ? L.promptTownSalon : promptKey === "townSalonShut" ? L.promptTownSalonShut : promptKey === "townSalonWorks" ? L.promptTownSalonWorks : promptKey === "townSalonOff" ? L.promptTownSalonOff : promptKey === "townNews" ? L.promptTownNews : promptKey === "townMarket" ? L.promptTownMarket : promptKey === "townBench" ? L.promptTownBench : promptKey === "townStand" ? L.promptTownStand : promptKey === "townWish" ? L.promptTownWish : promptKey === "catMilk" ? L.promptCatMilk : promptKey === "netBfly" ? L.promptNetBfly : promptKey === "netCarp" ? L.promptNetCarp : promptKey === "townKiosk" ? L.promptTownKiosk : promptKey === "townSkates" ? L.promptTownSkates : promptKey === "townSkatesBack" ? L.promptTownSkatesBack : promptKey === "snowStart" ? L.promptSnowStart : promptKey === "snowDropCarry" ? L.promptSnowDropCarry : promptKey === "snowStackCarry" ? L.promptSnowStackCarry : promptKey === "snowTooBigCarry" ? L.promptSnowTooBigCarry : promptKey === "snowDrop" ? L.promptSnowDrop : promptKey === "snowStack" ? L.promptSnowStack : promptKey === "snowTooBig" ? L.promptSnowTooBig : promptKey === "snowTakeTop" ? L.promptSnowTakeTop : promptKey === "snowDeco" ? L.promptSnowDeco : promptKey === "townPier" ? L.promptTownPier : promptKey === "townView" ? L.promptTownView : promptKey === "courtExit" ? L.promptCourtExit : promptKey === "churchStand" ? L.promptChurchStand : promptKey === "churchOrgan" ? L.promptChurchOrgan : promptKey === "churchCandle" ? L.promptChurchCandle : promptKey === "churchPew" ? L.promptChurchPew : promptKey === "courtBoard" ? L.promptCourtBoard : promptKey === "priceBoard" ? L.promptPriceBoard : promptKey === "hallClerk" ? L.promptHallClerk : promptKey === "mayorDoor" ? L.promptMayorDoor : promptKey.startsWith("courtDoor:") ? L.promptCourtDoor(L.courtRoomName(promptKey.slice(10))) : promptKey === "taxiBoard" ? L.promptTaxiBoard : promptKey === "townSleep" ? L.promptTownSleep : promptKey === "townHome" ? L.promptTownHome : promptKey === "homeExit" ? L.promptHomeExit : promptKey === "homeCatalog" ? L.promptHomeCatalog : promptKey === "homeUnbox" ? L.promptHomeUnbox : promptKey === "homeSwitchOn" ? L.promptHomeSwitchOn : promptKey === "homeSwitchOff" ? L.promptHomeSwitchOff : promptKey === "homeLampOn" ? L.promptHomeLampOn : promptKey === "homeLampOff" ? L.promptHomeLampOff : promptKey === "homeFireOn" ? L.promptHomeFireOn : promptKey === "homeFireOff" ? L.promptHomeFireOff : promptKey === "homeFireRevive" ? L.promptHomeFireRevive : promptKey === "homeDrapeClose" ? L.promptHomeDrapeClose : promptKey === "homeDrapeOpen" ? L.promptHomeDrapeOpen : promptKey === "homeSit" ? L.promptHomeSit : promptKey === "homeStand" ? L.promptHomeStand : promptKey === "homeKeysHook" ? L.promptHomeKeysHook : promptKey.startsWith("homeRing:") ? L.promptHomeRing(promptKey.slice(9)) : promptKey.startsWith("homeKeyDoor:") ? L.promptHomeKeyDoor(promptKey.slice(12)) : promptKey === "homeBed" ? L.promptHomeBed : promptKey === "homeBedFull" ? L.promptHomeBedFull : promptKey === "townSleepFull" ? L.promptTownSleepFull : promptKey === "townHouseSale" ? L.promptTownHouseSale : promptKey.startsWith("townHouse:") ? L.promptTownHouse(promptKey.slice(10)) : promptKey.startsWith("star:") ? L.star.prompt(promptKey.slice(5)) : promptKey.startsWith("visitor:") ? L.promptVisitor(rosterOf(+promptKey.slice(8)).name || "?") : promptKey === "shop" ? L.promptShop : promptKey === "barn" ? L.promptBarn : promptKey === "barnBuild" ? L.promptBarnBuild : promptKey === "cauldron" ? L.promptCauldron : promptKey === "cauldronIgnite" ? L.promptCauldronIgnite : promptKey === "cauldronBrewing" ? L.promptCauldronBrewing(brewSecs) : promptKey === "cauldronCollect" ? L.promptCauldronCollect : promptKey === "evilCauldronPickup" ? L.promptEvilCauldronPickup : promptKey === "evilShardsPickup" ? L.promptEvilShardsPickup : promptKey === "evilStarPickup" ? L.promptEvilStarPickup : promptKey === "mazePrize" ? L.promptMazePrize : promptKey.startsWith("passagePickup:") ? L.promptPassagePickup : promptKey === "rod" ? L.promptRod : L.promptBin}</div>}
       {mountPrompt && <div className="ferme-prompt ferme-prompt-mount">{mountPrompt === "mount" ? L.mountPrompt : L.dismountPrompt}</div>}
       {handHeldUI && !moveConfirmUI && <div className="ferme-prompt ferme-prompt-mount">{L.handHeldHint}</div>}
       {moveConfirmUI && (
@@ -45537,7 +45585,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       )}
 
       {/* Panneau des quêtes de découverte (checklist cochable) */}
-      {questOpen && myQuests && !questsHidden && uiZone !== "bains" && uiZone !== "nef" && uiZone !== "mairie" && uiZone !== "salon" && uiZone !== "train" && (
+      {questOpen && myQuests && !questsHidden && uiZone !== "bains" && uiZone !== "nef" && uiZone !== "mairie" && uiZone !== "salon" && uiZone !== "garfield" && uiZone !== "train" && (
         <div className="ferme-quests panel" ref={questBoxRef}>
           <div className="ferme-quests-head">
             <b>{L.questTitle}</b>
@@ -46870,6 +46918,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       {(uiZone === "bains" || uiZone === "town") && <BainsHud getVM={bainsVMGet} L={L} act={bainsAct} peindre={bainsPeindre} genre={(meRef.current && meRef.current.gender) || "m"} />}
       {/* 2026-12-25 — la cathédrale : sœur Marthe, les légendes, la visite, la console de l'orgue. */}
       {!devMenuOpen && <ConcertHud getVM={concertVMGet} L={L} zone={uiZone} arreter={concertStop} />}
+      {uiZone === "garfield" && !devMenuOpen && !boutiqueOpen && <GarfieldHud getVM={garfieldVMGet} L={L} act={garfieldAct} />}
       {uiZone === "salon" && !devMenuOpen && !salonOpen && <SalonHud getVM={salonVMGet} L={L} act={salonAct} tirer={salonTirer} />}
       {uiZone === "mairie" && !devMenuOpen && !hallTalk && !priceBoardOpen && <MairieHud getVM={mairieVMGet} L={L} act={mairieAct} tirer={mairieTirer} />}
       {uiZone === "nef" && <NefHud getVM={nefVMGet} L={L} act={nefAct} tirer={nefTirer} nef={nefGet} />}
@@ -49214,6 +49263,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         const toBuy = diff.filter((sl) => cand[sl] > 0 && !ownedOf(sl).includes(cand[sl]));
         const toBuyGold = toBuy.reduce((a, sl) => a + (C.wardrobeCatalog(sl)[cand[sl] - 1].price | 0), 0);
         // Répliques dérivées du temps, comme partout ailleurs dans ce zip : deux joueurs dans la même boutique lisent la même chose.
+        const aGarfield = mc.zone === "garfield" && garfieldRef.current, leoSeul = aGarfield && !garfieldRef.current.S.dev ? garfieldStageNow() !== "ouverte" : aGarfield && garfieldRef.current.S.dev === "leo";      // 2026-12-30 : le grand livre, ouvert au comptoir
         const carlaLine = pickShared(L.carlaShopLines, Math.floor(Date.now() / C.LEO_UPSELL_MS));
         const leoLine = pickShared(L.leoUpsellLines, Math.floor(Date.now() / C.LEO_UPSELL_MS) + 1);
         const gi = <GoldIco sprites={spritesReady ? spritesRef.current : null} />;
@@ -49225,8 +49275,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
               <h2>{L.boutiqueTitle}</h2>
               <div className="ferme-hint">{L.boutiqueSub} — {gi} {gold}</div>
               <div className="ferme-fit-carla">
-                <Sprite img={spritesReady ? uiChar("f", 1, false, false, false, false, false, false, "carla") : null} sx={16} sy={17} w={32} h={34} />
-                <div><b>Carla Garfield</b> <span className="ferme-usage">{q(carlaLine)}</span></div>
+                <Sprite img={spritesReady ? leoSeul ? uiChar("m", 0, false, false, false, false, false, false, "leo") : uiChar("f", 1, false, false, false, false, false, false, "carla") : null} sx={16} sy={17} w={32} h={34} />
+                <div><b>{leoSeul ? L.leoName : "Carla Garfield"}</b> <span className="ferme-usage">{q(leoSeul ? pickShared(L.garfieldNeuf.leoSeul, Math.floor(Date.now() / C.LEO_UPSELL_MS)) : carlaLine)}</span></div>
               </div>
               <div className="ferme-deco-seg ferme-fit-tabs">
                 {C.WARDROBE_SLOTS.concat("skin").map(sl => (
@@ -49292,7 +49342,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
                   </div>
                 </div>
               </div>
-              <div style={{ marginTop: 12 }}><button className="ferme-btn" onClick={() => setBoutiqueOpen(null)}>{L.boutiqueClose}</button></div>
+              <div style={{ marginTop: 12 }}><button className="ferme-btn" onClick={() => setBoutiqueOpen(null)}>{aGarfield ? L.garfieldNeuf.hud.fermer : L.boutiqueClose}</button></div>
             </div>
           </div>
         );
@@ -49778,6 +49828,11 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
                 <div className="ferme-dev-hint">{L.devSalonHint}</div>
                 <div className="ferme-dev-grid">
                   <button className="ferme-dev-btn" onClick={() => { setDevMenuOpen(false); if (C.SALON_NEUF && meRef.current.zone === "town") { salonRef.current.S.dev = true; enterSalon(); } else setSalonOpen("f"); }}>{L.devSalonBtn}</button>
+                </div>
+                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.garfieldNeuf.dev.section}</div>
+                <div className="ferme-dev-hint">{L.garfieldNeuf.dev.aide}</div>
+                <div className="ferme-dev-grid">
+                  {["carla", "leo"].map((q) => <button key={q} className="ferme-dev-btn" onClick={() => { setDevMenuOpen(false); if (C.GARFIELD_NEUF && meRef.current.zone === "town") { garfieldRef.current.S.dev = q; enterGarfield(); } else setBoutiqueOpen("hat"); }}>{L.garfieldNeuf.dev[q]}</button>)}
                 </div>
                 {/* 2026-12-26 — UNE SOIRÉE DE CONCERT, TOUT DE SUITE (Guillaume : « je veux pouvoir tester la soirée de concert depuis le menu dev ») : les deux morceaux, chacun de quatre moments. */}
                 <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devConcertSection}</div>

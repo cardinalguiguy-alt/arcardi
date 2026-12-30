@@ -1,5 +1,13 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-30 — LA MAISON GARFIELD, DEDANS
+
+Fiche : `docs/chantiers/garfield-salon.md`, « La boutique du bas ». Zone `garfield`, banc `verify-garfield`.
+- **On entre** : boiseries vertes, parquet, laiton ; tout le catalogue est exposé, et une tringle fait voyager l'article demandé pendant que Leo tourne la manivelle (il se trompe parfois). Cabine à rideau, estrade, trois glaces vivantes, achat par les `req` d'avant.
+- **Leo ouvre seul** de 9 h à 19 h les jours sans Carla (`LEO_OUVRE`, étape `leo` de `garfieldStageNow`) ; ces jours-là il ne la suit plus dans la rue.
+- **Chez Froufrou** : dans les glaces, qui marchait à droite regardait à gauche (l'image est retournée, il faut donc échanger les deux directions : `dirRefletRetourne`, salon.js).
+- **Réseau, sauvegarde** : rien de neuf.
+
 ## 2026-12-29 (soir) — L'AUDIT GÉNÉRAL, ET CE QU'IL A FAIT CORRIGER
 
 Rapport entier, mesures et reste : `docs/AUDIT-GENERAL-2026-12.md`.
