@@ -3458,8 +3458,8 @@ section("Les textes de la quête");
       ok(`…et « ${k} » (${lang}) tient dans le bandeau`, s.length <= GOAL_MAX, `${s.length} signes`);
     }
   console.log(`         (${goalsRead} phrases de bandeau lues, deux langues)`);
-  for (const op of Q.STAR_DEV_OPS) ok(`le bouton dev « ${op} » a son libellé`, typeof st.dev.op(op) === "string" && st.dev.op(op) !== op);
-  for (const sc of Q.STAR_DEV_SCENES) ok(`la scène dev « ${sc} » a son libellé`, typeof st.dev.scene(sc) === "string" && st.dev.scene(sc) !== sc);
+  for (const op of Q.STAR_DEV_OPS) ok(`le bouton dev « ${op} » a son libellé`, typeof S.FERME_STR.fr.devQuete.op(op) === "string" && S.FERME_STR.fr.devQuete.op(op) !== op);
+  for (const sc of Q.STAR_DEV_SCENES) ok(`la scène dev « ${sc} » a son libellé`, typeof S.FERME_STR.fr.devQuete.scene(sc) === "string" && S.FERME_STR.fr.devQuete.scene(sc) !== sc);
   /* ⚠️ ZIP 469 — SIX INVITES SONT PARTIES (lean, dive, sweep, lure, bell, organ),
      `impactDig` est arrivée. ⚠️ ELLE EST DANS CETTE LISTE PARCE QUE C'EST LA SEULE
      invite du jeu qui décrive un geste EN COURS ; sans texte, la barre du bas
@@ -3556,7 +3556,7 @@ section("Les textes disent-ils la même chose que le monde ?");
 
   /* ── A. AUCUN NOMBRE DE MORCEAUX EN DUR.
      ⚠️ LES EXCEPTIONS SONT NOMMÉES, ET C'EST LA SEULE FAÇON HONNÊTE DE LES
-     AVOIR (même discipline que `star.dev` dans `verify-strings`) : les TITRES
+     AVOIR : les TITRES
      DE CHAPITRE portent leur numéro d'ordre (« Chapitre Cinq »), qui compte des
      chapitres et pas des morceaux. Ils sont donc exclus — mais l'exclusion est
      GARDÉE par le contrôle suivant, qui échoue si le nombre de chapitres
@@ -5033,9 +5033,9 @@ section("La frise du menu dev (« aller à » une étape) et les médailles");
   ok("⚠️ les actes du menu couvrent EXACTEMENT la frise, dans le même ordre (une étape ajoutée ne disparaît pas du menu)",
      actKeys.join() === Q.STAR_DEV_STEP_KEYS.join(), actKeys.length + " / " + Q.STAR_DEV_STEP_KEYS.length);
   // ⚠️ SANS LE REPLI : `step(k)` rend `k` pour une clé inconnue (piège du stub menteur).
-  const dev = S.FERME_STR.en.star.dev;
-  const noLabel = Q.STAR_DEV_STEP_KEYS.filter(k => dev.step(k) === k);
-  const noAct = Q.STAR_DEV_ACTS.map(([a]) => a).filter(a => dev.act(a) === a);
+  const devs = [S.FERME_STR.fr.devQuete, S.FERME_STR.en.devQuete];      // 2026-12-30 : traduits, donc vérifiés dans les deux langues
+  const noLabel = Q.STAR_DEV_STEP_KEYS.filter(k => devs.some(d => d.step(k) === k));
+  const noAct = Q.STAR_DEV_ACTS.map(([a]) => a).filter(a => devs.some(d => d.act(a) === a));
   ok("chaque étape et chaque acte a son libellé (vérifié sans le repli)", !noLabel.length && !noAct.length, noLabel.concat(noAct).join(", "));
   // Les médailles : poser, migrer, relire.
   const m = {};

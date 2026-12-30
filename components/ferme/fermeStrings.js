@@ -1212,26 +1212,13 @@ const STAR_FR = {
     eduThanks: "« Merci. Commencez par le maire : la cale est sur son quai. »",
     chat: (who) => `${who} a accepté de relancer le chantier naval de Valley Town.`,
   },
-  /* ⚠️⚠️⚠️ 2026-08-31 — LA PHRASE DU CHAT SORT DU MENU DÉVELOPPEUR, PARCE QU'ELLE
-     N'EST PAS UN OUTIL. `STAR_FR.dev` POINTE SUR `STAR_EN.dev` (voir sa note) et
-     c'est un choix assumé : un outil ne se traduit pas. Mais `dev.chat` était
-     DIFFUSÉ — `broadcastChat` l'envoie à tout le salon — donc l'autre joueur,
-     qui n'a jamais ouvert le menu, lisait « Guillaume touched the star quest »
-     en plein milieu d'un jeu français. Une règle juste appliquée une clé trop
-     loin. La PHRASE est donc ici, traduite ; le LIBELLÉ du bouton reste anglais
-     et cité tel quel, parce que c'est le nom d'un outil et qu'il faut pouvoir le
-     retrouver dans le menu. */
+  /* Diffusée à tout le salon : elle se lit dans la langue de chacun. */
   devChat: (who, what) => `${who} a touché à la quête de l'étoile : ${what}.`,
   trace: {
     dawnBell: "La vieille cloche sonne une fois à l'aube. Elle a toujours fait ça, paraît-il.",
     newStar: "Il y a une étoile de plus au-dessus de la vallée. Une brillante. Elle vient du lac.",
     craterPool: "Le cratère a refroidi en bassin de verre vert. Il luit un peu la nuit.",
   },
-  /* ⚠️⚠️ LE MENU DÉVELOPPEUR RESTE EN ANGLAIS, MÊME DANS CE BLOC, ET C'EST VOULU :
-     c'est un OUTIL, pas du jeu. Le traduire donnerait deux libellés à maintenir pour
-     un écran que seuls Guillaume et moi ouvrons — et le 442 l'avait déjà fait
-     bilingue pour rien. On pointe donc la même table. */
-  dev: null,        // rempli juste après, depuis STAR_EN (voir la note)
   chat: {
     start: "Quelque chose est tombé du ciel.",
     found: (who, n, total) => `${who} a trouvé un morceau. ${nfr(n)} sur ${nfr(total)}.`,
@@ -1496,16 +1483,177 @@ const STAR_FR = {
   })[k] || "E",
 };
 
-/* ⚠️ `STAR_FR.dev` POINTE SUR `STAR_EN.dev`, IL N'EN EST PAS UNE COPIE. Une copie
-   aurait divergé au premier bouton ajouté, et personne ne s'en apercevrait — c'est
-   la divergence en attente du §8 de `CLAUDE.md`, sur le seul écran que le joueur ne
-   voit jamais, donc celui où elle vivrait le plus longtemps. */
 /* ⚠️ ZIP 453 — voir la note de `NUM_FR` : les nombres de morceaux ne s'écrivent
    plus dans une phrase, ils arrivent en paramètre. */
 const NUM_EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 const nen = (n) => NUM_EN[n | 0] || String(n | 0);
 const Nen = (n) => { const s = nen(n); return s.charAt(0).toUpperCase() + s.slice(1); };
 
+/* 2026-12-30 — sorti de `STAR_EN` : ce sont les textes d'un outil, pas de la quête. En français : `devQuete`, dans le bloc `fr`. */
+const STAR_DEV_EN = {
+    section: "⭐ Star — The Star Boat",
+    /* ⚠️ 2026-09-13 — le menu suit la nouvelle trame (voir `devYard`, quete.js) : le
+       dire ici évite qu'un bouton qui s'arrête au maire passe pour un bouton cassé. */
+    /* 2026-10-04 — la frise : « aller à » un événement (voir STAR_DEV_STEPS, quete.js).
+       La ligne rouge du 444 est levée par Guillaume : la frise signe le maire. */
+    hint: "Click an event to go there: everything before it is done (mayor and budget signed included), the event itself is left to play — its setup is laid out (purse, dish, vial, appointment, timber delivered). The rain and the meteor play on click. Clicking an event that's already done restarts the quest from scratch and walks back to it. Nothing here gives gold or items.",
+    notStarted: "Not started",
+    chapterAt: (k, n, total) => `Chapter ${k} · ${n}/${total} pieces`,
+    // 2026-09-13 — before the rain the quest has no chapter number, but it has a state.
+    phaseYard: (n, total) => `Shipyard, before the rain · ${n}/${total} pieces`,
+    phaseWarn: "The Panic · the rain has been announced",
+    blocked: (why) => ({
+      needMayor: "blocked: the mayor's audience comes first (appointment booked)",
+      hullFirst: "blocked: mast, sail and bell wait for the hull repair with Kerguélen",
+      repair: "blocked: the hull waits for its repair with Kerguélen",
+      allRaised: "nothing left: every piece is already on the slipway",
+    }[why] || "blocked: " + why),
+    op: (op) => ({
+      reset: "↺ Wipe it",
+      start: "▶ Start (the fall)",
+      /* ⚠️ ZIP 455 — deux boutons pour deux choses : « Start » saute le tampon
+         (annonce + chute d'un coup), « Announce » ne joue QUE le tampon. Sans le
+         second, juger les PNJ nerveux demanderait une ferme à quatre artisans et
+         cinq minutes d'attente réelle — c'est-à-dire qu'on ne les jugerait pas. */
+      warn: "📣 Announce it (the buffer)",
+      chapter: "⏭ Finish this chapter",
+      skip: "⏩ Skip ahead one",
+      /* ⚠️ ZIP 469 — `hint` (le croisement d'ombres) est sorti de STAR_DEV_OPS.
+         « All but the duet » devient « All but the ending » : il n'y a plus de duo,
+         et ce que le bouton laisse à jouer est bien la scène finale. */
+      all: "⏭⏭ All but the ending",
+      /* ⚠️ ZIP 454 — les deux étapes qui se comptent en MINUTES RÉELLES (15 pour
+         les plans, 24 pour les cinq pièces de bois). Sans ces boutons, on ne
+         regarderait le plan et le fantôme qu'une fois, donc on ne les jugerait
+         qu'une fois — la raison d'être de tout ce menu. */
+      plans: "📐 Hand me the plans",
+      /* ⚠️ AUTORITÉ 2026-09-12 — même famille que `queen`..`rescue` : pose le
+         décor (crater cold, six sisters tamed, plan done), leaves the reveal
+         itself to be triggered by walking up to Kerguélen and pressing E
+         (pair with "Stand at Kerguélen" below). */
+      vandal: "🥷 Kerguélen ready to talk (the reveal itself stays to play)",
+      /* ⚠️ ZIP 478 — deux boutons pour deux états : « deliver » s'arrête AVANT le
+         marteau (c'est le seul moyen de juger le mini-jeu de montage sans huit
+         minutes de scie), « timber » pose les cinq pièces. */
+      deliver: "🔨 Timber delivered, not yet raised",
+      // 2026-09-13 — before the repair, only hull and rudder are allowed (see devStar).
+      timber: "🪵 Raise every piece the shipyard allows now",
+      // 2026-11-08 — la fête du navire, chacun de ses chemins sur commande
+      feteNow: "🎉 Party in 25 s (skip the wait)",
+      feteVote: "🗳 Party: skip to the name vote",
+      feteName1: "🤪 Party: force a silly name",
+      feteKeepSink: "⛈ Party: keep the name — it sinks",
+      feteKeepPass: "🌤 Party: keep the name — it holds",
+      feteDepart: "⛵ Party: jump to the departure",
+      feteReset: "↺ Party: replay it from the start",
+      appt: "🎩 An appointment with the Mayor, right now",
+      unslam: "🚪 Make him forget the slammed door",
+      /* ⚠️ ZIP 479 — les deux raccourcis des nouveaux verbes. Ils sautent la
+         PRÉPARATION (une course de trois minutes, vingt secondes de cuisson) et
+         jamais la scène : l'offrande reste à faire, le trajet reste à courir. */
+      candy: "🍬 60 candies of blue light (the purse only)",
+      dish: "🍲 A hot dish, ready to pick up",
+      // 480 bis — same family: skips the mining + brewing, never the hold.
+      lure: "✨ A Star Essence vial (the taming stays)",
+      /* 2026-09-02 (lot A) — même famille que `candy`/`dish`/`lure` : on saute la
+         corvée, jamais le geste. Le trou est froid et les lumières sont dans le
+         flux ; l'offrande, le réveil au rythme et la posture restent à jouer.
+         ⚠️ AUCUN CHIFFRE DANS LE LIBELLÉ : le prix vit dans `starOfferPrice`, et un
+         « 80 » écrit ici serait faux le jour où il bouge (§8 de CLAUDE.md). */
+      queen: "👑 The queen: cold crater + her lights (feed/wake stay)",
+      /* 2026-09-02 (lot A2) — il apprivoise la reine et LAISSE LA CHASSE : le geste
+         de la discrète est de la trouver, donc le bouton ne la trouve pas. */
+      shy: "🕶️ Queen tamed — the hidden sister is still out there",
+      /* 2026-09-03 (lot A3) — the green one needs her OWN shortcut: without it,
+         judging her hunt would mean winning the hidden one's hunt first. Queen and
+         hidden sister tamed, green one untouched, hints untouched. */
+      green: "🌿 Queen + hidden one tamed — the green one is still hiding",
+      /* 2026-09-03 (lot C) — closes the whole chapter (all six companions) and
+         resets the rod-break timer, since lot D (protection) doesn't exist yet
+         to repair it any other way. Does NOT reset `evilFound` — see the note
+         next to op "evil" in quete.js. */
+      evil: "🌊 All six tamed — evil lake unlocked, rod reset",
+      /* 2026-09-04 — same family as `evil`, one step further: also marks her
+         as seen, so this single click opens the haul straight away instead
+         of requiring a fresh special cast every test. Does not start the
+         haul itself (purely local state, see evilHaulRef in FermeGame.js) —
+         pair with the "Stand at the rescue spot" teleport below, then cast. */
+      hook: "🎣 She's been seen — ready for the haul",
+      /* 2026-09-04 (lot E) — same family, one step further: also marks her
+         as hauled onto the shore, so this single click opens pickup/place/
+         revive straight away instead of replaying the haul every test. */
+      rescue: "🌊➡️🏖️ Hauled onto the shore — ready to carry home",
+    }[op] || op),
+    scene: (s) => ({ warn: "🎬 The announcement", fall: "🎬 The eight farm impacts", townFall: "🎬 The Valley Town meteor", end: "🎬 The ending" }[s] || s),
+    // 2026-09-30 — « juste l'animation » (Guillaume) : dit ce que le bouton ne fait PAS.
+    sceneLabel: "Replay a scene — animation only, the quest doesn't move",
+    stand: "📍 Stand at the next little star",
+    /* ⚠️ ZIP 481 — le téléport « Mairie — l'étage » dépose dans le COULOIR ; le
+       bureau est deux pièces plus loin, derrière une porte. Sans ce bouton, chaque
+       essai de l'audience commence par une promenade. */
+    standMayor: "🎩 Stand at the Mayor's desk",
+    /* ⚠️ AUTORITÉ 2026-09-12 — même raison que `standMayor` : la seconde fenêtre
+       de Kerguélen (le vandale) se joue à quatre cases précises de la cale, sur
+       le quai ; sans ce bouton, chaque essai recommence par une traversée de la
+       ville depuis l'arrêt de téléport le plus proche. Local only — see the
+       function next to devStandAtMayorDesk. */
+    standKerguelen: "🥷 Stand at Kerguélen (the dock)",
+    // AUDIT 2026-09-12 — le refus se DIT (voir devStandAtKerguelen) : ce menu
+    // n'est pas traduit (§ dev), donc une seule phrase pour les deux langues.
+    standKerguelenFar: "Kerguélen is at the Valley Town dock — take the train first (or the \u{1F689} teleport).",
+    /* ⚠️ LOT E — cet arrêt naît le MÊME JOUR que la scène de sciage. Leçon du
+       425, écrite dans `CLAUDE.md` : un lieu qu'il faut quarante minutes de
+       quête pour atteindre est un lieu qu'on ne va pas regarder — donc qu'on
+       ne juge qu'une fois. */
+    saw: "\u{1FA9A} Open Tristan's saw",
+    // 2026-10-04 — la frise.
+    toolsLabel: "Tools — the quest doesn't move forward",
+    act: (a) => ({
+      yard: "I · The shipyard", rain: "II · The announcement and the rain", farm: "III · The farm stars",
+      town: "IV · Valley Town", wreck: "V · The wreck", evil: "VI · The seventh sister", end: "VII · The ending",
+    }[a] || a),
+    step: (k) => ({
+      yard: "The town hall's notice: reopen the port",
+      mayor: "🎩 Mayor's audience — the shipyard",
+      plans: "📐 The engineer's plans",
+      hull: "🔨 Hull and rudder on the slipway",
+      warn: "📣 The observatory's notice (the panic)",
+      fall: "☄ The rain on the farm — plays",
+      digs: "⛏ The other farm craters dug",
+      blue: "💙 The blue one (candies of light)",
+      rose: "🌹 The rose one (the hot dish)",
+      white: "🤍 The white one (the vial)",
+      townFall: "☄ The Valley Town meteor — plays",
+      queen: "👑 The queen (the crater)",
+      shy: "🕶️ The hidden one",
+      green: "🌿 The green one",
+      vandal: "🥷 Kerguélen and the wreck (the hammer)",
+      budget: "🎩 Mayor's audience — the budget",
+      evilSeen: "🌊 The seventh, seen in the evil lake",
+      evilHaul: "🎣 The seventh, hauled ashore",
+      evilRevive: "✨ The seventh, revived",
+      rebuild: "⛵ The ship rebuilt",
+      agree: "🎩 The mayor's summons (the party)",
+      fete: "🎉 The party (the signal)",
+      inaug: "⚓ Party over — the ship at anchor",
+      done: "🏅 Quest complete — the medal",
+    }[k] || k),
+    stepTip: (k) => ({
+      mayor: "Books an appointment due now: the audience stays to play.",
+      hull: "Timber delivered, not raised: the hammer stays to play.",
+      blue: "Hole dug, purse filled: the offering stays to play.",
+      rose: "Hole dug, dish cooked: the run stays to play.",
+      white: "Hole dug, one vial in your bag: the taming stays to play.",
+      queen: "Cold crater, her lights in the flow: feed and wake stay to play.",
+      budget: "Books the budget appointment, due now.",
+      evilSeen: "Rod reset: cast in the evil lake.",
+      evilHaul: "Rod reset: the haul stays to play.",
+      rebuild: "Every piece delivered, none raised: the hammer stays to play.",
+      agree: "The quest is won: the mayor's summons stays to play (then the party, 25 s later).",
+      fete: "The party starts now: the whole ceremony plays.",
+      done: "Everything done; the medal.",
+    }[k] || ""),
+};
 const STAR_EN = {
   title: "The Star Boat",
   net: {
@@ -2144,170 +2292,6 @@ const STAR_EN = {
   },
   /* ── LE MENU DÉVELOPPEUR. ⚠️ Il est en anglais lui aussi : c'est un outil, il
      ne se traduit pas, et le 442 le laissait déjà bilingue pour rien. */
-  dev: {
-    section: "⭐ Star — The Star Boat",
-    /* ⚠️ 2026-09-13 — le menu suit la nouvelle trame (voir `devYard`, quete.js) : le
-       dire ici évite qu'un bouton qui s'arrête au maire passe pour un bouton cassé. */
-    /* 2026-10-04 — la frise : « aller à » un événement (voir STAR_DEV_STEPS, quete.js).
-       La ligne rouge du 444 est levée par Guillaume : la frise signe le maire. */
-    hint: "Click an event to go there: everything before it is done (mayor and budget signed included), the event itself is left to play — its setup is laid out (purse, dish, vial, appointment, timber delivered). The rain and the meteor play on click. Clicking an event that's already done restarts the quest from scratch and walks back to it. Nothing here gives gold or items.",
-    notStarted: "Not started",
-    chapterAt: (k, n, total) => `Chapter ${k} · ${n}/${total} pieces`,
-    // 2026-09-13 — before the rain the quest has no chapter number, but it has a state.
-    phaseYard: (n, total) => `Shipyard, before the rain · ${n}/${total} pieces`,
-    phaseWarn: "The Panic · the rain has been announced",
-    blocked: (why) => ({
-      needMayor: "blocked: the mayor's audience comes first (appointment booked)",
-      hullFirst: "blocked: mast, sail and bell wait for the hull repair with Kerguélen",
-      repair: "blocked: the hull waits for its repair with Kerguélen",
-      allRaised: "nothing left: every piece is already on the slipway",
-    }[why] || "blocked: " + why),
-    op: (op) => ({
-      reset: "↺ Wipe it",
-      start: "▶ Start (the fall)",
-      /* ⚠️ ZIP 455 — deux boutons pour deux choses : « Start » saute le tampon
-         (annonce + chute d'un coup), « Announce » ne joue QUE le tampon. Sans le
-         second, juger les PNJ nerveux demanderait une ferme à quatre artisans et
-         cinq minutes d'attente réelle — c'est-à-dire qu'on ne les jugerait pas. */
-      warn: "📣 Announce it (the buffer)",
-      chapter: "⏭ Finish this chapter",
-      skip: "⏩ Skip ahead one",
-      /* ⚠️ ZIP 469 — `hint` (le croisement d'ombres) est sorti de STAR_DEV_OPS.
-         « All but the duet » devient « All but the ending » : il n'y a plus de duo,
-         et ce que le bouton laisse à jouer est bien la scène finale. */
-      all: "⏭⏭ All but the ending",
-      /* ⚠️ ZIP 454 — les deux étapes qui se comptent en MINUTES RÉELLES (15 pour
-         les plans, 24 pour les cinq pièces de bois). Sans ces boutons, on ne
-         regarderait le plan et le fantôme qu'une fois, donc on ne les jugerait
-         qu'une fois — la raison d'être de tout ce menu. */
-      plans: "📐 Hand me the plans",
-      /* ⚠️ AUTORITÉ 2026-09-12 — même famille que `queen`..`rescue` : pose le
-         décor (crater cold, six sisters tamed, plan done), leaves the reveal
-         itself to be triggered by walking up to Kerguélen and pressing E
-         (pair with "Stand at Kerguélen" below). */
-      vandal: "🥷 Kerguélen ready to talk (the reveal itself stays to play)",
-      /* ⚠️ ZIP 478 — deux boutons pour deux états : « deliver » s'arrête AVANT le
-         marteau (c'est le seul moyen de juger le mini-jeu de montage sans huit
-         minutes de scie), « timber » pose les cinq pièces. */
-      deliver: "🔨 Timber delivered, not yet raised",
-      // 2026-09-13 — before the repair, only hull and rudder are allowed (see devStar).
-      timber: "🪵 Raise every piece the shipyard allows now",
-      // 2026-11-08 — la fête du navire, chacun de ses chemins sur commande
-      feteNow: "🎉 Party in 25 s (skip the wait)",
-      feteVote: "🗳 Party: skip to the name vote",
-      feteName1: "🤪 Party: force a silly name",
-      feteKeepSink: "⛈ Party: keep the name — it sinks",
-      feteKeepPass: "🌤 Party: keep the name — it holds",
-      feteDepart: "⛵ Party: jump to the departure",
-      feteReset: "↺ Party: replay it from the start",
-      appt: "🎩 An appointment with the Mayor, right now",
-      unslam: "🚪 Make him forget the slammed door",
-      /* ⚠️ ZIP 479 — les deux raccourcis des nouveaux verbes. Ils sautent la
-         PRÉPARATION (une course de trois minutes, vingt secondes de cuisson) et
-         jamais la scène : l'offrande reste à faire, le trajet reste à courir. */
-      candy: "🍬 60 candies of blue light (the purse only)",
-      dish: "🍲 A hot dish, ready to pick up",
-      // 480 bis — same family: skips the mining + brewing, never the hold.
-      lure: "✨ A Star Essence vial (the taming stays)",
-      /* 2026-09-02 (lot A) — même famille que `candy`/`dish`/`lure` : on saute la
-         corvée, jamais le geste. Le trou est froid et les lumières sont dans le
-         flux ; l'offrande, le réveil au rythme et la posture restent à jouer.
-         ⚠️ AUCUN CHIFFRE DANS LE LIBELLÉ : le prix vit dans `starOfferPrice`, et un
-         « 80 » écrit ici serait faux le jour où il bouge (§8 de CLAUDE.md). */
-      queen: "👑 The queen: cold crater + her lights (feed/wake stay)",
-      /* 2026-09-02 (lot A2) — il apprivoise la reine et LAISSE LA CHASSE : le geste
-         de la discrète est de la trouver, donc le bouton ne la trouve pas. */
-      shy: "🕶️ Queen tamed — the hidden sister is still out there",
-      /* 2026-09-03 (lot A3) — the green one needs her OWN shortcut: without it,
-         judging her hunt would mean winning the hidden one's hunt first. Queen and
-         hidden sister tamed, green one untouched, hints untouched. */
-      green: "🌿 Queen + hidden one tamed — the green one is still hiding",
-      /* 2026-09-03 (lot C) — closes the whole chapter (all six companions) and
-         resets the rod-break timer, since lot D (protection) doesn't exist yet
-         to repair it any other way. Does NOT reset `evilFound` — see the note
-         next to op "evil" in quete.js. */
-      evil: "🌊 All six tamed — evil lake unlocked, rod reset",
-      /* 2026-09-04 — same family as `evil`, one step further: also marks her
-         as seen, so this single click opens the haul straight away instead
-         of requiring a fresh special cast every test. Does not start the
-         haul itself (purely local state, see evilHaulRef in FermeGame.js) —
-         pair with the "Stand at the rescue spot" teleport below, then cast. */
-      hook: "🎣 She's been seen — ready for the haul",
-      /* 2026-09-04 (lot E) — same family, one step further: also marks her
-         as hauled onto the shore, so this single click opens pickup/place/
-         revive straight away instead of replaying the haul every test. */
-      rescue: "🌊➡️🏖️ Hauled onto the shore — ready to carry home",
-    }[op] || op),
-    scene: (s) => ({ warn: "🎬 The announcement", fall: "🎬 The eight farm impacts", townFall: "🎬 The Valley Town meteor", end: "🎬 The ending" }[s] || s),
-    // 2026-09-30 — « juste l'animation » (Guillaume) : dit ce que le bouton ne fait PAS.
-    sceneLabel: "Replay a scene — animation only, the quest doesn't move",
-    stand: "📍 Stand at the next little star",
-    /* ⚠️ ZIP 481 — le téléport « Mairie — l'étage » dépose dans le COULOIR ; le
-       bureau est deux pièces plus loin, derrière une porte. Sans ce bouton, chaque
-       essai de l'audience commence par une promenade. */
-    standMayor: "🎩 Stand at the Mayor's desk",
-    /* ⚠️ AUTORITÉ 2026-09-12 — même raison que `standMayor` : la seconde fenêtre
-       de Kerguélen (le vandale) se joue à quatre cases précises de la cale, sur
-       le quai ; sans ce bouton, chaque essai recommence par une traversée de la
-       ville depuis l'arrêt de téléport le plus proche. Local only — see the
-       function next to devStandAtMayorDesk. */
-    standKerguelen: "🥷 Stand at Kerguélen (the dock)",
-    // AUDIT 2026-09-12 — le refus se DIT (voir devStandAtKerguelen) : ce menu
-    // n'est pas traduit (§ dev), donc une seule phrase pour les deux langues.
-    standKerguelenFar: "Kerguélen is at the Valley Town dock — take the train first (or the \u{1F689} teleport).",
-    /* ⚠️ LOT E — cet arrêt naît le MÊME JOUR que la scène de sciage. Leçon du
-       425, écrite dans `CLAUDE.md` : un lieu qu'il faut quarante minutes de
-       quête pour atteindre est un lieu qu'on ne va pas regarder — donc qu'on
-       ne juge qu'une fois. */
-    saw: "\u{1FA9A} Open Tristan's saw",
-    // 2026-10-04 — la frise.
-    toolsLabel: "Tools — the quest doesn't move forward",
-    act: (a) => ({
-      yard: "I · The shipyard", rain: "II · The announcement and the rain", farm: "III · The farm stars",
-      town: "IV · Valley Town", wreck: "V · The wreck", evil: "VI · The seventh sister", end: "VII · The ending",
-    }[a] || a),
-    step: (k) => ({
-      yard: "The town hall's notice: reopen the port",
-      mayor: "🎩 Mayor's audience — the shipyard",
-      plans: "📐 The engineer's plans",
-      hull: "🔨 Hull and rudder on the slipway",
-      warn: "📣 The observatory's notice (the panic)",
-      fall: "☄ The rain on the farm — plays",
-      digs: "⛏ The other farm craters dug",
-      blue: "💙 The blue one (candies of light)",
-      rose: "🌹 The rose one (the hot dish)",
-      white: "🤍 The white one (the vial)",
-      townFall: "☄ The Valley Town meteor — plays",
-      queen: "👑 The queen (the crater)",
-      shy: "🕶️ The hidden one",
-      green: "🌿 The green one",
-      vandal: "🥷 Kerguélen and the wreck (the hammer)",
-      budget: "🎩 Mayor's audience — the budget",
-      evilSeen: "🌊 The seventh, seen in the evil lake",
-      evilHaul: "🎣 The seventh, hauled ashore",
-      evilRevive: "✨ The seventh, revived",
-      rebuild: "⛵ The ship rebuilt",
-      agree: "🎩 The mayor's summons (the party)",
-      fete: "🎉 The party (the signal)",
-      inaug: "⚓ Party over — the ship at anchor",
-      done: "🏅 Quest complete — the medal",
-    }[k] || k),
-    stepTip: (k) => ({
-      mayor: "Books an appointment due now: the audience stays to play.",
-      hull: "Timber delivered, not raised: the hammer stays to play.",
-      blue: "Hole dug, purse filled: the offering stays to play.",
-      rose: "Hole dug, dish cooked: the run stays to play.",
-      white: "Hole dug, one vial in your bag: the taming stays to play.",
-      queen: "Cold crater, her lights in the flow: feed and wake stay to play.",
-      budget: "Books the budget appointment, due now.",
-      evilSeen: "Rod reset: cast in the evil lake.",
-      evilHaul: "Rod reset: the haul stays to play.",
-      rebuild: "Every piece delivered, none raised: the hammer stays to play.",
-      agree: "The quest is won: the mayor's summons stays to play (then the party, 25 s later).",
-      fete: "The party starts now: the whole ceremony plays.",
-      done: "Everything done; the medal.",
-    }[k] || ""),
-  },
   /* ── LES ANNONCES DE CHAT. ⚠️ SANS EMOJI EN TÊTE : `broadcastChat` en écrit
      déjà un, et le 442 a livré « 🔍 🔍 Joueur1 a trouvé… » sur six libellés
      avant qu'une séance à deux clients ne le montre. */
@@ -2469,7 +2453,6 @@ const STAR_EN = {
 /* ⚠️ LE MENU DÉVELOPPEUR EST LA MÊME TABLE DES DEUX CÔTÉS — pointée, jamais
    recopiée (voir la note au-dessus de `STAR_EN`). `verify-strings` apparie les
    clés : il voit `dev` des deux côtés, et il a raison, c'est le même objet. */
-STAR_FR.dev = STAR_EN.dev;
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ZIP 480 — LES TEXTES DE L'AUDIENCE, EN FRANÇAIS, UNE SEULE FOIS.
@@ -3749,9 +3732,6 @@ export const FERME_STR = {
       tableau_paysage: "Paysage aux peupliers", tableau_nature: "Nature morte aux fruits", tableau_portrait: "Portrait d'un aïeul", miroir_mural: "Miroir doré", horloge: "Horloge de cuisine",
       // 2026-10-22 (lot 2d) — les rideaux
       rideaux: "Rideaux de lin", rideaux_sauge: "Rideaux sauge", rideaux_rouille: "Rideaux rouille" })[s],
-    devHomeSection: "Maison",
-    devHomeHint: "Un exemplaire de chaque meuble au garde-meuble (en attendant le catalogue, lot 2b).",
-    devHomeGiftBtn: "Garnir le garde-meuble",
     devHomeDeliverBtn: "Livrer les cartons maintenant",
     devColetteBtn: "🧵 Colette emménage",   // 2026-10-22 (lot 2d)
     devColetteChat: (n, r) => (r === "ok" ? `${n} installe Colette à la ferme (menu développeur) : sa page s'ouvre au catalogue.` : r === "deja" ? `Colette habite déjà la ferme.` : `La ferme est pleine : Colette ne peut pas emménager.`),
@@ -4559,7 +4539,6 @@ export const FERME_STR = {
       essayer: (nom, prix) => (prix ? `E : essayer · ${nom} · ${prix} or` : `E : essayer · ${nom} · déjà à toi`),
       invites: { gaSortir: "E : sortir dans la rue", gaRideau: "E : passer derrière le rideau", gaMettre: "E : le mettre", gaEstrade: "E : monter devant les glaces", gaDescendre: "E : descendre de l'estrade", gaGarder: "E : le garder", gaLivre: "E : ouvrir le grand livre", gaLeo: "E : parler à Leo", gaCarla: "E : parler à Carla", gaCordon: "E : regarder l'étage", gaBobine: "E : caresser Bobine", gaClient: "E : engager la conversation", gaAsseoir: "E : s'asseoir et regarder", gaLever: "E : se lever" },
       hud: { rien: "Les glaces ne mentent pas. Elles sont polies, c'est tout.", garder: (p) => `Le garder · ${p} or`, porter: "C'est à toi : le porter", rendre: "Rendre", tourner: "Se tourner", descendre: "Descendre", fermer: "Refermer le livre", manque: (p, n) => `${p} or · il en manque ${n}`, porte: "Avant de sortir", impaye: (l) => l.length > 1 ? `Pas encore à toi : ${l.join(", ")}.` : `Pas encore à toi : ${l[0]}.`, payer: (p) => `Garder et sortir · ${p} or`, rendreTout: "Rendre et sortir", rester: "Rester", paie: "Leo encaisse…" },
-      dev: { section: "Maison Garfield", aide: "Depuis Valley Town : entre dans la boutique à toute heure, même si Carla n'habite pas encore la vallée. Ailleurs : le catalogue seul.", carla: "Entrer, un jour de Carla (essai)", leo: "Entrer, Leo tout seul (essai)" },
       accueilCarla: ["Entrez. Essuyez vos pieds. Regardez tout.", "Vous arrivez bien : j'étais de bonne humeur il y a une minute.", "Ici, on n'achète pas un vêtement. On le mérite."],
       echoLeo: ["Et vos bottes ! Enfin… si vous voulez.", "Bienvenue ! Madame est ravie. Ça se voit au sourcil.", "Je suis Leo. Je tourne la manivelle."],
       accueilLeo: [(n) => `Bonjour ${n || ""} ! Madame n'est pas là. Tout va bien. Tout va TRÈS bien.`, () => "Entrez, entrez ! C'est moi qui ai les clés, aujourd'hui.", (n) => `${n || "Bonjour"} ! Touchez à tout, je ne dirai rien. Ne le dites pas non plus.`],
@@ -5686,6 +5665,27 @@ export const FERME_STR = {
     petNameConfirm: "Donner ce nom",
     petNameClear: "Effacer le nom",
     petNamedToast: (nom) => `🐾 Il s'appelle ${nom}.`,
+    /* 2026-12-30 — LE MENU DÉVELOPPEUR TRIÉ (DevMenu.js, `devRubriques` dans FermeGame.js). Des titres de deux mots ; les explications tiennent derrière « ? ». */
+    devNeuf: {
+      menu: { chercher: "Chercher : neige, garfield, orgue…", fermer: "Fermer", aide: "Explication", derniers: "Derniers", vide: (q) => `Rien pour « ${q} ».`, rien: "Rien n'est forcé.", forces: (l) => `Forcé : ${l}`, rendre: "↩️ Tout remettre", nouveautes: "📰 Nouveautés", retour: "← Retour aux outils",
+        qui: { tous: "👥 tous", moi: "👤 moi" }, quiAide: { tous: "Change le jeu pour tous les joueurs de la ferme", moi: "Ne change que ton écran" } },
+      onglets: [["aller", "📍 Aller à"], ["temps", "🌦️ Temps"], ["scenes", "🎬 Scènes"], ["ferme", "🌾 Ferme"], ["quete", "⭐ Quête"], ["ajouts", "🎛️ Ajouts"], ["ecran", "🖥️ Écran"]],
+      t: { ville: "Ferme et ville", monuments: "Devant", nature: "Autour", dedans: "Intérieurs", piscine: "Piscine", tribunal: "Tribunal (fermé)", terres: "Terre du passage", chats: "Les trois chats", meteo: "Météo du jour", saison: "Saison", avancee: "Avancement", neige: "Neige et glace", sol: "Au sol", arbres: "Arbres", glace: "Glace",
+        morceau: "Morceau", depuis: "Depuis", park: "Skatepark", monture: "Monture d'essai", chantier: "Chantier de la place", heure: "Heure", vitesse: "Vitesse", chantierPiscine: "Chantier de la piscine", couleur: "Couleur", avance: "Gagner du temps", habitants: "Habitants", placer: "Se placer", maire: "Maire", revoir: "Revoir", fete: "Fête", zero: "Remise à zéro", blocs: "D'un bloc", persos: "Dessin des personnages", qualite: "Qualité et fluidité", vue3d: "Vue en 3D" },
+      mots: { aller: "téléporter téléportation lieu", neige: "hiver lac étang patin", concert: "orgue musique église", or: "argent monnaie", avance: "constructions cultures maison meubles", quete: "étoile bateau navire", qualite: "images par seconde lent fps performance" },
+      aide: { meteo: "Vaut pour la journée en cours, à la ferme et en ville, puis la rotation reprend. Elle arrive progressivement : un orage met une à deux minutes à monter.", saison: "Tient jusqu'à « Saison réelle » : arbres, neige, faune, miel et vergers la suivent. L'avancement règle la chute des feuilles, les gelées et les bourgeons.", neige: "Impose la neige et la glace sur ton écran. « Météo » rend la main au temps qu'il fait.", concert: "Lance une soirée tout de suite, sans changer l'heure ni le jour. Tu restes où tu es. Rien n'est sauvegardé.", park: "« Park chez moi » pose le park en toute saison ; une monture d'essai se prend avec F dans le park, sans louer." },
+      dedans: "À toute heure, même si le lieu est fermé.", chatsVille: "D'abord à Valley Town : ils y vivent.", maintenant: (x) => `Maintenant : ${x}`, avancee: (v) => (v == null ? "📅 Réel" : `${Math.round(v * 100)} %`), finir: "⏩ Terminer constructions et cultures", meubles: "🪑 Un exemplaire de chaque meuble", rotation: "🔄 Rotation prévue",
+      eteints: (n) => (n ? `${n} ajout(s) éteint(s).` : "Tout est allumé."), rallumer: "💡 Tout rallumer", fam: { cathedrale: "⛪ Cathédrale", piscine: "🏊 Piscine", mairie: "🏛️ Hôtel de ville", garfield: "👗 Garfield", salon: "💇 Froufrou", nature: "🍃 Temps et nature", gens: "🧍 Personnages", reste: "🧩 Le reste" },
+    },
+    devQuete: { ...STAR_DEV_EN,
+      section: "⭐ La frise de l'étoile", hint: "Clique un événement pour y aller : tout ce qui précède est fait, lui reste à jouer, et ce qu'il lui faut est posé. La pluie et le météore se jouent au clic. Cliquer un événement déjà passé reprend la quête de zéro jusqu'à lui. Rien ici ne donne d'or ni d'objets.",
+      notStarted: "Pas commencée", chapterAt: (k, n, t) => `Chapitre ${k} · ${n}/${t} pièces`, phaseYard: (n, t) => `Le chantier naval, avant la pluie · ${n}/${t} pièces`, phaseWarn: "La panique · la pluie est annoncée", toolsLabel: "Outils (la quête n'avance pas)", stand: "📍 À la prochaine petite étoile", standMayor: "🎩 Au bureau du maire", standKerguelen: "🥷 Près de Kerguélen, au quai", saw: "🪚 La scie de Tristan",
+      act: (a) => ({ yard: "I · Le chantier naval", rain: "II · L'annonce et la pluie", farm: "III · Les étoiles de la ferme", town: "IV · Valley Town", wreck: "V · L'épave", evil: "VI · La septième sœur", end: "VII · La fin" }[a] || a),
+      step: (k) => ({ yard: "L'avis de la mairie : rouvrir le port", mayor: "🎩 L'audience du maire, le chantier", plans: "📐 Les plans de l'ingénieur", hull: "🔨 La coque et le gouvernail sur la cale", warn: "📣 L'avis de l'observatoire (la panique)", fall: "☄ La pluie sur la ferme, se joue", digs: "⛏ Les autres cratères de la ferme creusés", blue: "💙 La bleue (les bonbons de lumière)", rose: "🌹 La rose (le plat chaud)", white: "🤍 La blanche (la fiole)", townFall: "☄ Le météore de Valley Town, se joue", queen: "👑 La reine (le cratère)", shy: "🕶️ La cachée", green: "🌿 La verte", vandal: "🥷 Kerguélen et l'épave (le marteau)", budget: "🎩 L'audience du maire, le budget", evilSeen: "🌊 La septième, aperçue dans le lac maléfique", evilHaul: "🎣 La septième, halée sur la rive", evilRevive: "✨ La septième, ranimée", rebuild: "⛵ Le navire reconstruit", agree: "🎩 La convocation du maire (la fête)", fete: "🎉 La fête (le signal)", inaug: "⚓ Fête finie, le navire à l'ancre", done: "🏅 Quête terminée, la médaille" }[k] || k),
+      stepTip: () => "",
+      op: (o) => ({ reset: "↺ Tout effacer", appt: "🎩 Rendez-vous tout de suite", unslam: "🚪 Lui faire oublier la porte claquée", feteNow: "🎉 Dans 25 s", feteVote: "🗳 Au vote du nom", feteName1: "🤪 Forcer un nom ridicule", feteKeepSink: "⛈ Garder le nom : il coule", feteKeepPass: "🌤 Garder le nom : il tient", feteDepart: "⛵ Au départ", feteReset: "↺ Rejouer du début" }[o] || STAR_DEV_EN.op(o)),
+      scene: (x) => ({ warn: "🎬 L'annonce", fall: "🎬 Les huit impacts à la ferme", townFall: "🎬 Le météore de Valley Town" }[x] || x),
+    },
     devMenuTitle: "🛠️ Menu développeur",
     /* ZIP 398 — le menu s'ouvre pour tous : un forçage de terre change le
        monde de TOUT LE MONDE, et le bandeau permanent du 392 ne dit pas QUI
@@ -5693,16 +5693,8 @@ export const FERME_STR = {
        basculer sans explication et croit à un bug de rotation. */
     devWorldChat: (qui, terre) => `${qui} a forcé le passage vers ${terre}.`,
     devRotationChat: (qui) => `${qui} a rétabli la rotation normale du passage.`,
-    devMenuHint: "Ouvert à tout joueur qui connaît le raccourci — le secret, c'est le raccourci. Les changements de monde sont arbitrés par l'hôte et visibles par tous.",
     devWorldSection: "Terre du passage",
     devWorldNatural: (name, day) => `Sans forçage, le passage mènerait aujourd'hui (jour ${day}) à : ${name}.`,
-    devDestRun: "Pont : le défi de fuite",
-    devDestCandy: "Pont : le Gourmandin",
-    devDestNone: "Pont : sans destination pour l'instant",
-    devForceBtn: "Forcer",
-    devRotationTitle: "Retour à la rotation prévue",
-    devRotationSub: (d) => `Le passage suit à nouveau le jour de jeu, ${d} jours par terre.`,
-    devRotationBtn: "Rétablir",
     // --- Zip 392 : panneau de notifications repliable ---
     notifPanelLabel: (n) => n > 1 ? `${n} notifications. Survole pour les voir, clique pour les garder ouvertes.` : "1 notification. Survole pour la voir, clique pour la garder ouverte.",
     // 2026-12-27 — couper ce qui défile (bouton 💬 et roue ⚙️)
@@ -5712,14 +5704,12 @@ export const FERME_STR = {
     vue3dReglage: (v) => "👁️ Vue en 3D : " + ({ auto: "automatique", legere: "légère", haute: "haute" })[v],
     avisReglage: (oui) => "💬 Messages défilants : " + (oui ? "oui" : "non"),
     devHealSection: "Blessure",
-    devHealTitle: "Se soigner instantanément",
     devHealNone: "Tu n'es pas blessé.",
     devHealRemaining: (mn) => mn > 1 ? `Repos forcé : encore ${mn} minutes.` : "Repos forcé : moins d'une minute.",
     devHealBtn: "Me soigner",
     devHealToast: "🛠️ Blessure soignée.",
-    devTeleportSection: "Se téléporter",
-    devTeleportHint: "Ne déplace que toi. Les autres joueurs restent où ils sont.",
     devTeleportName: (k) => ({
+      dansCloches: "🔔 La chambre des cloches", dansCrypte: "🕯️ La crypte", dansSalon: "💇 Chez Froufrou", dansGarfield: "👗 Maison Garfield, avec Leo", dansGarfieldCarla: "👗 Maison Garfield, avec Carla", dansEtage: "🏊 L'étage", dansToit: "🏊 Le toit", dansSerre: "🌴 La serre",
       farm: "🏠 La ferme",
       passage: "🌑 Devant le passage",
       town: "🚉 Valley Town — la gare",
@@ -5845,16 +5835,11 @@ export const FERME_STR = {
     // Zip 427 — les invites des nouveaux lieux de Valley Town.
     mapTownBoutique: "Maison Garfield",
     mapTownSalon: "Salon",
-    devResidentsSection: "Peupler la ferme",
-    devResidentsHint: (max) => `Installe des résidents d'un coup (${max} au maximum). Sert à voir vivre Valley Town sans attendre.`,
     devResidentsBtn: (n) => `${n} résidents`,
     devResidentsChat: (who, n) => `🛠️ ${who} a installé des résidents : la ferme en compte ${n}.`,
     devMoneySection: "Argent",
-    devMoneyHint: "S'attribuer de l'or pour tester sans devoir le gagner. Arbitré par l'hôte, comme le reste.",
     devMoneyBtn: (n) => `+${n} or`,
     devMoneyChat: (who, n) => `🛠️ ${who} s'est attribué ${n} or.`,
-    devParkSection: "Skatepark et chantier de la place (sur cet écran)",
-    devParkHint: "Pour toi seul : rien ne circule, rien ne s'achète. « Park chez moi » pose le park en toute saison ; une monture d'essai se monte avec F dans le park, sans louer. Le chantier se joue depuis l'heure choisie (14 h – 17 h), à la vitesse choisie (×30 : la demi-heure en une minute) ; « Arrêter » rend la place à sa saison. La place est fermée pendant le chantier : on le regarde depuis l'allée de l'est.",
     devParkForce: "🛹 Park chez moi",
     devParkMount: (k) => ({ skate: "🛹 Skate", roller: "🛼 Rollers", scooter: "🛴 Trottinette", bmx: "🚲 BMX" }[k] || "🚶 Sans monture"),
     devChantierType: (t) => (t === "demontage" ? "🔨 Démontage (début de l'été)" : "🏗️ Montage (début du printemps)"),
@@ -5869,23 +5854,14 @@ export const FERME_STR = {
     devPlaceNatural: (kind, clock, type) => `Sans essai ni saison forcée (heure réelle), la place porte maintenant : ${({ winter: "la patinoire", park: "le skatepark", market: "la place vide" })[kind] || `le chantier de ${type === "demontage" ? "démontage" : "montage"}, ${clock}`}.`,
     devParkSettleToast: "🛠️ La place a changé sous tes pieds : te voilà dans l'allée de l'est.",
     // 2026-10-12 (soir) — la rotation normale, en tête du menu : ce qui est forcé, et le bouton qui rend tout.
-    devResetSection: "Rotation normale",
-    devResetOk: "Rien n'est forcé : la terre du passage, la saison, la météo, la neige, la place du skatepark et la qualité suivent leur rotation.",
-    devResetOff: (list) => `Hors rotation : ${list}. Le bouton rend tout à sa rotation — la terre, la saison et la météo pour tout le monde (arbitré par l'hôte) ; la neige, la place, la monture et la qualité sur cet écran.`,
-    devResetBtn: "↩️ Tout remettre en rotation normale",
     devResetChat: (who) => `${who} a tout remis en rotation normale (terre, saison, météo).`,   // sans « 🛠️ » : `broadcastChat` pose déjà l'icône
     devResetToast: "🛠️ Tout est revenu à la rotation normale.",
     devOffSnow: "❄️ Neige imposée",
-    devConcertSection: "🎻 Concert à la cathédrale", devConcertHint: "Lance une soirée tout de suite, pour tous les joueurs présents, sans changer l’heure ni le jour. Rien n’est sauvegardé.", devConcertDe: { annonce: "dès l’annonce (3 min avant)", portes: "à l’ouverture des portes", musique: "10 s avant la musique", bravo: "à la dernière note" }, devConcertBtn: (n, q) => `▶ ${n}, ${q}`, devConcertStop: "Arrêter l’essai", devConcertAller: "Aller à la cathédrale", devOffConcert: "🎻 Concert à l’essai",
+    devConcertSection: "🎻 Concert à la cathédrale", devConcertDe: { annonce: "dès l’annonce (3 min avant)", portes: "à l’ouverture des portes", musique: "10 s avant la musique", bravo: "à la dernière note" }, devConcertStop: "Arrêter l’essai", devOffConcert: "🎻 Concert à l’essai",
     devOffPerf: "⚙️ Qualité figée",
-    devPerfSection: "Qualité adaptative (sur cet écran)",
     devPerfHint: "Le jeu s'allège seul sur une machine qui rame : palier 1, plus d'ombres portées du soleil ; palier 2, plus de reflets dans l'eau. Ici on force un palier pour voir ce que verrait une machine lente ; « Mesure » rend la main à la mesure. Le compteur (images par seconde, ms, palier) s'affiche en haut à gauche.",
     devPerfBtn: (t) => (t == null ? "🔄 Mesure (auto)" : ["⚙️ Palier 0 : plein", "⚙️ Palier 1 : sans ombres du soleil", "⚙️ Palier 2 : sans ombres ni reflets"][t]),
     devPerfShow: "📈 Compteur i/s",
-    devFaunaSection: "Faune de Valley Town",
-    devFaunaHint: "Se poser à côté d'un des trois chats. La saison de la faune se force plus haut (« Météo et saison »). Les lucioles sortent la nuit, de 21h15 à 1h30.",
-    devSkySection: "Météo et saison",
-    devSkyHint: (now) => `Pour TOUT LE MONDE (arbitré par l'hôte). La météo commandée vaut pour la journée en cours, puis la rotation reprend ; elle arrive progressivement (un orage met une à deux minutes à monter). Elle tombe sur la ferme ET sur la ville (hors commande, les deux lieux ont le même temps quatre jours sur cinq, et toujours la même neige). La saison forcée tient jusqu'à « Saison réelle » : arbres, buissons, neige, faune, miel et vergers la suivent. L'avancée de la saison (troisième rangée) règle la chute des feuilles, la fin de saison (giboulées de la fin d'hiver, coups de vent et gelées de la fin d'automne), la température et les bourgeons ; la fin de saison commence à 55 %. Maintenant : ${now}.`,
     devWeatherBtn: (k) => ({ clear: "☀️ Beau", overcast: "☁️ Couvert", windy: "🌬️ Coup de vent", shower: "🌦️ Averse", giboulee: "🌦️ Giboulées", rain: "🌧️ Pluie", storm: "⛈️ Orage", dryStorm: "🌩️ Orage sec", hail: "🧊 Grêle", snowLight: "🌨️ Neige fine", snow: "🌨️ Neige", snowHeavy: "❄️ Tempête de neige" }[k] || "🔄 Rotation"),
     devSeasonBtn: (k) => ({ spring: "🌸 Printemps", summer: "☀️ Été", autumn: "🍂 Automne", winter: "❄️ Hiver" }[k] || "🔄 Saison réelle"),
     devWeatherChat: (who, k) => k ? `🛠️ ${who} a commandé la météo du jour : ${({ clear: "beau temps", overcast: "ciel couvert", windy: "coup de vent", shower: "averse", giboulee: "giboulées", rain: "pluie", storm: "orage", dryStorm: "orage sec", hail: "grêle", snowLight: "neige fine", snow: "neige", snowHeavy: "tempête de neige" })[k]}.` : `🛠️ ${who} a rendu la météo à sa rotation.`,
@@ -5894,8 +5870,6 @@ export const FERME_STR = {
     devSeasonP: (v) => (v == null ? "📅 Avancée réelle" : `📅 Saison à ${Math.round(v * 100)} %`),
     devSeasonPChat: (who, v) => v == null ? `🛠️ ${who} a rétabli la vraie avancée de la saison.` : `🛠️ ${who} a placé la saison à ${Math.round(v * 100)} %.`,
     // 2026-10-31 — le dessin des personnages, PARTAGÉ (l'ancien « ✨ Personnages fins » de ⚙️, qui ne valait que pour un appareil).
-    devPersoSection: "Personnages (pour tous les joueurs)",
-    devPersoHint: "Le dessin des fermiers et des habitants, chez tout le monde dans cette ferme, jusqu'à ce qu'on le change.",
     devPersoBtn: (v) => (v === "simple" ? "✏️ Simple" : v === "detaille" ? "✨ Détaillé" : "🧱 Ancien"),
     devPersoChat: (who, v) => `${who} a passé les personnages au dessin ${v === "simple" ? "simple" : v === "detaille" ? "détaillé" : "ancien"}.`,   // sans « 🛠️ » : `broadcastChat` pose déjà l'icône
     // 2026-10-31 — LE BOULODROME, LOT 3 : jouer (`BouloHud.js`, `bouloJeu.js`).
@@ -6008,8 +5982,6 @@ export const FERME_STR = {
       },
     },
     // AUDIT 2026-10 (FIX-004) — l'interrupteur du prototype de dallage civique haute résolution (solHD.js).
-    devCivicHdSection: "Dallage civique (prototype, sur cet écran)",
-    devCivicHdBtn: (on) => on ? "🪨 Haute résolution" : "🧱 Ancien dessin",
     rinkNoSkates: "⛸️ La bande vous arrête : chaussez des patins (chalet de la patinoire). Insistez pour entrer quand même… à vos risques.",
     rinkPrivate: "🏁 Patinoire privatisée : une course est en cours. On regarde depuis la bande !",
     rinkToast: (k, price) => ({
@@ -6047,9 +6019,6 @@ export const FERME_STR = {
     raceShopHint: (laps, price) => `${laps} tours autour de l'îlot de plots. Course à quatre (des résidents complètent la grille) ou contre-la-montre contre le fantôme du record. ${price} or de la caisse.`,
     raceBookRace: "Organiser une course", raceBookTt: "Contre-la-montre",
     raceRecRace: "Records — course", raceRecTt: "Records — contre-la-montre", raceNoRecord: "aucun encore",
-    devSmallFolkSection: "Petits personnages en ville (essai, sur cet écran)",
-    devSmallFolkHint: "Tout le monde à 80 % de sa taille, ta marche à mi-vitesse (celle du palier du tribunal). Rien ne part sur le réseau.",
-    devSmallFolkBtn: (on) => on ? "🐭 Petits (×0,8, marche ×0,5)" : "🧍 Taille normale",
     // 2026-11-21 (nuit) — les ajouts de la nuit, un interrupteur chacun (`AJOUTS`, FermeGame.js)
     /* 2026-11-22 — LES SERVICES (services.js, docs/PROJETS.md §15) : trois boulistes, trois missions, chaque fin ouvre le contact suivant.
        Les noms viennent de boulistes.js (`BL.membre(id).nom`) : jamais recopiés ici. */
@@ -6116,13 +6085,9 @@ export const FERME_STR = {
         drop: (who, t) => `${who} renonce à « ${t} » (pour l'instant).`,
       },
     },
-    devPiscineSection: "La piscine : son étape et son projet (cet écran seulement)", devPiscineAuto: "Selon le dossier signé", devPiscineZero: "0. La prairie", devPiscineAff: "Montrer l'affiche",
-    devAjoutsSection: "Ajouts de la nuit du 21 novembre (sur cet écran)",
+    devPiscineAuto: "Selon le dossier signé", devPiscineZero: "0. La prairie", devPiscineAff: "Montrer l'affiche",
     devAjoutsHint: "Chaque ajout de cette nuit s'éteint d'un clic : éteint, il ne dessine rien et le jeu est celui d'avant. Retenu par machine ; rien ne part sur le réseau.",
     devAjoutNames: { garfieldVie: "🐈 Maison Garfield : les clients, les chamailleries de Carla et Leo, Bobine le chat", garfieldPratique: "🛍️ Maison Garfield : les clients commandent, essaient et achètent", garfieldFaux: "🙃 Maison Garfield : Leo se trompe parfois d'article", mairieJardin: "🐟 L'hôtel de ville : les carpes, le jet d'eau et le bruit de l'eau dans le jardin", maireCorps: "🧑‍⚖️ Les cinq maires sculptés, dans leur bureau (éteint : les anciens ; prend effet à la prochaine visite)", maireDecor: "🪑 Le bureau du maire refait à neuf (éteint : l'ancienne pièce ; prend effet à la prochaine visite)", salonVie: "💇 Le salon vit : les habitués sous les casques, Pompon le caniche", salonYeux: "🪞 Le salon par tes yeux, avec de vraies glaces (V)", mairieVie: "🏛️ La mairie vit : la ronde de l’huissier, les visiteurs sur les bancs", mairieSoleil: "🏛️ Le soleil (et la lune) par l’oculus de la mairie", mairieYeux: "🏛️ La mairie vue en 3D, sous la coupole (V)", concert: "🎻 Un soir sur trois, un concert à la cathédrale", nefOmbres: "🔦 La nuit dans la crypte : les ombres et les bruits", nefCrypte: "🕯️ La crypte sous la cathédrale (grille à gauche de l’horloge)", nefVie: "⛪ Un peu de vie : sœur Marthe fait sa ronde, des génuflexions, d’autres sœurs (rares)", concertPorteurs: "🎻 Concert : la troupe monte et range la scène elle-même", nefAgir: "⛪ Agir depuis la vue en 3D (E)", nefCloture: "⛪ Regarder de près la clôture du chœur (E)", nefStatues: "⛪ Les fiches des statues (E)", nefCloches: "⛪ La nouvelle chambre des cloches", nefMonde: "⛪ La vue 3D calculée d’où l’on est (V)", nefEffets: "⛪ Vue 3D : rayons, poussière, grain de la pierre, reflets", nefTour: "⛪ La visite de sœur Marthe", nefYeux: "⛪ La caméra lève les yeux quand on s’arrête", nefOrganiste: "⛪ Maître Aurélien répète à l’orgue", predict: "⚡ Gestes immédiats de l'invité (labourer, planter, couper… sans attendre l'hôte)", clouds: "☁️ Ombres des nuages", stepOff: "🛹 Descendre sur un plateau du park (pas de côté)", stemUp: "🛴 Potence de la trottinette redressée sur les parois", wetFacades: "🌧️ Façades mouillées sous la pluie", cranes: "🕊️ Grues cendrées en migration", cranesCall: "🔊 Le cri des grues (pas encore écouté)", homeFade: "🏠 Fondu au changement d'étage, chez soi", salonWash: "💈 Vitrines du salon blanchies pendant les travaux", mirrorWalk: "🪞 On marche sur place dans le miroir de la cabine", doorFlip: "🚪 Porte de la cuisine ouverte à droite (en rentrant chez soi)", persoSoigne: "✏️ Personnages soignés : frange de côté, bras détachés du buste", wardrobeFlat: "👗 Vêtements de la Maison Garfield en deux tons (trait simple)", breath: "😮‍💨 La buée du souffle quand il fait froid", dew: "💧 La rosée du matin et les chemins qu'on y laisse", umbrella: "☂️ Les parapluies sous la pluie", puddleRefl: "🪞 On se reflète dans les flaques", mist: "🌫️ La brume du matin sur la ferme", regards: "👀 On se regarde : face à face, vers qui parle, les habitants lèvent les yeux", services: "📜 Les services : les missions des boulistes (Mireille, Fernand, Toinou)", trainRide: "🚂 Le voyage en train entre la ferme et la ville (éteint : le fondu au noir d'avant)", poolFish: "Piscine : les poissons de l'étage", poolStars: "Piscine : les constellations", poolSpyglass: "Piscine : la longue-vue du toit", poolHorn: "Piscine : la barre et la corne", poolToast: "Piscine : trinquer au bar", poolParrots: "Piscine : les perroquets", poolWaves: "Piscine : les vagues", poolGym: "Piscine : la gym de Jean-Mi", poolVolley: "Piscine : le volley", poolCrane: "Piscine : le recul devant la grue", poolTour: "Piscine : la visite guidée", poolBal: "🌹 Piscine : le bal de la terrasse, ses soirées et son gramophone", poolPalets: "🥌 Piscine : le jeu de palets de la terrasse", poolDuel: "🏁 Piscine : les habitués qui vous défient (nage, plongeon)", poolFlex: "💪 Piscine : le solo « Flexing Pro Max » à la gym de Jean-Mi", poolZoom: "Piscine : recul de caméra selon le lieu", poolFriendsSeen: "Piscine : les amis en ville, vus de la longue-vue" },   // une entrée par clé de `AJOUTS` (tools/verify-nuages.mjs le tient)
-    devAjoutBtn: (name, on) => name + (on ? " : oui" : " : non"),
-    devSnowSection: "Neige (sur cet écran)",
-    devSnowHint: "LOCAL, pour juger : impose l'épaisseur au sol et l'état des arbres sur cet écran seulement (les autres joueurs gardent la neige de la météo). « Météo » rend la main au manteau calculé.",
     devSnowDepth: (v) => (v == null ? "🔄 Météo" : v === 0 ? "∅ Pas de neige" : `❄️ ${String(v).replace(".", ",")} cm`),
     devSnowTrees: (v) => (v == null ? "🌲 Arbres : météo" : ["🌳 Nus", "🌲 Légers", "🎄 Alourdis"][v]),
     devSnowClear: "🧹 Effacer les traces",
@@ -6130,9 +6095,7 @@ export const FERME_STR = {
     devLake: (v) => (v == null ? "⛸️ Lac : météo" : v < 5.3 ? "🌊 Lac libre" : v < 5.8 ? "⛸️ La rive prise" : v < 6.3 ? "⛸️ Lac à moitié pris" : "⛸️ Lac gelé"),
     devFaunaCat: (i) => ["🐈 Le chat roux (marché)", "🐈‍⬛ Le chat noir (église)", "🐈 La tricolore (port)"][i],
     devFaunaNeedTown: "🛠️ Les chats vivent à Valley Town : prends d'abord le train.",
-    devBuildSection: "Constructions & cultures",
     devBuildHint: "Termine instantanément tout ce qui est en cours (lampadaires, épouvantails, moulin, chaudron, repousse d'herbe, cultures, production animale). Sert à tester une fonctionnalité sans attendre.",
-    devBuildBtn: "Tout terminer",
     devBuildChat: (who, n) => n > 0 ? `🛠️ ${who} a terminé ${n} construction${n > 1 ? "s" : ""}/culture${n > 1 ? "s" : ""} en cours.` : `🛠️ ${who} a cherché des constructions en cours : il n'y en avait aucune.`,
     salonPlate: "OUVERTURE PROCHAINE",
     promptTownBoutique: "E : entrer à la Maison Garfield",
@@ -6380,11 +6343,6 @@ export const FERME_STR = {
       "Des tresses jusqu'au sol, et toute la vallée vous suivra des yeux.",
       "Asseyez-vous, mon trésor. Le génie ne fait pas attendre, il fait patienter.",
     ],
-    devSalonSection: "Salon de coiffure",
-    devSalonHint: "Depuis Valley Town : entre chez Froufrou à toute heure, même s'il n'habite pas encore la vallée. Ailleurs : le cahier des coupes seul.",
-    devSalonBtn: "Ouvrir le salon (essai)",
-    devNewsSection: (n, last) => `Nouveautés — ${n} ajouts majeurs, le dernier le ${last}`,
-    devNewsHint: "Du plus ancien au plus récent. Le détail de chaque ajout est au journal du README de la ferme.",
     carlaShopLines: [
       "Enfin quelqu'un qui a compris où était la bonne adresse.",
       "Touchez, touchez. Vous n'abîmerez rien que vous ne puissiez payer.",
@@ -7003,9 +6961,6 @@ export const FERME_STR = {
       tableau_paysage: "Poplar landscape", tableau_nature: "Still life with fruit", tableau_portrait: "Portrait of an ancestor", miroir_mural: "Gilded mirror", horloge: "Kitchen clock",
       // 2026-10-22 (lot 2d) — curtains
       rideaux: "Linen curtains", rideaux_sauge: "Sage curtains", rideaux_rouille: "Rust curtains" })[s],
-    devHomeSection: "Home",
-    devHomeHint: "One of each piece of furniture into storage (until the catalogue, lot 2b).",
-    devHomeGiftBtn: "Fill the storage",
     devHomeDeliverBtn: "Deliver the boxes now",
     devColetteBtn: "🧵 Colette moves in",   // 2026-10-22 (lot 2d)
     devColetteChat: (n, r) => (r === "ok" ? `${n} moves Colette into the farm (dev menu): her page opens in the catalogue.` : r === "deja" ? `Colette already lives at the farm.` : `The farm is full: Colette can't move in.`),
@@ -7588,7 +7543,6 @@ export const FERME_STR = {
       essayer: (nom, prix) => (prix ? `E: try on · ${nom} · ${prix} gold` : `E: try on · ${nom} · already yours`),
       invites: { gaSortir: "E: go out to the street", gaRideau: "E: step behind the curtain", gaMettre: "E: put it on", gaEstrade: "E: step up to the mirrors", gaDescendre: "E: step down", gaGarder: "E: keep it", gaLivre: "E: open the big book", gaLeo: "E: talk to Leo", gaCarla: "E: talk to Carla", gaCordon: "E: peek upstairs", gaBobine: "E: stroke Bobbin", gaClient: "E: strike up a conversation", gaAsseoir: "E: sit and watch", gaLever: "E: stand up" },
       hud: { rien: "Mirrors don't lie. They're just polite.", garder: (p) => `Keep it · ${p} gold`, porter: "It's yours: wear it", rendre: "Give it back", tourner: "Turn around", descendre: "Step down", fermer: "Close the book", manque: (p, n) => `${p} gold · ${n} short`, porte: "Before you go", impaye: (l) => l.length > 1 ? `Not yours yet: ${l.join(", ")}.` : `Not yours yet: ${l[0]}.`, payer: (p) => `Keep and leave · ${p} gold`, rendreTout: "Give back and leave", rester: "Stay", paie: "Leo is ringing it up…" },
-      dev: { section: "Maison Garfield", aide: "From Valley Town: enters the shop at any hour, even if Carla doesn't live in the valley yet. Elsewhere: the catalogue only.", carla: "Go in, on one of Carla's days (test)", leo: "Go in, Leo on his own (test)" },
       accueilCarla: ["Come in. Wipe your feet. Look at everything.", "Good timing: I was in a fine mood a minute ago.", "One doesn't buy a garment here. One earns it."],
       echoLeo: ["And your boots! Well… if you like.", "Welcome! Madame is delighted. You can tell from the eyebrow.", "I'm Leo. I turn the crank."],
       accueilLeo: [(n) => `Hello ${n || ""}! Madame isn't here. All is well. All is VERY well.`, () => "Come in, come in! I'm the one with the keys today.", (n) => `${n || "Hello"}! Touch anything, I won't tell. Don't tell either.`],
@@ -8573,19 +8527,23 @@ export const FERME_STR = {
     petNameConfirm: "Give this name",
     petNameClear: "Clear the name",
     petNamedToast: (name) => `🐾 Its name is ${name}.`,
+    devNeuf: {
+      menu: { chercher: "Search: snow, garfield, organ…", fermer: "Close", aide: "Explanation", derniers: "Recent", vide: (q) => `Nothing for "${q}".`, rien: "Nothing is forced.", forces: (l) => `Forced: ${l}`, rendre: "↩️ Reset all", nouveautes: "📰 What's new", retour: "← Back to the tools",
+        qui: { tous: "👥 everyone", moi: "👤 me" }, quiAide: { tous: "Changes the game for every player on the farm", moi: "Only changes your screen" } },
+      onglets: [["aller", "📍 Go to"], ["temps", "🌦️ Weather"], ["scenes", "🎬 Scenes"], ["ferme", "🌾 Farm"], ["quete", "⭐ Quest"], ["ajouts", "🎛️ Extras"], ["ecran", "🖥️ Display"]],
+      t: { ville: "Farm and town", monuments: "In front of", nature: "Around", dedans: "Interiors", piscine: "Pool", tribunal: "Courthouse (closed)", terres: "Passage land", chats: "The three cats", meteo: "Today's weather", saison: "Season", avancee: "Progress", neige: "Snow and ice", sol: "On the ground", arbres: "Trees", glace: "Ice",
+        morceau: "Piece", depuis: "From", park: "Skatepark", monture: "Test ride", chantier: "Works on the square", heure: "Time", vitesse: "Speed", chantierPiscine: "Pool building site", couleur: "Colour", avance: "Save time", habitants: "Residents", placer: "Stand", maire: "Mayor", revoir: "Watch again", fete: "Party", zero: "Wipe", blocs: "As a block", persos: "Character style", qualite: "Quality and smoothness", vue3d: "3D view" },
+      mots: { aller: "teleport place", neige: "winter lake pond skate", concert: "organ music church", or: "money cash", avance: "buildings crops home furniture", quete: "star ship boat", qualite: "frames per second slow fps performance" },
+      aide: { meteo: "Holds for the current day, on the farm and in town, then the rotation resumes. It builds up gradually: a storm takes a minute or two.", saison: "Holds until \"Real season\": trees, snow, wildlife, honey and orchards follow it. Progress drives falling leaves, frosts and buds.", neige: "Forces snow and ice on your screen. \"Weather\" hands back to the real weather.", concert: "Starts an evening right away, without changing the time or the day. You stay where you are. Nothing is saved.", park: "\"Park at mine\" lays the park in any season; a test ride is picked up with F in the park, without renting." },
+      dedans: "At any hour, even when the place is closed.", chatsVille: "Go to Valley Town first: they live there.", maintenant: (x) => `Now: ${x}`, avancee: (v) => (v == null ? "📅 Real" : `${Math.round(v * 100)}%`), finir: "⏩ Finish buildings and crops", meubles: "🪑 One of each piece of furniture", rotation: "🔄 Planned rotation",
+      eteints: (n) => (n ? `${n} extra(s) off.` : "Everything is on."), rallumer: "💡 Turn all on", fam: { cathedrale: "⛪ Cathedral", piscine: "🏊 Pool", mairie: "🏛️ Town hall", garfield: "👗 Garfield", salon: "💇 Froufrou", nature: "🍃 Weather and nature", gens: "🧍 Characters", reste: "🧩 The rest" },
+    },
+    devQuete: STAR_DEV_EN,
     devMenuTitle: "🛠️ Developer menu",
     devWorldChat: (who, land) => `${who} forced the passage to ${land}.`,
     devRotationChat: (who) => `${who} restored the normal passage rotation.`,
-    devMenuHint: "Open to any player who knows the shortcut — the shortcut IS the secret. World changes are arbitrated by the host and visible to everyone.",
     devWorldSection: "Passage land",
     devWorldNatural: (name, day) => `Left alone, the passage would lead today (day ${day}) to: ${name}.`,
-    devDestRun: "Bridge: the escape challenge",
-    devDestCandy: "Bridge: the Sweet Tooth",
-    devDestNone: "Bridge: no destination yet",
-    devForceBtn: "Force",
-    devRotationTitle: "Back to the normal rotation",
-    devRotationSub: (d) => `The passage follows the game day again, ${d} days per land.`,
-    devRotationBtn: "Restore",
     // --- Zip 392: collapsible notification panel ---
     notifPanelLabel: (n) => n > 1 ? `${n} notifications. Hover to see them, click to keep them open.` : "1 notification. Hover to see it, click to keep it open.",
     // 2026-12-27 — mute what scrolls by (💬 button and ⚙️ wheel)
@@ -8595,14 +8553,12 @@ export const FERME_STR = {
     vue3dReglage: (v) => "👁️ 3D view: " + ({ auto: "automatic", legere: "light", haute: "high" })[v],
     avisReglage: (on) => "💬 Scrolling messages: " + (on ? "on" : "off"),
     devHealSection: "Injury",
-    devHealTitle: "Heal yourself instantly",
     devHealNone: "You're not injured.",
     devHealRemaining: (mn) => mn > 1 ? `Forced rest: ${mn} minutes left.` : "Forced rest: under a minute left.",
     devHealBtn: "Heal me",
     devHealToast: "🛠️ Injury healed.",
-    devTeleportSection: "Teleport",
-    devTeleportHint: "Moves you only. Everyone else stays where they are.",
     devTeleportName: (k) => ({
+      dansCloches: "🔔 The bell chamber", dansCrypte: "🕯️ The crypt", dansSalon: "💇 Froufrou's salon", dansGarfield: "👗 Maison Garfield, with Leo", dansGarfieldCarla: "👗 Maison Garfield, with Carla", dansEtage: "🏊 Upstairs", dansToit: "🏊 The roof", dansSerre: "🌴 The greenhouse",
       farm: "🏠 The farm",
       passage: "🌑 By the passage",
       town: "🚉 Valley Town — the station",
@@ -8720,16 +8676,11 @@ export const FERME_STR = {
     // Zip 427 — Valley Town prompts.
     mapTownBoutique: "Maison Garfield",
     mapTownSalon: "Salon",
-    devResidentsSection: "Populate the farm",
-    devResidentsHint: (max) => `Move residents in at once (${max} max). For seeing Valley Town come alive without the wait.`,
     devResidentsBtn: (n) => `${n} residents`,
     devResidentsChat: (who, n) => `🛠️ ${who} moved residents in: the farm now has ${n}.`,
     devMoneySection: "Money",
-    devMoneyHint: "Give yourself gold to test without having to earn it. Arbitrated by the host, like everything else.",
     devMoneyBtn: (n) => `+${n} gold`,
     devMoneyChat: (who, n) => `🛠️ ${who} gave themselves ${n} gold.`,
-    devParkSection: "Skatepark and the square's works (on this screen)",
-    devParkHint: "Just for you: nothing is sent, nothing is bought. \"Park on my screen\" puts the park down in any season; a test ride is mounted with F inside the park, no rental. The works play from the chosen time (2 pm – 5 pm), at the chosen speed (×30: half an hour in one minute); \"Stop\" gives the square back to its season. The square is closed during the works: watch from the east lane.",
     devParkForce: "🛹 Park on my screen",
     devParkMount: (k) => ({ skate: "🛹 Skateboard", roller: "🛼 Rollerblades", scooter: "🛴 Scooter", bmx: "🚲 BMX" }[k] || "🚶 No ride"),
     devChantierType: (t) => (t === "demontage" ? "🔨 Dismantling (start of summer)" : "🏗️ Assembly (start of spring)"),
@@ -8744,23 +8695,14 @@ export const FERME_STR = {
     devPlaceNatural: (kind, clock, type) => `With no test and no forced season (real time), the square now carries: ${({ winter: "the ice rink", park: "the skatepark", market: "the empty square" })[kind] || `the ${type === "demontage" ? "dismantling" : "assembly"} works, ${clock}`}.`,
     devParkSettleToast: "🛠️ The square changed under your feet: you are now on the east lane.",
     // 2026-10-12 (evening) — the normal rotation, at the top of the menu: what is forced, and the button that gives everything back.
-    devResetSection: "Normal rotation",
-    devResetOk: "Nothing is forced: the passage land, the season, the weather, the snow, the skatepark square and the quality follow their rotation.",
-    devResetOff: (list) => `Off rotation: ${list}. The button puts everything back on its rotation — land, season and weather for everyone (the host decides); snow, square, ride and quality on this screen.`,
-    devResetBtn: "↩️ Put everything back on the normal rotation",
     devResetChat: (who) => `${who} put everything back on the normal rotation (land, season, weather).`,   // no "🛠️": `broadcastChat` already adds the icon
     devResetToast: "🛠️ Everything is back on the normal rotation.",
     devOffSnow: "❄️ Forced snow",
-    devConcertSection: "🎻 Concert at the cathedral", devConcertHint: "Starts a concert right away, for every player online, without changing the time or the day. Nothing is saved.", devConcertDe: { annonce: "from the notice (3 min before)", portes: "from the doors opening", musique: "10 s before the music", bravo: "from the last note" }, devConcertBtn: (n, q) => `▶ ${n}, ${q}`, devConcertStop: "Stop the test", devConcertAller: "Go to the cathedral", devOffConcert: "🎻 Test concert",
+    devConcertSection: "🎻 Concert at the cathedral", devConcertDe: { annonce: "from the notice (3 min before)", portes: "from the doors opening", musique: "10 s before the music", bravo: "from the last note" }, devConcertStop: "Stop the test", devOffConcert: "🎻 Test concert",
     devOffPerf: "⚙️ Fixed quality",
-    devPerfSection: "Adaptive quality (on this screen)",
     devPerfHint: "The game lightens itself on a machine that struggles: tier 1, no more sun shadows; tier 2, no more reflections in the water. Here a tier is forced to see what a slow machine would get; \"Measure\" gives control back to the measurement. The counter (frames per second, ms, tier) shows at the top left.",
     devPerfBtn: (t) => (t == null ? "🔄 Measure (auto)" : ["⚙️ Tier 0: full", "⚙️ Tier 1: no sun shadows", "⚙️ Tier 2: no shadows or reflections"][t]),
     devPerfShow: "📈 FPS counter",
-    devFaunaSection: "Valley Town wildlife",
-    devFaunaHint: "Stand next to one of the three cats. The wildlife season is forced above (\"Weather and season\"). Fireflies come out at night, 9:15 pm to 1:30 am.",
-    devSkySection: "Weather and season",
-    devSkyHint: (now) => `For EVERYONE (the host decides). Ordered weather lasts for the current day, then the rotation resumes; it arrives gradually (a storm takes one to two minutes to build). It falls on the farm AND the town (otherwise both places share the same weather four days out of five, and always the same snow). A forced season holds until "Real season": trees, bushes, snow, wildlife, honey and orchards follow it. The season's progress (third row) drives falling leaves, the end of the season (late-winter sunshowers, late-autumn gales and frosts), the temperature and the buds; the end of the season starts at 55 %. Now: ${now}.`,
     devWeatherBtn: (k) => ({ clear: "☀️ Clear", overcast: "☁️ Overcast", windy: "🌬️ Gale", shower: "🌦️ Shower", giboulee: "🌦️ Sunshowers", rain: "🌧️ Rain", storm: "⛈️ Storm", dryStorm: "🌩️ Dry storm", hail: "🧊 Hail", snowLight: "🌨️ Light snow", snow: "🌨️ Snow", snowHeavy: "❄️ Snowstorm" }[k] || "🔄 Rotation"),
     devSeasonBtn: (k) => ({ spring: "🌸 Spring", summer: "☀️ Summer", autumn: "🍂 Autumn", winter: "❄️ Winter" }[k] || "🔄 Real season"),
     devWeatherChat: (who, k) => k ? `🛠️ ${who} ordered today's weather: ${({ clear: "clear skies", overcast: "overcast", windy: "gale", shower: "shower", giboulee: "sunshowers", rain: "rain", storm: "storm", dryStorm: "dry storm", hail: "hail", snowLight: "light snow", snow: "snow", snowHeavy: "snowstorm" })[k]}.` : `🛠️ ${who} returned the weather to its rotation.`,
@@ -8768,8 +8710,6 @@ export const FERME_STR = {
     devSeasonP: (v) => (v == null ? "📅 Real progress" : `📅 Season at ${Math.round(v * 100)} %`),
     devSeasonPChat: (who, v) => v == null ? `🛠️ ${who} restored the season's real progress.` : `🛠️ ${who} set the season to ${Math.round(v * 100)} %.`,
     // 2026-10-31 — the character drawing, SHARED (formerly "✨ Detailed characters" in ⚙️, which only applied to one device).
-    devPersoSection: "Characters (for every player)",
-    devPersoHint: "How farmers and townsfolk are drawn, for everyone on this farm, until someone changes it.",
     devPersoBtn: (v) => (v === "simple" ? "✏️ Simple" : v === "detaille" ? "✨ Detailed" : "🧱 Old"),
     devPersoChat: (who, v) => `${who} switched the characters to the ${v === "simple" ? "simple" : v === "detaille" ? "detailed" : "old"} drawing.`,   // no "🛠️": `broadcastChat` already adds the icon
     // 2026-10-31 — THE BOULES GROUND, LOT 3: playing (`BouloHud.js`, `bouloJeu.js`).
@@ -8882,8 +8822,6 @@ export const FERME_STR = {
       },
     },
     // AUDIT 2026-10 (FIX-004) — the switch of the high-resolution civic paving prototype (solHD.js).
-    devCivicHdSection: "Civic paving (prototype, on this screen)",
-    devCivicHdBtn: (on) => on ? "🪨 High resolution" : "🧱 Old drawing",
     rinkNoSkates: "⛸️ The boards stop you: put on skates (rink chalet). Keep pushing to go in anyway… at your own risk.",
     rinkPrivate: "🏁 Rink booked: a race is on. Watch from the boards!",
     rinkToast: (k, price) => ({
@@ -8910,9 +8848,6 @@ export const FERME_STR = {
     raceShopHint: (laps, price) => `${laps} laps around the cone island. A four-skater race (residents fill the grid) or a time trial against the record's ghost. ${price} gold from the till.`,
     raceBookRace: "Host a race", raceBookTt: "Time trial",
     raceRecRace: "Records — race", raceRecTt: "Records — time trial", raceNoRecord: "none yet",
-    devSmallFolkSection: "Small characters in town (trial, on this screen)",
-    devSmallFolkHint: "Everyone at 80 % of their size, your walk at half speed (the courthouse landing's). Nothing goes over the network.",
-    devSmallFolkBtn: (on) => on ? "🐭 Small (×0.8, walk ×0.5)" : "🧍 Normal size",
     // 2026-11-21 (night) — the night's additions, one switch each (`AJOUTS`, FermeGame.js)
     services: {
       title: { affiche: "The tournament poster", borne: "The 1987 survey stone", soupe: "Friday's soup", lampions: "The paper lanterns", jalons: "The survey stakes", bouteille: "The message in a bottle" },
@@ -8977,13 +8912,9 @@ export const FERME_STR = {
         drop: (who, t) => `${who} gives up "${t}" (for now).`,
       },
     },
-    devPiscineSection: "The pool: its stage and project (this screen only)", devPiscineAuto: "As signed", devPiscineZero: "0. The field", devPiscineAff: "Show the poster",
-    devAjoutsSection: "Additions of the night of 21 November (on this screen)",
+    devPiscineAuto: "As signed", devPiscineZero: "0. The field", devPiscineAff: "Show the poster",
     devAjoutsHint: "Each addition of that night switches off in one click: off, it draws nothing and the game is as before. Remembered per machine; nothing goes over the network.",
     devAjoutNames: { garfieldVie: "🐈 Maison Garfield: the customers, Carla and Leo bickering, Bobbin the cat", garfieldPratique: "🛍️ Maison Garfield: customers order, try on and buy", garfieldFaux: "🙃 Maison Garfield: Leo sometimes brings the wrong item", mairieJardin: "🐟 The town hall: the carp, the fountain and the sound of water in the garden", maireCorps: "🧑‍⚖️ The five sculpted mayors, in their office (off: the old ones; applies at the next visit)", maireDecor: "🪑 The mayor's office, rebuilt (off: the old room; applies at the next visit)", salonVie: "💇 The salon is alive: the regulars under the dryers, Pompon the poodle", salonYeux: "🪞 The salon through your own eyes, with real mirrors (V)", mairieVie: "🏛️ The town hall is alive: the usher’s rounds, visitors on the benches", mairieSoleil: "🏛️ Sun (and moon) through the town hall oculus", mairieYeux: "🏛️ The town hall in 3D, under the dome (V)", concert: "🎻 One evening in three, a concert at the cathedral", nefOmbres: "🔦 Night in the crypt: the shadows and the noises", nefCrypte: "🕯️ The crypt under the cathedral (gate left of the clock)", nefVie: "⛪ A little life: Sister Marthe’s rounds, genuflections, other sisters (rare)", concertPorteurs: "🎻 Concert: the players set up and clear the stage themselves", nefAgir: "⛪ Act from the 3D view (E)", nefCloture: "⛪ Look closely at the choir screen (E)", nefStatues: "⛪ The statues’ cards (E)", nefCloches: "⛪ The new bell chamber", nefMonde: "⛪ 3D view computed from where you stand (V)", nefEffets: "⛪ 3D view: light shafts, dust, stone grain, reflections", nefTour: "⛪ Sister Marthe’s visit", nefYeux: "⛪ The camera looks up when you stand still", nefOrganiste: "⛪ Master Aurélien practises the organ", predict: "⚡ Instant guest actions (till, plant, chop… without waiting for the host)", clouds: "☁️ Cloud shadows", stepOff: "🛹 Getting off on a park deck (side step)", stemUp: "🛴 Scooter stem kept upright on steep walls", wetFacades: "🌧️ Facades get wet in the rain", cranes: "🕊️ Migrating cranes", cranesCall: "🔊 The cranes' call (not yet listened to)", homeFade: "🏠 Fade when changing floors, at home", salonWash: "💈 Salon windows whitewashed during the works", mirrorWalk: "🪞 Walking in place in the fitting-room mirror", doorFlip: "🚪 Kitchen door opening to the right (when going home)", persoSoigne: "✏️ Neater characters: side fringe, arms apart from the body", wardrobeFlat: "👗 Maison Garfield clothes in two tones (simple style)", breath: "😮‍💨 Breath fog in cold weather", dew: "💧 Morning dew and the trails left in it", umbrella: "☂️ Umbrellas in the rain", puddleRefl: "🪞 Reflections in puddles", mist: "🌫️ Morning mist on the farm", regards: "👀 Looking at each other: face to face, at whoever speaks, townsfolk look up", services: "📜 Favours: the pétanque club\u2019s missions (Mireille, Fernand, Toinou)", trainRide: "🚂 The train ride between the farm and the town (off: the old fade to black)", poolFish: "Pool: the fish upstairs", poolStars: "Pool: the constellations", poolSpyglass: "Pool: the roof spyglass", poolHorn: "Pool: the helm and the horn", poolToast: "Pool: clinking glasses", poolParrots: "Pool: the parrots", poolWaves: "Pool: the waves", poolGym: "Pool: Jean-Mi's water gym", poolVolley: "Pool: volleyball", poolCrane: "Pool: stepping back for the crane", poolTour: "Pool: the guided tour", poolBal: "🌹 Pool: the rooftop ball, its evenings and its gramophone", poolPalets: "🥌 Pool: rooftop shuffleboard", poolDuel: "🏁 Pool: regulars who challenge you (swim, dive)", poolFlex: "💪 Pool: the “Flexing Pro Max” solo at Jean-Mi’s gym", poolZoom: "Pool: camera distance by place", poolFriendsSeen: "Pool: friends in town, seen through the spyglass" },   // one entry per key of `AJOUTS` (tools/verify-nuages.mjs holds it)
-    devAjoutBtn: (name, on) => name + (on ? ": on" : ": off"),
-    devSnowSection: "Snow (on this screen)",
-    devSnowHint: "LOCAL, for judging: forces the ground depth and the state of the trees on this screen only (other players keep the weather's snow). \"Weather\" hands back to the computed snowpack.",
     devSnowDepth: (v) => (v == null ? "🔄 Weather" : v === 0 ? "∅ No snow" : `❄️ ${v} cm`),
     devSnowTrees: (v) => (v == null ? "🌲 Trees: weather" : ["🌳 Bare", "🌲 Light", "🎄 Heavy"][v]),
     devIce: (v) => (v == null ? "🧊 Pond: weather" : v === 0 ? "💧 Pond open" : v < 1 ? "🧊 Ice forming" : v < 2 ? "🧊 Nearly frozen" : "🧊 Pond frozen"),
@@ -8991,9 +8922,7 @@ export const FERME_STR = {
     devSnowClear: "🧹 Clear the tracks",
     devFaunaCat: (i) => ["🐈 The ginger cat (market)", "🐈‍⬛ The black cat (church)", "🐈 The calico (harbour)"][i],
     devFaunaNeedTown: "🛠️ The cats live in Valley Town: take the train first.",
-    devBuildSection: "Constructions & crops",
     devBuildHint: "Instantly finishes anything in progress (lamp posts, scarecrows, mill, cauldron, grass regrowth, crops, animal production). For testing a feature without the wait.",
-    devBuildBtn: "Finish everything",
     devBuildChat: (who, n) => n > 0 ? `🛠️ ${who} finished ${n} construction${n > 1 ? "s" : ""}/crop${n > 1 ? "s" : ""} in progress.` : `🛠️ ${who} looked for constructions in progress: there were none.`,
     salonPlate: "OPENING SOON",
     promptTownBoutique: "E: enter Maison Garfield",
@@ -9225,11 +9154,6 @@ export const FERME_STR = {
       "Braids to the floor, and the whole valley will follow you with their eyes.",
       "Sit down, my treasure. Genius never keeps you waiting — it lets you savour.",
     ],
-    devSalonSection: "Hair salon",
-    devSalonHint: "The mirror and the session, until Froufrou arrives (the door still says “opening soon”).",
-    devSalonBtn: "Open the salon (test)",
-    devNewsSection: (n, last) => `What's new — ${n} major additions, the latest on ${last}`,
-    devNewsHint: "Oldest first, newest last. Each addition is told in full in the farm README journal.",
     carlaShopLines: [
       "At last, someone who found the right address.",
       "Touch, touch. You cannot damage anything you could not pay for.",

@@ -5299,7 +5299,24 @@ body.stage-focus .chromatik-panel .chromatik-hand{ margin-top:24px; }
    son titre retombait sur --p3, le vert fluo abandonné ailleurs sur le site
    (voir le commentaire "fini le vert fluo" sur .btn plus haut). Fixé sur
    l'accent doré (--p2) déjà utilisé partout ailleurs dans ce même menu. */
-.settings-modal{ --accent: var(--p2); }
+.settings-modal, .news-modal{ --accent: var(--p2); }
+/* 2026-12-30 — « Nouveautés » (components/Nouveautes.js) : une pastille dans l'en-tête, cinq lignes dans la modale commune. */
+.news-btn{
+  position:relative; display:flex; align-items:center; gap:7px; height:36px; padding:0 14px; border:none; border-radius:99px; flex:none;
+  background:rgba(255,255,255,.06); color:var(--ink); font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap;
+  transition:background .15s ease, transform .12s ease;
+}
+.news-btn:hover{ background:rgba(255,255,255,.12); }
+.news-btn:active{ transform:scale(.96); }
+.news-dot{ position:absolute; top:1px; right:3px; width:9px; height:9px; border-radius:50%; background:var(--p1); }
+.news-modal{ width:min(420px, 100%); }
+.news-list{ list-style:none; margin:14px 0 0; padding:0; }
+.news-list li{ display:flex; align-items:center; gap:14px; padding:11px 0; }
+.news-list li + li{ border-top:1px solid var(--line); }
+.news-emoji{ font-size:22px; line-height:1; flex:none; width:28px; text-align:center; }
+.news-list b{ display:block; font-size:14.5px; line-height:1.3; }
+.news-list small{ display:block; margin-top:2px; font-size:12px; opacity:.65; }
+@media (max-width:640px){ .news-btn{ width:36px; padding:0; justify-content:center; } .news-btn-label{ display:none; } }
 .settings-gear-btn{
   width:36px; height:36px; padding:0; border:none; border-radius:50%;
   background:rgba(255,255,255,.06); color:var(--ink); font-size:16px; cursor:pointer;
@@ -7718,22 +7735,45 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
    boutique très aérées (.ferme-shop-row) : très bien pour un joueur, trop
    gros pour un panneau qu'un développeur ouvre vingt fois par session. Ces
    classes ne remplacent rien ailleurs — seul le menu développeur les porte. */
-.ferme-dev-panel{ font-size:13px; }
+/* 2026-12-30 — le menu trié (DevMenu.js) : la tête, l'état et les onglets restent en place, seul le corps défile. */
+.ferme-modal-panel.ferme-dev-panel{ font-size:13px; width:min(780px, 94vw); max-width:none; height:min(640px, 86vh); height:min(640px, 86dvh); display:flex; flex-direction:column; overflow:hidden; padding:16px 20px 10px; }
+.ferme-dev-tete{ display:flex; align-items:center; gap:12px; }
+.ferme-dev-tete h2{ margin:0; flex:none; }
+.ferme-dev-tete input{ flex:1; min-width:0; font:inherit; font-size:16px; color:var(--f-ink); background:#fffaf0; border:2px solid var(--f-wood); border-radius:6px; padding:7px 12px; }
+.ferme-dev-tete input:focus-visible{ outline:2px solid var(--f-gold); outline-offset:1px; }
+.ferme-dev-force{ display:flex; align-items:center; gap:10px; min-height:28px; margin:8px 0; font-size:12px; opacity:.6; }
+.ferme-dev-force span{ flex:1; min-width:0; }
+.ferme-dev-force.on{ opacity:1; background:var(--f-gold); border-radius:5px; padding:4px 8px; }
+.ferme-dev-onglets{ display:flex; flex-wrap:wrap; gap:4px; border-bottom:2px solid var(--f-wood); }
+.ferme-dev-onglets button{ font:inherit; font-size:12.5px; font-weight:700; color:var(--f-ink); background:var(--f-paper-d); border:none; border-radius:6px 6px 0 0; padding:7px 11px; cursor:pointer; opacity:.75; }
+.ferme-dev-onglets button.on{ background:var(--f-wood); color:var(--f-paper); opacity:1; }
+.ferme-dev-panel .ferme-dev-btn{ white-space:normal; text-align:left; }
+.ferme-dev-corps .ferme-dev-cat.plie{ margin:0; padding:5px 0; }
+.ferme-dev-corps{ flex:1; min-height:0; overflow-y:auto; padding:10px 4px 10px 0; }
+.ferme-dev-derniers{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-bottom:12px; }
+.ferme-dev-derniers > span{ font-size:11px; opacity:.6; margin-right:3px; }
+.ferme-dev-cat-tete{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.ferme-dev-cat-tete b, .ferme-dev-plie{ font-size:13.5px; font-weight:700; }
+.ferme-dev-plie{ font-family:inherit; color:var(--f-ink); background:none; border:none; padding:2px 0; cursor:pointer; }
+.ferme-dev-cat-tete i, .ferme-dev-cat-tete em{ font-style:normal; font-size:11px; opacity:.6; }
+.ferme-dev-aide{ width:19px; height:19px; padding:0; font:inherit; font-size:11px; font-weight:700; line-height:1; color:var(--f-ink); background:var(--f-paper-d); border:none; border-radius:50%; cursor:pointer; }
+.ferme-dev-panel .ferme-dev-hint{ opacity:.75; font-size:12px; }
+.ferme-dev-hint-aide{ border-left:3px solid var(--f-gold); padding-left:8px; }
+.ferme-dev-rang{ display:flex; gap:10px; align-items:baseline; margin-bottom:6px; }
+.ferme-dev-rang-t{ flex:0 0 88px; font-size:11.5px; opacity:.65; }
+.ferme-dev-rang > div{ flex:1; min-width:0; }
+.ferme-dev-news-lien{ align-self:flex-start; font:inherit; font-size:12px; color:var(--f-ink); background:none; border:none; padding:6px 0 2px; opacity:.7; text-decoration:underline; cursor:pointer; }
+@media (pointer:coarse){ .ferme-dev-panel .ferme-dev-btn{ padding:8px 12px; font-size:13px; } .ferme-dev-panel .ferme-dev-step{ padding:7px 8px; font-size:13px; } .ferme-dev-onglets button{ padding:10px 12px; } .ferme-dev-aide{ width:30px; height:30px; } }
+@media (max-width:560px){ .ferme-dev-rang{ flex-direction:column; gap:3px; } .ferme-dev-rang-t{ flex:none; } .ferme-dev-tete h2{ display:none; } }
 .ferme-dev-panel h2{ font-size:16px; }
 .ferme-dev-cat{ margin:14px 0 8px; padding-top:10px; border-top:1px solid var(--f-paper-d); }
 .ferme-dev-cat:first-of-type{ margin-top:6px; padding-top:0; border-top:none; }
-.ferme-dev-cat-title{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; opacity:.6; margin-bottom:5px; }
 .ferme-dev-hint{ font-size:11px; opacity:.6; margin-bottom:7px; line-height:1.35; }
 /* 2026-10-21 — la rubrique « Nouveautés » (repliable) : une ligne par ajout, la date en tête de ligne */
-.ferme-dev-news summary{ cursor:pointer; opacity:.85; }
 .ferme-dev-news-list{ margin:0 0 6px; padding-left:18px; font-size:12px; line-height:1.4; }
 .ferme-dev-news-list li{ margin-bottom:5px; }
 .ferme-dev-news-date{ display:inline-block; min-width:52px; margin-right:6px; font-size:11px; opacity:.6; }
 .ferme-dev-news-voir{ font-size:11px; opacity:.6; }
-.ferme-dev-row{ display:flex; align-items:center; gap:8px; padding:3px 0; font-size:12px; }
-.ferme-dev-row .info{ flex:1; min-width:0; }
-.ferme-dev-row .info b{ display:block; font-size:12px; font-weight:600; }
-.ferme-dev-row .info span{ font-size:10.5px; opacity:.6; }
 .ferme-dev-grid{ display:flex; flex-wrap:wrap; gap:5px; }
 .ferme-dev-btn{
   font-family:inherit; font-weight:600; cursor:pointer; color:var(--f-ink);
@@ -7773,7 +7813,6 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
 .ferme-medal-badge{ image-rendering:pixelated; flex:none; }
 .ferme-hud-medals{ cursor:pointer; }
 .ferme-dev-act{ margin:6px 0 2px; }
-.ferme-dev-act-title{ font-size:10.5px; font-weight:700; opacity:.55; margin:6px 0 2px; }
 .ferme-dev-step{
   display:flex; align-items:center; gap:6px; width:100%; text-align:left;
   font-family:inherit; font-size:11.5px; color:var(--f-ink); cursor:pointer;

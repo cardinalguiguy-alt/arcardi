@@ -1,5 +1,12 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-30 (après-midi) — LE MENU DÉVELOPPEUR, TRIÉ
+
+Guillaume : « hyper fouillu », puis « trier, proposer de meilleurs choix, couper les inutiles ». Une colonne de 235 boutons sur neuf écrans devient sept onglets (Aller à, Temps, Scènes, Ferme, Quête, Ajouts, Écran), une recherche sans accents, les six derniers boutons, et une ligne qui dit ce qui est forcé avec « Tout remettre ». L'affichage est dans `DevMenu.js`, qui ne sait rien du jeu ; les outils sont une liste de rubriques dans FermeGame.js (`const rubriques`).
+**Ajouter un outil = une ligne dans la rubrique de son sujet, jamais une rubrique à la suite.** Un ajout neuf d'`AJOUTS` se range seul par le début de sa clé (`FAM`), sinon dans « Le reste ».
+Ajoutés : la crypte, les cloches, l'étage, le toit et la serre de la piscine, Froufrou et Garfield d'un clic, d'où que l'on soit (`DEV_TELEPORTS`, préfixe « dans ») ; les ajouts éteints par lieu ; les réglages de la 3D ; la quête en français.
+Coupés : les arrêts de l'ancienne mairie et de l'ancienne église (gardés dans `DEV_TELEPORTS` pour les bancs), le dallage civique, les petits personnages et les crans trop proches (heures du chantier, or, habitants). ⚠️ Les réglages du temps restent TOUS (météo, avancement des saisons, neige, glace) : il s'en sert. Un bouton ne déplace pas le joueur sans le dire (le concert l'avait fait une heure).
+
 ## 2026-12-30 (midi) — TRENTE IMAGES PAR SECONDE DANS LES VUES EN 3D, AU CHOIX
 
 `qualite3d.js` : une vue en 3D appelle `peint3d()` quand elle se peint, la boucle du jeu demande `sauter3d()` et saute une image sur deux. Rien d'autre ne sait que le réglage existe, sauf ce qui baisse la qualité quand le jeu ralentit : `perfTick`, la finesse du tube, le chargement des salles de l'hôtel de ville. **Toute nouvelle vue en 3D appelle `peint3d()`, et tout nouveau garde-fou de lenteur lit `trente3d()` ou `bride3d()`.** Mesures : `docs/PROJETS.md` §37.

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import FlagIcon from "./FlagIcon";
 import SettingsMenu from "./SettingsMenu";
+import Nouveautes from "./Nouveautes";
 
 // `onHome` (optionnel) : action de navigation déclenchée par un clic sur le
 // logo. Chaque page fournit la sienne (retour au menu principal, retour au
@@ -51,6 +52,7 @@ export default function Brand({ lang, setLang, t, right, onHome }) {
         {"ARCARDI".split("").map((c, i) => <span className="tile" key={i}>{c}</span>)}
       </button>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        {right && <Nouveautes t={t} lang={lang} />}{/* 2026-12-30 : accueil et salon seulement, pas avant la connexion */}
         <SettingsMenu t={t} />
         {/* Sélecteur de langue (2026-07) : l'ancien bouton unique affichait la
             langue CIBLE ("EN" pendant qu'on lit en français) — ambigu, on ne

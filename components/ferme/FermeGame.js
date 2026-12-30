@@ -124,6 +124,7 @@ import { ouvrierVolume } from "./nefArt";   // 2026-12-29 : les volumes de la 3D
 import * as MV from "./mairie";
 import * as NEF from "./nef";
 import * as CRYPTE from "./crypte";
+import * as CLOCHER from "./clocher";
 import ConcertHud from "./ConcertHud";      // 2026-12-26 — le compte à rebours du concert, où qu'on soit ; la soirée : concertJeu.js
 import { ANNONCE as CONCERT_ANNONCE, essai as concertEssai, essaiEnCours as concertEssaiEnCours } from "./concertJeu";
 import { MORCEAUX as CONCERT_MORCEAUX, PORTES as CONCERT_PORTES, soireeDe as concertSoiree } from "./concert";
@@ -173,6 +174,7 @@ import * as LI from "./liaison";      // 2026-12-22 — le délai entre joueurs 
 import * as PRD from "./prediction"; // 2026-12-22 — les gestes immédiats de l'invité, confirmés ou défaits par l'hôte (pur)
 import LiaisonHud from "./LiaisonHud";
 import { surveillerPanne, relancer } from "./panneGraphique";   // 2026-12-29 — la carte graphique a lâché : on recharge
+import DevMenu from "./DevMenu";      // 2026-12-30 : l'affichage et la recherche du menu développeur
 import { NOUVEAUTES } from "./nouveautes";   // 2026-10-21 — la rubrique « Nouveautés » du menu développeur
 import * as AV from "./avis";   // 2026-12-27 — la pile et le fil : ce qui se tait quand on le coupe, ce qui ne s’empile pas (pur)
 // ZIP 441 — l'orgue de l'église. Le lecteur de fichiers existe depuis longtemps
@@ -1103,6 +1105,7 @@ function readSavedZoomLevel() {
    la boucle n'existe pas pour le composant, et l'inverse (§4), mais le module, tout le monde le voit.
    ⚠️ `Math.min` et non un produit : sur le perron (et dans la bande fautive au nord du tribunal), l'essai
    ne rapetisse pas une seconde fois — on reste à la taille qu'il a vue là-bas. */
+// 2026-12-30 : l'essai n'a jamais été retenu, son bouton est retiré du menu dev ; `on: true` ici le rejoue.
 const SMALL_FOLK = { on: false };
 /* ╔══════════════════════════════════════════════════════════════════════════
    ║ 2026-11-21 (nuit) — LES AJOUTS DE LA NUIT DU 21 NOVEMBRE, CHACUN DÉSACTIVABLE D'UN CLIC.
@@ -1251,9 +1254,6 @@ function writeAjout(k, v) {
   syncAjouts();
   try { window.localStorage.setItem("ferme_ajouts_2111", JSON.stringify(AJOUTS)); } catch (e) { /* localStorage indispo */ }
   return { ...AJOUTS };
-}
-function readSmallFolk() {
-  try { return window.localStorage.getItem("ferme_dev_smallfolk") === "1"; } catch (e) { return false; }
 }
 function smallFolkK(k) { return SMALL_FOLK.on ? Math.min(k, C.TOWN_SMALL_FOLK_SCALE) : k; }
 function smallFolkSpeed(k) { return SMALL_FOLK.on ? Math.min(k, C.TOWN_SMALL_FOLK_SPEED) : k; }
@@ -2437,7 +2437,6 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const [voyagerDraft, setVoyagerDraft] = useState({});
   const [residentCard, setResidentCard] = useState(null);  // zip 252 : rid du résident dont la fiche dialogue est ouverte (ou null)
   const [townChatCard, setTownChatCard] = useState(null);  // zip 431 : { rid, greet, line } fiche de dialogue Q avec un résident EN VILLE (ou null)
-  const [devTeleportExpanded, setDevTeleportExpanded] = useState({}); // zip 431 : { town: bool, court: bool } — repli des téléports par quartier (menu dev)
   const [petChoice, setPetChoice] = useState(null);        // zip 252/388 : { petId, full } familier PROPOSÉ par un visiteur, en attente de réponse
   const [decorSell, setDecorSell] = useState(null);        // zip 388 : { deco, n } vente de décoration en attente de confirmation
   const [petRelease, setPetRelease] = useState(null);      // zip 388 : { index, petId } relâché de familier en attente de confirmation
@@ -3324,8 +3323,6 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const [liaisonOpenSet] = useState(() => (v) => { liaisonOpenRef.current = !!v; });
   const invRef = useRef(null);
   // AUDIT 2026-10 (FIX-004) — l'état affiché de l'interrupteur du dallage civique haute résolution (menu dev, local).
-  const [civicHdUi, setCivicHdUi] = useState(() => HD.civicHD.on);
-  const [smallFolkUi, setSmallFolkUi] = useState(() => (SMALL_FOLK.on = readSmallFolk()));   // 2026-10-05 (soir) : l'essai « petits personnages »
   const [ajoutsUi, setAjoutsUi] = useState(() => readAjouts());   // 2026-11-21 : les ajouts de la nuit, chacun son interrupteur (`AJOUTS`)
   const toolsRef = useRef({ hoe: 1, can: 1, axe: 1, pick: 1 });
   const energyRef = useRef(C.MAX_ENERGY);
@@ -6439,7 +6436,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       if (r.scene) out.starScene = { key: r.scene };
       if (r.summon) announceFinaleSummon();
       dirtyRef.current = true;
-      broadcastChat("🛠️", L.star.devChat(f.name, L.star.dev.step(req.step)));
+      broadcastChat("🛠️", L.star.devChat(f.name, L.devQuete.step(req.step)));
       persistFnRef.current && persistFnRef.current();
       hostFlushOut(out, f, null);
       return;
@@ -6525,8 +6522,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
          cassé plutôt que comme une piste qui s'arrête où elle doit. */
       /* 2026-09-13 — trois raisons de s'arrêter au lieu d'une (le maire, la mâture
          qui attend la réparation, la coque qui l'attend), dites par une seule table. */
-      broadcastChat("🛠️", L.star.devChat(f.name, L.star.dev.op(op) +
-        (r.blocked ? " — " + L.star.dev.blocked(r.blocked) : "")));
+      broadcastChat("🛠️", L.star.devChat(f.name, L.devQuete.op(op) +
+        (r.blocked ? " — " + L.devQuete.blocked(r.blocked) : "")));
       persistFnRef.current && persistFnRef.current();
       hostFlushOut(out, f, null);
       return;
@@ -19143,9 +19140,9 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
        frère `devStandAtMayorDesk` prévient DEPUIS TOUJOURS (`doorNotYet`) — deux
        boutons de la même famille qui traitent le même refus autrement, c'est la
        divergence du §8 sur une ligne d'ergonomie. */
-    if (!m || (m.zone || "farm") !== "town") { pushToast(L.star.dev.standKerguelenFar); return; }
+    if (!m || (m.zone || "farm") !== "town") { pushToast(L.devQuete.standKerguelenFar); return; }
     const tw = townWorldNow();
-    if (!tw || !tw.shipX) { pushToast(L.star.dev.standKerguelenFar); return; }
+    if (!tw || !tw.shipX) { pushToast(L.devQuete.standKerguelenFar); return; }
     /* 2026-09-14 — RATTRAPAGE CHRONOLOGIQUE, DEMANDÉ PAR GUILLAUME : se planter
        devant Kerguélen pour rejuger sa scène (agitation, marteau, fuite) doit
        d'abord amener le récit à l'endroit où elle EXISTE — sinon on se plante
@@ -20535,6 +20532,14 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           if (!townWorldRef.current) townWorldRef.current = getTownWorldCached(E);
           const d0 = bainsDevant(), q0 = nearestStart((x, y) => townCanStand(townWorldRef.current, x, y), d0.x, d0.y) || d0; m.townX = q0.x; m.townY = q0.y;
           if (bainsRef.current) bainsRef.current.entrer();
+        } else if (dk.startsWith("dans")) {      // 2026-12-30 — au fond d'un intérieur, d'un clic : on y entre comme par sa porte, puis on se pose. La sortie ramène devant le bâtiment.
+          if (wasFarm) { m.farmX = m.x; m.farmY = m.y; }
+          if (!townWorldRef.current) townWorldRef.current = getTownWorldCached(E);
+          const poser = (x, y) => { m.x = x - C.footX(0); m.y = y - C.footY(0); }, devant = (p) => { m.townX = p.x; m.townY = p.y; };
+          if (dk === "dansCrypte" || dk === "dansCloches") { devant(civicParvisPos("church")); if (nefRef.current) { nefRef.current.entrer("clocher"); const q = dk === "dansCrypte" ? CRYPTE.ARRIVEE : CLOCHER.ARRIVEE; poser(q.x, q.y); } }
+          else if (dk === "dansSalon") { devant(salonDevant()); if (salonRef.current) { salonRef.current.S.dev = true; salonRef.current.entrer(); } }
+          else if (dk === "dansGarfield" || dk === "dansGarfieldCarla") { devant(garfieldDevant()); if (garfieldRef.current) { garfieldRef.current.S.dev = dk === "dansGarfield" ? "leo" : "carla"; garfieldRef.current.entrer(); } }
+          else { bainsForcesRef.current = true; const d0 = bainsDevant(); devant(nearestStart((x, y) => townCanStand(townWorldRef.current, x, y), d0.x, d0.y) || d0); if (bainsRef.current) { bainsRef.current.entrer(); poser(...(dk === "dansSerre" ? BNS.PORTES.serre.avant : BNS.ARRETS[dk === "dansToit" ? "toit" : "etage"].devant)); } }
         } else if (((C.DEV_TELEPORTS.find(d => d.key === dk) || {}).zone) === "town") {
           /* ⚠️⚠️ ZIP 446 — UNE JOINTURE, PLUS UNE LISTE. Cette ligne énumérait
              sept clés à la main, et c'est exactement le défaut n°1 du 444 :
@@ -49716,549 +49721,112 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           </div>
         );
       })()}
+      {/* 2026-12-30 — LE MENU DÉVELOPPEUR, TRIÉ (Guillaume : « hyper fouillu », puis « trier, proposer de meilleurs choix, couper les inutiles ») : l'affichage et la recherche sont dans DevMenu.js, les outils
+          ici, par rubriques. ⚠️ Un outil neuf entre dans la rubrique de son sujet. Coupés ce jour-là, faute d'usage : le dallage civique d'avant (`HD.civicHD`, toujours allumé), l'essai des petits personnages
+          (`SMALL_FOLK`, toujours éteint), les arrêts dans l'ancienne mairie et l'ancienne église, des crans de chantier trop proches de leurs voisins. ⚠️ L'arrêt « Skatepark »
+          POSE le park s'il n'y est pas : arrivé sur la patinoire du jour, on tomberait sans patins deux secondes plus tard. */}
       {devMenuOpen && (() => {
-        const today = sharedRef.current.day || 1;
-        const forced = forcedWorldUi; // même source que le bandeau : un état, pas une ref (voir applyForcedWorld)
-        // La terre que la ROTATION donnerait aujourd'hui, forçage mis de côté.
-        // Calculée ici et pas via passageWorldOf : cette fonction lit justement
-        // le forçage, et renverrait donc la terre forcée. C'est la seule
-        // duplication du calcul de rotation du projet, et elle est délibérée —
-        // d'où le rappel de sa source.
-        const natural = C.PASSAGE_WORLDS[E.passageBlockOf(today) % C.PASSAGE_WORLDS.length];
-        return (
-          <div className="ferme-modal open" onClick={() => setDevMenuOpen(false)}>
-            <div className="panel ferme-modal-panel ferme-dev-panel" onClick={e => e.stopPropagation()}>
-              <button className="ferme-close-x" onClick={() => setDevMenuOpen(false)}>✕</button>
-              <h2>{L.devMenuTitle}</h2>
-              <div className="ferme-dev-hint">{L.devMenuHint}</div>
+        const D = L.devNeuf, today = sharedRef.current.day || 1, forced = forcedWorldUi, sk = forcedSkyUi, sd = snowDevUi, re = () => setParkDevUi(n => n + 1), clore = () => setDevMenuOpen(false);
+        const zone = (meRef.current && meRef.current.zone) || "farm", nomTerre = (w) => (lang === "en" ? w.nameEn : w.name);
+        // la terre que la ROTATION donnerait aujourd'hui, forçage mis de côté (`passageWorldOf` rendrait la terre forcée)
+        const natural = C.PASSAGE_WORLDS[E.passageBlockOf(today) % C.PASSAGE_WORLDS.length], wspec = forced ? C.PASSAGE_WORLDS.find(w => w.key === forced) : null, meteo = sk.weather && sk.weather.day === today ? sk.weather.kind : null;
+        const off = [];      // ce qui est forcé : chaque ligne relit l'état qui allume le bouton de sa rubrique
+        if (forced) off.push(L.devBanner(wspec ? nomTerre(wspec) : forced));
+        if (sk.season) off.push(L.devSeasonBtn(sk.season));
+        if (sk.seasonP != null) off.push(L.devSeasonP(sk.seasonP));
+        if (meteo) off.push(L.devWeatherBtn(meteo));
+        if (sd.depth != null || sd.trees != null || sd.ice != null || sd.lake != null) off.push(L.devOffSnow);
+        if (PARK_DEV.forced) off.push(L.devParkForce);
+        if (PARK_DEV.chantier) off.push(L.devChantierType(PARK_DEV.chantier.type));
+        if (PARK_DEV.monture) off.push(L.devParkMount(PARK_DEV.monture));
+        if (PISCINE_DEV.etape != null) off.push(L.piscine.nom + " " + PISCINE_DEV.etape);
+        if (PERF.forced) off.push(L.devOffPerf);
+        if (concertEssaiEnCours()) off.push(L.devOffConcert);
 
-              {/* ═══ 2026-10-21 — LES NOUVEAUTÉS : les ajouts majeurs, du plus ancien au plus récent (`nouveautes.js`, tenu en fin de livraison).
-                  Repliée par défaut : le menu reste un menu d'outils ; le titre dit la date du dernier ajout. ═══ */}
-              <details className="ferme-dev-cat ferme-dev-news">
-                <summary className="ferme-dev-cat-title">📰 {L.devNewsSection(NOUVEAUTES.length, fmtNewsDate(NOUVEAUTES[NOUVEAUTES.length - 1].date, lang))}</summary>
-                <div className="ferme-dev-hint">{L.devNewsHint}</div>
-                <ol className="ferme-dev-news-list">
-                  {NOUVEAUTES.map((n, i) => {
-                    const t = lang === "en" ? n.en : n.fr;
-                    return (
-                      <li key={"news-" + i}>
-                        <span className="ferme-dev-news-date">{fmtNewsDate(n.date, lang)}</span>
-                        <b>{t.t}</b> — {t.s}
-                        {t.voir && <span className="ferme-dev-news-voir"> · {t.voir}</span>}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </details>
+        const tp = (key, mots) => ({ id: key, l: L.devTeleportName(key).replace(/(Valley Town|Tribunal|Courthouse) — (.)/, (q, z, c) => c.toUpperCase()), mots, act: () => { if (key === "townPark") { const k = placeStateNow(E).kind; if (k !== "park" && k !== "chantier") parkDevForce(true); else parkDevArm(); re(); } devTeleport(key); } });
+        const neige = (cle, v, l) => ({ id: cle + v, l, on: sd[cle] === v, act: () => { snowDevRef.current = { ...snowDevRef.current, [cle]: v }; setSnowDevUi(u => ({ ...u, [cle]: v })); } });
+        const temps = (Wn) => { const pc = (v) => Math.round(v * 100) + " %", t = [["🌧️", Wn.rain], ["🌨️", Wn.snow], ["🧊", Wn.hail], ["⚡", Wn.bolts], ["☁️", Wn.dark]].filter(([, v]) => v > 0.01).map(([e, v]) => e + " " + pc(v)); return t.length ? t.join(" ") : "☀️"; };
+        const wf = temps(weatherNow(null, "farm")), wt = temps(weatherNow(null, "town"));
 
-              {/* ═══ 2026-10-12 (soir) — LA ROTATION NORMALE, EN TÊTE : ce qui est forcé en ce moment (d'un coup d'œil, sans retrouver chaque
-                  section) et le bouton qui rend tout à sa rotation (`devBackToNormal`). La liste n'invente rien : chaque ligne relit l'état
-                  qui allume le bouton « on » de sa propre section. Toujours là, désactivé quand il n'y a rien à rendre (comme « Me soigner »). ═══ */}
-              {(() => {
-                const sk = forcedSkyUi, sd = snowDevUi, off = [];
-                const wspec = forced ? C.PASSAGE_WORLDS.find(w => w.key === forced) : null;
-                if (forced) off.push(L.devBanner(wspec ? (lang === "en" ? wspec.nameEn : wspec.name) : forced));
-                if (sk.season) off.push(L.devSeasonBtn(sk.season));
-                if (sk.seasonP != null) off.push(L.devSeasonP(sk.seasonP));
-                if (sk.weather && sk.weather.day === today) off.push(L.devWeatherBtn(sk.weather.kind));
-                if (sd.depth != null || sd.trees != null || sd.ice != null || sd.lake != null) off.push(L.devOffSnow);
-                if (PARK_DEV.forced) off.push(L.devParkForce);
-                if (PARK_DEV.chantier) off.push(L.devChantierType(PARK_DEV.chantier.type));
-                if (PARK_DEV.monture) off.push(L.devParkMount(PARK_DEV.monture));
-                if (PISCINE_DEV.etape != null) off.push(L.piscine.nom + " " + PISCINE_DEV.etape);
-                if (PERF.forced) off.push(L.devOffPerf);
-                if (concertEssaiEnCours()) off.push(L.devOffConcert);
-                return (
-                  <div className="ferme-dev-cat">
-                    <div className="ferme-dev-cat-title">{L.devResetSection}</div>
-                    <div className="ferme-dev-hint">{off.length ? L.devResetOff(off.join(" · ")) : L.devResetOk}</div>
-                    <div className="ferme-dev-grid">
-                      <button className="ferme-dev-btn" disabled={!off.length} onClick={devBackToNormal}>{L.devResetBtn}</button>
-                    </div>
-                  </div>
-                );
-              })()}
+        const mor = CONCERT_MORCEAUX[PARK_DEV.morceau] ? PARK_DEV.morceau : Object.keys(CONCERT_MORCEAUX)[0];
+        const soir = (k, d) => ({ id: k, l: "▶ " + L.devConcertDe[k].replace(/^./, (c) => c.toUpperCase()), act: () => { sendReq({ kind: "devConcert", nom: mor, s: d == null ? concertSoiree(mor).fin - 5 : d }); clore(); } });      // ⚠️ on reste où l'on est (Guillaume, 2026-12-30) ; un bouton à côté mène à la cathédrale
+        const ch = PARK_DEV.chantier, mn = parkDevMinute(), live = ch && mn < CH.CHANTIER.DUR_MIN, nat = placeNaturalNow();
 
-              {/* ═══ MONDE : quelle terre le passage donne, et le rappel de la
-                  rotation naturelle qu'il remplace. ═══ */}
-              <div className="ferme-dev-cat">
-                <div className="ferme-dev-cat-title">{L.devWorldSection}</div>
-                <div className="ferme-dev-hint">{L.devWorldNatural(lang === "en" ? natural.nameEn : natural.name, today)}</div>
-                {C.PASSAGE_WORLDS.map(w => {
-                  const dest = C.PASSAGE_GATE_DEST[w.key];
-                  const isOn = forced === w.key;
-                  return (
-                    <div className="ferme-dev-row" key={"dev-w-" + w.key}>
-                      <div className="info">
-                        <b>{lang === "en" ? w.nameEn : w.name}</b>
-                        <span>
-                          {dest === "run" ? L.devDestRun : dest === "candy" ? L.devDestCandy : L.devDestNone}
-                          {w.pet ? " — " + (lang === "en" ? w.pet.nameEn : w.pet.name) : ""}
-                        </span>
-                      </div>
-                      <button className={"ferme-dev-btn" + (isOn ? " on" : "")} disabled={isOn} onClick={() => devSetWorld(w.key)}>{isOn ? "✓" : L.devForceBtn}</button>
-                    </div>
-                  );
-                })}
-                <div className="ferme-dev-row">
-                  <div className="info">
-                    <b>{L.devRotationTitle}</b>
-                    <span>{L.devRotationSub(C.PASSAGE_WORLD_DAYS)}</span>
-                  </div>
-                  <button className={"ferme-dev-btn" + (!forced ? " on" : "")} disabled={!forced} onClick={() => devSetWorld(null)}>{!forced ? "✓" : L.devRotationBtn}</button>
-                </div>
-              </div>
+        const st = Q.migrateStar(sharedRef.current.star), chKey = Q.starChapterKey(st), S = L.devQuete, at = Q.starDevStepAt(st), rang = (k) => Q.STAR_DEV_STEP_KEYS.indexOf(k);
+        /* 2026-10-04 — LA FRISE : cliquer « va à » l'événement, tout ce qui précède est validé, lui reste à jouer (`STAR_DEV_STEPS`, quete.js). ⚠️ LES SCÈNES DÉJÀ PASSÉES NE REPARTENT PAS : aller au-delà de la pluie
+           réécrit `e.fall`, et la pompe rejouerait la chute à chaque clic ; `starDevSkipRef` les marque vues chez qui a cliqué. */
+        const etape = (key) => ({ id: "va-" + key, l: S.step(key), tip: S.stepTip(key), fait: key === "done" ? at < 0 : Q.STAR_DEV_STEPS[rang(key)].done(st), ici: rang(key) === at,
+          act: () => { starDevSkipRef.current = { until: Date.now() + 10000, rewatch: true, kinds: ["fall", "townFall"].filter(sc => rang(key) > rang(sc)) }; sendReq({ kind: "devStarTo", step: key }); clore(); } });
+        const outil = (op, l) => ({ id: op, l, act: () => { sendReq({ kind: "devStar", op }); clore(); } });
 
-              {/* ═══ FERME : peupler, s'attribuer de l'or, finir les
-                  constructions en cours — tester sans attendre le temps réel
-                  ni faire tourner l'économie à la main (résidents : zip 427 ;
-                  or/constructions : zip 2026-08). ═══ */}
-              <div className="ferme-dev-cat">
-                <div className="ferme-dev-cat-title">{L.devResidentsSection}</div>
-                <div className="ferme-dev-hint">{L.devResidentsHint(C.MAX_RESIDENTS)}</div>
-                <div className="ferme-dev-grid">
-                  {[6, 12, C.MAX_RESIDENTS].map(n => (
-                    <button key={"devres-" + n} className="ferme-dev-btn" onClick={() => { sendReq({ kind: "devResidents", n }); setDevMenuOpen(false); }}>
-                      {L.devResidentsBtn(n)}
-                    </button>
-                  ))}
-                </div>
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devHomeSection}</div>
-                <div className="ferme-dev-hint">{L.devHomeHint}</div>
-                <div className="ferme-dev-grid">
-                  <button className="ferme-dev-btn" onClick={() => sendReq({ kind: "devHomeGift" })}>{L.devHomeGiftBtn}</button>
-                  <button className="ferme-dev-btn" onClick={() => sendReq({ kind: "devHomeDeliver" })}>{L.devHomeDeliverBtn}</button>
-                  <button className="ferme-dev-btn" onClick={() => sendReq({ kind: "devColette" })}>{L.devColetteBtn}</button>
-                </div>
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devSalonSection}</div>
-                <div className="ferme-dev-hint">{L.devSalonHint}</div>
-                <div className="ferme-dev-grid">
-                  <button className="ferme-dev-btn" onClick={() => { setDevMenuOpen(false); if (C.SALON_NEUF && meRef.current.zone === "town") { salonRef.current.S.dev = true; enterSalon(); } else setSalonOpen("f"); }}>{L.devSalonBtn}</button>
-                </div>
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.garfieldNeuf.dev.section}</div>
-                <div className="ferme-dev-hint">{L.garfieldNeuf.dev.aide}</div>
-                <div className="ferme-dev-grid">
-                  {["carla", "leo"].map((q) => <button key={q} className="ferme-dev-btn" onClick={() => { setDevMenuOpen(false); if (C.GARFIELD_NEUF && meRef.current.zone === "town") { garfieldRef.current.S.dev = q; enterGarfield(); } else setBoutiqueOpen("hat"); }}>{L.garfieldNeuf.dev[q]}</button>)}
-                </div>
-                {/* 2026-12-26 — UNE SOIRÉE DE CONCERT, TOUT DE SUITE (Guillaume : « je veux pouvoir tester la soirée de concert depuis le menu dev ») : les deux morceaux, chacun de quatre moments. */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devConcertSection}</div>
-                <div className="ferme-dev-hint">{L.devConcertHint}</div>
-                {Object.entries(CONCERT_MORCEAUX).map(([nom, q]) => (
-                  <div className="ferme-dev-grid" key={"devconcert-" + nom} style={{ marginTop: 6 }}>
-                    {[["annonce", CONCERT_ANNONCE], ["portes", CONCERT_PORTES], ["musique", -10], ["bravo", null]].map(([k, d]) => (
-                      <button key={k} className="ferme-dev-btn" onClick={() => { sendReq({ kind: "devConcert", nom, s: d == null ? concertSoiree(nom).fin - 5 : d }); setDevMenuOpen(false); }}>{L.devConcertBtn(q.titre.split(",")[0], L.devConcertDe[k])}</button>
-                    ))}
-                  </div>
-                ))}
-                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                  <button className="ferme-dev-btn" onClick={() => devTeleport("townNef")}>{L.devConcertAller}</button>
-                  <button className="ferme-dev-btn" disabled={!concertEssaiEnCours()} onClick={() => { concertStop(); setDevMenuOpen(false); }}>{L.devConcertStop}</button>
-                </div>
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devMoneySection}</div>
-                <div className="ferme-dev-hint">{L.devMoneyHint}</div>
-                <div className="ferme-dev-grid">
-                  {[100000, 1000000, 10000000].map(n => (
-                    <button key={"devmoney-" + n} className="ferme-dev-btn" onClick={() => sendReq({ kind: "devMoney", amount: n })}>
-                      {L.devMoneyBtn(n)}
-                    </button>
-                  ))}
-                </div>
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devBuildSection}</div>
-                <div className="ferme-dev-hint">{L.devBuildHint}</div>
-                <div className="ferme-dev-grid">
-                  <button className="ferme-dev-btn" onClick={() => sendReq({ kind: "devBuild" })}>{L.devBuildBtn}</button>
-                </div>
-                {/* 2026-09-26 (phase 5) — la faune : saison forcée (locale) et les trois chats. */}
-                {/* 2026-09-26 — LA MÉTÉO ET LA SAISON, POUR TOUT LE MONDE (voir le
-                    résolveur `devSky`). L'état « maintenant » est relu à chaque
-                    rendu du menu : les canaux non nuls de `meteo.js`, en pictos. */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devSkySection}</div>
-                <div className="ferme-dev-hint">{L.devSkyHint((() => {
-                  /* 2026-09-29 — les DEUX lieux (meteo.js § 3 bis) : 🌾 la ferme, 🏛️ la ville ;
-                     un seul relevé quand ils ont le même temps. */
-                  const pc = (v) => Math.round(v * 100) + " %";
-                  const chans = (Wn) => {
-                    const b = [];
-                    if (Wn.rain > 0.01) b.push("🌧️ " + pc(Wn.rain));
-                    if (Wn.snow > 0.01) b.push("🌨️ " + pc(Wn.snow));
-                    if (Wn.hail > 0.01) b.push("🧊 " + pc(Wn.hail));
-                    if (Wn.bolts > 0.01) b.push("⚡ " + pc(Wn.bolts));
-                    if (Wn.dark > 0.01) b.push("☁️ " + pc(Wn.dark));
-                    return b.length ? b.join(" ") : "☀️";
-                  };
-                  const bits = [L.devSeasonBtn(E.seasonOf().key)];
-                  if (forcedSkyUi.weather && forcedSkyUi.weather.day === (sharedRef.current.day || 1)) bits.push("🛠️ " + L.devWeatherBtn(forcedSkyUi.weather.kind));
-                  const wf = chans(weatherNow(null, "farm")), wt = chans(weatherNow(null, "town"));
-                  bits.push(wf === wt ? wf : "🌾 " + wf + " / 🏛️ " + wt);
-                  return bits.join(" · ");
-                })())}</div>
-                <div className="ferme-dev-grid">
-                  {[null, ...WX.WX_KINDS].map(k => {
-                    const fw = forcedSkyUi.weather, on = k ? !!(fw && fw.kind === k && fw.day === (sharedRef.current.day || 1)) : !fw;
-                    return <button key={"devwx-" + (k || "auto")} className={"ferme-dev-btn" + (on ? " on" : "")} onClick={() => sendReq({ kind: "devSky", weather: k })}>{L.devWeatherBtn(k)}</button>;
-                  })}
-                </div>
-                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                  {[null, "spring", "summer", "autumn", "winter"].map(k => (
-                    <button key={"devseason-" + (k || "auto")} className={"ferme-dev-btn" + ((forcedSkyUi.season || null) === k ? " on" : "")} onClick={() => { parkDevArm(); sendReq({ kind: "devSky", season: k }); }}>{L.devSeasonBtn(k)}</button>
-                  ))}
-                </div>
-                {/* 2026-10-05 — L'AVANCÉE DE LA SAISON, POUR TOUT LE MONDE (elle était locale, « feuilles ») :
-                    elle commande la chute des feuilles, la météo de la fin de saison (giboulées, coups de vent),
-                    la température, la gelée et les bourgeons — deux joueurs doivent la voir pareille. */}
-                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                  {[null, 0.3, 0.6, 0.72, 0.84, 0.97].map(v => (
-                    <button key={"devseasonp-" + v} className={"ferme-dev-btn" + ((forcedSkyUi.seasonP == null ? null : forcedSkyUi.seasonP) === v ? " on" : "")} onClick={() => sendReq({ kind: "devSky", seasonP: v })}>{L.devSeasonP(v)}</button>
-                  ))}
-                </div>
-                {/* 2026-10-31 — LE DESSIN DES PERSONNAGES, PARTAGÉ (`devSetPersoStyle` → requête `devPersoStyle`, l'hôte décide) :
-                    sa phrase, « le changement se fait pour tout le monde sur toute la session ». */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devPersoSection}</div>
-                <div className="ferme-dev-hint">{L.devPersoHint}</div>
-                <div className="ferme-dev-grid">
-                  {PERSO_STYLES.map(v => (
-                    <button key={"devperso-" + v} className={"ferme-dev-btn" + (persoHdUi === v ? " on" : "")} disabled={persoHdUi === v} onClick={() => devSetPersoStyle(v)}>{L.devPersoBtn(v)}</button>
-                  ))}
-                </div>
-                {/* AUDIT 2026-10 (FIX-004) — LE DALLAGE CIVIQUE HAUTE RÉSOLUTION, LOCAL (`HD.civicHD.on`) :
-                    pour comparer le prototype à l'ancien dessin au même endroit, sans recharger. */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devCivicHdSection}</div>
-                <div className="ferme-dev-grid">
-                  {[true, false].map(v => (
-                    <button key={"devcivic-" + v} className={"ferme-dev-btn" + (civicHdUi === v ? " on" : "")} onClick={() => { HD.civicHD.on = v; setCivicHdUi(v); }}>{L.devCivicHdBtn(v)}</button>
-                  ))}
-                </div>
-                {/* 2026-10-05 (soir) — ESSAI RÉVERSIBLE : PETITS PERSONNAGES EN VILLE, LOCAL (`SMALL_FOLK`) —
-                    ce que Guillaume a vu au nord du tribunal, partout en ville. Retenu par machine. */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devSmallFolkSection}</div>
-                <div className="ferme-dev-hint">{L.devSmallFolkHint}</div>
-                <div className="ferme-dev-grid">
-                  {[true, false].map(v => (
-                    <button key={"devsmallfolk-" + v} className={"ferme-dev-btn" + (smallFolkUi === v ? " on" : "")} onClick={() => { SMALL_FOLK.on = v; setSmallFolkUi(v); try { window.localStorage.setItem("ferme_dev_smallfolk", v ? "1" : "0"); } catch (e) { /* localStorage indispo */ } }}>{L.devSmallFolkBtn(v)}</button>
-                  ))}
-                </div>
-                {/* 2026-11-21 (nuit) — LES AJOUTS DE LA NUIT DU 21 NOVEMBRE (`AJOUTS`) : un interrupteur par ajout, LOCAL, retenu
-                    par machine. Éteint, l'ajout ne dessine rien : le jeu est celui d'avant. */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devAjoutsSection}</div>
-                <div className="ferme-dev-hint">{L.devAjoutsHint}</div>
-                <div className="ferme-dev-grid">
-                  {AJOUTS_KEYS.map(k => (
-                    <button key={"devajout-" + k} className={"ferme-dev-btn" + (ajoutsUi[k] ? " on" : "")} onClick={() => setAjoutsUi(writeAjout(k, !ajoutsUi[k]))}>{L.devAjoutBtn(L.devAjoutNames[k], !!ajoutsUi[k])}</button>
-                  ))}
-                </div>
-                {/* 2026-09-28 (phase 12a) — LA NEIGE, LOCALE (`snowDevRef`, lu par `snowPackNow`). */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devSnowSection}</div>
-                <div className="ferme-dev-hint">{L.devSnowHint}</div>
-                <div className="ferme-dev-grid">
-                  {[null, 0, 0.5, 1, 2, 4, 12, 30].map(v => (
-                    <button key={"devsnow-" + v} className={"ferme-dev-btn" + (snowDevUi.depth === v ? " on" : "")} onClick={() => { snowDevRef.current = { ...snowDevRef.current, depth: v }; setSnowDevUi(u => ({ ...u, depth: v })); }}>{L.devSnowDepth(v)}</button>
-                  ))}
-                </div>
-                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                  {[null, 0, 1, 2].map(v => (
-                    <button key={"devsnowt-" + v} className={"ferme-dev-btn" + (snowDevUi.trees === v ? " on" : "")} onClick={() => { snowDevRef.current = { ...snowDevRef.current, trees: v }; setSnowDevUi(u => ({ ...u, trees: v })); }}>{L.devSnowTrees(v)}</button>
-                  ))}
-                  <button className="ferme-dev-btn" onClick={() => { const sf = snowFieldRef.current; if (sf && sf.f) sf.f.clearPrints(); }}>{L.devSnowClear}</button>
-                </div>
-                {/* 2026-09-30 — LA GLACE DE L'ÉTANG, LOCALE (`snowDevRef.ice`, lue par `snowPackNow`). */}
-                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                  {[null, 0, 0.5, 1.1, 4].map(v => (
-                    <button key={"device-" + v} className={"ferme-dev-btn" + (snowDevUi.ice === v ? " on" : "")} onClick={() => { snowDevRef.current = { ...snowDevRef.current, ice: v }; setSnowDevUi(u => ({ ...u, ice: v })); }}>{L.devIce(v)}</button>
-                  ))}
-                </div>
-                {/* 2026-10-04 — LE FROID DU LAC DU SUD, LOCAL (`snowDevRef.lake`, lu par `snowPackNow`) :
-                    libre, la rive prise (p90 de l'hiver), la moitié, presque tout (le froid le plus vif mesuré). */}
-                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                  {[null, 5.0, 5.55, 6.0, 6.5].map(v => (
-                    <button key={"devlake-" + v} className={"ferme-dev-btn" + (snowDevUi.lake === v ? " on" : "")} onClick={() => { snowDevRef.current = { ...snowDevRef.current, lake: v }; setSnowDevUi(u => ({ ...u, lake: v })); }}>{L.devLake(v)}</button>
-                  ))}
-                </div>
-                {/* 2026-09-30 — l'avancée de la saison était réglée ici, LOCALEMENT, pour les feuilles ;
-                    2026-10-05 : elle est partagée et vit sous les saisons (section météo). */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devFaunaSection}</div>
-                <div className="ferme-dev-hint">{L.devFaunaHint}</div>
-                <div className="ferme-dev-grid">
-                  {[0, 1, 2].map(i => (
-                    <button key={"devcat-" + i} className="ferme-dev-btn" onClick={() => devStandByCat(i)}>{L.devFaunaCat(i)}</button>
-                  ))}
-                </div>
-                {/* 2026-10-12 — LE SKATEPARK ET LE CHANTIER DE LA PLACE, LOCAUX (`PARK_DEV`) : le park chez soi, une monture d'essai, le
-                    chantier joué à la minute et à la vitesse voulues. Rien ne circule, rien ne s'achète. */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devParkSection}</div>
-                <div className="ferme-dev-hint">{L.devParkHint}</div>
-                {/* 2026-10-12 (soir) — CE QUE LA ROTATION DONNE : la place d'aujourd'hui, à l'horloge réelle (le printemps garde la patinoire
-                    jusqu'au chantier de 14 h : « Printemps » forcé ne pose donc PAS le park, c'est « Park chez moi » qui le pose). */}
-                {(() => {
-                  const nat = placeNaturalNow();
-                  return <div className="ferme-dev-hint">{L.devPlaceNatural(nat.kind, nat.kind === "chantier" ? L.devChantierClock(nat.t) : null, nat.type)}</div>;
-                })()}
-                <div className="ferme-dev-grid">
-                  <button className={"ferme-dev-btn" + (PARK_DEV.forced ? " on" : "")} onClick={() => { parkDevForce(!PARK_DEV.forced); setParkDevUi(n => n + 1); }}>{L.devParkForce}</button>
-                  {/* L'arrêt « skatepark » POSE le park s'il n'y est pas : arrivé sur la patinoire du jour, on tomberait sans patins deux secondes
-                      plus tard. Pendant un chantier la place est fermée : on n'y force rien, la veille du testeur le pose dans l'allée de l'est. */}
-                  <button className="ferme-dev-btn" onClick={() => { const k = placeStateNow(E).kind; if (k !== "park" && k !== "chantier") parkDevForce(true); else parkDevArm(); setParkDevUi(n => n + 1); devTeleport("townPark"); }}>{L.devTeleportName("townPark")}</button>
-                  <button className="ferme-dev-btn" onClick={() => devTeleport("townPlaceEast")}>{L.devTeleportName("townPlaceEast")}</button>
-                </div>
-                <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                  {[null, "skate", "roller", "scooter", "bmx"].map(k => (
-                    <button key={"devmount-" + (k || "none")} className={"ferme-dev-btn" + (PARK_DEV.monture === k ? " on" : "")} onClick={() => { PARK_DEV.monture = k; setParkDevUi(n => n + 1); }}>{L.devParkMount(k)}</button>
-                  ))}
-                </div>
-                {(() => {
-                  const c = PARK_DEV.chantier, mn = parkDevMinute(), live = c && mn < CH.CHANTIER.DUR_MIN;
-                  return (
-                    <>
-                      {/* « live » : en cours ; « done » : fini mais GARDÉ (la place montre le résultat — le park, ou la place vide — jusqu'à « Arrêter ») ;
-                          « park » : park chez soi ; « season » : la place suit sa saison. Un chantier d'essai fini disait « la place suit sa saison »
-                          alors qu'il la tenait encore. */}
-                      <div className="ferme-dev-hint" style={{ marginTop: 6 }}>{L.devChantierNow(live ? "live" : c ? "done" : PARK_DEV.forced ? "park" : "season", live ? L.devChantierClock(mn) : null, c && c.type, PARK_DEV.v)}</div>
-                      <div className="ferme-dev-grid">
-                        {["montage", "demontage"].map(ty => (
-                          <button key={"devch-" + ty} className={"ferme-dev-btn" + (live && c.type === ty ? " on" : "")} onClick={() => { parkDevChantier(live && c.type === ty ? mn : 0, null, ty); setParkDevUi(n => n + 1); }}>{L.devChantierType(ty)}</button>
-                        ))}
-                        <button className="ferme-dev-btn" disabled={!c} onClick={() => { parkDevChantier(null); setParkDevUi(n => n + 1); }}>{L.devChantierStop}</button>
-                      </div>
-                      <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                        {[0, 5, 15, 30, 38, 60, 100, 150, 163, 175].map(v => (
-                          <button key={"devchm-" + v} className="ferme-dev-btn" onClick={() => { parkDevChantier(v, null, null); setParkDevUi(n => n + 1); }}>{L.devChantierClock(v)}</button>
-                        ))}
-                      </div>
-                      <div className="ferme-dev-grid" style={{ marginTop: 6 }}>
-                        {[0, 1, 10, 30, 60].map(v => (
-                          <button key={"devchv-" + v} className={"ferme-dev-btn" + (PARK_DEV.v === v ? " on" : "")} onClick={() => { if (live) parkDevChantier(mn, v, null); else PARK_DEV.v = v; setParkDevUi(n => n + 1); }}>{L.devChantierSpeed(v)}</button>
-                        ))}
-                      </div>
-                    </>
-                  );
-                })()}
-                {/* 2026-10-12 (soir) — LA QUALITÉ ADAPTATIVE, LOCALE (`PERF`, `perfDevSet`) : un palier forcé pour voir ce que verrait une machine
-                    qui rame (l'amie au vieux MacBook) sur la machine de développement, qui ne rame jamais — jusqu'ici seul `?perf=1` ou la console
-                    donnaient un palier. « Mesure » rend la main à la mesure ; le compteur est celui de `?perf=1`. */}
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devPiscineSection}</div>
-                <div className="ferme-dev-grid">
-                  {[null, 0, 1, 2, 3, 4, 5, 6].map((e) => <button key={"devpisc" + e} className={"ferme-dev-btn" + (PISCINE_DEV.etape === e ? " on" : "")} onClick={() => { PISCINE_DEV.etape = e; setParkDevUi(n => n + 1); }}>{e == null ? L.devPiscineAuto : !e ? L.devPiscineZero : e + ". " + L.piscine.etapes[e - 1]}</button>)}
-                  {PISCINE_DEV.etape > 0 && PP.COULEURS.map((q) => ["couleur", q.id]).map(([c, v]) => <button key={"devpp" + v} className={"ferme-dev-btn" + (PP.choixPropre(PISCINE_DEV.choix)[c] === v ? " on" : "")} onClick={() => { PISCINE_DEV.choix = PP.choixPropre({ ...PISCINE_DEV.choix, [c]: v }); setParkDevUi(n => n + 1); }}>{L.piscine.maire[c][v]}</button>)}
-                  <button className="ferme-dev-btn" onClick={() => setPiscineAff(true)}>{L.devPiscineAff}</button>
-                </div>
-                <div className="ferme-dev-cat-title" style={{ marginTop: 10 }}>{L.devPerfSection}</div>
-                <div className="ferme-dev-hint">{L.devPerfHint}</div>
-                <div className="ferme-dev-grid">
-                  {[null, 0, 1, 2].map(t => (
-                    <button key={"devperf-" + (t == null ? "auto" : t)} className={"ferme-dev-btn" + ((PERF.forced ? PERF.tier : null) === t ? " on" : "")} onClick={() => { perfDevSet(t); setParkDevUi(n => n + 1); }}>{L.devPerfBtn(t)}</button>
-                  ))}
-                  <button className={"ferme-dev-btn" + (PERF.show ? " on" : "")} onClick={() => { PERF.show = !PERF.show; setParkDevUi(n => n + 1); }}>{L.devPerfShow}</button>
-                </div>
-              </div>
-              {/* ╔══════════════════════════════════════════════════════════════
-                  ║ ZIP 444 — LA QUÊTE DE L'ÉTOILE.
-                  ╚══════════════════════════════════════════════════════════════
-                  Même raison que « peupler la ferme » juste au-dessus, et elle
-                  est plus forte encore ici : cinq chapitres, trois cinématiques,
-                  et la finale est à cinquante minutes de jeu. *Un outil de test
-                  dont le coût dépasse ce qu'il fait gagner cesse d'être utilisé,
-                  et c'est comme ça qu'on finit par livrer sans regarder.*
-                  ⚠️⚠️ « REJOUER UNE SCÈNE » N'EXISTAIT PAS AU 442, ET C'EST LE
-                  BOUTON QUI CHANGE TOUT. Sans lui, revoir la chute demande de
-                  remettre la quête à zéro, donc de reperdre l'avancement en
-                  cours : on ne la revoit qu'une fois, on la juge une fois, et
-                  une mise en scène qu'on ne juge qu'une fois n'est jamais
-                  reprise. Il ne touche à AUCUN état — c'est un projecteur.
-                  ⚠️ Aucun de ces boutons ne donne quoi que ce soit (voir le
-                  handler) : c'est ce qui permet de les laisser à portée de tout
-                  joueur qui connaît le raccourci (398). */}
-              <div className="ferme-dev-cat">
-                <div className="ferme-dev-cat-title">{L.star.dev.section}</div>
-                <div className="ferme-dev-hint">{L.star.dev.hint}</div>
-                {(() => {
-                  const e = Q.migrateStar(sharedRef.current.star);
-                  const chKey = Q.starChapterKey(e);
-                  return (
-                    <div>
-                      <div className="ferme-dev-hint">
-                        {Q.starStarted(e)
-                          ? L.star.dev.chapterAt(L.star.chapter[chKey] || chKey, Q.starShipBuilt(e), Q.STAR_SHIP_TOTAL)
-                          /* 2026-09-13 — avant la pluie la quête n'a pas de chapitre, mais elle
-                             a un état : « Not started » s'affichait devant un maire signé et
-                             une coque posée, c'est-à-dire devant la moitié du prélude. */
-                          : Q.starWarned(e) ? L.star.dev.phaseWarn
-                          : (MR.mayorSigned(e) || Q.starPlanAsked(e)) ? L.star.dev.phaseYard(Q.starShipBuilt(e), Q.STAR_SHIP_TOTAL)
-                          : L.star.dev.notStarted}
-                      </div>
-                      {/* ╔══════════════════════════════════════════════════════
-                          ║ 2026-10-04 — LA FRISE. Une ligne par événement, dans
-                          ║ l'ordre du jeu ; cliquer « va à » l'événement : tout ce
-                          ║ qui précède est validé, lui reste à jouer (voir
-                          ║ `STAR_DEV_STEPS`, quete.js). Les vingt et un boutons
-                          ║ d'outils (`STAR_DEV_OPS`) quittent le menu : la frise
-                          ║ couvre tout ce qu'ils faisaient, plus la fin.
-                          ╚══════════════════════════════════════════════════════
-                          ⚠️ LES SCÈNES DÉJÀ PASSÉES NE REPARTENT PAS : aller au-delà
-                          de la pluie réécrit `e.fall`, et la pompe rejouerait la
-                          chute à chaque clic (la marque « vue » est datée par la
-                          chute elle-même). `starDevSkipRef` les marque vues chez
-                          celui qui a cliqué — « Replay a scene » reste là pour les
-                          revoir. */}
-                      {(() => {
-                        const at = Q.starDevStepAt(e);
-                        const idx = (k) => Q.STAR_DEV_STEP_KEYS.indexOf(k);
-                        const go = (key) => {
-                          const k = idx(key);
-                          starDevSkipRef.current = { until: Date.now() + 10000, rewatch: true,
-                            kinds: ["fall", "townFall"].filter(sc => k > idx(sc)) };
-                          sendReq({ kind: "devStarTo", step: key });
-                          setDevMenuOpen(false);
-                        };
-                        return Q.STAR_DEV_ACTS.map(([act, keys]) => (
-                          <div key={"devact-" + act} className="ferme-dev-act">
-                            <div className="ferme-dev-act-title">{L.star.dev.act(act)}</div>
-                            {keys.map(key => {
-                              const k = idx(key), st = Q.STAR_DEV_STEPS[k];
-                              const done = key === "done" ? at < 0 : st.done(e);
-                              const now = k === at;
-                              return (
-                                <button key={"devstep-" + key}
-                                        className={"ferme-dev-step" + (done ? " done" : "") + (now ? " now" : "")}
-                                        title={L.star.dev.stepTip(key)}
-                                        onClick={() => go(key)}>
-                                  <span className="mark">{done ? "✓" : now ? "▶" : "·"}</span>
-                                  <span className="lbl">{L.star.dev.step(key)}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        ));
-                      })()}
-                      <div className="ferme-dev-hint" style={{ margin: "8px 0 4px" }}>{L.star.dev.toolsLabel}</div>
-                      <div className="ferme-dev-grid">
-                        {["reset", "appt", "unslam", ...(Q.starFinaleAgreed(sharedRef.current.star) ? ["feteNow", "feteVote", "feteName1", "feteKeepSink", "feteKeepPass", "feteDepart", "feteReset"] : [])].map(op => (
-                          <button key={"devstar-" + op} className="ferme-dev-btn"
-                                  onClick={() => { sendReq({ kind: "devStar", op }); setDevMenuOpen(false); }}>
-                            {L.star.dev.op(op)}
-                          </button>
-                        ))}
-                        <button className="ferme-dev-btn" onClick={devStandAtNextStar}>
-                          {L.star.dev.stand}
-                        </button>
-                        <button className="ferme-dev-btn" onClick={devStandAtMayorDesk}>
-                          {L.star.dev.standMayor}
-                        </button>
-                        {/* AUTORITÉ 2026-09-12 — voir devStandAtKerguelen : se pose
-                            au même point que `Q.starEngineerHere` vérifie, à côté du
-                            bouton « vandal » ci-dessus (STAR_DEV_OPS) qui pose le
-                            décor et laisse le E déclencher la vraie révélation. */}
-                        <button className="ferme-dev-btn" onClick={devStandAtKerguelen}>
-                          {L.star.dev.standKerguelen}
-                        </button>
-                        {/* ⚠️⚠️ LOT E — L'ARRÊT QUI OUVRE LA SCIE TOUT DE SUITE, ET IL
-                            NAÎT LE MÊME JOUR QUE LA SCÈNE. La leçon du 425 est écrite
-                            en toutes lettres dans `CLAUDE.md` : *un lieu qu'il faut
-                            quarante minutes de quête pour atteindre est un lieu qu'on
-                            n'ira pas regarder.* Revoir une manche exigerait sinon des
-                            plans, l'accord du maire, un bûcheron sur la ferme et du
-                            bois — donc on la jugerait UNE fois.
-                            ⚠️ IL N'ACCORDE RIEN : il ouvre la scène, et la commande
-                            passe par la même `req` arbitrée que d'habitude. L'hôte
-                            refusera si la pièce n'est pas commandable, exactement
-                            comme il refuse au joueur (§ menu développeur, 398).
-                            ⚠️⚠️ 2026-09-14 — ET IL RATTRAPE D'ABORD LA TRAME, DEMANDE
-                            DE GUILLAUME : sans l'op « prep » (`Q.devStar`), ce bouton
-                            pouvait ouvrir la scie sur une pièce dont le monde autour
-                            (maire jamais signé, Kerguélen jamais affolé) ne racontait
-                            pas encore l'histoire qui la rend commandable — la scène
-                            s'ouvrait sur un décor halluciné. `prep` relit
-                            `starTimberBlock` sur LA MÊME pièce et pose exactement ce
-                            qui lui manque, jamais plus (voir son commentaire dans
-                            `quete.js`) ; elle ne complète QUE ce qui précède la
-                            pièce — le montage lui-même reste le geste à jouer. */}
-                        <button className="ferme-dev-btn"
-                                onClick={() => { sendReq({ kind: "devStar", op: "prep" }); setSawScene({ part: Q.starTimberNext(e) || "hull" }); setDevMenuOpen(false); }}>
-                          {L.star.dev.saw}
-                        </button>
-                      </div>
-                      <div className="ferme-dev-hint" style={{ margin: "8px 0 4px" }}>{L.star.dev.sceneLabel}</div>
-                      <div className="ferme-dev-grid">
-                        {Q.STAR_DEV_SCENES.map(sc => (
-                          <button key={"devscene-" + sc} className="ferme-dev-btn"
-                                  onClick={() => { sendReq({ kind: "devStar", op: "scene:" + sc }); setDevMenuOpen(false); }}>
-                            {L.star.dev.scene(sc)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
+        const nomAjout = (k) => (L.devAjoutNames[k] || k).replace(/(Maison Garfield|Piscine|Pool|Concert|L[’']hôtel de ville|The town hall) ?: (.)/, (q, z, c) => c.toUpperCase()), FAM = { cathedrale: /^nef|^concert/, piscine: /^pool/, mairie: /^mair/, garfield: /^garfield|^wardrobe|^mirror/, salon: /^salon/, nature: /^(clouds|wetFacades|cranes|cranesCall|dew|puddleRefl|mist)$/, gens: /^(breath|umbrella|regards|persoSoigne)$/ };
+        const familles = [...Object.keys(FAM), "reste"].map((f) => [f, AJOUTS_KEYS.filter((k) => (f === "reste" ? !Object.values(FAM).some((x) => x.test(k)) : FAM[f].test(k)))]), allumes = (ks) => ks.filter((k) => ajoutsUi[k]).length;
+        const regler = (ks, v) => { let u = null; for (const k of ks) u = writeAjout(k, v); if (u) setAjoutsUi(u); };
 
-              {/* Zip 392 — soin instantané. Le bouton est TOUJOURS présent, et
-                  seulement désactivé quand il n'y a rien à soigner : une entrée
-                  de menu qui apparaît et disparaît selon l'état donne
-                  l'impression d'un menu qui bouge tout seul, et surtout on ne
-                  la découvre jamais quand on ne cherche pas.
-                  `injuredUntil` est l'état React (pas la ref) : il est déjà
-                  remis à jour par applyDeltas, donc ce bloc se redessine seul
-                  au moment de la blessure comme à celui du soin. */}
-              <div className="ferme-dev-cat">
-                <div className="ferme-dev-cat-title">{L.devHealSection}</div>
-                <div className="ferme-dev-row">
-                  <div className="info">
-                    <b>{L.devHealTitle}</b>
-                    <span>
-                      {injuredUntil > Date.now()
-                        ? L.devHealRemaining(Math.ceil((injuredUntil - Date.now()) / 60000))
-                        : L.devHealNone}
-                    </span>
-                  </div>
-                  <button className="ferme-dev-btn" disabled={!(injuredUntil > Date.now())} onClick={devHeal}>{L.devHealBtn}</button>
-                </div>
-              </div>
+        const rubriques = [
+          { id: "ville", onglet: "aller", t: D.t.ville, qui: "moi", mots: D.mots.aller, rangs: [
+            { b: [tp("farm"), tp("passage"), tp("town"), tp("townPlaza"), tp("townMarket"), tp("townBoutique"), tp("townHouses")] },
+            { t: D.t.monuments, b: ["townChurch", "townHall", "townCourt", "townPool", "townSalon", "townBoulo", "townPark", "townPlaceEast"].map((k) => tp(k)) },
+            { t: D.t.nature, b: ["townPond", "townLake", "townPasse", "townBelvedere", "townRuin", "townCrater"].map((k) => tp(k)) }] },
+          { id: "dedans", onglet: "aller", t: D.t.dedans, qui: "moi", etat: D.dedans, mots: D.mots.aller, rangs: [
+            { b: ["townNef", "dansCloches", "dansCrypte", "townMairie", "dansSalon", "dansGarfield", "dansGarfieldCarla"].map((k) => tp(k)) },
+            { t: D.t.piscine, b: ["townBains", "dansEtage", "dansToit", "dansSerre"].map((k) => tp(k)) },
+            { t: D.t.tribunal, b: ["court", "courtUpper", "courtBasement"].map((k) => tp(k)) }] },
+          { id: "terres", onglet: "aller", t: D.t.terres, qui: "moi", mots: D.mots.aller, rangs: [{ b: ["world", "bridge", "rescue"].map((k) => tp(k)) }] },
+          { id: "chats", onglet: "aller", t: D.t.chats, qui: "moi", etat: zone === "town" ? null : D.chatsVille, mots: D.mots.aller, rangs: [{ b: [0, 1, 2].map((i) => ({ id: "chat" + i, l: L.devFaunaCat(i), off: zone !== "town", act: () => { devStandByCat(i); clore(); } })) }] },
 
-              {/* Zip 431 (demande Guillaume) : les arrêts de Valley Town et du
-                  tribunal se replient derrière leur arrêt principal (gare /
-                  hall), avec un bouton "+" pour tout déplier. Sans ça, les dix
-                  arrêts du 425/426 s'affichent en permanence même depuis un
-                  monde qui n'a rien à voir — la ferme et la terre en cours,
-                  eux, restent toujours visibles au complet (deux arrêts
-                  chacun, rien à replier). */}
-              <div className="ferme-dev-cat">
-                <div className="ferme-dev-cat-title">{L.devTeleportSection}</div>
-                <div className="ferme-dev-hint">{L.devTeleportHint}</div>
-                {(() => {
-                  /* ⚠️⚠️ ZIP 442 — LE REPLI SE DÉDUIT DE LA ZONE, IL NE SE LIT PLUS
-                     DANS LE NOM DE LA CLÉ. Le 431 pliait « ce qui commence par
-                     court » ; les quatre arrêts d'intérieur ajoutés ici s'appellent
-                     `hall`, `hallUpper`, `church` et `churchLoft` — ils seraient
-                     restés dépliés en permanence, et le menu aurait grossi de
-                     quatre boutons visibles depuis la ferme. Un préfixe de nom
-                     n'est pas une catégorie : la catégorie, c'est la ZONE, et elle
-                     est déjà dans la table. */
-                  const isInterior = (d) => d.zone === "court" && d.key !== "court";
-                  const townExtraCount = C.DEV_TELEPORTS.filter(d => d.key.startsWith("town") && d.key !== "town").length;
-                  const courtExtraCount = C.DEV_TELEPORTS.filter(isInterior).length;
-                  const townOpen = !!devTeleportExpanded.town, courtOpen = !!devTeleportExpanded.court;
-                  return (
-                    <div className="ferme-dev-grid">
-                      {C.DEV_TELEPORTS.map(d => {
-                        if (d.key.startsWith("town") && d.key !== "town" && !townOpen) return null;
-                        if (isInterior(d) && !courtOpen) return null;
-                        return (
-                          <Fragment key={"dev-t-" + d.key}>
-                            <button className="ferme-dev-btn" onClick={() => devTeleport(d.key)}>{L.devTeleportName(d.key)}</button>
-                            {d.key === "town" && townExtraCount > 0 && (
-                              <button className="ferme-dev-btn" onClick={() => setDevTeleportExpanded(s => ({ ...s, town: !s.town }))}>{townOpen ? "−" : "+"}</button>
-                            )}
-                            {d.key === "court" && courtExtraCount > 0 && (
-                              <button className="ferme-dev-btn" onClick={() => setDevTeleportExpanded(s => ({ ...s, court: !s.court }))}>{courtOpen ? "−" : "+"}</button>
-                            )}
-                          </Fragment>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
-        );
+          /* ⚠️ Guillaume, 2026-12-30 : tous les réglages du temps restent (« j'aime bien paramétrer tout ça »), même les crans voisins. */
+          { id: "meteo", onglet: "temps", t: D.t.meteo, qui: "tous", etat: D.maintenant([L.devSeasonBtn(E.seasonOf().key), wf === wt ? wf : "🌾 " + wf + " / 🏛️ " + wt].join(" · ")), aide: D.aide.meteo, rangs: [
+            { b: [null, "clear", "overcast", "windy", "shower", "giboulee", "rain", "storm", "dryStorm", "hail", "snowLight", "snow", "snowHeavy"].map((k) => ({ id: "m-" + k, l: L.devWeatherBtn(k), on: meteo === k, act: () => sendReq({ kind: "devSky", weather: k }) })) }] },
+          { id: "saison", onglet: "temps", t: D.t.saison, qui: "tous", aide: D.aide.saison, rangs: [
+            { b: [null, "spring", "summer", "autumn", "winter"].map((k) => ({ id: "s-" + k, l: L.devSeasonBtn(k), on: (sk.season || null) === k, act: () => { parkDevArm(); sendReq({ kind: "devSky", season: k }); } })) },
+            { t: D.t.avancee, b: [null, 0.3, 0.6, 0.72, 0.84, 0.97].map((v) => ({ id: "p-" + v, l: D.avancee(v), on: (sk.seasonP == null ? null : sk.seasonP) === v, act: () => sendReq({ kind: "devSky", seasonP: v }) })) }] },
+          { id: "neige", onglet: "temps", t: D.t.neige, qui: "moi", mots: D.mots.neige, aide: D.aide.neige, rangs: [
+            { t: D.t.sol, b: [...[null, 0, 0.5, 1, 2, 4, 12, 30].map((v) => neige("depth", v, L.devSnowDepth(v))), { id: "traces", l: L.devSnowClear, act: () => { const sf = snowFieldRef.current; if (sf && sf.f) sf.f.clearPrints(); } }] },
+            { t: D.t.arbres, b: [null, 0, 1, 2].map((v) => neige("trees", v, L.devSnowTrees(v))) },
+            { t: D.t.glace, b: [...[null, 0, 0.5, 1.1, 4].map((v) => neige("ice", v, L.devIce(v))), ...[null, 5.0, 5.55, 6.0, 6.5].map((v) => neige("lake", v, L.devLake(v)))] }] },
+
+          { id: "concert", onglet: "scenes", t: L.devConcertSection, qui: "tous", aide: D.aide.concert, mots: D.mots.concert, rangs: [
+            { t: D.t.morceau, b: Object.entries(CONCERT_MORCEAUX).map(([nom, q]) => ({ id: "mor-" + nom, l: q.titre, on: mor === nom, act: () => { PARK_DEV.morceau = nom; re(); } })) },
+            { t: D.t.depuis, b: [soir("annonce", CONCERT_ANNONCE), soir("portes", CONCERT_PORTES), soir("musique", -10), soir("bravo", null), { id: "stop", l: L.devConcertStop, off: !concertEssaiEnCours(), act: () => { concertStop(); clore(); } }, tp("townNef")] }] },
+          { id: "park", onglet: "scenes", t: D.t.park, qui: "moi", etat: L.devPlaceNatural(nat.kind, nat.kind === "chantier" ? L.devChantierClock(nat.t) : null, nat.type), aide: D.aide.park, rangs: [
+            { b: [{ id: "chezmoi", l: L.devParkForce, on: PARK_DEV.forced, act: () => { parkDevForce(!PARK_DEV.forced); re(); } }, tp("townPark")] },
+            { t: D.t.monture, b: [null, "skate", "roller", "scooter", "bmx"].map((k) => ({ id: "mt-" + k, l: L.devParkMount(k), on: (PARK_DEV.monture || null) === k, act: () => { PARK_DEV.monture = k; re(); } })) }] },
+          /* « live » : en cours ; « done » : fini mais GARDÉ, la place montre le résultat jusqu'à « Arrêter ». */
+          { id: "chantier", onglet: "scenes", t: D.t.chantier, qui: "moi", plie: !ch, etat: ch ? L.devChantierNow(live ? "live" : "done", live ? L.devChantierClock(mn) : null, ch.type, PARK_DEV.v) : null, rangs: [
+            { b: [...["montage", "demontage"].map((ty) => ({ id: ty, l: L.devChantierType(ty), on: !!live && ch.type === ty, act: () => { parkDevChantier(live && ch.type === ty ? mn : 0, null, ty); re(); } })), { id: "stop", l: L.devChantierStop, off: !ch, act: () => { parkDevChantier(null); re(); } }, tp("townPlaceEast")] },
+            { t: D.t.heure, b: [0, 30, 60, 100, 163].map((v) => ({ id: "h" + v, l: L.devChantierClock(v), act: () => { parkDevChantier(v, null, null); re(); } })) },
+            { t: D.t.vitesse, b: [0, 1, 10, 60].map((v) => ({ id: "v" + v, l: L.devChantierSpeed(v), on: PARK_DEV.v === v, act: () => { if (live) parkDevChantier(mn, v, null); else PARK_DEV.v = v; re(); } })) }] },
+          { id: "piscine", onglet: "scenes", t: D.t.chantierPiscine, qui: "moi", plie: PISCINE_DEV.etape == null, rangs: [
+            { b: [...[null, 0, 1, 2, 3, 4, 5, 6].map((e) => ({ id: "e" + e, l: e == null ? L.devPiscineAuto : !e ? L.devPiscineZero : e + ". " + L.piscine.etapes[e - 1], on: PISCINE_DEV.etape === e, act: () => { PISCINE_DEV.etape = e; re(); } })), { id: "affiche", l: L.devPiscineAff, act: () => setPiscineAff(true) }] },
+            { t: D.t.couleur, b: PISCINE_DEV.etape > 0 ? PP.COULEURS.map((q) => ({ id: "c" + q.id, l: L.piscine.maire.couleur[q.id], on: PP.choixPropre(PISCINE_DEV.choix).couleur === q.id, act: () => { PISCINE_DEV.choix = PP.choixPropre({ ...PISCINE_DEV.choix, couleur: q.id }); re(); } })) : [] }] },
+
+          { id: "or", onglet: "ferme", t: L.devMoneySection, qui: "tous", mots: D.mots.or, rangs: [{ b: [100000, 10000000].map((n) => ({ id: "or" + n, l: L.devMoneyBtn(n.toLocaleString(lang === "en" ? "en" : "fr")), act: () => sendReq({ kind: "devMoney", amount: n }) })) }] },
+          { id: "avance", onglet: "ferme", t: D.t.avance, qui: "tous", aide: L.devBuildHint, mots: D.mots.avance, rangs: [{ b: [{ id: "finir", l: D.finir, act: () => sendReq({ kind: "devBuild" }) }, { id: "cartons", l: L.devHomeDeliverBtn, act: () => sendReq({ kind: "devHomeDeliver" }) }, { id: "meubles", l: D.meubles, act: () => sendReq({ kind: "devHomeGift" }) }] }] },
+          { id: "habitants", onglet: "ferme", t: D.t.habitants, qui: "tous", rangs: [{ b: [...[6, C.MAX_RESIDENTS].map((n) => ({ id: "res" + n, l: L.devResidentsBtn(n), act: () => { sendReq({ kind: "devResidents", n }); clore(); } })), { id: "colette", l: L.devColetteBtn, act: () => sendReq({ kind: "devColette" }) }] }] },
+          { id: "sante", onglet: "ferme", t: L.devHealSection, qui: "moi", etat: injuredUntil > Date.now() ? L.devHealRemaining(Math.ceil((injuredUntil - Date.now()) / 60000)) : L.devHealNone, rangs: [{ b: [{ id: "soin", l: "❤️ " + L.devHealBtn, off: !(injuredUntil > Date.now()), act: devHeal }] }] },
+          { id: "passage", onglet: "ferme", t: L.devWorldSection, qui: "tous", etat: L.devWorldNatural(nomTerre(natural), today), rangs: [{ b: [{ id: "auto", l: D.rotation, on: !forced, off: !forced, act: () => devSetWorld(null) }, ...C.PASSAGE_WORLDS.map((w) => ({ id: w.key, l: nomTerre(w), on: forced === w.key, off: forced === w.key, act: () => devSetWorld(w.key) }))] }] },
+
+          { id: "frise", onglet: "quete", t: S.section, qui: "tous", aide: S.hint, mots: D.mots.quete, etat: Q.starStarted(st) ? S.chapterAt(L.star.chapter[chKey] || chKey, Q.starShipBuilt(st), Q.STAR_SHIP_TOTAL) : Q.starWarned(st) ? S.phaseWarn : (MR.mayorSigned(st) || Q.starPlanAsked(st)) ? S.phaseYard(Q.starShipBuilt(st), Q.STAR_SHIP_TOTAL) : S.notStarted,
+            rangs: Q.STAR_DEV_ACTS.map(([act, keys]) => ({ t: S.act(act), frise: true, b: keys.map(etape) })) },
+          { id: "outils", onglet: "quete", t: S.toolsLabel, mots: D.mots.quete, rangs: [
+            { t: D.t.placer, b: [{ id: "etoile", l: S.stand, act: devStandAtNextStar }, { id: "bureau", l: S.standMayor, act: devStandAtMayorDesk }, { id: "kerguelen", l: S.standKerguelen, act: devStandAtKerguelen }] },
+            { t: D.t.maire, b: [outil("appt", S.op("appt")), outil("unslam", S.op("unslam"))] },
+            /* la scie : `prep` pose d'abord ce qui manque à la trame autour de la pièce, sinon la scène s'ouvre sur un décor qui ne la raconte pas. Elle n'accorde rien, l'hôte arbitre la commande. */
+            { t: D.t.revoir, b: [...Q.STAR_DEV_SCENES.map((sc) => outil("scene:" + sc, S.scene(sc))), { id: "scie", l: S.saw, act: () => { sendReq({ kind: "devStar", op: "prep" }); setSawScene({ part: Q.starTimberNext(st) || "hull" }); clore(); } }] },
+            { t: D.t.fete, b: Q.starFinaleAgreed(sharedRef.current.star) ? ["feteNow", "feteVote", "feteName1", "feteKeepSink", "feteKeepPass", "feteDepart", "feteReset"].map((op) => outil(op, S.op(op))) : [] },
+            { t: D.t.zero, b: [outil("reset", S.op("reset"))] }] },
+
+          { id: "blocs", onglet: "ajouts", t: D.t.blocs, qui: "moi", etat: D.eteints(AJOUTS_KEYS.length - allumes(AJOUTS_KEYS)), aide: L.devAjoutsHint, rangs: [{ b: [...familles.map(([f, ks]) => { const n = allumes(ks); return { id: "f-" + f, l: D.fam[f] + " " + n + "/" + ks.length, on: n === ks.length, act: () => regler(ks, n < ks.length) }; }), { id: "tout", l: D.rallumer, off: allumes(AJOUTS_KEYS) === AJOUTS_KEYS.length, act: () => regler(AJOUTS_KEYS, true) }] }] },
+          ...familles.map(([f, ks]) => ({ id: "a-" + f, onglet: "ajouts", t: D.fam[f], mots: f === "cathedrale" ? D.mots.concert : "", plie: true, rangs: [{ b: ks.map((k) => ({ id: k, l: nomAjout(k), on: !!ajoutsUi[k], act: () => setAjoutsUi(writeAjout(k, !ajoutsUi[k])) })) }] })),
+
+          { id: "persos", onglet: "ecran", t: D.t.persos, qui: "tous", rangs: [{ b: PERSO_STYLES.map((v) => ({ id: v, l: L.devPersoBtn(v), on: persoHdUi === v, off: persoHdUi === v, act: () => devSetPersoStyle(v) })) }] },
+          { id: "qualite", onglet: "ecran", t: D.t.qualite, qui: "moi", aide: L.devPerfHint, mots: D.mots.qualite, rangs: [
+            { b: [...[null, 1, 2].map((t) => ({ id: "q" + t, l: L.devPerfBtn(t), on: (PERF.forced ? PERF.tier : null) === t, act: () => { perfDevSet(t); re(); } })), { id: "ips", l: L.devPerfShow, on: PERF.show, act: () => { PERF.show = !PERF.show; re(); } }] },
+            { t: D.t.vue3d, b: [{ id: "q3d", l: L.vue3dReglage(vue3dUi), act: () => { suivant3d(); setVue3dUi(qualite3d()); } }, { id: "t30", l: L.vue3dTrente(trenteUi), on: trenteUi, act: () => setTrenteUi(basculer30()) }] }] },
+        ];
+        return <DevMenu T={{ ...D.menu, titre: L.devMenuTitle }} onglets={D.onglets} rubriques={rubriques} forces={off} rendre={devBackToNormal} fermer={clore}
+          nouveautes={<ol className="ferme-dev-news-list">{[...NOUVEAUTES].reverse().map((n, i) => { const t = lang === "en" ? n.en : n.fr; return <li key={"news-" + i}><span className="ferme-dev-news-date">{fmtNewsDate(n.date, lang)}</span><b>{t.t}</b> — {t.s}{t.voir && <span className="ferme-dev-news-voir"> · {t.voir}</span>}</li>; })}</ol>} />;
       })()}
 
       {/* Zip 392 — RAPPEL PERMANENT DU FORÇAGE. Guillaume a choisi un forçage

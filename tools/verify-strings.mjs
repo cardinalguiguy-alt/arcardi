@@ -69,14 +69,11 @@ ok("le découpage des deux tables marche encore", FR.size > 500 && EN.size > 500
    faire : « Valley Town », « OK », un emoji, un nom propre sont identiques dans les
    deux langues, et il y en a des dizaines. Ce qui n'est jamais légitime, c'est
    qu'une SECTION ENTIÈRE le soit — c'est la signature exacte du défaut qu'on
-   corrige, et elle ne peut pas arriver par hasard sur huit phrases.
-   ⚠️ `star.dev` est déclaré identique EXPRÈS (le menu développeur est un outil,
-   pointé et non recopié) : il est nommé ici, ce qui est la seule façon honnête de
-   l'excuser — une exception écrite se relit, une exception implicite se subit. */
+   corrige, et elle ne peut pas arriver par hasard sur huit phrases. */
 {
   const { FERME_STR } = await import(path.join(ROOT, "components", "ferme", "fermeStrings.js")
     .replace(/^/, "file://"));
-  const SHARED_ON_PURPOSE = new Set(["star.dev"]);
+  const SHARED_ON_PURPOSE = new Set([])      /* une exception s'écrit ici, par son chemin */;
   const groups = new Map();     // chemin de section -> { same, total }
   (function walk(fr, en, at) {
     if (!fr || !en || typeof fr !== "object" || typeof en !== "object") return;

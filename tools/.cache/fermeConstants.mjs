@@ -7958,6 +7958,9 @@ export const DEV_TELEPORTS = [
   { key: "townBains",     zone: "bains" }, // 2026-12-22 : dans la piscine, même avant son ouverture (`bainsJeu.js`)
   { key: "townMairie",    zone: "mairie" },   // 2026-12-27 : dans l'hôtel de ville (`mairieJeu.js`)
   { key: "townNef",       zone: "nef" },   // 2026-12-25 : dans la cathédrale (`nefJeu.js`)
+  // 2026-12-30 — au fond des intérieurs (préfixe « dans » : lu par l'arrivée, FermeGame.js)
+  { key: "dansCloches", zone: "nef" }, { key: "dansCrypte", zone: "nef" }, { key: "dansSalon", zone: "salon" }, { key: "dansGarfield", zone: "garfield" }, { key: "dansGarfieldCarla", zone: "garfield" },
+  { key: "dansEtage", zone: "bains" }, { key: "dansToit", zone: "bains" }, { key: "dansSerre", zone: "bains" },
   { key: "townPark",      zone: "town" },  // 2026-10-12 : le skatepark de l'ancienne place (son entrée est) — le park n'y est que posé (menu dev) ou au printemps
   { key: "townPlaceEast", zone: "town" },  // 2026-10-12 : l'allée de l'est de l'ancienne place, d'où l'on regarde le chantier (la place est fermée)
   { key: "townCourt",     zone: "town" },  // le parvis du tribunal, en Haute-Ville
