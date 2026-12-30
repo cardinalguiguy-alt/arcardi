@@ -991,6 +991,11 @@ dans le bâtiment jusqu'au bassin. On ne fait que descendre ; un circuit qui rem
 **Ajoutés le même jour** : « l'arrivée trop lente = underwhelming » (on sort lancé, à plus de 55 km/h, et on ricoche dans le lagon) ; « pas de rupture de style avec les 3D déjà employées et le style de la piscine, except le corps qui est pas mal » (la ville et le ciel reprennent la lumière douce, les collines et les nuages de la vue du clocher ; le trait d'encre reste au tube, à la capsule et à la cabine, comme sur les images de la piscine ; le corps n'a pas bougé).
 **FAIT** : README ferme, journal du 2026-12-30. ⚠️ Écart avec son choix 2, dit à lui : la ville n'est pas un calcul de Blender mais un volume dessiné en direct, elle suit donc l'heure, la saison et la descente. **PAS FAIT** : la tour sur la ville en miniature de l'hôtel de ville (`hdv_ville.py`) ; son vrai iPad ; le son, jamais écouté. Vu de la rue, la tour est plus basse que dans la vue du tube (seize cases au lieu de vingt-quatre) et le tube reste au-dessus du toit : à sa vraie taille il barrerait la rue.
 
+**SES RETOURS DU 2026-12-30, à faire après le dimanche 3 janvier, 14 h** (rien de codé) : la cabine « est super » et l'élan « est super », ne pas y toucher ; la physique et le corps non plus.
+1. **Le départ du tube**, là-haut, « pas terrible » : lui demander ce qui cloche le plus (le décor, ou les premiers mètres).
+2. **L'arrivée** : « dès qu'on entre dans le bâtiment c'est pas bon », « une sorte d'image dégueu du bassin olympique pas cohérente ». Montrer la vraie salle, en volume et dans le style de la piscine, à la place de cette image.
+3. **Dans les virages, dehors** : ce qu'on voit à l'intérieur du tube et la ville derrière le verre ne disent pas la même chose. Chercher d'abord si les deux prennent bien le même cap et la même pente au même instant (`bainsTube.js`, `toboVille.js`).
+
 ## 34. LE JARDIN DE L'HÔTEL DE VILLE : UNE FONTAINE PLUS DÉTAILLÉE, PLUS DE VÉGÉTATION (demandé le 2026-12-29 — rien de codé)
 
 Ses mots : « les jardins sont mignons ; on va détailler la fontaine et ajouter de la végétation, mais c'est bien ». Donc enrichir, pas refaire (`tools/blender/hdv_jardin.py`). ⚠️ Le jardin est déjà, avec la galerie, la salle la plus lourde

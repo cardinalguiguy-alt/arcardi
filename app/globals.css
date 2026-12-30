@@ -7339,12 +7339,7 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 .ferme-energy-wrap{ position:fixed; bottom:78px; right:14px; width:16px; height:90px; z-index:10; padding:2px; }
 .ferme-energy-bar{ position:absolute; bottom:2px; left:2px; right:2px; background:linear-gradient(#f4d442, #e8a83a); border-radius:2px; }
 
-/* Boutons flottants (téléport, carte, changer de perso, quitter) — repliés
-   depuis 2026-08 sous une roue "paramètres" (⚙️, en haut à droite) : six
-   boutons alignés en permanence mangeaient la place et brouillaient le HUD.
-   La roue tourne au survol (retour visuel gratuit, pas d'état) et le menu se
-   déplie/replie au CLIC (`settingsOpen` en JS) — même motif d'ouverture que
-   `.ferme-hud-extra` (max-height/opacity/transform), pour rester cohérent. */
+/* La roue ⚙️, en haut à droite : elle ouvre la fenêtre des paramètres (ParamMenu.js, 2026-12-30). */
 .ferme-settings-fab{
   position:fixed; top:10px; right:10px; z-index:42; width:38px; height:38px;
   border-radius:50%; display:flex; align-items:center; justify-content:center;
@@ -7370,21 +7365,6 @@ body.ousthat-active .door-content{ position:static; animation:none; transform:no
 .ferme-map-fab{ right:58px; }
 .ferme-employees-fab{ right:106px; }
 .ferme-zoom-fab{ right:154px; }
-.ferme-actions{
-  position:fixed; top:54px; right:10px; z-index:41; display:flex; flex-direction:column;
-  align-items:flex-end; gap:8px; max-width:min(66vw, 260px);
-  max-height:0; opacity:0; overflow:hidden; transform:translateY(-6px); pointer-events:none;
-  transition: max-height .3s cubic-bezier(.22,.61,.36,1),
-              opacity .22s ease-out,
-              transform .28s cubic-bezier(.22,.61,.36,1);
-}
-.ferme-actions.open{
-  max-height:320px; opacity:1; transform:translateY(0); pointer-events:auto;
-  transition: max-height .32s cubic-bezier(.22,.61,.36,1) .03s,
-              opacity .28s ease-in .05s,
-              transform .3s cubic-bezier(.22,.61,.36,1) .03s;
-}
-.ferme-actions .ferme-btn{ width:100%; text-align:left; }
 .ferme-whistle-btn{ position:fixed; left:10px; top:50%; transform:translateY(-50%); z-index:41; width:52px; height:52px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:3px solid var(--f-wood); background:var(--f-gold); box-shadow:0 3px 0 var(--f-wood-d); cursor:pointer; padding:0; }
 .ferme-whistle-btn:hover{ filter:brightness(1.08); }
 .ferme-whistle-btn:active{ transform:translateY(calc(-50% + 2px)); box-shadow:0 1px 0 var(--f-wood-d); }
@@ -7586,7 +7566,7 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
    Zip 392 — PANNEAU DE NOTIFICATIONS REPLIABLE (remplace les deux
    empilements en dur des zips 233 et 258).
    ==========================================================================
-   `top:104px` place la pastille SOUS la barre de boutons (.ferme-actions,
+   `top:104px` place la pastille SOUS les boutons ronds (à l'époque une barre,
    top:10px, qui passe à deux lignes quand le bouton Employés apparaît). Les
    anciennes cartes étaient à 120px pour la même raison ; on gagne les 16px.
 
@@ -7763,6 +7743,41 @@ body.ferme-active .wrap-room > .brand{ display:none !important; }
 .ferme-dev-rang-t{ flex:0 0 88px; font-size:11.5px; opacity:.65; }
 .ferme-dev-rang > div{ flex:1; min-width:0; }
 .ferme-dev-news-lien{ align-self:flex-start; font:inherit; font-size:12px; color:var(--f-ink); background:none; border:none; padding:6px 0 2px; opacity:.7; text-decoration:underline; cursor:pointer; }
+/* 2026-12-30 — la fenêtre des paramètres (ParamMenu.js) : la même fenêtre que le menu développeur, une ligne par réglage. */
+.ferme-modal-panel.ferme-param{ width:min(620px, 94vw); height:min(560px, 86vh); height:min(560px, 86dvh); }
+.ferme-param .ferme-dev-tete{ justify-content:space-between; margin-bottom:12px; }
+.ferme-param .ferme-dev-tete h2{ display:block; font-size:18px; }
+.ferme-param .ferme-dev-onglets button{ flex:1; font-size:13px; padding:10px 6px; white-space:nowrap; }
+.ferme-param-ligne{ display:flex; align-items:center; justify-content:space-between; gap:18px; min-height:58px; padding:8px 2px; border-bottom:1px solid rgba(90,58,30,.16); }
+.ferme-param-ligne:last-child{ border-bottom:none; }
+.ferme-param-ligne.off{ opacity:.45; }
+.ferme-param-ligne .nom{ min-width:0; }
+.ferme-param-ligne .nom b{ display:block; font-size:14px; }
+.ferme-param-ligne .nom span{ display:block; font-size:12px; line-height:1.35; opacity:.72; margin-top:2px; }
+.ferme-param-bascule{ flex:none; width:52px; height:28px; padding:0; border:2px solid var(--f-wood); border-radius:16px; background:var(--f-paper-d); cursor:pointer; transition:background .16s; }
+.ferme-param-bascule span{ display:block; width:20px; height:20px; margin-left:2px; border-radius:50%; background:var(--f-wood); transition:transform .16s, background .16s; }
+.ferme-param-bascule.on{ background:#5f8f3e; }
+.ferme-param-bascule.on span{ transform:translateX(24px); background:#fffaf0; }
+.ferme-param-choix{ flex:none; display:flex; border:2px solid var(--f-wood); border-radius:7px; overflow:hidden; }
+.ferme-param-choix button{ font:inherit; font-size:12.5px; font-weight:700; color:var(--f-ink); background:#fffaf0; border:none; border-left:1px solid rgba(90,58,30,.3); padding:7px 12px; cursor:pointer; }
+.ferme-param-choix button:first-child{ border-left:none; }
+.ferme-param-choix button.on{ background:var(--f-gold); }
+.ferme-param :is(.ferme-param-choix button, .ferme-param-bascule, .ferme-dev-onglets button):focus-visible{ outline:2px solid var(--f-ink); outline-offset:-3px; }
+.ferme-param-volume{ flex:none; display:flex; align-items:center; gap:10px; width:230px; }
+.ferme-param-volume b{ width:46px; text-align:right; font-size:13px; }
+.ferme-param-volume input{ flex:1; min-width:0; height:28px; margin:0; background:none; -webkit-appearance:none; appearance:none; cursor:pointer; }
+.ferme-param-volume input::-webkit-slider-runnable-track{ height:8px; border-radius:5px; background:linear-gradient(90deg, #5f8f3e var(--v), var(--f-paper-d) var(--v)); box-shadow:0 0 0 2px var(--f-wood); }
+.ferme-param-volume input::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; height:22px; margin-top:-7px; border-radius:50%; background:var(--f-gold); border:3px solid var(--f-wood); }
+.ferme-param-volume input::-moz-range-track{ height:8px; border-radius:5px; background:linear-gradient(90deg, #5f8f3e var(--v), var(--f-paper-d) var(--v)); box-shadow:0 0 0 2px var(--f-wood); }
+.ferme-param-volume input::-moz-range-thumb{ width:16px; height:16px; border-radius:50%; background:var(--f-gold); border:3px solid var(--f-wood); }
+.ferme-compteur{ position:fixed; top:4px; left:50%; transform:translateX(-50%); z-index:70; padding:3px 10px; border-radius:5px; background:rgba(0,0,0,.66); color:#fff; font:12px/1.3 monospace; pointer-events:none; white-space:nowrap; }
+.ferme-param-touches{ margin-bottom:12px; }
+.ferme-param-touches h3{ margin:0 0 4px; font-size:12px; opacity:.65; }
+.ferme-param-touches > div{ display:flex; align-items:center; gap:12px; padding:3px 0; }
+.ferme-param-touches > div > span{ flex:0 0 118px; display:flex; gap:3px; }
+.ferme-param-touches kbd{ font:inherit; font-size:11.5px; font-weight:700; min-width:22px; padding:2px 6px; text-align:center; background:#fffaf0; border:2px solid var(--f-wood); border-bottom-width:4px; border-radius:5px; }
+.ferme-param-pied{ display:flex; flex-wrap:wrap; gap:8px; padding-top:12px; border-top:2px solid var(--f-wood); }
+@media (max-width:560px){ .ferme-param-ligne:has(.ferme-param-choix, .ferme-param-volume){ flex-direction:column; align-items:stretch; gap:6px; } .ferme-param-choix button{ flex:1; padding:9px 4px; } .ferme-param-volume{ width:auto; } .ferme-param .ferme-dev-onglets button{ flex:1 1 40%; } }
 @media (pointer:coarse){ .ferme-dev-panel .ferme-dev-btn{ padding:8px 12px; font-size:13px; } .ferme-dev-panel .ferme-dev-step{ padding:7px 8px; font-size:13px; } .ferme-dev-onglets button{ padding:10px 12px; } .ferme-dev-aide{ width:30px; height:30px; } }
 @media (max-width:560px){ .ferme-dev-rang{ flex-direction:column; gap:3px; } .ferme-dev-rang-t{ flex:none; } .ferme-dev-tete h2{ display:none; } }
 .ferme-dev-panel h2{ font-size:16px; }
@@ -8169,6 +8184,14 @@ div.ferme-usage{ margin-bottom:10px; }
   box-shadow:0 4px 14px rgba(0,0,0,.4);
 }
 .ferme-touch-mini.on{ background:#2f6b34; border-color:#8fd8a0; }
+/* 2026-12-30 — au choix du joueur (reglages.js) : la manette à droite pour un gaucher, des commandes plus grandes. */
+html[data-ferme-main="droite"] .ferme-touch-pad{ left:auto; right:calc(env(safe-area-inset-right, 0px) + 40px); }
+html[data-ferme-main="droite"] :is(.ferme-touch-btns, .ferme-ride-btns){ right:auto; left:calc(env(safe-area-inset-left, 0px) + 14px); }
+html[data-ferme-main="droite"] .ferme-touch-btns{ align-items:flex-start; }
+html[data-ferme-main="droite"] .ferme-ride-btns{ flex-direction:row-reverse; }
+html[data-ferme-main="droite"] .ferme-touch-act{ margin-left:64px; }      /* la torche et le sifflet restent à gauche : on passe à côté */
+html[data-ferme-boutons="grands"]:has(.ferme-touch-btns) .ferme-prompt{ bottom:210px; }
+html[data-ferme-boutons="grands"] :is(.ferme-touch-pad, .ferme-touch-btns, .ferme-ride-btns){ zoom:1.2; }
 /* 2026-10-13 (soir) — LES COMMANDES DE LA MONTURE DU PARK (FermeGame.js, « LES COMMANDES DE LA MONTURE, AU DOIGT »).
    Chaque bouton est ÉCRIT (son nom en gras, quand s'en servir en petit) : Guillaume, « ce doit être indiqué ». Le saut est le
    bouton qu'on presse sans regarder (on regarde la planche) : rond, le plus grand, sous le pouce. Les figures, des pastilles
@@ -8742,7 +8765,6 @@ div.ferme-usage{ margin-bottom:10px; }
   color:#f4ecd6; font-size:12px; line-height:1.25;
   transition:top .18s ease-out;
 }
-.ferme-wait-pill.ui-menu-open{ top:calc(env(safe-area-inset-top, 0px) + 382px); }
 .ferme-wait-pill .ico{ font-size:15px; filter:drop-shadow(0 0 6px rgba(255,220,140,.6)); flex:0 0 auto; }
 @media (max-width: 560px){
   .ferme-wait-pill{ font-size:11px; padding:5px 9px; gap:6px; max-width:56vw; }
@@ -8750,10 +8772,7 @@ div.ferme-usage{ margin-bottom:10px; }
 
 /* Sur une fenêtre étroite, le HUD central ne peut pas rester entre le panneau
    d'état à gauche et les trois boutons à droite : il passe sous cette rangée,
-   puis la pastille d'attente sous le HUD. Quand la roue est ouverte, ses
-   boutons occupent toute la hauteur disponible à droite ; masquer brièvement
-   les deux informations est la seule disposition sans recouvrement ni texte
-   poussé hors écran. Elles reviennent dès la fermeture du menu. */
+   puis la pastille d'attente sous le HUD. */
 @media (max-width: 760px){
   .ferme-star-hud{
     top:calc(env(safe-area-inset-top, 0px) + 100px);
@@ -8763,8 +8782,6 @@ div.ferme-usage{ margin-bottom:10px; }
     top:calc(env(safe-area-inset-top, 0px) + 158px);
     max-width:calc(100vw - 20px);
   }
-  .ferme-star-hud.ui-menu-open,
-  .ferme-wait-pill.ui-menu-open{ opacity:0; visibility:hidden; }
 }
 
 /* ---- LE MINI-JEU. Plein écran, canevas au centre. ⚠️ `touch-action:none` :

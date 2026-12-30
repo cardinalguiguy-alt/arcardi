@@ -96,5 +96,8 @@ Un palier se mérite sans s'éterniser : une soirée à deux doit toujours ouvri
 Le modèle est la chambre des cloches : la même zone `nef`, un autre morceau de l'axe (`clocher.js`, x > 90), donc rien de plus sur le réseau. Vue du dessus et vue en 3D (`nefMonde.js`, qui sait déjà ouvrir un second lieu). Une salle basse et sans soleil demande moins de points de vue que
 la nef ; la lampe portée est une vraie lumière ajoutée au volume, ce que le moteur ne fait pas encore : l'essayer EN PREMIER, sur une salle grise. Sons : l'écho court, la goutte, l'orgue assourdi.
 
+**La descente et la poussière (2026-12-30).** La crypte se prépare dès qu'on est à treize cases de la grille (`approcheCrypte`, nefJeu.js) : le volume et ses programmes sur un ordinateur, les fichiers seulement sur une tablette. Sur un ordinateur, la nef et la crypte gardent leur volume quand on passe de l'une à l'autre ; on rend la crypte à vingt-six cases. Mesuré avec un réseau ralenti à 20 Mbit/s, de la grille à l'image : 5,1 s avant, 2,5 s après ; 2,8 s sur l'écran d'une tablette.
+La poussière dans le faisceau : `lampe`, nefEffets.js (2 200 grains, 1 100 sur tablette, un seul dessin) ; interrupteur `nefEffets`. **Proposé, pas fait** : voir les marches défiler à la place du noir de deux secondes.
+
 ## Ce qui reste à trancher avec lui
 1. La mosaïque à rassembler : oui, non, plus tard. 2. Les idées d'angoisse à garder. 3. Ce qu'il y a au bout du tunnel, et si l'on creuse ensemble, palier par palier. Puis des maquettes (la salle aux colonnes, la mosaïque, la source), comme pour la cathédrale.

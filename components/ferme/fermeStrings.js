@@ -5700,9 +5700,18 @@ export const FERME_STR = {
     // 2026-12-27 — couper ce qui défile (bouton 💬 et roue ⚙️)
     avisCouper: "Couper les messages défilants. Les réponses à tes gestes restent.",
     avisRendre: "Rendre les messages défilants",
+    /* 2026-12-30 — la fenêtre des paramètres (ParamMenu.js) : un nom, une phrase. */
+    reglages: {
+      titre: "Paramètres", fermer: "Fermer", defaut: "↺ Remettre les réglages d'origine", onglets: [["son", "🔊 Son"], ["image", "🖥️ Image"], ["jeu", "🌾 Jeu"], ["touches", "🎮 Commandes"]],
+      son: { t: "Sons du jeu", d: "Pas, cloches, eau, orgue, orages." }, volume: { t: "Volume des sons", d: "La musique d'ambiance n'est pas concernée." }, musique: { t: "Musique d'ambiance", d: "En fond, doucement, pendant la partie." }, morceau: { t: "En ce moment", foret: "Une pause en forêt", suivant: "⏭ Suivant" },
+      q3d: { t: "Qualité de la 3D", d: "Légère si l'image saccade ou si l'appareil chauffe.", c: { auto: "Automatique", legere: "Légère", haute: "Haute" } }, ips: { t: "Fluidité de la 3D", d: "30 images par seconde ménagent la batterie.", toutes: "Maximale", trente: "30 images/s" },
+      eclairs: { t: "Éclairs pendant l'orage", d: "Doux : le tonnerre reste, l'écran ne clignote presque plus.", c: { francs: "Francs", doux: "Doux" } }, compteur: { t: "Compteur d'images", d: "Les images par seconde, en haut, partout, 3D comprise.", lu: (n, pire, palier) => `${n} images/s · la plus lente ${pire} ms${palier ? ` · allégé ${palier}` : ""}` }, plein: { t: "Plein écran", d: "Échap pour en sortir." },
+      zoom: { t: "Distance de vue", d: "À la ferme et en ville. Aussi à la molette.", normal: "Normale" }, noms: { t: "Noms au-dessus des têtes", d: "Joueurs : sans ceux des habitants.", c: { tous: "Tous", joueurs: "Joueurs", aucun: "Aucun" } }, avis: { t: "Messages défilants", d: "Les annonces de la ferme. Les réponses à tes gestes restent toujours." },
+      main: { t: "Côté de la manette", d: "À droite, les boutons d'action passent à gauche.", c: { gauche: "Gauche", droite: "Droite" } }, boutons: { t: "Taille des commandes", d: "", c: { normaux: "Normale", grands: "Grande" } },
+      touches: [["Se déplacer", [[["Z", "Q", "S", "D"], "Marcher (ou les flèches)"], [["Maj"], "Courir"], [["Espace"], "Agir, sauter"], [["F"], "Monter à cheval, en descendre"]]], ["Agir", [[["E"], "Entrer, parler, ouvrir"], [["1", "…", "5"], "Choisir un outil"], [["R"], "Tourner ou changer ce qu'on tient"], [["V"], "Voir par ses yeux, dans les lieux en 3D"]]], ["Regarder", [[["M"], "Carte"], [["L"], "Où suis-je ?"], [["+", "−"], "Zoomer, dézoomer"], [["0"], "Zoom normal"]]], ["Parler", [[["T"], "Écrire un message"], [["Échap"], "Fermer une fenêtre"]]]],
+    },
     vue3dTrente: (v) => "🎞️ Images de la 3D : " + (v ? "30 par seconde" : "toutes"),
     vue3dReglage: (v) => "👁️ Vue en 3D : " + ({ auto: "automatique", legere: "légère", haute: "haute" })[v],
-    avisReglage: (oui) => "💬 Messages défilants : " + (oui ? "oui" : "non"),
     devHealSection: "Blessure",
     devHealNone: "Tu n'es pas blessé.",
     devHealRemaining: (mn) => mn > 1 ? `Repos forcé : encore ${mn} minutes.` : "Repos forcé : moins d'une minute.",
@@ -8549,9 +8558,17 @@ export const FERME_STR = {
     // 2026-12-27 — mute what scrolls by (💬 button and ⚙️ wheel)
     avisCouper: "Mute scrolling messages. Replies to what you do stay.",
     avisRendre: "Bring back scrolling messages",
+    reglages: {
+      titre: "Settings", fermer: "Close", defaut: "↺ Restore the original settings", onglets: [["son", "🔊 Sound"], ["image", "🖥️ Picture"], ["jeu", "🌾 Game"], ["touches", "🎮 Controls"]],
+      son: { t: "Game sounds", d: "Footsteps, bells, water, organ, storms." }, volume: { t: "Sound volume", d: "Doesn't affect the background music." }, musique: { t: "Background music", d: "Playing softly during the game." }, morceau: { t: "Now playing", foret: "A forest break", suivant: "⏭ Next" },
+      q3d: { t: "3D quality", d: "Light if the picture stutters or the device heats up.", c: { auto: "Automatic", legere: "Light", haute: "High" } }, ips: { t: "3D smoothness", d: "30 frames per second spares the battery.", toutes: "Maximum", trente: "30 fps" },
+      eclairs: { t: "Lightning in storms", d: "Soft: the thunder stays, the screen barely flashes.", c: { francs: "Full", doux: "Soft" } }, compteur: { t: "Frame counter", d: "Frames per second, at the top, everywhere, 3D included.", lu: (n, pire, palier) => `${n} fps · slowest ${pire} ms${palier ? ` · eased ${palier}` : ""}` }, plein: { t: "Full screen", d: "Press Esc to leave it." },
+      zoom: { t: "View distance", d: "On the farm and in town. The mouse wheel works too.", normal: "Normal" }, noms: { t: "Names above heads", d: "Players: without the residents' names.", c: { tous: "All", joueurs: "Players", aucun: "None" } }, avis: { t: "Scrolling messages", d: "The farm's announcements. Replies to what you do always stay." },
+      main: { t: "Joystick side", d: "On the right, the action buttons move to the left.", c: { gauche: "Left", droite: "Right" } }, boutons: { t: "Control size", d: "", c: { normaux: "Normal", grands: "Large" } },
+      touches: [["Move", [[["W", "A", "S", "D"], "Walk (or the arrow keys)"], [["Shift"], "Run"], [["Space"], "Act, jump"], [["F"], "Get on or off a horse"]]], ["Act", [[["E"], "Enter, talk, open"], [["1", "…", "5"], "Choose a tool"], [["R"], "Turn or change what you hold"], [["V"], "See through your own eyes, in the 3D places"]]], ["Look", [[["M"], "Map"], [["L"], "Where am I?"], [["+", "−"], "Zoom in, zoom out"], [["0"], "Normal zoom"]]], ["Talk", [[["T"], "Write a message"], [["Esc"], "Close a window"]]]],
+    },
     vue3dTrente: (v) => "🎞️ 3D frame rate: " + (v ? "30 per second" : "full"),
     vue3dReglage: (v) => "👁️ 3D view: " + ({ auto: "automatic", legere: "light", haute: "high" })[v],
-    avisReglage: (on) => "💬 Scrolling messages: " + (on ? "on" : "off"),
     devHealSection: "Injury",
     devHealNone: "You're not injured.",
     devHealRemaining: (mn) => mn > 1 ? `Forced rest: ${mn} minutes left.` : "Forced rest: under a minute left.",

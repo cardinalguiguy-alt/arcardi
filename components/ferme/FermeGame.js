@@ -25,7 +25,7 @@
 
    Aucune migration Supabase : s'appuie sur rooms.game_state déjà existant.
    ========================================================================== */
-import { qualite3d, suivant3d, regler3d, trente3d, basculer30, bride3d, sauter3d } from "./qualite3d";
+import { qualite3d, suivant3d, regler3d, NIVEAUX as NIVEAUX_3D, trente3d, basculer30, bride3d, sauter3d } from "./qualite3d";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabaseClient";
@@ -174,6 +174,8 @@ import * as LI from "./liaison";      // 2026-12-22 — le délai entre joueurs 
 import * as PRD from "./prediction"; // 2026-12-22 — les gestes immédiats de l'invité, confirmés ou défaits par l'hôte (pur)
 import LiaisonHud from "./LiaisonHud";
 import { surveillerPanne, relancer } from "./panneGraphique";   // 2026-12-29 — la carte graphique a lâché : on recharge
+import ParamMenu, { CompteurImages } from "./ParamMenu";      // 2026-12-30 : la fenêtre ⚙️
+import { lireReglages, reglage, regler, DEFAUT as REGLAGES_DEFAUT } from "./reglages";
 import DevMenu from "./DevMenu";      // 2026-12-30 : l'affichage et la recherche du menu développeur
 import { NOUVEAUTES } from "./nouveautes";   // 2026-10-21 — la rubrique « Nouveautés » du menu développeur
 import * as AV from "./avis";   // 2026-12-27 — la pile et le fil : ce qui se tait quand on le coupe, ce qui ne s’empile pas (pur)
@@ -429,7 +431,7 @@ function perfTick(rawMs, now, voulu = false) {      // `voulu` : le joueur a dem
   const P = PERF;
   if (!P._t0) {
     P._t0 = now;
-    try { P.show = /[?&]perf=1/.test(location.search); if (typeof window !== "undefined") window.__arcardiPerf = P; } catch (e) { /* hors navigateur */ }
+    try { P.show = P.show || /[?&]perf=1/.test(location.search); if (typeof window !== "undefined") window.__arcardiPerf = P; } catch (e) { /* hors navigateur */ }
   }
   if (rawMs <= 0 || rawMs > 250 || now - P._t0 < PERF_WARMUP_MS) return;
   P._n++; P._sum += rawMs; if (rawMs > P._worst) P._worst = rawMs;
@@ -2210,6 +2212,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
   const [mapOpen, setMapOpen] = useState(false);
   const [trenteUi, setTrenteUi] = useState(() => trente3d());      // 2026-12-30 : trente images par seconde dans les vues en 3D (qualite3d.js)
   const [vue3dUi, setVue3dUi] = useState(() => qualite3d());      // 2026-12-28 : qualite3d.js
+  const [reglagesUi, setReglagesUi] = useState(() => { const v = lireReglages(); if (v.compteur) PERF.show = true; return v; });      // 2026-12-30 : les préférences du joueur (reglages.js), miroir pour la fenêtre
+  const [zoomUi, setZoomUi] = useState(ZOOM);      // le cran au moment où la fenêtre s'ouvre
   const [settingsOpen, setSettingsOpen] = useState(false); // zip 2026-08 : roue "paramètres" (maison/puits/carte/personnel/perso/quitter)
   const [medalsOpen, setMedalsOpen] = useState(false); // 2026-10-04 : l'écran des médailles de la ferme
   const [devMenuOpen, setDevMenuOpen] = useState(false); // zip 392 : menu développeur (Cmd/Ctrl+Shift+X, hôte seul)
@@ -19049,7 +19053,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
     setSnowDevUi({ depth: null, trees: null, ice: null, lake: null });
     parkDevReset(); PISCINE_DEV.etape = null; PISCINE_DEV.choix = null;
     perfDevSet(null); if (concertEssaiEnCours()) concertStop();
-    PERF.show = /[?&]perf=1/.test(window.location.search || "");   // le compteur revient à ce que l'adresse demande (`?perf=1`), pas à « toujours éteint »
+    PERF.show = /[?&]perf=1/.test(window.location.search || "") || reglage("compteur");   // le compteur revient à ce que l'adresse (`?perf=1`) ou les paramètres demandent, pas à « toujours éteint »
     setParkDevUi(n => n + 1);
     sendReq({ kind: "devReset" });
     pushToast(L.devResetToast);
@@ -23878,11 +23882,6 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const fa = zoneFadeAlpha();
       if (fa > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "black"; ctx.globalAlpha = fa; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
         drawStarOverlay(now);   // zip 444 — la Lyre et les scènes passent PAR-DESSUS le voile de zone
-      if (PERF.show) {   // 2026-10-11 : `?perf=1`
-        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.font = "12px monospace";
-        ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(4, 4, 250, 18);
-        ctx.fillStyle = "#fff"; ctx.fillText(`${PERF.fps.toFixed(0)} i/s · ${PERF.ms.toFixed(1)} ms · max ${PERF.worst.toFixed(0)} · palier ${PERF.tier}${PERF.lock ? " (figé)" : ""}`, 8, 17);
-      }
     }
     raf = requestAnimationFrame(loop);
 
@@ -35433,6 +35432,8 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       };
       const st = nameTagRef.current;
       if (isSelf) st.self = { sx: tag.sx, sy: tag.sy, s: tag.s };   // le repère « où suis-je ? » (L) s'y accroche
+      const noms = reglage("noms");      // 2026-12-30 — au choix du joueur ; après le repère « où suis-je ? », qui doit marcher sans les noms
+      if (noms === "aucun" || (noms === "joueurs" && tag.tier === 2)) return;
       if (st.queue) st.queue.push(tag); else paintLabels(ctx, [tag], null, 0);
     }
     /* La boîte à l'écran d'une étiquette — celle du masquage. */
@@ -36399,7 +36400,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       const day = sharedRef.current.day || 1, W = wxFrame(), n = Date.now();
       const tmin = E.gameTimeMin(sharedRef.current.dayStartAt, n);
       const odds = WX.boltOdds(W);
-      return LUM.skyLight(tmin, W.dark, odds > 0 ? LUM.flashAt(n, day, odds) * WX.flashGain(W) : 0, daySkyBounds());
+      return LUM.skyLight(tmin, W.dark, odds > 0 ? LUM.flashAt(n, day, odds) * WX.flashGain(W) * (reglage("eclairs") === "doux" ? 0.2 : 1) : 0, daySkyBounds());
     }
     /* `lights` : { x, y (CASES, déjà remontées de l'altitude), r (cases), c, k }.
        `heads` : verres allumés { x, y (px monde), r (px d'art), k }.
@@ -44281,7 +44282,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
            l'horloge de ce client — jamais recalculée dans `quete.js`, qui n'a
            pas d'horloge (§3 de CLAUDE.md, encore). */
         return (
-          <div className={"ferme-star-hud" + (settingsOpen ? " ui-menu-open" : "") + (starBumpOn ? " bump" : "")} data-tick={starTick}>
+          <div className={"ferme-star-hud" + (starBumpOn ? " bump" : "")} data-tick={starTick}>
             {/* 2026-09-13 (lot 1, D2) — ⚓ tant que l'observatoire n'a rien annoncé : le
                 ✦ était une étoile dessinée sur un chantier municipal. ☄ de l'avis à la
                 fin des impacts, ✦ ensuite. */}
@@ -44383,7 +44384,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
         if (isHost && Q.starTownWaiting(e)) {
           const remain = Math.max(0, Q.STAR_TOWN_ACTIVE_MS - (starTownActiveRef.current.ms || 0));
           return (
-            <div className={"ferme-wait-pill" + (settingsOpen ? " ui-menu-open" : "")}>
+            <div className={"ferme-wait-pill"}>
               <span className="ico">☄</span>
               <span>{L.star.hud.townFallCountdown(msClock(remain))}</span>
               <StarWaitBar left={remain} total={Q.STAR_TOWN_ACTIVE_MS} />
@@ -44403,7 +44404,7 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
           const wait = MR.mayorApptWaitMs(eA, Date.now());
           if (wait > 0) {
             return (
-              <div className={"ferme-wait-pill" + (settingsOpen ? " ui-menu-open" : "")}>
+              <div className={"ferme-wait-pill"}>
                 <span className="ico">🎩</span>
                 <span>{maireL().bookedWhen(msClock(wait))}</span>
                 {/* ⚠️ LE TOTAL SE DÉDUIT DU RENDEZ-VOUS LUI-MÊME (`due - at`) et
@@ -44587,30 +44588,29 @@ export default function FermeGame({ room, me, isHost, players, t, lang, onFinish
       <button type="button" className={"ferme-avis-fab" + (avisCoupe ? " off" : "")} aria-pressed={!avisCoupe}
               title={avisCoupe ? L.avisRendre : L.avisCouper} aria-label={avisCoupe ? L.avisRendre : L.avisCouper} onClick={basculerAvis}>💬</button>
       <button className={"ferme-settings-fab" + (settingsOpen ? " open" : "")}
-              title={L.btnSettings} onClick={() => setSettingsOpen(o => !o)}>⚙️</button>
-      <div className={"ferme-actions" + (settingsOpen ? " open" : "")}>
-        <button className="ferme-btn ferme-btn-ghost" aria-pressed={!avisCoupe} onClick={basculerAvis}>{L.avisReglage(!avisCoupe)}</button>
-        {/* 2026-12-28 — la qualité de la vue en 3D (qualite3d.js), demandée par Guillaume */}
-        <button className="ferme-btn ferme-btn-ghost" onClick={() => { suivant3d(); setVue3dUi(qualite3d()); }}>{L.vue3dReglage(vue3dUi)}</button>
-        <button className="ferme-btn ferme-btn-ghost" aria-pressed={trenteUi} onClick={() => setTrenteUi(basculer30())}>{L.vue3dTrente(trenteUi)}</button>
-        <button className="ferme-btn" onClick={() => { setSettingsOpen(false); teleportHome(); }}>{L.btnHome}</button>
-        {buildings.wellBuilt && <button className="ferme-btn" onClick={() => { setSettingsOpen(false); teleportWell(); }}>{L.btnWell}</button>}
-        <button className="ferme-btn ferme-btn-ghost" onClick={() => { setSettingsOpen(false); changeCharacter(); }}>{L.btnChangeChar}</button>
-        {/* 2026-09-21 bis (correctif de Guillaume, même jour) — LA PREMIÈRE
-            VERSION DE CE BOUTON (voir l'historique juste ici) renvoyait à la
-            page d'accueil Arcardi (`onChangeFarm`=`leaveRoom`, quitter le
-            salon) au lieu du choix de nom de ferme : « changer de ferme,
-            c'est changer de salon » supposait à tort qu'une ferme est LIÉE à
-            son salon. Faux : `loadFarmByCode` identifie une ferme par son
-            propre code (`ferme_saves.code`), indépendant de `room.id`. Rien
-            n'oblige donc à quitter le salon — `changeFarm()` (juste
-            au-dessus, hôte seulement) revient à l'écran "code" SANS quitter,
-            sur le même principe que `changeCharacter()` pour l'écran de
-            personnage. Un invité n'a rien à y choisir (l'écran "code" est
-            hôte uniquement) : il garde l'ancien comportement. */}
-        {onChangeFarm && <button className="ferme-btn ferme-btn-ghost" onClick={() => { setSettingsOpen(false); changeFarm(); }}>{L.btnChangeFarm}</button>}
-        <button className="ferme-btn ferme-btn-ghost" onClick={() => { setSettingsOpen(false); leaveGame(); }}>{L.btnLeave}</button>
-      </div>
+              title={L.btnSettings} onClick={() => { setZoomUi(manualZoomRef.current); setSettingsOpen(o => !o); }}>⚙️</button>
+      <CompteurImages lire={() => PERF} T={L.reglages.compteur} />
+      {/* 2026-12-30 — LA FENÊTRE DES PARAMÈTRES (ParamMenu.js) : elle remplace la pile de boutons qui se dépliait sous la roue. Les actions d'avant sont dans son pied.
+          ⚠️ « Changer de ferme » ne quitte pas le salon : une ferme a son propre code, indépendant de `room.id`. `changeFarm()` ramène l'hôte à l'écran du code ;
+          un invité, qui n'a rien à y choisir, quitte le salon. ⚠️ Pas de choix de langue ici : la boucle du jeu garde les textes de son premier rendu. */}
+      {settingsOpen && (() => {
+        const P = L.reglages, met = (k) => (v) => { setReglagesUi(regler(k, v)); if (k === "compteur") PERF.show = v; }, choix = (id, onglet) => ({ id, onglet, ...P[id], v: reglagesUi[id], choix: Object.entries(P[id].c), mettre: met(id) });
+        const zoomer = (z) => { manualZoomRef.current = z; setZoomUi(z); try { window.localStorage.setItem("ferme_zoom_level", String(z)); } catch (e) { /* localStorage indispo */ } }, doc = typeof document !== "undefined" ? document : null;
+        const lignes = [
+          { id: "q3d", onglet: "image", ...P.q3d, v: vue3dUi, choix: NIVEAUX_3D.map((k) => [k, P.q3d.c[k]]), mettre: (v) => { regler3d(v); setVue3dUi(qualite3d()); } },
+          { id: "ips", onglet: "image", ...P.ips, v: trenteUi, choix: [[false, P.ips.toutes], [true, P.ips.trente]], mettre: (v) => { if (v !== trenteUi) setTrenteUi(basculer30()); } },
+          choix("eclairs", "image"),
+          { id: "compteur", onglet: "image", ...P.compteur, oui: reglagesUi.compteur, mettre: met("compteur") },
+          doc && doc.fullscreenEnabled && { id: "plein", onglet: "image", ...P.plein, oui: !!doc.fullscreenElement, mettre: (v) => { const f = v ? doc.documentElement.requestFullscreen() : doc.exitFullscreen(); if (f && f.then) f.then(() => setReglagesUi(lireReglages()), () => {}); } },
+          { id: "zoom", onglet: "jeu", ...P.zoom, v: zoomUi, choix: ZOOM_LEVELS.map((z) => [z, z === ZOOM ? P.zoom.normal : "×" + z]), mettre: zoomer },
+          choix("noms", "jeu"),
+          { id: "avis", onglet: "jeu", ...P.avis, oui: !avisCoupe, mettre: basculerAvis },
+          choix("main", "touches"), choix("boutons", "touches"),
+        ].filter((l) => l && (touchUi || (l.id !== "main" && l.id !== "boutons")));
+        return <ParamMenu T={P} lignes={lignes} touches={touchUi ? [] : P.touches} fermer={() => setSettingsOpen(false)}
+          actions={[[L.btnHome, teleportHome, true], buildings.wellBuilt && [L.btnWell, teleportWell, true], [L.btnChangeChar, changeCharacter], onChangeFarm && [L.btnChangeFarm, changeFarm], [L.btnLeave, leaveGame]].filter(Boolean)}
+          defaut={() => { regler3d("auto"); setVue3dUi(qualite3d()); if (trenteUi) setTrenteUi(basculer30()); if (avisCoupe) basculerAvis(); zoomer(ZOOM); let v; for (const k in REGLAGES_DEFAUT) v = regler(k, REGLAGES_DEFAUT[k]); PERF.show = false; setReglagesUi(v); }} />;
+      })()}
 
       {/* Invite proximité */}
       {/* ⚠️ ZIP 430 — LE LIBELLÉ DU BOUTON TACTILE EST CALCULÉ ICI, dans la même

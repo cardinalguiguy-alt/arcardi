@@ -1,5 +1,14 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-30 (après-midi, fin) — LA CRYPTE : UNE DESCENTE DEUX FOIS PLUS COURTE, DE LA POUSSIÈRE DANS LA LAMPE
+Guillaume : « temps de chargement trop long entre église 3D et crypte », « un petit effet de poussières […] quand on utilise la lampe torche, pas abusé mais un peu ». La crypte ne commençait à se charger qu'en bas des marches ; elle se prépare maintenant à l'approche de la grille (5,1 s → 2,5 s, réseau ralenti à 20 Mbit/s). Détail et cotes : `docs/chantiers/crypte.md`.
+
+## 2026-12-30 (après-midi, suite) — LA FENÊTRE DES PARAMÈTRES
+
+Guillaume : « plus propre, ouvrir une fenêtre comme le menu dev, bien organisée, avec des paramètres intéressants ». La pile de boutons sous la roue ⚙️ devient `ParamMenu.js`, quatre onglets (Son, Image, Jeu, Commandes) ; maison, puits, personnage, ferme et quitter restent dans son pied. Les préférences vivent dans `reglages.js`, sur l'appareil, jamais envoyées.
+Neufs : le volume des sons (`lib/sfx.js` : UN gain à la place de `ctx.destination`, donc pour tout Arcardi), les éclairs doux, les noms (tous, joueurs, aucun), la manette à droite, les grandes commandes, le plein écran, la liste des touches. Le compteur d'images est passé dans la page (`CompteurImages`) : peint par la boucle de la ferme, il manquait en ville et dans toute la 3D.
+**Ajouter un réglage** : une clé dans `CHOIX` (reglages.js), ses textes dans `L.reglages`, une ligne dans `lignes` (FermeGame.js). Pas de langue ici : la boucle garde les textes de son premier rendu. ⚠️ Sur iPad et iPhone, les sons joués en fichier (tonnerre) ignorent le volume, Safari le veut ainsi ; ils suivent l'interrupteur.
+
 ## 2026-12-30 (après-midi) — LE MENU DÉVELOPPEUR, TRIÉ
 
 Guillaume : « hyper fouillu », puis « trier, proposer de meilleurs choix, couper les inutiles ». Une colonne de 235 boutons sur neuf écrans devient sept onglets (Aller à, Temps, Scènes, Ferme, Quête, Ajouts, Écran), une recherche sans accents, les six derniers boutons, et une ligne qui dit ce qui est forcé avec « Tout remettre ». L'affichage est dans `DevMenu.js`, qui ne sait rien du jeu ; les outils sont une liste de rubriques dans FermeGame.js (`const rubriques`).
