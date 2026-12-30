@@ -52,6 +52,18 @@ export function piece(ctx, nom, zoom, nk) {
   ctx.imageSmoothingEnabled = S;
 }
 
+/* 2026-12-30 — LA CAPSULE du grand toboggan, `z` cases au-dessus de la plateforme ; `qui` peint son passager, entre le plancher et le verre. Le dôme repasse devant sa tête. */
+export function capsule(ctx, x, y, z, zoom, nk, qui) {
+  ctx.save(); ctx.translate(0, -z * T); piece(ctx, "capsule", zoom, nk);
+  if (qui) {
+    ctx.save(); ctx.translate(0, -B.TOBO.z * T); qui(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.ellipse(x * T, (y - B.TOBO.z - 2.0) * T, 0.94 * T, 0.92 * T, 0, 0, Math.PI * 2); ctx.clip(); piece(ctx, "capsule", zoom, nk); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect((x - 0.72) * T, (y - B.TOBO.z - 1.08) * T, 1.44 * T, 1.45 * T); ctx.clip(); ctx.fillStyle = `rgba(235,252,255,${0.26 - 0.10 * nk})`;      // le verre passe devant : deux reflets en biais
+    for (const [a, l] of [[-0.55, 0.24], [-0.16, 0.09]]) { ctx.beginPath(); ctx.moveTo((x + a + 0.5) * T, (y - B.TOBO.z - 1.1) * T); ctx.lineTo((x + a + 0.5 + l) * T, (y - B.TOBO.z - 1.1) * T); ctx.lineTo((x + a - 0.3 + l) * T, (y - B.TOBO.z + 0.4) * T); ctx.lineTo((x + a - 0.3) * T, (y - B.TOBO.z + 0.4) * T); ctx.fill(); } ctx.restore();
+  }
+  ctx.restore();
+}
+
 /* 2026-12-24 — LA PLANCHE PLIE. Son image est une photo : on la peint par colonnes d'un pixel d'art, d'autant plus bas qu'on est près du bout (`fl` : la flèche au bout, en cases, vers le bas). */
 export function planche(ctx, nom, zoom, nk, pl, fl) {
   if (Math.abs(fl) < 0.012) return piece(ctx, nom, zoom, nk); const c = CADRES[nom], z = cranDe(zoom), xa = pl.bout + 3.6, n = Math.round((xa - c.x) * T), S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;

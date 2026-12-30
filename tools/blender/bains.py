@@ -451,13 +451,26 @@ def toboggan():
         X = x0 + (x1 - x0) * k / 5
         for y in (ya - 0.05, yb + 0.05):
             tube([(X, y, z), (X, y, z + 0.85)], 0.03, "or")
-    # LE DÉPART (refait le 2026-12-24 : « le début doit s'orienter vers le haut, pour évoquer que le parcours sera long, pas direct » ; « pas suffisamment évocatrice du magnifique
-    # parcours extérieur »). Le tube quitte la plateforme, vire, GRIMPE le long du mur de l'est, trois cases plus haut, et sort par la façade. `TOBO.haute` : le jeu y fait courir l'eau.
-    P1 = lisse([(q[0], Y(q[1]), q[2]) for q in T["haute"]], 9); tuyau(P1, 1.3); tube([(88.45, ym, z + 0.86), (88.8, ym, z + 0.86)], 1.0, "tube_j", res=10); cyl(88.40, ym, z + 0.86, 0.80, 0.02, "noir", axe='x', n=30)
-    for q in (14, 24, 34, 44, 54):                       # des consoles le tiennent au mur
-        if q < len(P1):
-            p = P1[q]; tube([(p[0] + 0.5, p[1], p[2] - 0.75), (93.6, p[1], p[2] - 0.95)], 0.07, "acier"); tube([(p[0] + 0.7, p[1], p[2] - 0.85), (93.6, p[1], p[2] - 1.9)], 0.045, "acier")
-    p = P1[-7]; q = P1[-6]; d = (Vector(q) - Vector(p)).normalized() * 0.10; tube([tuple(Vector(p) - d), tuple(Vector(p) + d)], 1.16, "or", res=10); tube([tuple(Vector(p) + d), tuple(Vector(p) + d * 2.2)], 1.30, "bandeau", res=10)      # la bride où il traverse la façade
+    # LE DÉPART EST SUR LE TOIT (2026-12-30, Guillaume : « il faudra un moyen de nous faire accéder au vrai nouveau point de départ » ; son choix : une capsule de verre).
+    # Avant : un tube quittait la plateforme et grimpait le long du mur de l'est. À sa place, LA GAINE : trois montants de laiton, des ceintures, une couronne et sa poulie. La capsule est une pièce à part.
+    gx, gz = GAINE_X, z + 11.6
+    for a in (0.0, 180.0, 90.0):
+        cx_, cy_ = gx + 1.02 * math.cos(math.radians(a)), ym + 1.02 * math.sin(math.radians(a)); cyl(cx_, cy_, z, 0.075, 11.6, "or", n=14); cyl(cx_, cy_, z, 0.15, 0.16, "bandeau", n=14)
+    arc = lambda r, h, a0, a1, e, m: tube([(gx + r * math.cos(math.radians(a0 + (a1 - a0) * k / 24)), ym + r * math.sin(math.radians(a0 + (a1 - a0) * k / 24)), h) for k in range(25)], e, m, res=6)
+    for k in range(1, 5):
+        arc(1.02, z + 2.5 * k + 0.2, 0, 180, 0.045, "or")
+    arc(1.06, z + 0.05, 0, 360, 0.06, "or"); arc(1.06, gz, 0, 360, 0.13, "bandeau"); arc(1.06, gz + 0.16, 0, 360, 0.06, "or"); tube([(gx - 1.02, ym, gz + 0.1), (gx - 0.5, ym, gz + 0.85), (gx + 0.5, ym, gz + 0.85), (gx + 1.02, ym, gz + 0.1)], 0.06, "or"); cyl(gx, ym - 0.1, gz + 0.85, 0.40, 0.14, "bandeau", axe='y', n=26); cyl(gx, ym - 0.13, gz + 0.85, 0.15, 0.16, "or", axe='y', n=18); tube([(gx, ym, z + 2.7), (gx, ym, gz + 0.85)], 0.022, "acier")
+
+
+GAINE_X = 88.1
+
+
+def capsule():                                       # LA CAPSULE, posée sur la plateforme ; le jeu la fait monter avec son passager (bainsJeu.js)
+    T = PL["TOBO"]; z, gx, y = T["z"] + 0.04, GAINE_X, Y(T["haut"][1]); cyl(gx, y, z, 0.88, 0.12, "bandeau", n=30); cyl(gx, y, z + 0.12, 0.84, 0.03, "or", n=30); tour_de([(0.82, 0.14), (0.82, 2.0)], gx, y, z, "vitre_tube"); tour_de([(0.80, 0.14), (0.80, 0.52)], gx, y, z, "bandeau")
+    an = lambda r, h, e, m: tube([(gx + r * math.cos(2 * math.pi * k / 30), y + r * math.sin(2 * math.pi * k / 30), h) for k in range(31)], e, m, res=6); an(0.83, z + 0.54, 0.035, "or"); an(0.83, z + 2.0, 0.055, "or")
+    for a in (20, 90, 160, 215, 325):
+        c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); tube([(gx + 0.83 * c, y + 0.83 * d, z + 0.1), (gx + 0.83 * c, y + 0.83 * d, z + 2.0)], 0.033, "or")
+    tour_de([(0.90, 2.0), (0.80, 2.16), (0.52, 2.36), (0.16, 2.48), (0.02, 2.5)], gx, y, z, "bandeau"); boule(gx, y, z + 2.56, 0.11, 0.11, 0.11, "or")
 
 
 def tuyau(P1, s0=0.0):
@@ -532,6 +545,9 @@ OPTIONS = set()
 
 def option(nom, f):
     PIECES.append((nom, f)); OPTIONS.add(nom)
+
+
+option("capsule", capsule)      # sans ombre au fond : elle n'est pas toujours en bas
 
 
 def tour_de(profil, cx, cy, z0, m, n=26):            # un solide de révolution : profil [(rayon, hauteur)]

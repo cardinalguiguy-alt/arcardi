@@ -45,7 +45,7 @@ export const PLANTES = [[21.0, 9.4], [12.9, 17.1]].map(([x, y]) => ({ x, y, r: 0
 export const CARLA = { pied: { x: 17.0, y: 7.55 }, x: 18.75, y: 7.45, z: 3 * HAUTE };
 export const LIEUX = { caisse: CAISSE, machine: LEO_MACHINE, cabine: DEVANT, estrade: { x: 10, y: 8.35 }, carla: CARLA.pied, bustes: { x: 5.3, y: 12.8 }, table: { x: 14, y: 10.9 }, tableSud: { x: 14, y: 14.1 }, foulards: { x: 8.4, y: 15.4 }, livre: LIVRE, etoffes: { x: 14.9, y: 7.5 }, porte: { x: 14.6, y: 16.6 } };
 /* La clientèle : [id, genre, tenue, sa tête, son vêtement, de, à] (minutes du jour). Elle flâne d'un étalage à l'autre. */
-export const CLIENTS = [["g_eugenie", "f", 7, { c: 3, d: 8, b: 0 }, 560, 800], ["g_basile", "m", 4, { c: 0, d: 2, b: 3 }, 700, 960], ["g_violette", "f", 10, { c: 5, d: 6, b: 0 }, 900, 1120]];
+export const CLIENTS = [["g_eugenie", "f", 7, { c: 3, d: 8, b: 0 }, 560, 800], ["g_basile", "m", 4, { c: 0, d: 2, b: 3 }, 700, 960], ["g_violette", "f", 10, { c: 5, d: 6, b: 0 }, 900, 1120], ["g_octave", "m", 2, { c: 0, d: 5, b: 0 }, 545, 730], ["g_prudence", "f", 5, { c: 2, d: 1, b: 0 }, 780, 1010]];
 
 /* ── MARCHER ── */
 const R0 = 0.28, dansR = (r, x, y, m) => x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m;

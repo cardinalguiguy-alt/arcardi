@@ -21,7 +21,7 @@ import { creerLieux } from "./bainsLieux";
 import * as BP from "./bainsPanneau";
 import { creerDefis } from "./bainsDefiJeu";
 import * as VU from "./bainsVue";
-import { preparer } from "./bainsTube";
+import { preparer, preparerVille, chauffer, dansCapsule } from "./bainsTube";
 import { CADRES } from "./bainsCadres";
 import { bainsSon, bainsAmbiance, bainsSilence } from "./sonBains";
 
@@ -35,7 +35,7 @@ export function creerBains(h) {
   if (h.avant) Object.assign(S, h.avant.S);
   /* 2026-12-24 — les records repartent de zéro (`B.ERE`) : mes meilleurs temps à moi aussi, et le fantôme qui nageait à côté. Mis de côté sous `…_avant`, pas détruits. */
   if (lireN("arcardi_bains_ere", 1) !== B.ERE) { for (const k of ["course", "fantome", "tube"]) { const c = "arcardi_bains_" + k, v = lireN(c, null); if (v != null) { garder(c + "_avant", v); try { localStorage.removeItem(c); } catch {} } } garder("arcardi_bains_ere", B.ERE); }
-  { const c = "arcardi_bains_tube", v = lireN(c, null); if (v != null && v < 12) { garder(c + "_court", v); try { localStorage.removeItem(c); } catch {} } }      // 2026-12-27 — mon meilleur temps sur l'ancienne descente, plus courte : mis de côté, pas détruit
+  { const c = "arcardi_bains_tube", v = lireN(c, null); if (v != null && v < 10.5) { garder(c + "_court", v); try { localStorage.removeItem(c); } catch {} } }      // 2026-12-27 — mon meilleur temps sur l'ancienne descente, plus courte : mis de côté, pas détruit
   const EAUX = BE.creerSurfaces(), CORDES = BE.creerCordes(); let nageurs = [];
   /* 2026-12-24 — ce que les habitants ont signé (`B.variante`) : relu à chaque pas, le même objet tant que rien ne change. */
   let cleV = ""; const relit = () => { const e = h.etat ? h.etat() : null, k = e ? [e.ouverte, e.prix, e.nuit, e.pal, e.nom].join("|") : ""; if (k !== cleV) { cleV = k; S.V = e ? B.variante(e) : B.TOUT; BA.couleur(S.V.pal); } return S.V; };
@@ -55,6 +55,7 @@ export function creerBains(h) {
   /* On revient de la rue en maillot (`dehors`) : le linge n'a pas bougé du casier. */
   function entrer() {
     S.prete = false; S.photo = null; S.cr = null; S.cr0 = null; relit(); const garde = S.dehors && S.linge !== "habille" ? S.linge : "habille", raccompagne = S.dehors && garde !== "habille"; Object.assign(S, { tour: false, ferme: 0, douche: 0, act: null, linge: garde, dehors: 0, choix: null, fin: null, guet: null, caisse: null, th: null, cam: null, voile: 1, guide: null, gains: [], cordon: garde === "habille" ? 1 : 0, long: { mur: null, n: 0 }, objet: null, vol: null, noir: 0 }); mem.clear(); X.Z.vu = {};
+    preparerVille(h.ville, BA.pal()); chauffer();      // 2026-12-30 : la ville se dresse SOUS LE NOIR de l'entrée. Pendant les marches du toboggan, elle gelait l'image une demi-seconde
     const m = moi(); m.zone = "bains"; place(B.ENTREE.x, B.ENTREE.y); m.dir = 1; m.moving = false; m.vx = m.vy = 0; const L = h.L(); setTimeout(() => { if (moi().zone === "bains") parle(raccompagne ? L.accueilMaillot : L.accueil[Math.floor(Math.random() * L.accueil.length)]); }, 900);
   }
   /* Sortir en maillot, c'est permis : la ville, elle, ne l'entend pas ainsi (`reste`). À la fermeture (`rhabille`), on nous rend notre linge. */
@@ -67,7 +68,7 @@ export function creerBains(h) {
     const a = S.act; if (!a) return S.objet ? (S.prete && !nu() ? ["o", S.objet.q, 1] : ["o", S.objet.q]) : S.linge === "bras" ? ["l"] : S.prete && !nu() ? ["f"] : null; const x = X.pub(a); if (x) return x; const r = (v) => Math.round(v * 100) / 100;
     if (a.k === "course") { const d = DF.pub(a); return a.c.t > 0.5 ? (d ? ["c", 0, ...d] : ["c"]) : d ? ["d", a.c.ligne, ...d] : ["d", a.c.ligne]; } if (a.k === "monte" || a.k === "haut") return a.sens < 0 ? ["h", a.p.id, 1] : ["h", a.p.id];
     if (a.k === "cabine") return ["k", a.n]; if (a.k === "casier") return ["q", a.n]; if (a.k === "bord") return ["e", Math.round(a.sink)];
-    if (a.k === "rebond") return ["r", a.p.id, a.s.n, a.s.bonds % 100]; if (a.k === "vol") return ["p", a.s.p.id, r(a.s.z), r(a.s.vz), r(a.s.a), a.s.tenu ? 1 : 0]; if (a.k === "coule") return ["s"]; if (a.k === "assis") return S.objet ? ["a", a.i, S.objet.q] : ["a", a.i]; return a.k === "tube" ? ["t"] : ["g"];
+    if (a.k === "rebond") return ["r", a.p.id, a.s.n, a.s.bonds % 100]; if (a.k === "vol") return ["p", a.s.p.id, r(a.s.z), r(a.s.vz), r(a.s.a), a.s.tenu ? 1 : 0]; if (a.k === "coule") return a.lance ? ["s", 1] : ["s"]; if (a.k === "assis") return S.objet ? ["a", a.i, S.objet.q] : ["a", a.i]; return a.k === "tube" ? ["t"] : a.k === "capsule" ? ["g", 1] : ["g"];
   }
   const cle = () => { const a = S.act; return (nu() ? S.linge[0] + code() + plusDe() : S.prete ? "f" : "") + (S.objet ? "o" + S.objet.q : "") + (a ? a.k + (a.sens < 0 ? "-" : "") + (a.la ? "b" : "") + (a.k === "vol" ? (a.s.tenu ? 1 : 0) : a.k === "rebond" ? a.s.bonds : a.k === "assis" ? a.i : a.k === "course" ? (a.c.t > 0.5 ? 1 : 0) : "") : ""); };
   const look = (l) => (nu() ? B.avecMaillot(l, code(), plusDe()) : l);
@@ -134,7 +135,7 @@ export function creerBains(h) {
   function appui(bas) {
     const a = S.act; if (!a) return; S.tenu = bas;
     if (!bas) return;
-    if (a.k === "course") a.appui = true; else if (a.k === "rebond") B.appuiRebond(a.s); else if (a.k === "haut" && a.t > 0.35 && !a.va && !a.retour) { a.va = true; son("pied"); }
+    if (a.k === "course") a.appui = true; else if (a.k === "capsule") { if (a.t > B.CAPSULE.portes && a.t < B.CAPSULE.fin - 0.4) a.passe = true; } else if (a.k === "rebond") B.appuiRebond(a.s); else if (a.k === "haut" && a.t > 0.35 && !a.va && !a.retour) { a.va = true; son("pied"); }
   }
   function touche(code, bas, rep) {   // ⚠️ `code` est ici la touche, pas le maillot
     if (S.choix && bas && code === "Escape") { fermer(); return true; }
@@ -179,10 +180,18 @@ export function creerBains(h) {
       const s = a.s, avant = s.tenu; fixe(); m.dir = 2; let ev = null; for (let r = dt; r > 0 && !ev; r -= 1 / 120) ev = B.pasPlongeon(s, Math.min(r, 1 / 120), !!S.tenu); place(s.x, s.y); if (avant !== s.tenu) h.poste();
       if (ev) { const n = s.note; eclab(s.x, s.y, n.gerbe, now); son("plouf", n.gerbe); S.act = { k: "coule", t: 0, d: n.plat ? 0.6 : 1.1 }; S.fin = { k: "note", t: now, note: n, h: s.p.nom }; dire(n.plat ? "plat" : n.total >= 8 ? "bravo" : "plongeon"); if (n.total >= 8) setTimeout(() => son("bravo"), 1500); if (n.plat && s.p.z > 4) fait("plat"); h.demande({ kind: "bains", act: "note", e: "plongeon", v: n.total }); h.poste(); }
     } else if (a && a.k === "coule") {
-      a.t += dt; const u = Math.min(1, a.t / a.d); fixe(); m.x -= dt * 2.6 * (1 - u); m.dir = 2; if (u >= 1) { S.act = null; const [x, y] = pied(m); BA.rond(F, x, y, 1.2, now); onde(x, y, 1.6); son("main"); h.poste(); }
+      const av = a.t; a.t += dt; const u = Math.min(1, a.t / a.d); fixe(); m.dir = 2;
+      if (a.lance) { const q = B.lance(u); a.cap = q.cap; a.vite = q.vite; place(q.x, q.y); for (const [t, k] of [[0.16, 1.5], [0.36, 1.15], [0.62, 0.8]]) if (av < t && a.t >= t) { eclab(q.x, q.y, k, now); son("plouf", k * 0.6); } if (Math.floor(av * 14) !== Math.floor(a.t * 14)) { onde(q.x, q.y, 1.2 * q.vite + 0.3); BA.ecume(F, q.x, q.y, 0.9 * q.vite + 0.2, now); } }      // il ricoche, et sa traîne se referme derrière lui
+      else m.x -= dt * 2.6 * (1 - u);
+      if (u >= 1) { S.act = null; const [x, y] = pied(m); BA.rond(F, x, y, 1.2, now); onde(x, y, 1.6); son("main"); h.poste(); }
     } else if (a && a.k === "grimpe") {     // les marches du toboggan, de profil, puis la plateforme jusqu'à la bouche
+      if (!a.ville && a.t > 0.12) { a.ville = true; preparerVille(h.ville, BA.pal()); }      // d'ordinaire déjà faite à l'entrée : seulement si la saison a tourné depuis
       const av = a.t; a.t += dt; const q = B.escalierTobo(a.t), k = Math.min(1, a.t / 0.3); place(a.de[0] * (1 - k) + q.x * k, a.de[1] * (1 - k) + q.y * k); m.dir = 3; m.moving = true; m.animT = (m.animT || 0) + dt * 9; m.vx = m.vy = 0; if (Math.floor(a.t * 4) !== Math.floor(av * 4)) son("pied");
-      if (q.fin) { S.act = { k: "tube", q: B.departTube(), t0: now }; fixe(); h.poste(); }
+      if (q.fin) { S.act = { k: "capsule", t: 0 }; m.dir = 0; son("porte"); fixe(); h.poste(); }
+    } else if (a && a.k === "capsule") {    // LA CAPSULE (2026-12-30) : de la plateforme au départ du tube, sur le toit
+      fixe(); const av = a.t; a.t += dt; const K = B.CAPSULE, top = (t) => av < t && a.t >= t, T0 = K.yeux; m.dir = 0;
+      if (top(K.portes)) son("ascenseur"); if (top(T0 + 0.30)) son("facade", 0.5); if (top(T0 + 3.45)) { son("ding"); son("porte", 0.7); } if (top(T0 + 3.9)) son("bip"); if (top(T0 + 4.3)) son("pied"); if (top(T0 + 4.6)) son("main");
+      if (a.passe || a.t >= K.fin || a.sans) { S.fondu = a.t > T0 && !a.sans ? now : 0; if (a.passe) { S.voile = 1; S.blanc = false; S.fondu = 0; } S.act = { k: "tube", q: B.departTube(), t0: now }; h.poste(); }
     } else if (a && a.k === "cabine") seChanger(a, dt, now);
     else if (a && a.k === "casier") {       // sa porte s'ouvre, on prend (ou on range) son linge, elle claque
       const C2 = B.CASIERS, x = C2.x + (a.n + 0.5) * C2.w / C2.n, y = C2.y + C2.h + 0.42, d = Math.max(0.05, Math.hypot(x - a.de[0], y - a.de[1]) / 3.6), av = a.t; a.t += dt; const u = Math.min(1, a.t / d); place(a.de[0] + (x - a.de[0]) * u, a.de[1] + (y - a.de[1]) * u); m.moving = u < 1; m.dir = u < 1 ? (Math.abs(x - a.de[0]) > Math.abs(y - a.de[1]) ? (x > a.de[0] ? 3 : 2) : 1) : 1; m.animT = m.moving ? (m.animT || 0) + dt * 9 : 0; m.vx = m.vy = 0; const w = a.t - d; a.u = w < 0 ? 0 : w < 0.28 ? ease(w / 0.28) : w < 0.95 ? 1 : 1 - ease((w - 0.95) / 0.22);
@@ -192,7 +201,7 @@ export function creerBains(h) {
     } else if (a && a.k === "tube") {
       fixe(); const c = S.tx || dx, av = a.q.s; let ev = null; for (let r = dt; r > 0 && !ev; r -= 1 / 90) ev = B.pasTube(a.q, Math.min(r, 1 / 90), c);
       if (av < B.TUBE.mur && a.q.s >= B.TUBE.mur) son("facade"); else if (Math.floor(av / 6) !== Math.floor(a.q.s / 6)) son("joint", 0.35 + 0.65 * a.q.v / B.TUBE.vMax, null, null);
-      if (ev) { const [x, y] = B.TOBO.sortie; S.act = { k: "coule", t: 0, d: 0.7 }; place(x - 0.6, y + 0.3); eclab(x - 1.1, y + 0.3, 1.5, now); son("plouf", 1.5); const v = Math.round(a.q.fin * 100) / 100, r = lireN("arcardi_bains_tube", null); if (r == null || v < r) garder("arcardi_bains_tube", v); S.fin = { k: "tube", t: now, v, rec: r }; h.demande({ kind: "bains", act: "note", e: "tube", v }); S.voile = 1; S.blanc = true; h.poste(); }
+      if (ev) { const [x, y] = B.TOBO.sortie; S.act = { k: "coule", t: 0, d: B.LANCE.d, lance: true }; place(...B.LANCE.p[0]); S.cam = null; eclab(x - 0.7, y + 0.3, 2.3, now); eclab(x - 1.5, y + 0.8, 1.6, now); son("plouf", 2); const v = Math.round(a.q.fin * 100) / 100, r = lireN("arcardi_bains_tube", null); if (r == null || v < r) garder("arcardi_bains_tube", v); S.fin = { k: "tube", t: now, v, rec: r }; h.demande({ kind: "bains", act: "note", e: "tube", v }); S.voile = 0.75; S.blanc = true; h.poste(); }
     } else if (a && a.k === "assis") {
       fixe(); if (dx || dy) lever(); else if (B.SIEGES[a.i].t === "pierre" && S.tour) { a.t = (a.t || 0) + dt; if (a.t > 3.2) { S.tour = false; h.demande({ kind: "piscine", act: "repos" }); } }   // l'hôte sait si c'est déjà fait aujourd'hui
     }
@@ -221,7 +230,7 @@ export function creerBains(h) {
   function fermeture(now) {
     if (!h.ouvert || h.ouvert()) { S.ferme = 0; return; }
     if (!S.ferme) { S.ferme = now; dire("ferme"); son("sifflet", 2); h.toast(h.L().fermeture); return; }
-    if (now - S.ferme > 9000 && !(S.act && ["vol", "coule", "tube", "grimpe", "course", "passe"].includes(S.act.k))) { S.ferme = now + 1e6; S.choix = null; if (S.act && S.act.k === "assis") lever(); S.act = null; h.quitter(); }
+    if (now - S.ferme > 9000 && !(S.act && ["vol", "coule", "tube", "grimpe", "capsule", "course", "passe"].includes(S.act.k))) { S.ferme = now + 1e6; S.choix = null; if (S.act && S.act.k === "assis") lever(); S.act = null; h.quitter(); }
   }
   /* SE CHANGER : on entre dans la cabine, le rideau se tire, il remue, il se rouvre. Le panneau du choix s'ouvre rideau tiré. */
   function seChanger(a, dt, now) {
@@ -310,7 +319,7 @@ export function creerBains(h) {
     /* ⚠️ L'ARRIVÉE D'UN AUTRE : son `s` (« sous l'eau ») peut arriver avant que le vol rejoué ici ait touché l'eau. La gerbe est alors donnée par ce
        message, et le vol s'arrête : sinon il restait en suspens, et se posait au premier instant du plongeon SUIVANT. */
     if (!o.soi && k !== "p" && p.baS) { if (k === "s" && !p.baS.fin) { const n = B.notePlongeon(p.baS); eclab(x, y, n.gerbe, now); son("plouf", n.gerbe, x, y); } p.baS = null; }
-    if (!o.soi && p.tube) { if (k === "s") { eclab(x, y, 1.5, now); son("plouf", 1.5, x, y); } p.tube = false; }
+    if (!o.soi && p.tube) { if (k === "s") { eclab(x, y, 2.2, now); son("plouf", 2, x, y); } p.tube = false; }
     // en l'air (la planche, le vol, l'escalier du toboggan, le saut du plot), on n'éclabousse rien : la gerbe est celle de l'arrivée
     const depuis = (n) => { const c = "d_" + n; if (q0.geste !== k + (ba && ba[2] || "")) { q0.geste = k + (ba && ba[2] || ""); q0[c] = now; } return (now - (q0[c] || now)) / 1000; }, q0 = p.gst || (p.gst = {}); if (!k) q0.geste = null;   // depuis combien de temps ce geste (pour les autres : daté à la réception)
     const haut = k === "h" || k === "r" || k === "p" || k === "g" || k === "s" || k === "d" || !!(o.c && o.c.t < 0.95); if (haut) { const z = mem.get(p.id); if (z) { z.x = x; z.y = y; z.eau = "bassin"; z.vu = now; z.entre = false; } }
@@ -329,8 +338,10 @@ export function creerBains(h) {
  if (k === "h") { const pl = B.PLONGEOIRS[ba[1]] || B.PLONGEOIRS[0], d = B.dureeEchelle(pl), surP = x < pl.ech - 0.22, t0 = depuis("h"), u = o.soi ? null : Math.max(0, Math.min(1, ((ba[2] ? d / 1.7 - t0 : t0) - 0.3) / (d - 0.3))), a = S.act, monte = o.soi ? a.k === "monte" : !surP && u < 1, z = o.soi ? (monte ? a.z || 0 : pl.z) : surP ? pl.z : pl.z * u, fl = o.soi && !monte ? (a.fl || 0) * (0.10 + 0.05 * Math.sin(now / 90)) : 0;
       if (monte && z > 0.02) return { y: pl.y + pl.large / 2 + 0.2, fn: () => { BA.grimpeur(ctx, F1(), x, y, z, z / 0.32); nom((y - z) * T - 27); } };
       return { y: pl.y + pl.large / 2 + 0.02, fn: () => { ctx.save(); ctx.translate(0, (fl - z) * T); h.perso(p, o.soi); ctx.restore(); if (z > 0.5) BA.rambarde(ctx, pl, h.ambiance().nuit); } }; }
+    if (k === "g" && ba[1]) { const [hx, hy] = B.TOBO.capsule, z = B.zCapsule(o.soi ? S.act.t : depuis("g")); S.capV = now; return { y: 41.9, fn: () => BA.capsule(ctx, hx, hy, z, h.zoom(), h.ambiance().nuit, () => h.perso(p, o.soi)) }; }
     if (k === "g") { const z = o.soi ? B.escalierTobo(S.act.t).z : Math.max(0, Math.min(1, (x - B.TOBO.x - 0.3) / 4.3)) * B.TOBO.z; return { y: 41.9, fn: () => { ctx.save(); ctx.translate(0, -z * T); h.perso(p, o.soi); ctx.restore(); } }; }
     if (k === "p") { const s = o.vol; if (s) return { y: s.p.y + 3.2, fn: () => { if (B.eauA(s.x, s.y)) BA.ombreEau(ctx, s.x, s.y, s.z); BA.plongeur(ctx, F1(), s.x, s.y, s.z, s.a, s.tenu, -1); } }; }
+    if (k === "s" && ba[1]) { const cap = o.soi ? S.act.cap || 2.2 : Math.max(0, 1 - depuis("s") / 1.2) * -0.9 + Math.PI, v = o.soi ? S.act.vite : Math.max(0, 1 - depuis("s") / B.LANCE.d); if (!o.soi && now - (q0.ec || 0) > 90) { q0.ec = now; BA.ecume(F, x, y, 0.9 * v + 0.2, now); onde(x, y, 1.2 * v + 0.3); } return { y, fn: () => { ctx.save(); ctx.translate(0, -Math.abs(Math.sin((1 - v) * 9)) * 9 * v * v); BA.nageur(ctx, F1(), x, y, cap, 0.2, now); ctx.restore(); } }; }      // jailli du tube : il ricoche sur l'eau
     if (k === "s") return { y: y - 0.3, fn: () => BA.sousEau(ctx, F1(), x, y, Math.min(1, (S.act && o.soi ? S.act.t / S.act.d : 0.6)), Math.PI) };
     if (k === "k") return { y: B.CABINES.y + B.CABINES.h + 0.02, fn: () => h.perso(p, o.soi) };
     if (k === "e") { const u = o.soi ? S.act.t : Math.min(1, depuis("e") / 0.95); q.sec = 0; return { y: y + 0.05, fn: () => { BA.sortie(ctx, F1(), x, y, p.dir, Math.min(1, u), ba[1] || 12, now); nom(y * T - 25 + (ba[1] || 12) * (1 - u)); } }; }
@@ -363,7 +374,7 @@ export function creerBains(h) {
     if (veut !== q.vu) { q.vu = veut; q.vt = now; } if (q.a !== q.vu && now - q.vt > 330) { q.de = q.v; q.a = q.vu; q.t = now; } const u = Math.min(1, (now - q.t) / 1150); return (q.v = u >= 1 ? q.a : q.de + (q.a - q.de) * u * u * (3 - 2 * u));
   }
   function camera(zm, dt) {
-    const m = moi(), [x, y] = pied(m), vw = canvas.width / zm, vh = canvas.height / zm, a = S.act, N = B.niveauA(y); let z = 0; if (a) z = a.k === "vol" ? a.s.z : a.k === "rebond" ? a.p.z + Math.max(0, a.s.z) * 0.7 : a.k === "haut" ? a.p.z : a.k === "monte" ? a.z || 0 : a.k === "grimpe" ? B.escalierTobo(a.t).z : 0;
+    const m = moi(), [x, y] = pied(m), vw = canvas.width / zm, vh = canvas.height / zm, a = S.act, N = B.niveauA(y); let z = 0; if (a) z = a.k === "vol" ? a.s.z : a.k === "rebond" ? a.p.z + Math.max(0, a.s.z) * 0.7 : a.k === "haut" ? a.p.z : a.k === "monte" ? a.z || 0 : a.k === "grimpe" ? B.escalierTobo(a.t).z : a.k === "capsule" ? B.TOBO.z + B.zCapsule(a.t) : 0;
     let [bx, by] = X.vise(x * T + (a && a.k === "course" ? (m.dir === 2 ? -1 : 1) * 2.2 * T : a && (a.k === "haut" || a.k === "vol" || a.k === "rebond") ? -2.4 * T : 0), (y - z * 0.62) * T - 8); if (S.vol && S.vol.moi >= 0) by = Math.max(by, y * T - vh * 0.24);   // un écran bas : le joueur du sud passait sous la barre d'outils
     [bx, by] = DF.vise(bx, by); if (!S.cam || S.cam[2] !== N.id) S.cam = [bx, by, N.id]; const f = Math.min(1, dt * (a && a.k === "vol" ? 7 : 9)); S.cam[0] += (bx - S.cam[0]) * f; S.cam[1] += (by - S.cam[1]) * f;
     const borne = (c, v, L) => (L <= v ? (L - v) / 2 : Math.max(0, Math.min(L - v, c - v / 2))), Y0 = N.y0 * T; return { x: borne(S.cam[0], vw, N.W * T), y: Y0 + borne(S.cam[1] - Y0, vh, N.H * T + 96 / zm), vw, vh };
@@ -371,7 +382,12 @@ export function creerBains(h) {
   function frame(now, dt) {
     dt = Math.min(dt, 0.05); const m = moi(), zm = h.zoom(), a = S.act, amb = h.ambiance(), nk = amb.nuit, L = h.L(), monLook = look(h.look(m.id));
     VU.preparerVue(amb, h.saison(), 4);   // la vallée du toit se peint dès le hall, quelques millisecondes par image
-    if (a && a.k === "tube") { BA.dansTube(ctx, canvas.width, canvas.height, a.q, now, nk, { ...feuille(m, monLook), g: m.gender }, B.lookMaillot(monLook), amb); voile(dt, true); h.invite(null); return; } if (X.plein(now, amb)) { voile(dt, true); h.invite(null); return; }
+    if (a && a.k === "tube") { BA.dansTube(ctx, canvas.width, canvas.height, a.q, now, nk, { ...feuille(m, monLook), g: m.gender }, B.lookMaillot(monLook), amb);
+      if (S.fondu) { const u = 1 - (now - S.fondu) / 320; if (u > 0 && S.photoC) { ctx.globalAlpha = u; ctx.drawImage(S.photoC, 0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; } else { S.fondu = 0; S.photoC = null; } }      // la cabine fond dans le tube : même endroit, même regard
+      voile(dt, true); h.invite(null); return; }
+    const vueC = a && a.k === "capsule" && a.t > B.CAPSULE.yeux ? a.t - B.CAPSULE.yeux : -1, parLesYeux = (al) => { const ok = dansCapsule(ctx, canvas.width, canvas.height, vueC, now, nk, { amb, coul: BA.pal() }, al); if (!ok) a.sans = true; return ok; };      // sans carte graphique : le tube tout de suite
+    if (vueC >= B.CAPSULE.fondu && parLesYeux(1)) { if (vueC > B.CAPSULE.vue - 0.2) { const p = S.photoC || (S.photoC = document.createElement("canvas")); p.width = Math.round(canvas.width / 2); p.height = Math.round(canvas.height / 2); p.getContext("2d").drawImage(canvas, 0, 0, p.width, p.height); } voile(dt, true); h.invite(null); return; }
+    if (X.plein(now, amb)) { voile(dt, true); h.invite(null); return; }
     const V = relit(), N = X.niveau(), R = N === "rdc", cam = camera(zm, dt), ok = BA.charger(zm, nk, { x0: cam.x / T, y0: cam.y / T, x1: (cam.x + cam.vw) / T, y1: (cam.y + cam.vh) / T }); if (now - S.douche < 420) { const k = 1 - (now - S.douche) / 420; cam.x += Math.sin(now / 17) * 2.2 * k; cam.y += Math.sin(now / 13) * 2.8 * k; } 
     const monde = () => { ctx.setTransform(zm, 0, 0, zm, -Math.round(cam.x * zm), -Math.round(cam.y * zm)); ctx.imageSmoothingEnabled = false; }; monde(); ctx.fillStyle = "#0b2229"; ctx.fillRect(cam.x - T, cam.y - T, cam.vw + 2 * T, cam.vh + 2 * T);
     const vue = { x0: cam.x / T, y0: cam.y / T, x1: (cam.x + cam.vw) / T, y1: (cam.y + cam.vh) / T }, visible = (c) => c.x < vue.x1 && c.x + c.w > vue.x0 && c.y < vue.y1 && c.y + c.h > vue.y0; S.vue = vue;
@@ -381,12 +397,14 @@ export function creerBains(h) {
     BE.avancer(EAUX, dt, vue); BE.avancerCordes(CORDES, EAUX, dt, nageurs, now); nageurs = [];
     if (R) BA.lueur(ctx, now, nk); const vraie = BE.peindre(ctx, EAUX, now, vue, { cle: V.pal, fournit: BA.morceau, nuit: nk, soleil: amb.soleil, pluie: N === "toit" ? amb.pluie : 0 }); if (!vraie) BA.eau(ctx, now, vue, nk, amb.soleil);
     if (R && vue.x1 > 49 && vue.x0 < 58 && vue.y1 > 38) BA.bulles(ctx, now); BA.brille(ctx, S.brille, now); F.vraie = vraie; BA.effetsBas(ctx, F, now, vraie); for (const q of mem.values()) if (q.tr && q.tr.length && now - q.vu < 2200) BA.sillage(ctx, q.tr, now, nk); X.sol(now, dt, vue, amb, N); if (S.guide && S.guide.P) BA.chemin(ctx, S.guide.P, now);
-    const D = []; for (const [n, c] of Object.entries(CADRES)) if (c.tri != null && visible(c) && BA.estLa(n) && n !== "t_lustre" && n !== "t_disco") D.push({ y: c.tri, fn: () => (n === "plongeoir0" || n === "plongeoir1" ? BA.planche(ctx, n, zm, nk, B.PLONGEOIRS[+n[9]], fleche(+n[9], now)) : n === "s_roche" ? X.roche(() => BA.piece(ctx, n, zm, nk)) : BA.piece(ctx, n, zm, nk)) });
+    const D = []; for (const [n, c] of Object.entries(CADRES)) if (c.tri != null && visible(c) && BA.estLa(n) && n !== "t_lustre" && n !== "t_disco" && n !== "capsule") D.push({ y: c.tri, fn: () => (n === "plongeoir0" || n === "plongeoir1" ? BA.planche(ctx, n, zm, nk, B.PLONGEOIRS[+n[9]], fleche(+n[9], now)) : n === "s_roche" ? X.roche(() => BA.piece(ctx, n, zm, nk)) : BA.piece(ctx, n, zm, nk)) });
     if (vue.y0 < B.BASSIN.y + B.BASSIN.h && vue.x0 < B.BASSIN.x + B.BASSIN.w) { B.CORDES.forEach((y, k) => { if (y > vue.y0 - 1 && y < vue.y1 + 1) D.push({ y, fn: () => BE.dessinerLigne(ctx, CORDES, k, EAUX, now, vue.x0, vue.x1, nk) }); }); B.FANIONS.forEach((x, k) => { if (x > vue.x0 - 2 && x < vue.x1 + 2) D.push({ y: B.BASSIN.y + B.BASSIN.h + 1.36, fn: () => BE.dessinerFanions(ctx, CORDES, k) }); }); }
     if (R && vue.x1 > 64 && vue.x0 < 72 && vue.y1 > 36) { const q = B.seauA(Date.now() / 1000); D.push({ y: seau.axe + 0.1, fn: () => BA.seau(ctx, q, zm, nk, now) }); if (q.verse > 0) D.push({ y: seau.y + 0.8, fn: () => BA.nappe(ctx, q, now, nk) }); }
     if (R && vue.x1 > 79) {                 // le grand toboggan : le plan de son parcours, l'eau dans le verre, l'ombre de qui descend
       const gens = autres().filter((p) => p.ba && p.ba[0] === "t").map((p) => { if (!p.tubeT) p.tubeT = now; return (now - p.tubeT) / 1000; }); for (const p of autres()) if (p.tubeT && !(p.ba && p.ba[0] === "t")) p.tubeT = 0;
-      D.push({ y: 41.84, fn: () => BP.panneau(ctx, zm, nk, now, BA.pal(), L.planTobo) }, { y: 41.86, fn: () => BP.eauDuTube(ctx, "haute", now, nk, gens) }, { y: 46.06, fn: () => BP.eauDuTube(ctx, "basse", now, nk) }); }
+      D.push({ y: 41.84, fn: () => BP.panneau(ctx, zm, nk, now, BA.pal(), L.planTobo) }, { y: 46.06, fn: () => BP.eauDuTube(ctx, "basse", now, nk, gens) });
+      if (now - (S.capV || 0) > 120 && BA.estLa("capsule")) { S.capZ = Math.max(0, (S.capZ == null ? 0 : S.capZ) - dt * Math.min(7, 1.2 + 3 * (S.capZ || 0))); D.push({ y: 41.87, fn: () => BA.capsule(ctx, B.TOBO.capsule[0], B.TOBO.capsule[1], S.capZ, zm, nk) }); } else S.capZ = B.CAPSULE.haut; }      // vide, elle redescend attendre le suivant
+   
     if (R && vue.x0 < 17 && vue.y1 > 46) D.push({ y: B.PIERRES.dalles[0][1] + 1.12, fn: () => BA.braises(ctx, now, nk) });
     // le hall : les trois cordons, les cabines occupées (ou qu'on approche)
     if (R && vue.x1 > 17 && vue.x0 < 48 && vue.y1 > 35) { const c = now - S.refus < 500 ? 1 - (now - S.refus) / 500 : 0, u = S.cordon; for (const [x0, y0, x1, y1] of [[29.35, 36.75, 34.65, 36.75], [18.1, 43.9, 18.1, 46.7], [46.45, 45.45, 46.45, 48.5]]) D.push({ y: Math.max(y0, y1) + 0.02, fn: () => BA.cordon(ctx, x0, y0, x1, y1, u, now, c) });
@@ -430,6 +448,7 @@ export function creerBains(h) {
     const m = moi(); if (!m) return null; if (m.zone !== "bains") { const r = reste(); return r == null ? null : { dehors: Math.ceil(r) }; } const a = S.act, now = performance.now(), o = { act: a ? a.k : null, choix: S.choix, code: code(), plus: S.plus, linge: S.linge, casier: B.casierDe(m.id) + 1, avoir: S.choix ? avoir() : null, or: S.choix === "boutique" ? h.or() : 0, corps: S.corps, bat: S.bat || 0, risque: S.th && nu() ? S.th.risque : 0, lieu: S.th && S.th.lieu, longueurs: S.long.mur ? S.long.n : 0, guide: S.guide ? S.guide.ou : null, fin: S.fin ? { ...S.fin, age: now - S.fin.t } : null, th: S.th && !a ? { ...S.th.fait } : null, salle: B.salleA(...pied(m)) };
     if (a && a.k === "course") Object.assign(o, { t: a.c.t, d: Math.min(100, a.c.d / (2 * B.COURSE.longueur) * 100), force: a.c.k, note: a.c.t - a.c.noteT < 0.7 ? a.c.note : null, vire: a.c.longueur === 0 && B.COURSE.longueur - a.c.d < B.COURSE.virage && !a.c.virage, rec: lireN("arcardi_bains_course", null), duel: (a.duel || []).map((id) => { const p = h.players().get(id); return p ? { n: p.name, x: p.x } : null; }).filter(Boolean) });
     if (a && a.k === "tube") Object.assign(o, { t: a.q.t, v: a.q.v * 3.6, s: a.q.s / B.TUBE.long, penche: a.q.a, vire: B.courbe(a.q.s + 3.5), juste: a.q.juste < 0.3, rec: lireN("arcardi_bains_tube", null) });
+    if (a && a.k === "capsule") o.t = a.t;
     if (a && a.k === "rebond") Object.assign(o, { h: a.p.nom, cran: a.s.n, eu: now - (a.euT || -1e9) < 700 ? a.eu : null }); if (a && (a.k === "haut" || a.k === "monte" || a.k === "vol")) Object.assign(o, { h: a.k === "vol" ? a.s.p.nom : a.p.nom, tours: a.k === "vol" ? a.s.a : 0 }); DF.vm(o); return X.vm(o, now);
   }
   function act(k, v) {

@@ -62,6 +62,9 @@ const K = { GRASS: 0, LAWN: 1, WATER: 2, ASPHALT: 3, COBBLE: 4, BRICK: 5, DIRT: 
 const ROAD_CLS = new Set([K.ASPHALT, K.COBBLE, K.BRICK]);
 const HARD_CLS = new Set([K.ASPHALT, K.COBBLE, K.BRICK, K.DIRT, K.SLAB, K.STAIR, K.GRAVEL, K.WOOD, K.STONEBR, K.ICE]);
 
+/* 2026-12-30 — où l'on marche en ville, hors chaussée : les promeneurs vus du toboggan (`toboVille.js`). */
+const MARCHE_CLS = new Set([K.COBBLE, K.BRICK, K.DIRT, K.SLAB, K.GRAVEL]);
+export const cheminDuPlan = (tw, i) => MARCHE_CLS.has(classOf(tw, i));
 function classOf(tw, i) {
   const gr = tw.ground[i];
   if (tw.duck && tw.duck[i]) return K.WOOD;   // 2026-10-05 : le caillebotis du marché d'hiver (monde d'hiver)

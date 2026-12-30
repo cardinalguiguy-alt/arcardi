@@ -981,11 +981,15 @@ Guillaume : « la cathédrale vue de l'extérieur n'est pas assez haute pour une
 - **À décider** : la façade de la ville est une image dessinée (`public/town/eglise-*`, cinq crans, et ses calques nuit, neige, pluie). Deux voies : un prompt Gemini pour une façade plus haute, d'après l'actuelle et la miniature ; ou le modèle de la miniature, détaillé et rendu par Blender comme la piscine (tous les calques tombent alors juste d'eux-mêmes).
 - **À vérifier avant** : ce qu'une façade plus haute cache au nord, le cadre des images (`verify-densite`), la vue du clocher, la porte.
 
-## 33. LE TOBOGGAN PART DU TOIT DE LA PISCINE (demandé et DÉCIDÉ avec lui le 2026-12-29 — rien de codé, après l'hôtel de ville)
+## 33. LE TOBOGGAN PART DU TOIT DE LA PISCINE (décidé avec lui le 2026-12-29, FAIT le 2026-12-30, à juger par lui)
 
 Ses mots : « le toboggan est illogique, il faudrait avoir un potentiel début sur le toit ». Approuvé par lui : un escalier jusqu'au toit, une petite cabine vitrée avec vue sur Valley Town, puis le tube plonge le long de la façade et rentre
 dans le bâtiment jusqu'au bassin. On ne fait que descendre ; un circuit qui remonte est écarté. **À vérifier d'abord** : la hauteur du toit suffit-elle à la longueur actuelle du tube (§28) ? À accorder : le bâtiment vu de la ville
 (`tools/blender/piscine.py`) et la miniature de l'hôtel de ville, où le tube doit se voir aussi.
+**Repris le 2026-12-30.** Ses mots : « le toboggan est toujours bâclé à mon avis. la physique est ok mais les images à l'extérieur sont pas folles. et la qualité de l'eau à l'intérieur non plus », « après avoir monté les escaliers il faudra un moyen de nous faire accéder au vrai nouveau point de départ du toboggan ».
+**SES CHOIX (2026-12-30)** : 1. en haut des escaliers, une CAPSULE DE VERRE, laiton et verre, monte sans coupure à travers la verrière jusqu'à une cabine vitrée sur le toit (cinq secondes, qu'on peut passer) ; 2. dehors, LA VRAIE VALLEY TOWN calculée en volume, comme depuis le clocher, selon la saison et l'heure ; 3. dedans, un DESSIN ANIMÉ SOIGNÉ : contours et aplats gardés, une eau bien plus travaillée, plus de dents de scie. La physique ne bouge pas.
+**Ajoutés le même jour** : « l'arrivée trop lente = underwhelming » (on sort lancé, à plus de 55 km/h, et on ricoche dans le lagon) ; « pas de rupture de style avec les 3D déjà employées et le style de la piscine, except le corps qui est pas mal » (la ville et le ciel reprennent la lumière douce, les collines et les nuages de la vue du clocher ; le trait d'encre reste au tube, à la capsule et à la cabine, comme sur les images de la piscine ; le corps n'a pas bougé).
+**FAIT** : README ferme, journal du 2026-12-30. ⚠️ Écart avec son choix 2, dit à lui : la ville n'est pas un calcul de Blender mais un volume dessiné en direct, elle suit donc l'heure, la saison et la descente. **PAS FAIT** : la tour sur la ville en miniature de l'hôtel de ville (`hdv_ville.py`) ; son vrai iPad ; le son, jamais écouté. Vu de la rue, la tour est plus basse que dans la vue du tube (seize cases au lieu de vingt-quatre) et le tube reste au-dessus du toit : à sa vraie taille il barrerait la rue.
 
 ## 34. LE JARDIN DE L'HÔTEL DE VILLE : UNE FONTAINE PLUS DÉTAILLÉE, PLUS DE VÉGÉTATION (demandé le 2026-12-29 — rien de codé)
 
@@ -1000,3 +1004,8 @@ La mémoire de la 3D de l'hôtel de ville, allégée le même soir (§4 du rappo
 
 `docs/chantiers/nouveaux-jeux.md` : parcours des autres jeux (code lu, rien lancé), références, trois idées ; la recommandée : « L'Image et le Son », dans Valley Town. ⚠️ `nouveaux-jeux-SPOILERS.md` est pour l'agent qui construira : ne RIEN en dire à Guillaume, il veut jouer sans savoir.
 Défauts trouvés, à corriger s'il le veut : la fin d'Échos et du Louvre, et les dix secondes de Petit Bac, comparent les horloges de deux machines (§3 du noyau l'interdit).
+
+## 37. TRENTE IMAGES PAR SECONDE, AU CHOIX, DANS LES VUES EN 3D — son idée du 2026-12-30, à essayer AVEC LUI, rien de codé
+
+Ses mots : « possible de setup un 30 fps sur toggle dans les paramètres pour les 3D ? », puis « le 30fps peut être sympa sur ce jeu on verra et on testera ». Où : à côté de la qualité de la 3D (`qualite3d.js`), éteint par défaut.
+⚠️ Le toboggan baisse sa finesse tout seul quand l'écart entre deux images dépasse 25 ms (`lent`, bainsTube.js) : lui dire que c'est voulu, sinon il devient flou. Même recherche à faire dans les autres vues. À juger : la vitesse se sent-elle encore dans le toboggan ; la chauffe et la batterie de l'iPad.

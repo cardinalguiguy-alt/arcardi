@@ -162,6 +162,7 @@ title("1. tout bitmap passe par la table");
     ["bainsVue.js", 'g.imageSmoothingEnabled = true; g.save(); g.translate(p.x, y);'],   // 2026-12-24 : un passant de la vallée, une feuille de 24 px réduite à 15
     ["bainsLieuxArt.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(GROT, GX * T, GY * T, GW * T, GH * T);'],
     ["bainsTube.js", 'ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, W, H);'],
+    ["bainsTube.js", 'ctx.imageSmoothingEnabled = true; ctx.globalAlpha = alpha; ctx.drawImage(c, 0, 0, W, H);'],      // la capsule du grand toboggan (2026-12-30) : la même image, le même agrandissement que le tube
     /* 2026-12-25 — LA CATHÉDRALE. Rien ici n'est un sprite : les portraits peints réduits dans leur cadre, la lumière des vitraux étirée sur la nef, un tableau ou un
        vitrail regardé de près plein écran, la vue à 360° qu'on a assis, et la même, en miroir, dans le rétroviseur de l'organiste. La nef, elle, se pose au pixel. */
     ["nefArt.js", 'const S = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;'],

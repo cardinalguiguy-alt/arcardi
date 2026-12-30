@@ -8760,7 +8760,9 @@ Object.assign(TOWN_BITMAPS, {
   piscinePlein: poolBitmap("pal-plein", -0.1, 2.15, 2.2, 2.3, "b"), piscineHublot: poolBitmap("pal-hublot", -0.1, 2.15, 2.2, 2.3, "b"),
   piscineCote: poolBitmap("pal-cote", -0.25, 4.1, 0.65, 4.25, "b"), piscinePortail: poolBitmap("pal-portail", -0.2, 2.35, 4.4, 2.5, ""),
   piscinePanneau: poolBitmap("panneau", -0.4, 4.9, 6.8, 5.2, "bn"), piscineCabane: poolBitmap("cabane", -0.3, 4.1, 4.3, 4.5, "bn"),
+  piscineTobotour: poolBitmap("tobotour", 18.2, 19.6, 10.4, 13.6, "bn"),      // 2026-12-30 : le départ du grand toboggan sur le toit, un calque sur la piscine ouverte
 });
+for (const pal of ["corail", "minuit"]) TOWN_BITMAPS["piscineTobotour-" + pal] = { ...TOWN_BITMAPS.piscineTobotour, day: `/town/piscine-tobotour-${pal}-day`, glow: `/town/piscine-tobotour-${pal}-glow`, palette: pal };
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ZIP 427 — LA GARDE-ROBE DE LA MAISON GARFIELD.

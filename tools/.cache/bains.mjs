@@ -38,10 +38,10 @@ export const PLONGEOIRS = [
   { id: 2, nom: "5", y: 20.6, ech: 85.4, base: 84.6, bout: 78.1, z: 4.4, d: 1.0, large: 2.0 },
   { id: 3, nom: "10", y: 15.4, ech: 86.0, base: 85.2, bout: 77.7, z: 7.6, d: 1.2, large: 2.4 },
 ];
-/* Le pied des marches, le départ, l'arrivée dans le lagon. 2026-12-24 (Guillaume : « le début doit s'orienter vers le haut, pour évoquer que le parcours sera long ») — `haute` : le tube quitte
-   la plateforme, vire et grimpe le long du mur de l'est avant de sortir par la façade ; `basse` : il en revient et rend au lagon. [x, y, hauteur] ; Blender (`tuyau`, tools/blender/bains.py)
+/* Le pied des marches, le départ, l'arrivée dans le lagon. 2026-12-24 (Guillaume : « le début doit s'orienter vers le haut, pour évoquer que le parcours sera long ») 2026-12-30 : on part du TOIT.
+   `haut` : la plateforme ; `capsule` : l'axe de l'ascenseur de verre qui y mène ; `basse` : le tube revient par le mur de l'est et rend au lagon. [x, y, hauteur] ; Blender (`tuyau`, tools/blender/bains.py)
    les modèle, le jeu y fait courir l'eau. */
-export const TOBO = { x: 80.6, y: 41.3, haut: [87.4, 40.2], z: 5.0, sortie: [84.0, 45.2], haute: [[88.6, 40.2, 5.86], [90.2, 40.1, 5.92], [91.5, 38.9, 6.15], [91.9, 36.2, 6.75], [91.3, 32.4, 7.6], [91.7, 28.6, 8.5], [92.6, 26.6, 8.95], [95.6, 25.4, 9.3]], basse: [[95.4, 43.0, 4.5], [91.8, 43.8, 3.5], [88.2, 44.9, 1.45], [84.7, 45.2, 0.82]] };
+export const TOBO = { x: 80.6, y: 41.3, haut: [87.4, 40.2], capsule: [88.1, 40.2], z: 5.0, sortie: [84.0, 45.2], basse: [[95.4, 43.0, 4.5], [91.8, 43.8, 3.5], [88.2, 44.9, 1.45], [84.7, 45.2, 0.82]] };
 export const PANNEAU = { x: 85.62, y: 41.9, w: 5.2, h: 2.75, z: 1.55 };   // sous la plateforme : le plan du parcours (`BA.panneau`)
 export const ESTRADE = 0.25;                                            // le caillebotis derrière chaque comptoir : on voit le buste de qui le tient, pas seulement ses cheveux
 export const PLOTS = Array.from({ length: LIGNES }, (_, k) => ({ x: BASSIN.x - 0.6, y: BASSIN.y + (k + 0.5) * BASSIN.h / LIGNES, z: 0.55 }));
@@ -256,6 +256,13 @@ export const chrono = (s) => { const m = Math.floor(s / 60), r = s - m * 60; ret
 export const dureeEchelle = (p) => 0.5 + p.z * 0.62;
 /* Le chemin du toboggan : au pied, l'escalier, la plateforme. `t` en secondes ; rend { x, y, z, fin }. */
 export function escalierTobo(t) { const [hx, hy] = TOBO.haut, k = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), u = k(0, 0.35), v = k(0.35, 2.75), w = k(2.75, 3.35); return { x: TOBO.x + 0.3 * u + 4.3 * v + (hx + 0.7 - 85.2) * w, y: TOBO.y + (hy - TOBO.y) * u, z: TOBO.z * v, fin: t >= 3.35 }; }
+/* LA CAPSULE (2026-12-30), après l'escalier : on y entre, les portes, elle s'élève dans la halle (`leve`), puis on voit par ses propres yeux (`yeux`) la verrière, la ville, la cabine, la bouche du tube.
+   `z` : sa hauteur au-dessus de la plateforme, vue de la halle. Se passe d'un appui, dès que les portes sont closes. */
+export const CAPSULE = { portes: 0.45, yeux: 1.75, fondu: 0.35, vue: 4.85, haut: 11 }; CAPSULE.fin = CAPSULE.yeux + CAPSULE.vue;
+export const zCapsule = (t) => { const u = Math.max(0, t - CAPSULE.portes); return Math.min(CAPSULE.haut, 1.9 * u * u + 0.9 * u); };
+/* L'ARRIVÉE DANS LE LAGON (2026-12-30, Guillaume : « l'arrivée trop lente = underwhelming ») : on jaillit du tube et on file sur l'eau, en courbe, au sud de l'îlot. `u` de 0 à 1. */
+export const LANCE = { d: 1.75, p: [[83.3, 45.5], [80.2, 49.6], [73.2, 50.2]] };
+export const lance = (u) => { const v = 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 2.3), [a, b, c] = LANCE.p, w = 1 - v, f = (i) => w * w * a[i] + 2 * v * w * b[i] + v * v * c[i], g = (i) => 2 * w * (b[i] - a[i]) + 2 * v * (c[i] - b[i]); return { x: f(0), y: f(1), cap: Math.atan2(g(1), g(0)), vite: 1 - v }; };
 export const PLONGEON = { g: 10.5, saut: 3.6, vite: 2.55, lent: 0.22, elan: 0.18, droit: 0.32, marge: 0.15 };
 /* 2026-12-24 (Guillaume : « rendre les plongeons plus faciles et permettre aux petits plongeoirs de rebondir. Sauter en rythme permettrait donc de prendre de la hauteur. + arcade »)
    · PLUS FACILE : dès qu'on lâche, le corps s'ouvre et va de lui-même vers le demi-tour le plus proche (`droit`, en tours par seconde), et l'eau pardonne un petit écart (`marge`). Le jeu
@@ -300,20 +307,22 @@ export function notePlongeon(s) {
    (`mur`), et la ligne droite de la halle où l'eau s'accumule et freine (`eauTube`). */
 const lis = (a, b, s) => { const u = Math.max(0, Math.min(1, (s - a) / (b - a))); return u * u * (3 - 2 * u); };
 export const TUBE = { long: 178, v0: 1.6, vMax: 27, mur: 128 };
-export const eauTube = (s) => lis(130, 176, s);
+/* 2026-12-30 — L'ARRIVÉE LANCÉE. Guillaume : « et l'arrivée trop lente = underwhelming ». Mesuré : la halle prenait 5,7 s sur 15,8, et l'on finissait à 20 km/h. Maintenant un dernier plongeon
+   dans la halle (`pente`, 134 à 176 m) rend la vitesse que le mur avait prise, l'eau ne freine presque plus, et l'on jaillit dans le lagon à plus de 70 km/h (bainsJeu.js, `lance`). */
+export const eauTube = (s) => lis(160, 178, s);
 export const courbe = (s) => (0.95 * Math.sin((s - 34) * 0.075) + 0.35 * Math.sin(s * 0.17)) * lis(34, 50, s) * (1 - lis(128, 146, s));
-export const pente = (s) => 0.10 + 0.98 * lis(3, 11, s) - 0.80 * lis(30, 44, s) + 0.62 * lis(54, 64, s) - 0.72 * lis(84, 104, s) - 0.17 * lis(118, 130, s);      // en radians, positif vers le bas
+export const pente = (s) => 0.10 + 0.98 * lis(3, 11, s) - 0.80 * lis(30, 44, s) + 0.62 * lis(54, 64, s) - 0.72 * lis(84, 104, s) - 0.17 * lis(118, 130, s) + 0.55 * lis(134, 146, s) - 0.57 * lis(168, 178, s);      // en radians, positif vers le bas
 export function departTube() { return { s: 0, v: TUBE.v0, a: 0, va: 0, t: 0, fin: 0, tours: 0 }; }
 /* Où court le filet d'eau dans le tube (0 en bas, positif vers la droite) : il monte à l'extérieur du virage, et c'est là qu'on glisse le mieux. */
 export const filet = (s, v) => -Math.atan(courbe(s) * v * v * 0.0042);
-/* Réglé par simulation (2026-12-27, `verify-bains`) : ne rien faire 16,1 s, regarder devant soi et se pencher avec un quart de seconde de retard 14,6 s, parfait 13,8 s.
+/* Réglé par simulation (`verify-bains`) : ne rien faire 13,3 s, regarder devant soi et se pencher avec un quart de seconde de retard 12,5 s, parfait 12,1 s (2026-12-30, l'arrivée lancée ; avant : 16,1, 14,6 et 13,8).
    ⚠️ À 80 km/h la gravité décide presque de tout : pour que le geste compte, l'eau monte bien plus haut que le corps ne va tout seul (0,0042 contre 0,003), et hors d'elle on frotte dès 0,24 radian. */
 export function pasTube(q, dt, appui) {                            // `appui` : −1, 0 ou 1
   if (q.fin) return null;
   q.t += dt; const c = courbe(q.s), f = -c * q.v * q.v * 0.003;      // la force du virage pousse vers l'extérieur, plus haut que l'eau
   q.va += (f * 2.5 + appui * 9 - Math.sin(q.a) * 6 - q.va * 8 - (Math.abs(q.a) > 1.5 ? Math.sign(q.a) * (Math.abs(q.a) - 1.5) * 90 : 0)) * dt; q.a += q.va * dt;
   q.juste = Math.abs(q.a - filet(q.s, q.v));                       // l'écart à l'eau : hors du filet, on frotte
-  q.v += (9.1 * Math.sin(pente(q.s)) - 0.45 - 0.0052 * q.v * q.v - Math.min(1.4, Math.max(0, q.juste - 0.24)) * 7 - eauTube(q.s) * 0.030 * q.v * q.v) * dt; q.v = Math.max(1.4 + 4.2 * lis(6, 20, q.s), Math.min(TUBE.vMax, q.v)); q.s += q.v * dt;
+  q.v += (9.1 * Math.sin(pente(q.s)) - 0.45 - 0.0052 * q.v * q.v - Math.min(1.4, Math.max(0, q.juste - 0.24)) * 7 - eauTube(q.s) * 0.006 * q.v * q.v) * dt; q.v = Math.max(1.4 + 4.2 * lis(6, 20, q.s), Math.min(TUBE.vMax, q.v)); q.s += q.v * dt;
   if (q.s >= TUBE.long) { q.fin = q.t; return "eau"; }
   return null;
 }
@@ -451,7 +460,7 @@ export function migrerBains(b) {
 }
 /* Le parcours d'une course : la distance toutes les demi-secondes, en dixièmes de case (des entiers : trois cents octets). */
 export const tracePropre = (d) => (Array.isArray(d) ? d.slice(0, 250).map((v) => Math.max(0, Math.min(520, Math.round(+v) || 0))) : []);
-export const plausible = (e, v) => Number.isFinite(v) && (e === "course" ? v > 14 && v < 120 : e === "plongeon" ? v >= 0 && v <= 10 : e === "tube" ? v >= 12 && v < 40 : false);
+export const plausible = (e, v) => Number.isFinite(v) && (e === "course" ? v > 14 && v < 120 : e === "plongeon" ? v >= 0 && v <= 10 : e === "tube" ? v >= 10.5 && v < 40 : false);
 export function inscrire(b, e, id, n, v, nage = null) {
   const t = migrerBains(b); if (!EPREUVES.includes(e) || !plausible(e, v)) return { b: t, rang: 0 };
   const moi = t[e].find((q) => q.id === String(id)); if (moi && !mieux(e, v, moi.v)) return { b: t, rang: 0 };

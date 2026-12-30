@@ -98,12 +98,12 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
     raf.current = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf.current);
   }, [getVM]);
   /* Pendant un geste, la barre d'outils et la liste « À faire » s'effacent (`html[data-bains]`, globals.css) : la place est à l'eau. */
-  const enGeste = !!(vm && (vm.act === "course" || vm.act === "haut" || vm.act === "rebond" || vm.act === "vol" || vm.act === "tube" || vm.act === "gym" || vm.act === "lunette" || vm.act === "bal" || vm.act === "palets"));
+  const enGeste = !!(vm && (vm.act === "course" || vm.act === "haut" || vm.act === "rebond" || vm.act === "vol" || vm.act === "tube" || vm.act === "capsule" || vm.act === "gym" || vm.act === "lunette" || vm.act === "bal" || vm.act === "palets"));
   useEffect(() => { const e = document.documentElement; if (enGeste) e.dataset.bains = "geste"; else delete e.dataset.bains; return () => { delete e.dataset.bains; }; }, [enGeste]);
   if (!vm) return null;
   /* 2026-12-24 — DEHORS EN MAILLOT : le message rouge et le compte à rebours (sa demande, mot pour mot). */
   if (vm.dehors != null) return <div className="bains-dehors" role="alert"><strong>{vm.dehors}</strong><span>{L.bains.tenue}</span></div>;
-  const B = L.bains, a = vm.act, geste = a === "course" || a === "haut" || a === "rebond" || a === "vol" || a === "tube", plein = geste || a === "gym" || a === "lunette" || a === "bal" || a === "palets", f = vm.fin;
+  const B = L.bains, a = vm.act, geste = a === "course" || a === "haut" || a === "rebond" || a === "vol" || a === "tube" || a === "capsule", plein = geste || a === "gym" || a === "lunette" || a === "bal" || a === "palets", f = vm.fin;
   const bas = (e) => { e.preventDefault(); if (a === "tube") act("pencher", e.clientX < window.innerWidth / 2 ? -1 : 1); else act("bas"); }, haut = (e) => { e.preventDefault(); act("pencher", 0); act("haut"); };
   const tire = (e) => { e.preventDefault(); if (!vise.current) vise.current = [e.pointerId, e.clientX, e.clientY]; }, glisse = (e) => { const d = vise.current; if (!d || d[0] !== e.pointerId) return; act("viser", [e.clientX - d[1], e.clientY - d[2]]); d[1] = e.clientX; d[2] = e.clientY; }, lache = (e) => { if (vise.current && vise.current[0] === e.pointerId) vise.current = null; };
   return (
@@ -132,6 +132,7 @@ export default function BainsHud({ getVM, L, act, genre, peindre }) {
       {(a === "haut" || a === "monte") && <div className="bains-barre"><div className="bains-titre">{B.hauteur(vm.h)}</div><small>{vm.h === "1" || vm.h === "3" ? (doigt() ? B.aidePlancheDoigt : B.aidePlanche) : doigt() ? B.aidePlongeonDoigt : B.aidePlongeon}</small></div>}
       {a === "rebond" && <div className="bains-barre"><div className="bains-titre">{vm.cran ? B.rebond(vm.cran) : B.hauteur(vm.h)}</div><small className={vm.eu === "juste" ? "juste" : vm.eu === "bond" ? "bon" : vm.eu === "rate" ? "rate" : ""}>{vm.eu && B.rebonds[vm.eu] ? B.rebonds[vm.eu] : B.aideRebond}</small></div>}
       {a === "vol" && vm.tours > 0.2 && <div className="bains-tours">{B.demi(Math.floor(vm.tours * 2 + 0.25))}</div>}
+      {a === "capsule" && vm.t > 0.6 && vm.t < 3.4 && <div className="bains-passer">{doigt() ? B.passerDoigt : B.passer}</div>}
       {a === "tube" && (
         <div className="bains-barre tube">
           <div className="bains-chrono">{chrono(vm.t)}</div><div className={"bains-titre" + (vm.juste ? " juste" : "")}>{Math.round(vm.v)} km/h</div>

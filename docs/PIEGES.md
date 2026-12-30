@@ -653,6 +653,8 @@ dépôt.
 - ⚠️ **UN `JSON.parse` D'UN GROS FICHIER NE SE DÉCOUPE PAS : IL SE FAIT SUR UN FIL À PART** (2026-12-29, les salles de l'hôtel de ville en 3D, neuf mégaoctets). Le générateur qui suit a beau rendre la main toutes les cinq
   millisecondes, la lecture du texte, elle, arrête l'image d'un bloc. Un worker lit, calcule et transfère ses tampons (`nefVolume.worker.js`, `lireFichier` dans nefArt.js) ; sans worker, on lit comme avant. Même leçon pour ce qu'on
   envoie à la carte graphique : trente mégaoctets de sommets partent par morceaux de deux (`bufferSubData`). Et surtout : ce qu'on jette à une porte, il faut le rebâtir sous les yeux du joueur ; on garde les voisins vivants.
+- ⚠️ **UN PROGRAMME GRAPHIQUE FINIT DE SE COMPILER À SON PREMIER DESSIN : COMPILÉ D'AVANCE, IL GÈLE QUAND MÊME** (2026-12-30, le grand toboggan). `linkProgram` puis `getProgramParameter`
+  ne suffisent pas : la première image du tube gelait encore 137 ms. La parade : un premier dessin de huit pixels sous le noir de l'entrée (`chauffer`, bainsTube.js), ville comprise.
 - ⚠️ **UN TRAVAIL DE FOND RELANCÉ PAR `setTimeout(…, 0)` PREND TOUT LE TEMPS LIBRE DU JEU, MÊME DÉCOUPÉ** (2026-12-25, le dallage de la place). Des tranches de 6 ms, chacune sous le budget
   d'une image ; mais rien ne les sépare : deux ou trois passent entre deux images, et chacune en fait sauter une. Quinze secondes à 30 images par seconde, sans une seule fonction « lente ». La parade :
   un calcul pur va sur un fil à part (`solHD.worker.js`) ; ce qui doit rester ici ne prend que le temps qui reste (`tempsLibre`). *Un budget se compte par image, pas par tranche.*

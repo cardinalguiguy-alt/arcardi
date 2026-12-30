@@ -1,11 +1,24 @@
 # Valley Town, le tribunal, l'hôtel de ville, et la vie qui s'y passe — état au 2026-11-21
 
+## 2026-12-30 (nuit) — LE GRAND TOBOGGAN PART DU TOIT
+
+`docs/PROJETS.md` §33 (ses mots, ses choix). Bancs : `verify-bains`, `verify-densite`.
+- **La ville derrière le verre** (`toboVille.js`) : maisons, arbres, lampadaires, cathédrale et piscine lus dans le monde du jeu, dressés en volume, dessinés en direct ; saison, heure, neige. Peinte dans une image (couleur et distance), que le programme du tube lit. Lumière, collines et ciel accordés à la vue du clocher (`ville.py`) ; le trait d'encre s'arrête à une vingtaine de mètres.
+- **Le détail** (Guillaume : « détaille bien dans la limite du jouable ») : à moins de soixante mètres du parcours, les maisons ont portes, marquises, lucarnes, gouttières, chaînes d'angle, jardinières (`coquet`, `lucarne`) ; la tour de la piscine a son plongeur et une horloge à l'heure du jeu ; sous le verre, une frise de chevrons file avec la vitesse. **La vie** (mon ajout, interrupteur `AJOUTS_VILLE.vie`, toboVille.js) : fumées, promeneurs sur les chemins, oiseaux. Tout ce mouvement est calculé par la carte graphique, rien n'est renvoyé à chaque image. 496 000 sommets.
+- **La capsule** (`CAPSULE`, bains.js ; `dansCapsule`, bainsTube.js) : après l'escalier, on s'élève dans la halle, puis par ses yeux la verrière, la ville, la cabine, la bouche du tube, sans coupure. Se passe d'un appui (E ou le doigt). Les autres voient la capsule monter, puis redescendre vide.
+- **L'eau** du tube repeinte ; **l'arrivée lancée** : plus de 55 km/h sans rien faire, puis des ricochets dans le lagon (`lance`, bains.js). La chute n'a pas bougé ; le temps total passe à 12,1 à 13,3 s.
+- **De la rue** : la tour, la cabine et le tube sur la verrière, un calque de plus (`piscineTobotour`, trois couleurs, neige, pluie, nuit).
+- **Mesuré** (Mac, et format iPad en double finesse) : 60 images par seconde à chaque étape, détail compris ; pire image du trajet, 28 ms sur Mac et 41 ms (une seule, à l'escalier) au format iPad. Sans carte graphique, on descend quand même (vérifié). La ville se dresse sous le noir de l'entrée (environ 0,25 s de plus).
+- **Réseau** : deux codes de geste de plus, `["g", 1]` et `["s", 1]`, dans le message qui partait déjà. **Sauvegarde** : rien de neuf.
+- **Pas fait** : la tour sur la ville en miniature ; un vrai iPad ; les sons jamais écoutés.
+
 ## 2026-12-30 — LA MAISON GARFIELD, DEDANS
 
 Fiche : `docs/chantiers/garfield-salon.md`, « La boutique du bas ». Zone `garfield`, banc `verify-garfield`.
 - **On entre** : boiseries vertes, parquet, laiton ; tout le catalogue est exposé, et une tringle fait voyager l'article demandé pendant que Leo tourne la manivelle (il se trompe parfois). Cabine à rideau, estrade, trois glaces vivantes, achat par les `req` d'avant.
 - **Leo ouvre seul** de 9 h à 19 h les jours sans Carla (`LEO_OUVRE`, étape `leo` de `garfieldStageNow`) ; ces jours-là il ne la suit plus dans la rue.
 - **Chez Froufrou** : dans les glaces, qui marchait à droite regardait à gauche (l'image est retournée, il faut donc échanger les deux directions : `dirRefletRetourne`, salon.js).
+- **Le même jour, ses retours** : une carte à la porte quand un essai n'est pas payé ; les clients commandent, essaient et achètent (`garfieldPratique`). Pas de 3D ici, par lui.
 - **Réseau, sauvegarde** : rien de neuf.
 
 ## 2026-12-29 (soir) — L'AUDIT GÉNÉRAL, ET CE QU'IL A FAIT CORRIGER

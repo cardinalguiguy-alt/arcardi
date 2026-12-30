@@ -752,12 +752,42 @@ def materiel(e):
 
 
 # ─── les abords du chantier : des sprites à part, chacun son cadre (x0, x1, v0, v1) ─────────────────────────────
-ABORDS = {"pal-plein": (-0.1, 2.1, -0.15, 2.15), "pal-hublot": (-0.1, 2.1, -0.15, 2.15), "pal-cote": (-0.25, 0.4, -0.15, 4.1), "pal-portail": (-0.2, 4.2, -0.15, 2.35), "panneau": (-0.4, 6.4, -0.3, 4.9), "cabane": (-0.3, 4.0, -0.4, 4.1)}
+ABORDS = {"pal-plein": (-0.1, 2.1, -0.15, 2.15), "pal-hublot": (-0.1, 2.1, -0.15, 2.15), "pal-cote": (-0.25, 0.4, -0.15, 4.1), "pal-portail": (-0.2, 4.2, -0.15, 2.35), "panneau": (-0.4, 6.4, -0.3, 4.9), "cabane": (-0.3, 4.0, -0.4, 4.1), "tobotour": (18.2, 28.6, 6.0, 19.6)}
+
+
+# LE DÉPART DU GRAND TOBOGGAN, SUR LE TOIT (2026-12-30, Guillaume : « avoir un potentiel début sur le toit » ; puis une capsule de verre qui y mène). Un calque posé sur l'étape 6, dans son repère :
+# la tour de laiton où monte la capsule, la cabine vitrée et son dôme, et le tube qui en sort, passe au-dessus de la rue, revient sur la verrière et se raccorde au tube du mur est (`TOBOGGAN`).
+TOBOTOUR = (23.6, 2.9, 12.3)
+DEPART = [(23.6, 1.9, 13.05), (23.3, 0.6, 12.9), (22.3, -0.7, 12.3), (20.7, -1.0, 11.6), (19.5, 0.1, 10.9), (19.9, 1.7, 10.3), (21.6, 2.3, 9.6), (23.6, 1.8, 8.8), (25.2, 1.7, 8.0), (26.4, 1.95, 7.35), (27.2, 1.9, 7.0), (27.9, 1.5, 6.6)]
+
+
+def tobotour():
+    x, y, z = TOBOTOUR; tn = lambda a: (math.cos(math.radians(a)), math.sin(math.radians(a)))
+    an = lambda r, h, e, m: tube([(x + r * tn(12 * k)[0], y + r * tn(12 * k)[1], h) for k in range(31)], e, m, res=4)
+    for a in (45, 135, 225, 315):
+        c, s = tn(a); cyl(x + 0.62 * c, y + 0.62 * s, 7.3, 0.075, z - 7.4, "or", n=10); cyl(x + 0.62 * c, y + 0.62 * s, 7.25, 0.16, 0.12, "tube_j", n=10)
+    for h in (8.4, 9.6, 10.8):
+        an(0.66, h, 0.05, "or")
+    cyl(x, y, z - 0.55, 0.62, 0.42, "blanc", r2=1.2, n=30); cyl(x, y, z - 0.13, 1.28, 0.16, "pal_t", n=32); an(1.27, z + 0.05, 0.05, "or")
+    cyl(x, y, z + 0.03, 1.12, 0.34, "blanc", n=32); cyl(x, y, z + 0.37, 1.10, 0.95, "cabine_v", n=32); an(1.13, z + 0.38, 0.045, "or"); an(1.13, z + 1.33, 0.06, "or")
+    for a in range(15, 375, 30):
+        c, s = tn(a); tube([(x + 1.12 * c, y + 1.12 * s, z + 0.36), (x + 1.12 * c, y + 1.12 * s, z + 1.33)], 0.035, "or", res=2)
+    cyl(x, y, z + 1.36, 1.30, 0.30, "pal_t", r2=1.02, n=32); cyl(x, y, z + 1.66, 1.02, 0.28, "pal_t", r2=0.52, n=32); cyl(x, y, z + 1.94, 0.52, 0.12, "pal_t", r2=0.12, n=32)
+    for a in range(15, 375, 30):
+        c, s = tn(a); tube([(x + 1.31 * c, y + 1.31 * s, z + 1.38), (x + 1.03 * c, y + 1.03 * s, z + 1.67), (x + 0.53 * c, y + 0.53 * s, z + 1.95), (x, y, z + 2.08)], 0.026, "or", res=2)
+    boule(x, y, z + 2.16, 0.13, 0.13, 0.13, "or"); cyl(x, y, z + 2.2, 0.03, 1.05, "acier", n=8); boite(x + 0.02, y - 0.01, z + 2.78, 0.78, 0.03, 0.42, "tube_j")
+    P1 = lisse(DEPART, 9); tube(P1, 0.46, "tube", res=6)
+    for k in range(0, len(P1) - 6, 5):
+        a, b = Vector(P1[k]), Vector(P1[k + 1]); d = (b - a).normalized() * 0.045; tube([tuple(a - d), tuple(a + d)], 0.51, "tube_j", res=6)
+    for k in (46, 60):                                    # deux chandelles, de la verrière au tube
+        q = P1[k]; cyl(q[0], q[1], 7.3, 0.06, q[2] - 7.7, "acier", n=8)
 
 
 def abord(nom):
     mat("trou", "#000000"); tn = MATS["trou"].node_tree; h = tn.nodes.new('ShaderNodeHoldout'); tn.links.new(h.outputs[0], next(n for n in tn.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface'])
-    mat("pal", "#e9ddc2", 0.85, sale=0.5, motif=None); mat("pal_t", "#2f9190", 0.75, sale=0.5); mat("grille", "#9aa6ab", 0.5, metal=0.4); mat("affiche", "#f6ecd4", 0.8); mat("tole", "#3f7f9e", 0.6, sale=0.5); mat("fenetre", "#2b4653", 0.3, nuit=("#ffcf7a", 1.2)); mat("lampe", "#fff1c4", 0.4, nuit=("#ffe9b0", 3.0))
+    mat("pal", "#e9ddc2", 0.85, sale=0.5, motif=None); mat("pal_t", "#2f9190", 0.75, sale=0.5); mat("grille", "#9aa6ab", 0.5, metal=0.4); mat("affiche", "#f6ecd4", 0.8); mat("tole", "#3f7f9e", 0.6, sale=0.5); mat("fenetre", "#2b4653", 0.3, nuit=("#ffcf7a", 1.2)); mat("lampe", "#fff1c4", 0.4, nuit=("#ffe9b0", 3.0)); mat("cabine_v", "#a9d8dc", 0.15, nuit=("#ffcf7a", 1.5))
+    if nom == "tobotour":
+        tobotour(); return
     if nom in ("pal-plein", "pal-hublot"):
         for k in range(8):       # huit planches debout, un jour entre deux
             boite(0.25 * k + 0.006, 0, 0.06 + 0.012 * (k % 3), 0.238, 0.06, 1.72, "pal")
@@ -853,8 +883,11 @@ def main():
                 bpy.data.materials.remove(m)
             palette(); abord(nom); cad = cadre(sc, cam, b); meta[nom] = {"w": cad["w"], "h": cad["h"], "ax": round(-b[0] * PPC, 1), "ay": round(b[3] * PPC, 1)}
             json.dump({"mats": ID}, open(os.path.join(OUT, "ancres-" + nom + ".json"), "w")); exr(sc, nom)
-            if nom in ("panneau", "cabane"):
+            if nom in ("panneau", "cabane", "tobotour"):
                 nocturne(sc)
+                if nom == "tobotour":       # la cabine est une lanterne : elle éclaire le tube d'en haut
+                    for q, e in (((23.6, 0.7, 14.6), 60), ((20.6, -2.2, 13.4), 34)):
+                        ld = bpy.data.lights.new("lanterne", 'POINT'); ld.energy = e; ld.color = (1.0, 0.80, 0.48); ld.shadow_soft_size = 0.4; o = bpy.data.objects.new("lanterne", ld); o.location = q; sc.collection.objects.link(o)
                 if nom == "panneau":        # les trois réflecteurs éclairent l'affiche
                     for X in (1.2, 3.0, 4.8):
                         ld = bpy.data.lights.new("refl", 'SPOT'); ld.energy = 190; ld.color = (1.0, 0.86, 0.62); ld.spot_size = 1.9; ld.spot_blend = 1.0; ld.shadow_soft_size = 0.3
